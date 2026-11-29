@@ -9,6 +9,9 @@ const PLUGIN_EXT: &str = ".plugin.js";
 const PLUGIN_SCHEMA_EXT: &str = ".plugin.schema.json";
 const THEME_EXT: &str = ".theme.css";
 const PLUGIN_SYNC_STATE_FILE: &str = "mystremio-plugin-sync.json";
+/// Plugins dropped from the bundle whose AppData copies must go, because upstream now does the job
+/// and the old script breaks it (context-menu-fix clones 5.2 portal dropdowns at 125px).
+const RETIRED_PLUGINS: &[&str] = &["interface/context-menu-fix", "player/hover-timestamps"];
 
 pub fn app_data_dir() -> PathBuf {
     env::var_os("APPDATA")
@@ -419,6 +422,11 @@ fn sync_bundled_plugins() {
         return;
     }
     let _ = fs::create_dir_all(&target);
+    for stem in RETIRED_PLUGINS {
+        for ext in [PLUGIN_EXT, ".plugin.json", PLUGIN_SCHEMA_EXT] {
+            let _ = fs::remove_file(target.join(format!("{stem}{ext}")));
+        }
+    }
 
     let bundled_rels = {
         let mut files = walk_files(&source, PLUGIN_EXT);

@@ -323,16 +323,6 @@
     /sleep[-_ ]?timer/i,
     /seek[-_ ]?preview/i,
   ];
-  const DYNAMIC_HERO_PLUGIN = 'interface/hero-div.plugin.js';
-  const DYNAMIC_HERO_ENABLED_KEY = 'mystremio_dynamic_hero_enabled_v1';
-  const DYNAMIC_HERO_METADATA = {
-    name: 'Dynamic Hero',
-    version: '26.2.0',
-    author: 'Fxy6969; adapted by MyStremio',
-    description: 'Rotating hero banner on the board with featured titles.',
-    category: 'interface',
-  };
-
   function isHeroPluginRef(fileRef) {
     const normalized = String(fileRef || '').replace(/\\/g, '/');
     const baseName = normalized.split('/').pop() || '';
@@ -348,72 +338,8 @@
     }
   }
 
-  function cleanupLegacyHeroDom() {
-    if (window.__MYSTREMIO_REACT_HERO__) {
-      document.getElementById('mystremio-hero-layout-styles')?.remove();
-      if (window.heroObserver) {
-        try {
-          window.heroObserver.disconnect();
-        } catch (_) {}
-        delete window.heroObserver;
-      }
-      return;
-    }
-
-    document.querySelectorAll('.mystremio-hero-slot').forEach((node) => node.remove());
-    document.getElementById('mystremio-hero-layout-styles')?.remove();
-    if (window.heroObserver) {
-      try {
-        window.heroObserver.disconnect();
-      } catch (_) {}
-      delete window.heroObserver;
-    }
-    delete window.__MYSTREMIO_REACT_HERO__;
-    document.dispatchEvent(new CustomEvent('stremio-custom-hero-layout-changed'));
-  }
-
-  function isDynamicHeroEnabled() {
-    return localStorage.getItem(DYNAMIC_HERO_ENABLED_KEY) !== '0';
-  }
-
-  function syncDynamicHeroEnabledFlag(plugins = getEnabledPlugins()) {
-    if (!isDynamicHeroEnabled()) {
-      cleanupLegacyHeroDom();
-      return false;
-    }
-    return true;
-  }
-
-  api.listPlugins = async () => {
-    const plugins = await invoke('list-plugins');
-    if (!Array.isArray(plugins)) return plugins;
-    if (plugins.some((ref) => isHeroPluginRef(ref))) return plugins;
-    return [...plugins, DYNAMIC_HERO_PLUGIN];
-  };
-
-  api.getMetadata = async (path) => {
-    if (isHeroPluginRef(path)) return DYNAMIC_HERO_METADATA;
-    return invoke('get-metadata', { path });
-  };
-
-  api.getRegisteredSettings = async (pluginBaseName) => {
-    if (isHeroPluginRef(`${pluginBaseName}.plugin.js`)) return [];
-    return invoke('get-registered-settings', { pluginBaseName });
-  };
-
-  // Quick Play lives in Quick Settings. Drop the old Dynamic Hero dropdowns.
-  try {
-    const cached = JSON.parse(localStorage.getItem('mystremioSettingsCache') || 'null');
-    if (Array.isArray(cached)) {
-      for (const plugin of cached) {
-        if (plugin && plugin.baseName === 'hero-div') plugin.schema = [];
-      }
-      localStorage.setItem('mystremioSettingsCache', JSON.stringify(cached));
-    }
-  } catch (_) {}
   window.__mystremioSettingsFull = 0;
   window.__mystremioPluginsReady = 0;
-  api.registerSettings('hero-div', []).catch(() => {});
   let autoskipCache = { intro: false, credits: false, recap: false, preview: false };
   let autoskipReady = false;
   let autoskipReadyPromise = null;
@@ -794,14 +720,6 @@
    */
   function setEnabledPlugins(plugins) {
     localStorage.setItem('enabledPlugins', JSON.stringify(plugins));
-    const heroInList = isPluginEnabled(DYNAMIC_HERO_PLUGIN, plugins);
-    const defaultsApplied = localStorage.getItem(DEFAULTS_APPLIED_KEY) === 'true';
-    if (heroInList) {
-      localStorage.setItem(DYNAMIC_HERO_ENABLED_KEY, '1');
-    } else if (defaultsApplied || plugins.some((ref) => !isHeroPluginRef(ref))) {
-      localStorage.setItem(DYNAMIC_HERO_ENABLED_KEY, '0');
-    }
-    syncDynamicHeroEnabledFlag(plugins);
     document.dispatchEvent(
       new CustomEvent('stremio-custom-enabled-plugins-changed', {
         detail: { enabledPlugins: plugins },
@@ -882,9 +800,7 @@
    * @param {string} fileRef
    */
   async function disablePlugin(fileRef) {
-    const next = isHeroPluginRef(fileRef)
-      ? getEnabledPlugins().filter((ref) => !isHeroPluginRef(ref))
-      : getEnabledPlugins().filter((ref) => !isPluginEnabled(fileRef, [ref]));
+    const next = getEnabledPlugins().filter((ref) => !isPluginEnabled(fileRef, [ref]));
     await setEnabledPlugins(next);
     await unloadPluginResolved(fileRef);
   }
@@ -1215,7 +1131,6 @@
   async function resolvePluginRef(fileRef) {
     const normalized = String(fileRef || '').replace(/\\/g, '/');
     if (!normalized) return null;
-    if (isHeroPluginRef(normalized)) return DYNAMIC_HERO_PLUGIN;
     const plugins = await listPluginsCached();
     if (plugins.includes(normalized)) return normalized;
     const baseName = normalized.split('/').pop();
@@ -1243,9 +1158,9 @@
     for (const fileRef of enabled) {
       const normalized = String(fileRef || '').replace(/\\/g, '/');
       if (!normalized) continue;
+      // Dynamic Hero became upstream's Board Spotlight (Settings > Interface > Show Spotlight).
       if (isHeroPluginRef(normalized)) {
-        if (normalized !== DYNAMIC_HERO_PLUGIN) renamed = true;
-        migrated.push(DYNAMIC_HERO_PLUGIN);
+        renamed = true;
         continue;
       }
       if (plugins.includes(normalized)) {
@@ -1290,7 +1205,6 @@
   async function loadPlugin(fileRef) {
     const resolved = await resolvePluginRef(fileRef);
     if (!resolved) return false;
-    if (isHeroPluginRef(resolved)) return true;
     if (document.getElementById(toScriptId(resolved))) return true;
     const rawContent = await api.readPlugin(resolved);
     if (!rawContent) return false;
@@ -1305,7 +1219,6 @@
   async function loadPluginDirect(fileRef) {
     const normalized = normalizePluginRef(fileRef);
     if (!normalized) return false;
-    if (isHeroPluginRef(normalized)) return true;
     if (document.getElementById(toScriptId(normalized))) return true;
     try {
       const raw = await invoke('read-plugin', { fileRef: normalized }, 4000);
@@ -1320,9 +1233,6 @@
     const normalized = String(fileRef || '').replace(/\\/g, '/');
     if (!normalized) return false;
     const baseName = normalized.split('/').pop();
-    if (isHeroPluginRef(normalized)) {
-      cleanupLegacyHeroDom();
-    }
     if (/seek[-_ ]?buttons/i.test(normalized) || /seek[-_ ]?buttons/i.test(baseName || '')) {
       window.__stremioSeekButtonsUnload?.();
     }
@@ -1333,9 +1243,6 @@
         /picture/i.test(normalized) || /picture/i.test(baseName || '')) {
       window.__stremioPictureUnload?.();
       window.__stremioBrightnessUnload?.();
-    }
-    if (/hover[-_ ]?timestamps/i.test(normalized) || /hover[-_ ]?timestamps/i.test(baseName || '')) {
-      window.__stremioHoverTimestampsUnload?.();
     }
     if (/cast[-_ ]?overlay/i.test(normalized) || /cast[-_ ]?overlay/i.test(baseName || '')) {
       window.__stremioCastOverlayUnload?.();
@@ -1410,9 +1317,7 @@
   /** Board chrome visible on first paint — load before splash/UI ready.
    *  Titlebar + meta-hover deferred to idle after reveal (less layout thrash). */
   const BOARD_FIRST_PAINT_PLUGINS = new Set([
-    'interface/hero-div.plugin.js',
     'interface/enhanced-covers.plugin.js',
-    'interface/context-menu-fix.plugin.js',
     HORIZONTAL_NAV_PLUGIN,
   ]);
 
@@ -1426,7 +1331,6 @@
 
   function isBoardFirstPaintPlugin(pluginRef) {
     const normalized = normalizePluginRef(pluginRef);
-    if (isHeroPluginRef(normalized)) return true;
     if (BOARD_FIRST_PAINT_PLUGINS.has(normalized)) return true;
     const base = pluginBaseName(normalized);
     return [...BOARD_FIRST_PAINT_PLUGINS].some((ref) => pluginBaseName(ref) === base);
@@ -1492,7 +1396,6 @@
   async function isPluginScriptPresent(fileRef) {
     const resolved = (await resolvePluginRef(fileRef)) || normalizePluginRef(fileRef);
     if (!resolved) return false;
-    if (isHeroPluginRef(resolved)) return true;
     if (document.getElementById(toScriptId(resolved))) return true;
     const baseName = resolved.split('/').pop();
     if (!baseName) return false;
@@ -1880,7 +1783,6 @@
       '__stremioPictureUnload',
       '__stremioBrightnessUnload',
       '__stremioCastOverlayUnload',
-      '__stremioHoverTimestampsUnload',
       '__stremioTidbSuspend',
       '__stremioAnime4kSuspend',
       '__stremioSleepTimerUnload',
@@ -1977,13 +1879,13 @@
   }
 
   /**
-   * One-shot: enable picture + hover-timestamps for existing users who already
-   * had defaults applied (those features were previously always-on natives).
+   * One-shot: enable picture for existing users who already had defaults applied
+   * (it was previously an always-on native feature).
    * @returns {Promise<void>}
    */
   async function migrateNativePlayerFeaturesToPlugins() {
     if (localStorage.getItem(NATIVE_PLAYER_FEATURES_MIGRATED_KEY) === 'true') return;
-    const refs = ['player/picture.plugin.js', 'player/hover-timestamps.plugin.js'];
+    const refs = ['player/picture.plugin.js'];
     const enabled = await migrateEnabledPlugins();
     const next = [...enabled];
     let changed = false;
@@ -2201,7 +2103,6 @@
       setCurrentTheme,
       queryFirstMatching,
       isPluginEnabled,
-      isDynamicHeroEnabled,
       enablePlugin,
       disablePlugin,
       hydrateUserPreferences,
@@ -2291,9 +2192,6 @@
     }, 2500);
 
     try {
-      if (localStorage.getItem(DYNAMIC_HERO_ENABLED_KEY) === null) {
-        localStorage.setItem(DYNAMIC_HERO_ENABLED_KEY, '1');
-      }
       invoke('apply-ui-scale', {}, 3000).catch(() => {});
 
       // Critical path: theme + every enabled plugin, so nothing pops in after reveal.
@@ -2331,7 +2229,6 @@
         migrateHorizontalNavPluginEnabled(),
         migratePipPluginEnabled(),
       ]);
-      syncDynamicHeroEnabledFlag();
       scheduleAuthProfilePersistence();
       // Ensure any healed first-paint / deferred plugins are present.
       scheduleDeferredPluginLoad();
@@ -2353,9 +2250,6 @@
       }
       if (typeof window.__stremioCustomVolumePersistEnsure === 'function') {
         window.__stremioCustomVolumePersistEnsure();
-      }
-      if (typeof window.__stremioCustomSubtitleSyncEnsure === 'function') {
-        window.__stremioCustomSubtitleSyncEnsure();
       }
       maybeShowTmdbFirstRunNotice();
       setTimeout(() => {
@@ -2431,13 +2325,11 @@
           ensurePlayerGlassStyles();
           ensurePlayerTransparencyFix();
           window.__stremioCustomPlaybackEnsure?.();
-          window.__stremioCustomSubtitleSyncEnsure?.();
         });
       } else {
         ensurePlayerGlassStyles();
         ensurePlayerTransparencyFix();
         window.__stremioCustomPlaybackEnsure?.();
-        window.__stremioCustomSubtitleSyncEnsure?.();
       }
     } else {
       ensureThemeApplied();

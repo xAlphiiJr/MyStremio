@@ -1,6 +1,6 @@
 [package]
 name = "mystremio-shell"
-version = "2.5.5"
+version = "3.0.0"
 edition = "2018"
 
 [dependencies]
@@ -49,6 +49,8 @@ reqwest = { version = "0.12", features = ["stream", "json", "blocking"] }
 url = { version = "2", features = ["serde"] }
 uuid = { version = "1.19", features = ["v4"] }
 discord-rich-presence = "1.1"
+base64 = "0.22"
+winreg = "0.52"
 
 [build-dependencies]
 winres = "0.1"

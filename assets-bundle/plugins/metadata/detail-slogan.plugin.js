@@ -1,7 +1,7 @@
 /**
  * @name Detail Slogan
  * @description Shows the TMDB tagline on the detail page below the title/logo.
- * @version 1.0.2
+ * @version 1.1.0
  * @author allecsc / Stremio-Kai; adapted by MyStremio
  * @credit Tagline feature based on Stremio-Kai by allecsc (https://github.com/allecsc/Stremio-Kai)
  * @category Metadata
@@ -147,48 +147,12 @@
   }
 
   /**
-   * Visible meta-info mount (same rules as Data Enrichment).
+   * Stremio 5.2 Hero column (logo, facts, description). CSS modules emit "<local>-<hash>".
    * @returns {Element|null}
    */
   function findMetaInfoContainer() {
-    const selectors = [
-      '[class*="meta-info-container"]',
-      '[class*="meta-preview-container"] [class*="meta-info"]',
-      '[class*="meta-details-container"] [class*="meta-info"]',
-    ];
-
-    /** @type {Element[]} */
-    const candidates = [];
-    for (const selector of selectors) {
-      for (const el of document.querySelectorAll(selector)) {
-        if (
-          el.closest(
-            '[class*="player-container"], [class*="control-bar-layer"], [class*="subtitles-menu-container"]'
-          )
-        ) {
-          continue;
-        }
-        if (el.closest('[class*="meta-preview-placeholder-container"]')) continue;
-        if (!el.isConnected) continue;
-        candidates.push(el);
-      }
-    }
-    if (!candidates.length) return null;
-
-    const isVisible = (el) => {
-      const rect = el.getBoundingClientRect();
-      return rect.width > 0 && rect.height > 0;
-    };
-
-    const underDetails = candidates.filter(
-      (el) => el.closest('[class*="meta-details"]') && isVisible(el)
-    );
-    if (underDetails.length) return underDetails[0];
-
-    const visible = candidates.filter(isVisible);
-    if (visible.length) return visible[0];
-
-    return candidates[0];
+    const hero = document.querySelector('[class^="hero-"] > [class^="hero-"]');
+    return hero?.isConnected ? hero : null;
   }
 
   /**
@@ -196,19 +160,13 @@
    * @returns {string|null}
    */
   function extractImdbIdFromVisibleRoot() {
-    const mount = findMetaInfoContainer();
-    const root =
-      mount?.closest('[class*="meta-details"], [class*="meta-preview"], [class*="metadetails"]') ||
-      mount;
+    const root = findMetaInfoContainer();
     if (!root) return null;
-    const hrefNodes = root.querySelectorAll('a[href], [href], [class*="imdb-button-container"]');
-    for (const el of hrefNodes) {
-      const blob = `${el.getAttribute('href') || ''} ${el.getAttribute('title') || ''}`;
-      const match = blob.match(/tt\d{7,8}/i);
+    for (const el of root.querySelectorAll('a[href]')) {
+      const match = String(el.getAttribute('href') || '').match(/tt\d{7,8}/i);
       if (match) return match[0].toLowerCase();
     }
-    const textMatch = String(root.textContent || '').match(/tt\d{7,8}/i);
-    return textMatch ? textMatch[0].toLowerCase() : null;
+    return null;
   }
 
   /**
@@ -216,19 +174,6 @@
    */
   function resolveImdbId() {
     return getImdbIdFromHash() || extractImdbIdFromVisibleRoot();
-  }
-
-  /**
-   * Finds the year/runtime row to insert the slogan before.
-   * @param {Element} metaInfo
-   * @returns {Element|null}
-   */
-  function findRuntimeRow(metaInfo) {
-    return (
-      metaInfo.querySelector('[class*="runtime-release-info"]') ||
-      metaInfo.querySelector('[class*="duration-release-info"]') ||
-      null
-    );
   }
 
   /**
@@ -268,25 +213,9 @@
     sloganEl.dataset.imdbId = imdbId;
     sloganEl.textContent = formatted;
 
-    const runtimeRow = findRuntimeRow(metaInfo);
-    if (runtimeRow?.parentElement === metaInfo) {
-      metaInfo.insertBefore(sloganEl, runtimeRow);
-    } else if (runtimeRow) {
-      runtimeRow.parentElement.insertBefore(sloganEl, runtimeRow);
-    } else {
-      const logo =
-        metaInfo.querySelector('[class*="logo-"]:not([class*="logo-container"])') ||
-        metaInfo.querySelector('img[class*="logo"]') ||
-        metaInfo.querySelector('[class*="logo-placeholder"]') ||
-        metaInfo.querySelector('[class*="logo-container"]');
-      if (logo?.nextSibling) {
-        logo.parentElement.insertBefore(sloganEl, logo.nextSibling);
-      } else if (logo) {
-        logo.parentElement.appendChild(sloganEl);
-      } else {
-        metaInfo.insertBefore(sloganEl, metaInfo.firstChild);
-      }
-    }
+    // Right under the logo, above the facts row.
+    const logo = metaInfo.querySelector(':scope > [class^="logo-"]');
+    metaInfo.insertBefore(sloganEl, logo ? logo.nextSibling : metaInfo.firstChild);
 
     return true;
   }
@@ -299,13 +228,10 @@
       .${SLOGAN_CLASS} {
         color: rgba(255, 255, 255, 0.95);
         font-family: "PlusJakartaSans", Candara, Calibri, "Segoe UI", sans-serif;
-        font-style: italic;
-        font-weight: 700;
+        font-weight: 500;
         font-size: 1.2rem;
-        letter-spacing: 0.01em;
         line-height: 1.45;
-        /* Logo keeps native top position + margin-bottom; slogan only pushes content below */
-        margin: 0 0 1rem;
+        margin: 1.25rem 0 0;
         max-width: 36rem;
         text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
       }
@@ -431,7 +357,7 @@
     if (window.stremioCustomSuspendBackground?.()) {
       window.__stremioDetailSloganSuspend?.();
     }
-    console.log('[DetailSlogan] Plugin loaded v1.0.2 (based on Stremio-Kai / allecsc; adapted by MyStremio)');
+    console.log('[DetailSlogan] Plugin loaded v1.1.0 (based on Stremio-Kai / allecsc; adapted by MyStremio)');
   }
 
   window.__stremioDetailSloganUnload = function () {

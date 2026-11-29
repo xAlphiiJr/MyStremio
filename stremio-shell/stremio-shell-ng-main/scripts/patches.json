@@ -6,30 +6,6 @@
   },
   "patches": [
     {
-      "id": "language-embeds",
-      "script": "fix-webui-language-embeds.py",
-      "args": ["${mainJs}", "${interfaceLanguages}", "${languageNames}"]
-    },
-    {
-      "id": "language-mojibake",
-      "script": "fix-webui-language-mojibake.py",
-      "args": ["${mainJs}"]
-    },
-    {
-      "id": "shortcut-symbols",
-      "script": "fix-webui-shortcut-symbols.py",
-      "args": ["${mainJs}"]
-    },
-    {
-      "id": "hero-fallback",
-      "script": "fix-webui-hero-fallback.py",
-      "args": ["${mainJs}"],
-      "verify": {
-        "file": "${mainJs}",
-        "mustNotContain": ["FALLBACK_TITLES.map", "FALLBACK_TITLES[0]"]
-      }
-    },
-    {
       "id": "updater-branding",
       "script": "fix-webui-updater-branding.py",
       "args": ["${mainJs}"],
@@ -37,20 +13,6 @@
         "file": "${mainJs}",
         "mustContain": ["A new version of MyStremio is available"]
       }
-    },
-    {
-      "id": "board-catalog-pages",
-      "script": "fix-webui-board-catalog-pages.py",
-      "args": ["${mainJs}"],
-      "verify": {
-        "file": "${mainJs}",
-        "mustContain": ["__mystremioBoardLoadNextPage", "__mystremioBoardSyncCatalogIndices"]
-      }
-    },
-    {
-      "id": "metarow-keys",
-      "script": "fix-webui-metarow-keys.py",
-      "args": ["${mainJs}"]
     },
     {
       "id": "addon-soft-disable-worker",
@@ -67,69 +29,6 @@
       "args": ["${webui}"]
     },
     {
-      "id": "checklist-summary",
-      "script": "fix-webui-checklist-summary.py",
-      "args": ["${mainJs}"],
-      "verify": {
-        "file": "${mainJs}",
-        "mustContain": ["__mystremioTruncateLabelList"]
-      }
-    },
-    {
-      "id": "settings-quick-section",
-      "script": "fix-webui-settings-quick-section.py",
-      "args": ["${mainJs}"],
-      "verify": {
-        "file": "${mainJs}",
-        "mustContain": ["__mystremioQuickSection"]
-      }
-    },
-    {
-      "id": "volume-wheel-max",
-      "script": "patch-webui-volume-wheel-max.py",
-      "args": ["${mainJs}"],
-      "verify": {
-        "file": "${mainJs}",
-        "mustContain": ["__mystremioVolumeWheelMax"]
-      }
-    },
-    {
-      "id": "preload-240",
-      "script": "patch-webui-preload-240.py",
-      "args": ["${mainJs}"],
-      "verify": {
-        "file": "${mainJs}",
-        "mustContain": ["__mystremioPreload240"]
-      }
-    },
-    {
-      "id": "sub-ass-scale",
-      "script": "patch-webui-sub-ass-scale.py",
-      "args": ["${mainJs}"],
-      "verify": {
-        "file": "${mainJs}",
-        "mustContain": ["__mystremioSubAssScale", "__mystremioSubReplay"]
-      }
-    },
-    {
-      "id": "audio-lang",
-      "script": "patch-webui-audio-lang.py",
-      "args": ["${mainJs}"],
-      "verify": {
-        "file": "${mainJs}",
-        "mustContain": ["__mystremioAudioLang"]
-      }
-    },
-    {
-      "id": "about-update",
-      "script": "patch-webui-about-update.py",
-      "args": ["${mainJs}"],
-      "verify": {
-        "file": "${mainJs}",
-        "mustContain": ["__mystremioAboutUpdate", "mystremio-update-now"]
-      }
-    },
-    {
       "id": "service-worker-revision",
       "script": "patch-webui-sw-revision.py",
       "args": ["${webui}", "${mainJs}"]
@@ -141,15 +40,6 @@
       "verify": {
         "file": "${indexHtml}",
         "mustContain": ["mystremio-preboot.js"]
-      }
-    },
-    {
-      "id": "quick-play",
-      "script": "patch-webui-quick-play.py",
-      "args": ["${mainJs}"],
-      "verify": {
-        "file": "${mainJs}",
-        "mustContain": ["__mystremioQuickPlay", "Quick Play resolution", "Quick Play quality"]
       }
     },
     {

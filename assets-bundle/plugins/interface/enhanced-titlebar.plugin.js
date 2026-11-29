@@ -65,8 +65,8 @@ function injectStyles() {
   style.textContent = `
         .enhanced-title-bar {
             position: relative !important;
-            padding: 5px 4px !important;
-            padding-right: 10px !important;
+            padding: 4px !important;
+            padding-right: 8px !important;
             overflow: hidden !important;
             max-width: 400px !important;
         }
@@ -75,17 +75,18 @@ function injectStyles() {
             font-size: 16px !important;
             font-weight: 600 !important;
             color: #ffffff !important;
-            margin-bottom: 8px !important;
+            margin-bottom: 4px !important;
             line-height: 1.3 !important;
         }
 
         .enhanced-metadata {
             display: flex !important;
             align-items: center !important;
-            gap: 8px !important;
+            gap: 4px 8px !important;
             flex-wrap: wrap !important;
             font-size: 12px !important;
-            color: #999 !important;
+            color: #a1a1a6 !important;
+            font-variant-numeric: tabular-nums !important;
         }
 
         .enhanced-metadata-item {
@@ -94,9 +95,13 @@ function injectStyles() {
             gap: 4px !important;
         }
 
+        /* Own line, so no separator is left hanging where the line wraps. */
+        .enhanced-genres {
+            flex-basis: 100% !important;
+        }
+
         .enhanced-separator {
-            color: #666 !important;
-            margin: 0 4px !important;
+            color: #85858b !important;
         }
 
         .enhanced-loading {
@@ -394,13 +399,17 @@ function resolveTileLinks(posterImg, detailLink, itemRoot) {
   return link;
 }
 
+const STAR_ICON =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg>';
+
 function createMetadataElements(metadata) {
   const elements = [];
 
   if (metadata.rating) {
     const rating = document.createElement("span");
     rating.className = "enhanced-metadata-item enhanced-rating";
-    rating.textContent = `★ ${metadata.rating}`;
+    rating.innerHTML = STAR_ICON;
+    rating.append(metadata.rating);
     elements.push(rating);
   }
 
@@ -722,7 +731,8 @@ async function applyTitlebarEnhancement(
       const elements = createMetadataElements(metadata);
       elements.forEach((element, index) => {
         metadataContainer.appendChild(element);
-        if (index < elements.length - 1) {
+        const next = elements[index + 1];
+        if (next && !next.classList.contains("enhanced-genres")) {
           const separator = document.createElement("span");
           separator.className = "enhanced-separator";
           separator.textContent = "•";

@@ -38,12 +38,6 @@
     const style = document.createElement('style');
     style.id = STYLE_ID;
     style.textContent = `
-      #${BTN_ID} svg {
-        width: 2rem;
-        height: 2rem;
-        fill: none;
-        stroke: currentColor;
-      }
       html.${PIP_CLASS}.mystremio-player-session.mystremio-mpv-visible [class*="player-container"],
       html.${PIP_CLASS}.mystremio-player-session.mystremio-mpv-visible [class*="player-container"] [class*="video-container"],
       html.${PIP_CLASS}.mystremio-player-session.mystremio-mpv-visible [class*="player-container"] [class*="rendering"],
@@ -102,7 +96,7 @@
     svg.setAttribute('stroke-linejoin', 'round');
     svg.setAttribute('aria-hidden', 'true');
     if (svgClass) svg.setAttribute('class', svgClass);
-    ['M4 6.5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z', 'M13 12.5h6.5V17H13z'].forEach(
+    ['M21 9.5V8a2.5 2.5 0 0 0-2.5-2.5h-13A2.5 2.5 0 0 0 3 8v8a2.5 2.5 0 0 0 2.5 2.5h4', 'M14 13h5.5a1.5 1.5 0 0 1 1.5 1.5V17a1.5 1.5 0 0 1-1.5 1.5H14a1.5 1.5 0 0 1-1.5-1.5v-2.5A1.5 1.5 0 0 1 14 13z'].forEach(
       (d) => {
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         path.setAttribute('d', d);
@@ -113,11 +107,9 @@
   }
 
   function replaceIcon(button) {
-    const iconWrap = button.querySelector('[class*="icon"]');
-    const refSvg = button.querySelector('svg');
-    const svg = buildIcon(refSvg?.getAttribute('class') || '');
-    if (iconWrap) iconWrap.replaceChildren(svg);
-    else if (refSvg) refSvg.replaceWith(svg);
+    const icon = button.querySelector('svg');
+    const svg = buildIcon(icon?.getAttribute('class') || '');
+    if (icon) icon.replaceWith(svg);
     else button.appendChild(svg);
   }
 

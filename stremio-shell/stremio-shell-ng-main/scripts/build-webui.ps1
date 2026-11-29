@@ -119,17 +119,43 @@ function Resolve-PnpmCommand {
     throw "pnpm/corepack not found. Install Node.js with Corepack enabled."
 }
 
+# MyStremio source layer: pinned upstream commit + overlay (new files) + patches (edits).
+$SourceLayer = Join-Path $ProjectRoot "patches\stremio-web"
+$UpstreamRef = (Get-Content (Join-Path $SourceLayer "UPSTREAM_REF") -TotalCount 1).Trim()
+git -C $WebUiRoot fetch --depth 1 origin $UpstreamRef
+if ($LASTEXITCODE -ne 0) { throw "Could not fetch stremio-web $UpstreamRef" }
+git -C $WebUiRoot checkout --force $UpstreamRef
+if ($LASTEXITCODE -ne 0) { throw "Could not check out stremio-web $UpstreamRef" }
+git -C $WebUiRoot clean -fd -- src
+Copy-Item -Path (Join-Path $SourceLayer "overlay\*") -Destination $WebUiRoot -Recurse -Force
+Get-ChildItem $SourceLayer -Filter *.patch | Sort-Object Name | ForEach-Object {
+    git -C $WebUiRoot apply --ignore-whitespace --whitespace=nowarn $_.FullName
+    if ($LASTEXITCODE -ne 0) { throw "Patch does not apply: $($_.Name)" }
+}
+
 $pnpm = Resolve-PnpmCommand
 
 Write-Host "Building local stremio-web from $WebUiRoot"
 
-if (-not (Test-Path (Join-Path $WebUiRoot "node_modules"))) {
-    cmd /c "cd /d `"$WebUiRoot`" && $pnpm install --frozen-lockfile"
-    if ($LASTEXITCODE -ne 0) {
-        throw "stremio-web install failed with exit code $LASTEXITCODE"
-    }
+# Always install: the pinned upstream ref can change the lockfile, and this is a no-op when up to date.
+cmd /c "cd /d `"$WebUiRoot`" && $pnpm install --frozen-lockfile"
+if ($LASTEXITCODE -ne 0) {
+    throw "stremio-web install failed with exit code $LASTEXITCODE"
 }
 
+# MyStremio core: swap in the board-pages-patched wasm (built by build-stremio-core-web.ps1).
+# Same wasm-bindgen ABI as the stock 0.67.3 package, so its JS glue stays as is.
+$CoreWasm = Join-Path $ProjectRoot "patches\stremio-core-web\stremio_core_web_bg.wasm"
+$CorePkg = Join-Path $WebUiRoot "node_modules\@stremio\stremio-core-web"
+if (-not (Test-Path $CoreWasm)) { throw "Missing patched core wasm: $CoreWasm" }
+$CoreVersion = (Get-Content (Join-Path $CorePkg "package.json") -Raw | ConvertFrom-Json).version
+if ($CoreVersion -ne "0.67.3") { throw "Patched core wasm is for 0.67.3, installed @stremio/stremio-core-web is $CoreVersion" }
+# Remove first: pnpm hard-links package files from its global store, overwriting in place would corrupt it.
+Remove-Item (Join-Path $CorePkg "stremio_core_web_bg.wasm") -Force
+Copy-Item $CoreWasm (Join-Path $CorePkg "stremio_core_web_bg.wasm")
+
+# The shell serves the bundle locally and updates it with the app, so the web UI must not self-update.
+$env:SERVICE_WORKER_DISABLED = "true"
 cmd /c "cd /d `"$WebUiRoot`" && $pnpm build"
 if ($LASTEXITCODE -ne 0) {
     throw "stremio-web build failed with exit code $LASTEXITCODE"
@@ -140,7 +166,8 @@ if (-not (Test-Path $WebUiBuild)) {
 }
 
 if (Test-Path $WebUiOut) {
-    Remove-Item $WebUiOut -Recurse -Force
+    # Keep the tracked doc; everything else is build output.
+    Get-ChildItem $WebUiOut -Force | Where-Object Name -ne "UPSTREAM.md" | Remove-Item -Recurse -Force
 }
 New-Item -ItemType Directory -Path $WebUiOut -Force | Out-Null
 Copy-Item -Path (Join-Path $WebUiBuild "*") -Destination $WebUiOut -Recurse -Force

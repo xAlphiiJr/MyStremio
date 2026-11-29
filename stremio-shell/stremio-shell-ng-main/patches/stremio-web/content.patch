@@ -1,0 +1,144 @@
+diff --git a/src/routes/Details/Streams/useStreamsByAddon.ts b/src/routes/Details/Streams/useStreamsByAddon.ts
+index 569f5f779..17fe126d5 100644
+--- a/src/routes/Details/Streams/useStreamsByAddon.ts
++++ b/src/routes/Details/Streams/useStreamsByAddon.ts
+@@ -1,6 +1,7 @@
+ // Copyright (C) 2017-2026 Smart code 203358507
+ 
+ import { useMemo } from 'react';
++import { arrange, useContentPrefs } from 'stremio/common/mystremioContent';
+ 
+ type StreamGroup = {
+     addon: Addon,
+@@ -14,11 +15,13 @@ type StreamsByAddon = {
+ };
+ 
+ const useStreamsByAddon = (streams: MetaDetails['streams']): StreamsByAddon => {
++    const prefs = useContentPrefs().streams;
+     return useMemo(() => {
+         const groups: StreamGroup[] = [];
+         let loadingCount = 0;
+         let total = 0;
+-        streams.forEach(({ addon, content }) => {
++        // MyStremio: stream addons in the order and visibility chosen on Settings > Content.
++        arrange(streams, ({ addon }) => addon.transportUrl, prefs).forEach(({ item: { addon, content } }) => {
+             if (content.type === 'Loading') {
+                 loadingCount++;
+             } else if (content.type === 'Ready' && content.content.length > 0) {
+@@ -32,7 +35,7 @@ const useStreamsByAddon = (streams: MetaDetails['streams']): StreamsByAddon => {
+             loadingCount,
+             total,
+         };
+-    }, [streams]);
++    }, [streams, prefs]);
+ };
+ 
+ export type { StreamGroup };
+diff --git a/src/routes/Discover/useDiscover.js b/src/routes/Discover/useDiscover.js
+index 7dbc1511b..a550a97c4 100644
+--- a/src/routes/Discover/useDiscover.js
++++ b/src/routes/Discover/useDiscover.js
+@@ -3,7 +3,8 @@
+ const React = require('react');
+ const UrlUtils = require('url');
+ const { useCore } = require('stremio/core');
+-const { useModelState } = require('stremio/common');
++const { useModelState, useProfile } = require('stremio/common');
++const { firstDiscoverRequest, useContentPrefs } = require('stremio/common/mystremioContent');
+ 
+ const map = (discover) => ({
+     ...discover,
+@@ -24,6 +25,10 @@ const map = (discover) => ({
+ 
+ const useDiscover = (urlParams, queryParams) => {
+     const core = useCore();
++    const profile = useProfile();
++    const contentPrefs = useContentPrefs().discover;
++    // MyStremio: without a catalog in the url, open the first one enabled on Settings > Content.
++    const defaultRequest = React.useMemo(() => firstDiscoverRequest(profile.addons, contentPrefs), [profile.addons, contentPrefs]);
+     const loadNextPage = React.useCallback(() => {
+         core.transport.dispatch({
+             action: 'CatalogWithFilters',
+@@ -59,7 +64,7 @@ const useDiscover = (urlParams, queryParams) => {
+                 action: 'Load',
+                 args: {
+                     model: 'CatalogWithFiltersSelection',
+-                    args: null
++                    args: defaultRequest && { request: defaultRequest }
+                 }
+             };
+         }
+@@ -67,7 +72,7 @@ const useDiscover = (urlParams, queryParams) => {
+         return {
+             action: 'Unload'
+         };
+-    }, [urlParams, queryParams]);
++    }, [urlParams, queryParams, defaultRequest]);
+     const discover = useModelState({ model: 'discover', action, map, deps: ['ctx'] });
+     return [discover, loadNextPage];
+ };
+diff --git a/src/routes/Discover/useSelectableInputs.js b/src/routes/Discover/useSelectableInputs.js
+index a24c52ec8..a43ada521 100644
+--- a/src/routes/Discover/useSelectableInputs.js
++++ b/src/routes/Discover/useSelectableInputs.js
+@@ -4,8 +4,9 @@ const React = require('react');
+ const { useNavigate } = require('react-router');
+ const { useTranslate } = require('stremio/common');
+ const { default: toPath } = require('stremio-router/toPath');
++const { arrange, catalogKeyOf, useContentPrefs } = require('stremio/common/mystremioContent');
+ 
+-const mapSelectableInputs = (discover, t, navigate) => {
++const mapSelectableInputs = (discover, t, navigate, contentPrefs) => {
+     const selectedType = discover.selectable.types.find(({ selected }) => selected);
+     const typeSelect = {
+         id: 'type',
+@@ -29,8 +30,9 @@ const mapSelectableInputs = (discover, t, navigate) => {
+     const catalogSelect = {
+         id: 'catalog',
+         label: t.string('CATALOG'),
+-        options: discover.selectable.catalogs
+-            .map(({ id, name, addon, deepLinks }) => ({
++        // MyStremio: catalogs in the order and visibility chosen on Settings > Content.
++        options: arrange(discover.selectable.catalogs, catalogKeyOf, contentPrefs)
++            .map(({ item: { id, name, addon, deepLinks } }) => ({
+                 value: deepLinks.discover,
+                 label: t.catalogTitle({ addon, id, name }),
+                 description: addon.manifest.name,
+@@ -85,9 +87,10 @@ const mapSelectableInputs = (discover, t, navigate) => {
+ const useSelectableInputs = (discover) => {
+     const t = useTranslate();
+     const navigate = useNavigate();
++    const contentPrefs = useContentPrefs().discover;
+     const selectableInputs = React.useMemo(() => {
+-        return mapSelectableInputs(discover, t, navigate);
+-    }, [discover.selected, discover.selectable]);
++        return mapSelectableInputs(discover, t, navigate, contentPrefs);
++    }, [discover.selected, discover.selectable, contentPrefs]);
+     return selectableInputs;
+ };
+ 
+diff --git a/src/routes/Search/useSearch.js b/src/routes/Search/useSearch.js
+index 436517ec7..55e5bfc2c 100644
+--- a/src/routes/Search/useSearch.js
++++ b/src/routes/Search/useSearch.js
+@@ -3,6 +3,7 @@
+ const React = require('react');
+ const { useCore } = require('stremio/core');
+ const { useModelState } = require('stremio/common');
++const { useArrangedCatalogs } = require('stremio/common/mystremioContent');
+ 
+ const useSearch = (queryParams) => {
+     const core = useCore();
+@@ -60,8 +61,10 @@ const useSearch = (queryParams) => {
+             }
+         }, 'search');
+     }, []);
+-    const search = useModelState({ model: 'search', action });
+-    return [search, loadRange];
++    const searchState = useModelState({ model: 'search', action });
++    // MyStremio: search rows in the order and visibility chosen on Settings > Content.
++    const { model: search, loadRange: loadSearchRange } = useArrangedCatalogs('search', searchState, loadRange);
++    return [search, loadSearchRange];
+ };
+ 
+ module.exports = useSearch;

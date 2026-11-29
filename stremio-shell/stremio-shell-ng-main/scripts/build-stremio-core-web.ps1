@@ -1,12 +1,14 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Build MyStremio-patched @stremio/stremio-core-web 0.59.0 WASM and install it into webui.
+  Build MyStremio-patched @stremio/stremio-core-web 0.67.3 WASM into patches/stremio-core-web.
 
 .DESCRIPTION
-  Clones stremio-core tag stremio-core-web-v0.59.0, replaces serialize_catalogs_with_extra.rs
-  (merge all catalog pages, no .take(10)), builds with Rust 1.95 + wasm-bindgen 0.2.121,
-  remaps worker.js hashed export names to the new ABI, and updates service-worker revisions.
+  Clones stremio-core tag stremio-core-web-v0.67.3, applies every patches/stremio-core-web/*.patch
+  (board-pages: merge all catalog pages, no 10-item cap; profiles: AuthenticateProfile auth request
+  for switching user profiles), builds with Rust 1.95 + wasm-bindgen 0.2.121 and
+  stores stremio_core_web_bg.wasm in the repo. build-webui.ps1 swaps it into the stock package;
+  the wasm-bindgen ABI matches the stock 0.67.3 JS glue, so no worker.js remap is needed.
 #>
 $ErrorActionPreference = "Stop"
 
@@ -14,8 +16,8 @@ $ScriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ProjectRoot = Split-Path -Parent $ScriptRoot
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $ProjectRoot)
 $CoreRoot = Join-Path $RepoRoot ".tmp\stremio-core"
-$PatchSrc = Join-Path $ProjectRoot "patches\serialize_catalogs_with_extra.rs"
-$Tag = "stremio-core-web-v0.59.0"
+$Patches = @(Get-ChildItem (Join-Path $ProjectRoot "patches\stremio-core-web") -Filter *.patch | Sort-Object Name)
+$Tag = "stremio-core-web-v0.67.3"
 $RustChannel = "1.95"
 
 $env:Path = "$env:USERPROFILE\.cargo\bin;" + $env:Path
@@ -35,8 +37,8 @@ if (-not (Get-Command wasm-pack -ErrorAction SilentlyContinue)) {
     cargo install wasm-pack --locked
 }
 
-if (-not (Test-Path $PatchSrc)) {
-    throw "Missing patch file: $PatchSrc"
+if ($Patches.Count -eq 0) {
+    throw "No patch files in patches\stremio-core-web"
 }
 
 if (-not (Test-Path (Join-Path $CoreRoot ".git"))) {
@@ -53,9 +55,13 @@ if (-not (Test-Path (Join-Path $CoreRoot ".git"))) {
 rustup override set $RustChannel --path $CoreRoot | Out-Null
 rustup override set $RustChannel --path (Join-Path $CoreRoot "stremio-core-web") | Out-Null
 
-$serializePath = Join-Path $CoreRoot "stremio-core-web\src\model\serialize_catalogs_with_extra.rs"
-Copy-Item -Force $PatchSrc $serializePath
-Write-Host "Applied MyStremio board-pages serializer patch"
+foreach ($Patch in $Patches) {
+    git -C $CoreRoot apply --ignore-whitespace $Patch.FullName
+    if ($LASTEXITCODE -ne 0) {
+        throw "Patch does not apply to ${Tag}: $($Patch.Name)"
+    }
+    Write-Host "Applied MyStremio core patch $($Patch.Name)"
+}
 
 $webDir = Join-Path $CoreRoot "stremio-core-web"
 Push-Location $webDir
@@ -76,27 +82,9 @@ if (-not (Test-Path $builtWasm) -or -not (Test-Path $builtJs)) {
     throw "Built wasm/js missing under $webDir\wasm_build"
 }
 
-# Restore stock worker.js before remapping (idempotent rebuilds).
-$hashedDir = Get-ChildItem -Path (Join-Path $ProjectRoot "webui") -Directory |
-    Where-Object { Test-Path (Join-Path $_.FullName "scripts\worker.js") } |
-    Select-Object -First 1
-if (-not $hashedDir) {
-    throw "Could not find hashed webui bundle with scripts/worker.js under webui/"
-}
-$workerRel = Join-Path $hashedDir.Name "scripts\worker.js"
-git -C $RepoRoot checkout -- (Join-Path "stremio-shell\stremio-shell-ng-main\webui" $workerRel) 2>$null
-
-$remap = Join-Path $ScriptRoot "remap-wasm-bindgen-hashes.py"
-Write-Host "Remapping worker.js ABI hashes to match new wasm..."
-& py -3 $remap $builtJs $builtWasm
-if ($LASTEXITCODE -ne 0) {
-    throw "ABI remap failed with exit code $LASTEXITCODE"
-}
-
-$swPatch = Join-Path $ScriptRoot "patch-webui-sw-revision.py"
-& py -3 $swPatch (Join-Path $ProjectRoot "webui") (Join-Path $hashedDir.FullName "scripts\main.js")
-if ($LASTEXITCODE -ne 0) {
-    throw "service-worker revision patch failed with exit code $LASTEXITCODE"
-}
+$destWasm = Join-Path $ProjectRoot "patches\stremio-core-web\stremio_core_web_bg.wasm"
+New-Item -ItemType Directory -Force -Path (Split-Path $destWasm) | Out-Null
+Copy-Item -Force $builtWasm $destWasm
+Write-Host "Wrote $destWasm (rebuild the web UI with build-webui.ps1 to ship it)"
 
 Write-Host "Done."

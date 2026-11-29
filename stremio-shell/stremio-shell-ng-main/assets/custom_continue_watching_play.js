@@ -4,10 +4,9 @@
   /**
    * Continue Watching board helper.
    *
-   * Play icon: LibItem.onPlayClick navigates via React Router to deepLinks.player.
-   * The card wrapper also opens metaDetails on click — we set selectPrevented on
-   * play clicks so that detail navigation is skipped, without replacing Stremio's
-   * native player route (no raw location.hash unless fallback is needed).
+   * Play icon: stremio-web 5.2 navigates to the player itself and stops the click
+   * from opening Details. This module only prefetches splash artwork and playback
+   * hints (duration/progress) for the MyStremio player loading screen.
    */
 
   if (window.__StremioContinueWatchingPlay) return;
@@ -30,20 +29,6 @@
     return playLayer;
   }
 
-  function findDismissLayer(target) {
-    if (!(target instanceof Element)) return null;
-    const dismissLayer = target.closest('[class*="dismiss-icon-layer"]');
-    if (!dismissLayer || !inContinueWatchingContext(dismissLayer)) return null;
-    return dismissLayer;
-  }
-
-  function markSelectPrevented(event) {
-    event.selectPrevented = true;
-    if (event.nativeEvent) {
-      event.nativeEvent.selectPrevented = true;
-    }
-  }
-
   function getCardIndex(root) {
     const list = root.closest('[class*="meta-items-container"]');
     if (!list) return -1;
@@ -62,14 +47,6 @@
     }
 
     return -1;
-  }
-
-  function deepLinkToHash(link) {
-    if (!link || typeof link !== 'string') return null;
-    if (link.startsWith('#/')) return link;
-    if (link.startsWith('stremio:///')) return `#/${link.slice('stremio:///'.length)}`;
-    if (link.startsWith('/')) return `#${link}`;
-    return null;
   }
 
   function extractImdbId(value) {
@@ -249,32 +226,6 @@
     return null;
   }
 
-  async function resolvePlayerHash(container) {
-    const index = getCardIndex(container);
-    if (index < 0) return null;
-
-    for (const model of ['continue_watching', 'continue_watching_preview']) {
-      const state = await getCoreState(model);
-      const items = itemsFromCoreState(state);
-      if (!items[index]) continue;
-      const links = items[index].deepLinks || items[index].deep_links || {};
-      const hash = deepLinkToHash(links.player || links.Player);
-      if (hash) return hash;
-    }
-
-    return null;
-  }
-
-  function schedulePlayerFallback(container, startHash) {
-    window.setTimeout(async () => {
-      if (/#\/player/.test(location.hash || '')) return;
-      if ((location.hash || '') !== (startHash || '')) return;
-      const hash = await resolvePlayerHash(container);
-      if (!hash || location.hash === hash) return;
-      location.hash = hash;
-    }, 60);
-  }
-
   function extractArtworkFromItem(item) {
     if (!item || typeof item !== 'object') return null;
     const content = item.content && typeof item.content === 'object' ? item.content : item;
@@ -359,22 +310,9 @@
     'click',
     (event) => {
       const playLayer = findPlayLayer(event.target);
-      const dismissLayer = findDismissLayer(event.target);
-
-      if (playLayer) {
-        markSelectPrevented(event);
-        const container = playLayer.closest('[class*="meta-item-container"]');
-        if (container) {
-          const startHash = location.hash || '';
-          prefetchForPlay(container);
-          schedulePlayerFallback(container, startHash);
-        }
-        return;
-      }
-
-      if (dismissLayer) {
-        markSelectPrevented(event);
-      }
+      if (!playLayer) return;
+      const container = playLayer.closest('[class*="meta-item-container"]');
+      if (container) prefetchForPlay(container);
     },
     true
   );
@@ -404,5 +342,5 @@
     true
   );
 
-  console.log('[ContinueWatchingPlay] Ready (play → player via Stremio, detail click blocked on play icon).');
+  console.log('[ContinueWatchingPlay] Ready (splash artwork + playback hints on play).');
 })();

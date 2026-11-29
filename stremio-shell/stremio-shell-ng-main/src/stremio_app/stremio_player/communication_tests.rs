@@ -220,3 +220,31 @@ fn command_loadfile_tokens() {
         ],
     );
 }
+
+// Messages stremio-video 0.1.1 sends to the shell.
+#[test]
+fn web_ui_5_2_messages_parse() {
+    let parse = |json: &str| serde_json::from_str::<InMsg>(json).unwrap();
+    assert_eq!(
+        parse(r#"["mpv-set-prop",["sub-bold",true]]"#),
+        InMsg(
+            InMsgFn::MpvSetProp,
+            InMsgArgs::StProp(PropKey::Bool(BoolProp::SubBold), PropVal::Bool(true))
+        )
+    );
+    for (json, prop) in [
+        (r#"["mpv-set-prop",["audio-spdif","ac3,dts"]]"#, StrProp::AudioSpdif),
+        (r#"["mpv-set-prop",["force-media-title","x"]]"#, StrProp::ForceMediaTitle),
+        (r#"["mpv-set-prop",["input-default-bindings","no"]]"#, StrProp::InputDefaultBindings),
+    ] {
+        assert!(matches!(parse(json), InMsg(InMsgFn::MpvSetProp, InMsgArgs::StProp(PropKey::Str(p), _)) if p == prop));
+    }
+    assert!(matches!(
+        parse(r#"["mpv-command",["sub-add","http://127.0.0.1:11470/s.ass","auto","Track","eng"]]"#),
+        InMsg(InMsgFn::MpvCommand, InMsgArgs::Cmd(CmdVal::Quintuple(MpvCmd::SubAdd, ..)))
+    ));
+    assert!(matches!(
+        parse(r#"["mpv-command",["sub-remove","3"]]"#),
+        InMsg(InMsgFn::MpvCommand, InMsgArgs::Cmd(CmdVal::Double(MpvCmd::SubRemove, _)))
+    ));
+}

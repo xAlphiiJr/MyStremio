@@ -7,10 +7,10 @@ use winapi::um::combaseapi::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL};
 use winapi::um::dwmapi::DwmSetWindowAttribute;
 use winapi::um::objbase::COINIT_APARTMENTTHREADED;
 use winapi::um::shobjidl_core::{CLSID_TaskbarList, ITaskbarList2};
-use winapi::um::wingdi::CreateSolidBrush;
+use winapi::um::wingdi::{CreateSolidBrush, DeleteObject};
 use winapi::Interface;
 use winapi::um::winuser::{
-    GetForegroundWindow, GetMonitorInfoA, GetSystemMetrics, GetWindowLongA, GetWindowPlacement,
+    FillRect, GetClientRect, GetDCEx, GetForegroundWindow, GetMonitorInfoA, ReleaseDC, DCX_CACHE, GetSystemMetrics, GetWindowLongA, GetWindowPlacement,
     GetWindowRect, InvalidateRect, IsIconic, IsZoomed, MonitorFromWindow, RedrawWindow,
     SendMessageW, SetClassLongPtrW, SetForegroundWindow, SetWindowLongA, SetWindowPlacement,
     SetWindowPos, ShowWindow, UpdateWindow, GCLP_HBRBACKGROUND, GWL_EXSTYLE, GWL_STYLE,
@@ -751,6 +751,21 @@ impl WindowStyle {
                 monitor.bottom - monitor.top,
                 SWP_FRAMECHANGED,
             );
+        }
+        // The former caption rows are now client, but WS_CLIPCHILDREN + the full-size
+        // WebView child keep them from ever being erased: they stay white in the host
+        // surface and show through once WebView2 goes transparent for MPV. Paint the
+        // whole client dark without child clipping (GetDCEx without DCX_USESTYLE).
+        unsafe {
+            let hdc = GetDCEx(hwnd, std::ptr::null_mut(), DCX_CACHE);
+            if !hdc.is_null() {
+                let mut rect: RECT = mem::zeroed();
+                GetClientRect(hwnd, &mut rect);
+                let brush = CreateSolidBrush(STREMIO_CAPTION_COLOR);
+                FillRect(hdc, &rect, brush);
+                DeleteObject(brush as _);
+                ReleaseDC(hwnd, hdc);
+            }
         }
         // Styles are untouched, so tell the shell explicitly (taskbar goes behind).
         Self::mark_taskbar_fullscreen(hwnd, true);

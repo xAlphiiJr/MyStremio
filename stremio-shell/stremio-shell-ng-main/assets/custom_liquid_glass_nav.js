@@ -89,7 +89,7 @@
       #${TRANSITION_HOST_ID} [class*="nav-tab-button-container"].selected,
       #${TRANSITION_HOST_ID} [class*="nav-tab-button"].selected {
         background: rgba(70, 70, 70, 0.55) !important;
-        border: 2px solid rgba(255, 255, 255, 0.5) !important;
+        border: 1px solid rgba(255, 255, 255, 0.5) !important;
       }
 
       #${TRANSITION_HOST_ID} svg,
@@ -215,16 +215,19 @@
         -webkit-tap-highlight-color: transparent !important;
       }
 
-      #app [class*="nav-tab-button-container"]:focus,
-      #app [class*="nav-tab-button-container"]:focus-visible,
       #app [class*="nav-tab-button"]:focus,
-      #app [class*="nav-tab-button"]:focus-visible,
       #app [class*="horizontal-nav-bar"] a:focus,
-      #app [class*="horizontal-nav-bar"] a:focus-visible,
-      #${TRANSITION_HOST_ID} a:focus,
-      #${TRANSITION_HOST_ID} a:focus-visible {
+      #${TRANSITION_HOST_ID} a:focus {
         outline: none !important;
         box-shadow: none !important;
+      }
+
+      /* Keyboard focus only; mouse clicks stay ring-free. */
+      #app [class*="nav-tab-button"]:focus-visible,
+      #app [class*="horizontal-nav-bar"] a:focus-visible,
+      #${TRANSITION_HOST_ID} a:focus-visible {
+        outline: 2px solid #fff !important;
+        outline-offset: 2px !important;
       }
     `;
     (document.head || document.documentElement).appendChild(style);

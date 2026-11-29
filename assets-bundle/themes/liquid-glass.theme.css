@@ -48,27 +48,6 @@
     -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
 }
 
-/* Detail action buttons: glass highlight on hover/focus instead of accent outline */
-.meta-preview-container-o22hc
-    .action-buttons-container-XbKVa
-    .action-button-XIZa3:hover,
-.meta-preview-container-o22hc
-    .action-buttons-container-XbKVa
-    .action-button-XIZa3:focus,
-.meta-preview-container-o22hc
-    .action-buttons-container-XbKVa
-    .action-button-XIZa3.show-button-_yuOF:hover,
-.meta-preview-container-o22hc
-    .action-buttons-container-XbKVa
-    .action-button-XIZa3.show-button-_yuOF:focus {
-    background: rgba(255, 255, 255, 0.14) !important;
-    outline: none !important;
-    border: 1px solid rgba(255, 255, 255, 0.18) !important;
-    box-shadow:
-        0 4px 16px rgba(0, 0, 0, 0.28),
-        inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
-}
-
 /* glass effect: */
 /*     background: rgba(70, 70, 70, 0.22) !important;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2), 0 4px 16px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.15), inset 0 -1px 0 rgba(0, 0, 0, 0.1) !important;
@@ -83,7 +62,6 @@ html body {
 html {
     overflow: hidden !important;
 }
-
 
 /* Portal wrapper created by context-menu-fix plugin */
 .context-menu-portal {
@@ -199,39 +177,6 @@ html.mystremio-own-addons [class*="addons-container"] [class*="addons-content"] 
     pointer-events: none !important;
 }
 
-/* Context menu content - handle all class variations */
-.context-menu-portal [class*="context-menu-content"] {
-    background: transparent !important;
-    padding: 6px !important;
-}
-
-/* Context menu title (stream info header) */
-.context-menu-portal [class*="context-menu-title"] {
-    padding: 12px 16px !important;
-    color: rgba(255, 255, 255, 0.85) !important;
-    font-size: 12px !important;
-    line-height: 1.5 !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
-    margin-bottom: 4px !important;
-    white-space: pre-wrap !important;
-}
-
-/* Context menu options - handle all class variations */
-.context-menu-portal [class*="context-menu-option-container"] {
-    padding: 10px 16px !important;
-    border-radius: 8px !important;
-    margin: 2px 4px !important;
-    transition: all 0.2s ease !important;
-    background: transparent !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 10px !important;
-}
-
-.context-menu-portal [class*="context-menu-option-container"]:hover {
-    background: rgba(255, 255, 255, 0.12) !important;
-}
-
 /* Menu icons */
 .context-menu-portal [class*="menu-icon"] {
     width: 18px !important;
@@ -254,41 +199,6 @@ html.mystremio-own-addons [class*="addons-container"] [class*="addons-content"] 
     z-index: 2147483647 !important;
 }
 
-[class*="context-menu-content"] {
-    background: rgba(30, 30, 30, 0.92) !important;
-    backdrop-filter: blur(20px) saturate(180%) !important;
-    border-radius: 12px !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    box-shadow:
-        0 8px 32px rgba(0, 0, 0, 0.5),
-        0 4px 16px rgba(0, 0, 0, 0.3),
-        inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
-}
-
-[class*="context-menu-title"] {
-    padding: 12px 16px !important;
-    color: rgba(255, 255, 255, 0.85) !important;
-    font-size: 12px !important;
-    line-height: 1.5 !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
-}
-
-[class*="context-menu-option-container"] {
-    padding: 10px 16px !important;
-    transition: all 0.2s ease !important;
-}
-
-[class*="context-menu-option-container"]:hover {
-    background: rgba(255, 255, 255, 0.12) !important;
-}
-
-/* Reset stacking context on containers that might trap the menu */
-.series-content-VkYHB,
-[class*="series-content"] {
-    isolation: auto !important;
-    contain: none !important;
-}
-
 /* Side drawer - lower z-index than menu */
 .side-drawer-r9EuA,
 [class*="side-drawer"] {
@@ -296,7 +206,6 @@ html.mystremio-own-addons [class*="addons-container"] [class*="addons-content"] 
 }
 
 /* Video containers should not create stacking contexts */
-.video-container-ezBpK,
 .videos-nRM2D,
 .label-container-XOyzm {
     isolation: auto !important;
@@ -680,14 +589,12 @@ html.mystremio-persistent-nav #app [class*="vertical-nav-bar"] {
 /* hard seam fix between window frame and hero/nav */
 #app,
 #app [class*="main-nav-bars-container"],
-#app nav[class*="horizontal-nav-bar"],
-.hero-container {
+#app nav[class*="horizontal-nav-bar"] {
     border-top: 0 !important;
 }
 #app::before,
 #app [class*="main-nav-bars-container"]::before,
-#app nav[class*="horizontal-nav-bar"]::before,
-.hero-container::before {
+#app nav[class*="horizontal-nav-bar"]::before {
     display: none !important;
 }
 
@@ -825,7 +732,7 @@ html.mystremio-persistent-nav #app [class*="vertical-nav-bar"] {
 
 [class*="player-container"] [class*="nav-menu-container"],
 [class*="player-container"] [class*="menu-container"][class*="menu-direction"] {
-    background: rgba(42, 42, 46, 0.58) !important;
+    background: rgba(42, 42, 46, 0.88) !important;
     box-shadow:
         0 8px 32px rgba(0, 0, 0, 0.38),
         inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
@@ -836,7 +743,7 @@ html.mystremio-persistent-nav #app [class*="vertical-nav-bar"] {
 
 html.stremio-custom-player-route .context-menu-portal [class*="nav-menu-container"],
 html.stremio-custom-player-route .context-menu-portal [class*="menu-container"][class*="menu-direction"] {
-    background: rgba(42, 42, 46, 0.58) !important;
+    background: rgba(42, 42, 46, 0.88) !important;
     box-shadow:
         0 8px 32px rgba(0, 0, 0, 0.38),
         inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
@@ -853,29 +760,23 @@ html.stremio-custom-player-route .context-menu-portal [class*="menu-container"][
     box-shadow: var(--box-shadow);
 }
 
-.label-container-_VXZt {
-    display: none !important;
-}
-
 [class*="player-container"] [class*="menu-layer"] {
-    background: rgba(42, 42, 46, 0.58) !important;
-    border-radius: 50px !important;
+    background: rgba(42, 42, 46, 0.88) !important;
+    border-radius: 20px !important;
     box-shadow:
-        0 8px 32px rgba(0, 0, 0, 0.2),
-        0 4px 16px rgba(0, 0, 0, 0.1),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.1) !important;
+        0 8px 32px rgba(0, 0, 0, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-    border: 1px solid rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
 }
 
 [class*="player-container"] [class*="control-bar-container"] [class*="control-bar-buttons-container"] {
     align-items: center;
     display: flex;
     flex-direction: row;
-    background: rgba(42, 42, 46, 0.58) !important;
-    background-color: rgba(42, 42, 46, 0.58) !important;
+    background: rgba(42, 42, 46, 0.88) !important;
+    background-color: rgba(42, 42, 46, 0.88) !important;
     border-radius: 20px !important;
     box-shadow:
         0 8px 32px rgba(0, 0, 0, 0.2),
@@ -895,8 +796,8 @@ html.stremio-custom-player-route .context-menu-portal [class*="menu-container"][
 [class*="player-container"] [class*="control-bar-container"] [class*="control-bar-buttons-container"]:hover,
 [class*="player-container"] [class*="control-bar-container"] [class*="control-bar-buttons-container"]:active,
 [class*="player-container"] [class*="control-bar-container"] [class*="control-bar-buttons-container"]:focus-within {
-    background: rgba(42, 42, 46, 0.58) !important;
-    background-color: rgba(42, 42, 46, 0.58) !important;
+    background: rgba(42, 42, 46, 0.88) !important;
+    background-color: rgba(42, 42, 46, 0.88) !important;
     box-shadow:
         0 8px 32px rgba(0, 0, 0, 0.2),
         0 4px 16px rgba(0, 0, 0, 0.1),
@@ -924,7 +825,7 @@ html.stremio-custom-player-route .context-menu-portal [class*="menu-container"][
 }
 
 [class*="player-container"] [class*="side-drawer-button-layer"] {
-    background: rgba(42, 42, 46, 0.58) !important;
+    background: rgba(42, 42, 46, 0.88) !important;
     border-radius: 999px !important;
     box-shadow:
         0 8px 32px rgba(0, 0, 0, 0.2),
@@ -945,16 +846,14 @@ html.stremio-custom-player-route .context-menu-portal [class*="menu-container"][
 }
 
 .player-container-wIELK .layer-qalDW.menu-layer-HZFG9 {
-    background: rgba(42, 42, 46, 0.58) !important;
-    border-radius: 50px !important;
+    background: rgba(42, 42, 46, 0.88) !important;
+    border-radius: 20px !important;
     box-shadow:
-        0 8px 32px rgba(0, 0, 0, 0.2),
-        0 4px 16px rgba(0, 0, 0, 0.1),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.1) !important;
+        0 8px 32px rgba(0, 0, 0, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-    border: 1px solid rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
 }
 
 .next-video-popup-container-H4wnL .button-container-i4F7t.play-button-Dluk6 {
@@ -1114,178 +1013,6 @@ html.stremio-custom-player-route .context-menu-portal [class*="menu-container"][
     top: 0 !important;
 }
 
-/* Board without Dynamic Hero: clear floating horizontal nav above Continue Watching */
-#app [class*="board-container"] [class*="board-content"]:not(:has([class*="hero-slot"])) {
-    padding-top: calc(var(--horizontal-nav-bar-size, 5.5rem) + var(--safe-area-inset-top, 0px)) !important;
-}
-
-/* Hero Section */
-.hero-container {
-    position: relative;
-    display: inline-block;
-    width: 100%;
-    height: 80%;
-    overflow: hidden;
-}
-
-.hero-image {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-/*
- * Vignette only inside the image layer (sibling of overlay) so copy/buttons stay above.
- * Slot ::after is avoided — WebView paints it over overlay even with higher z-index.
- */
-#app [class*="board-content"] [class*="hero-slot"] > [class*="hero-image-stack"],
-#app [class*="board-content"] [class*="hero-slot"] > [class*="hero-container"] {
-    z-index: 1 !important;
-}
-
-#app [class*="board-content"] [class*="hero-slot"] [class*="hero-container"] {
-    z-index: 0 !important;
-}
-
-#app [class*="board-content"] [class*="hero-slot"] > [class*="hero-image-stack"]::after,
-#app [class*="board-content"] [class*="hero-slot"] > [class*="hero-container"]::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    pointer-events: none;
-    background:
-        linear-gradient(
-            to bottom,
-            rgba(0, 0, 0, 0.42) 0%,
-            rgba(0, 0, 0, 0.32) 6%,
-            rgba(0, 0, 0, 0.2) 14%,
-            rgba(0, 0, 0, 0.1) 24%,
-            rgba(0, 0, 0, 0.04) 34%,
-            rgba(0, 0, 0, 0) 46%
-        ),
-        linear-gradient(
-            to top,
-            rgb(20, 20, 20) 0%,
-            rgba(20, 20, 20, 0.92) 6%,
-            rgba(20, 20, 20, 0.72) 14%,
-            rgba(20, 20, 20, 0.48) 24%,
-            rgba(20, 20, 20, 0.26) 36%,
-            rgba(20, 20, 20, 0.12) 46%,
-            rgba(20, 20, 20, 0.04) 56%,
-            rgba(20, 20, 20, 0) 68%
-        ),
-        linear-gradient(
-            to right,
-            rgba(0, 0, 0, 0.48) 0%,
-            rgba(0, 0, 0, 0.34) 10%,
-            rgba(0, 0, 0, 0.18) 22%,
-            rgba(0, 0, 0, 0.08) 34%,
-            rgba(0, 0, 0, 0.02) 46%,
-            rgba(0, 0, 0, 0) 58%
-        );
-}
-
-#app [class*="board-content"] [class*="hero-overlay"] {
-    z-index: 10 !important;
-}
-
-#app [class*="board-content"] [class*="hero-controls"],
-#app [class*="board-content"] [class*="hero-indicators"] {
-    z-index: 11 !important;
-}
-
-.hero-overlay {
-    position: absolute;
-    width: 100%;
-    padding-left: 0;
-    padding-right: 0;
-    bottom: 0;
-
-    color: white;
-
-    font-family: "PlusJakartaSans", "TwemojiFlags", sans-serif !important;
-}
-
-.hero-overlay-image {
-    width: 90%;
-    max-width: 420px;
-    max-height: 25vh;
-    object-fit: contain;
-    object-position: left bottom;
-    margin-bottom: 30px;
-}
-
-.hero-overlay-description {
-    max-width: 500px;
-    font-size: 17px;
-    margin-bottom: 20px;
-    color: white;
-    font: normal;
-}
-
-.hero-overlay-info {
-    display: flex;
-    gap: 15px;
-    align-items: center;
-    margin-bottom: 30px;
-    font-weight: 600;
-    color: rgba(190, 190, 190, 1);
-}
-
-.hero-overlay-actions {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 50px;
-}
-
-.hero-overlay-button-watch,
-.hero-overlay-button {
-    border: 0;
-    outline: 0;
-    padding: 8px 20px;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 15px;
-    border-radius: 4px;
-    cursor: pointer;
-    color: white;
-    transition: background-color 0.3s ease;
-}
-
-.hero-overlay-button {
-    background: rgba(32, 32, 32, 0.72) !important;
-    border-radius: 999px !important;
-    box-shadow:
-        0 8px 32px rgba(0, 0, 0, 0.1),
-        0 2px 8px rgba(0, 0, 0, 0.05),
-        inset 0 1px 0 rgba(255, 255, 255, 0.2),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.1);
-    /* No live blur: it resamples the fading hero every frame in WebView2. */
-    backdrop-filter: none;
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
-    opacity: 1 !important;
-}
-
-.hero-overlay-button-watch {
-    background: rgb(0 0 0 / 62%) !important;
-    border-radius: 999px !important;
-    box-shadow:
-        0 8px 32px rgba(0, 0, 0, 0.1),
-        0 2px 8px rgba(0, 0, 0, 0.05),
-        inset 0 1px 0 rgba(255, 255, 255, 0.2),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.1);
-    backdrop-filter: none;
-    opacity: 1 !important;
-}
-
-.hero-overlay-button-watch:hover,
-.hero-overlay-button:hover {
-    background: rgba(255, 255, 255, 0.1) !important;
-}
-
 /* only do this if  */
 #app
     [class*="nav-tab-button-container"]:not(.selected)
@@ -1299,7 +1026,7 @@ html.stremio-custom-player-route .context-menu-portal [class*="menu-container"][
     .discover-content-CRsRg
     .catalog-container-VNK_T
     .selectable-inputs-container-IRz50 {
-    margin-top: 60px !important;
+    margin-top: 4.25rem !important;
 }
 
 #app
@@ -1312,7 +1039,7 @@ html.stremio-custom-player-route .context-menu-portal [class*="menu-container"][
 .library-container-zM_bj
     .library-content-PgX4O
     .selectable-inputs-container-hR3or {
-    margin-top: 4.3rem !important;
+    margin-top: 4.25rem !important;
 }
 
 .calendar-cH2jw .content-wBwrQ {
@@ -1325,10 +1052,6 @@ html.stremio-custom-player-route .context-menu-portal [class*="menu-container"][
     .addons-content-zhFBl
     .selectable-inputs-container-tUul1 {
     margin-top: 4.6rem !important;
-}
-
-.settings-container-_g1tS .settings-content-co5eU .sections-container-ZaZpD {
-    padding: 5rem 3rem !important;
 }
 
 .stremio-custom-settings-block > [class*="label-"],
@@ -1594,59 +1317,6 @@ html.stremio-custom-player-route .context-menu-portal [class*="menu-container"][
     color: #e85d8a !important;
 }
 
-/* Lieblingssprachen dropdown – identisch mit nativem Multiselect in Einstellungen */
-[class*="settings-content"] [class*="multiselect-menu"] [class*="multiselect-button"],
-[class*="settings-content"] .stremio-custom-lang-picker-trigger {
-    background: rgba(70, 70, 70, 0.22) !important;
-    box-shadow:
-        0 8px 32px rgba(0, 0, 0, 0.2),
-        0 4px 16px rgba(0, 0, 0, 0.1),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.1) !important;
-    backdrop-filter: var(--backdrop-filter) !important;
-    border: 1px solid rgba(255, 255, 255, 0.04) !important;
-    transition: all 0.2s ease !important;
-}
-
-[class*="settings-content"] [class*="multiselect-menu"]:hover [class*="multiselect-button"],
-[class*="settings-content"] [class*="multiselect-menu"].active [class*="multiselect-button"],
-[class*="settings-content"] [class*="multiselect-menu"][class*="active"] [class*="multiselect-button"],
-[class*="settings-content"] .stremio-custom-lang-picker:hover .stremio-custom-lang-picker-trigger,
-[class*="settings-content"] .stremio-custom-lang-picker.active .stremio-custom-lang-picker-trigger {
-    background: rgba(90, 90, 90, 0.35) !important;
-    border-color: rgba(255, 255, 255, 0.1) !important;
-    box-shadow:
-        0 8px 32px rgba(0, 0, 0, 0.3),
-        0 4px 16px rgba(0, 0, 0, 0.15),
-        inset 0 1px 0 rgba(255, 255, 255, 0.22),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.1) !important;
-}
-
-#stremio-custom-fav-audio-select .stremio-custom-lang-picker,
-#stremio-custom-fav-subs-select .stremio-custom-lang-picker {
-    background: var(--overlay-color) !important;
-    border-radius: 2.75rem;
-}
-
-#stremio-custom-fav-audio-select .stremio-custom-lang-picker:hover,
-#stremio-custom-fav-audio-select .stremio-custom-lang-picker.active,
-#stremio-custom-fav-subs-select .stremio-custom-lang-picker:hover,
-#stremio-custom-fav-subs-select .stremio-custom-lang-picker.active {
-    background-color: var(--overlay-color) !important;
-}
-
-.stremio-custom-lang-picker-dropdown {
-    background: rgba(30, 30, 30, 0.92) !important;
-    backdrop-filter: var(--backdrop-filter) !important;
-    border-radius: var(--border-radius) !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    box-shadow:
-        0 8px 32px rgba(0, 0, 0, 0.5),
-        0 4px 16px rgba(0, 0, 0, 0.3),
-        inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
-    padding: 0 !important;
-}
-
 .stremio-custom-fav-option {
     border-radius: 0 !important;
     margin: 0 !important;
@@ -1671,33 +1341,7 @@ html.stremio-custom-player-route .context-menu-portal [class*="menu-container"][
     backdrop-filter: var(--backdrop-filter) !important;
     border-radius: var(--border-radius) !important;
     border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    box-shadow:
-        0 8px 32px rgba(0, 0, 0, 0.5),
-        0 4px 16px rgba(0, 0, 0, 0.3),
-        inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
-}
-
-/*
- * Plugin gear selects (e.g. Anime4K quality) render MultiselectMenu inside the
- * Plugins CollapsibleDropdown portal. That portal uses overflow:hidden/auto and
- * clips the nested dropdown to a tiny inset. While a nested select is open,
- * allow the menu to escape the portal.
- */
-[class*="plugin-settings"],
-[class*="plugin-setting-row-stacked"],
-[class*="plugin-block"] {
-    overflow: visible !important;
-}
-
-[class*="custom-dropdown-panel-portal"]:has([class*="multiselect-menu"][class*="active"]),
-[class*="custom-dropdown-panel-portal"]:has([class*="dropdown"][class*="open"]),
-[class*="custom-dropdown-panel-fit"]:has([class*="multiselect-menu"][class*="active"]),
-[class*="custom-dropdown-panel-fit"]:has([class*="dropdown"][class*="open"]) {
-    overflow: visible !important;
-}
-
-[class*="plugin-settings"] [class*="multiselect-menu"] [class*="dropdown"][class*="open"] {
-    z-index: 1000 !important;
+    box-shadow: var(--mystremio-menu-shadow) !important;
 }
 
 /* TheIntroDB skip button – liquid glass */
@@ -1714,9 +1358,6 @@ html.stremio-custom-player-route .context-menu-portal [class*="menu-container"][
         inset 0 -1px 0 rgba(0, 0, 0, 0.1) !important;
     backdrop-filter: var(--backdrop-filter) !important;
     -webkit-backdrop-filter: var(--backdrop-filter) !important;
-    font-size: 15px !important;
-    padding: 8px 16px !important;
-    transition: background 0.2s ease, box-shadow 0.2s ease !important;
 }
 
 #tidb-active-btn:hover,
@@ -1728,10 +1369,6 @@ html.stremio-custom-player-route .context-menu-portal [class*="menu-container"][
         0 4px 16px rgba(0, 0, 0, 0.15),
         inset 0 1px 0 rgba(255, 255, 255, 0.22),
         inset 0 -1px 0 rgba(0, 0, 0, 0.1) !important;
-}
-
-#tidb-active-btn img {
-    filter: brightness(0) invert(1) !important;
 }
 
 /* Community Marketplace – liquid glass */
@@ -1868,164 +1505,6 @@ html.stremio-custom-player-route .context-menu-portal [class*="menu-container"][
     width: 100%;
 }
 
-/* hero */
-.hero-controls {
-    position: absolute;
-    top: 20px;
-    right: 20px;
-    display: flex;
-    gap: 8px;
-    z-index: 10;
-}
-
-.hero-control-btn {
-    background: rgba(0, 0, 0, 0.5);
-    color: white;
-    border: none;
-    padding: 8px 12px;
-    border-radius: 20px;
-    cursor: pointer;
-    font-size: 12px;
-    font-weight: 500;
-    transition: background 0.2s ease, transform 0.2s ease;
-    backdrop-filter: none;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    visibility: hidden;
-}
-
-.hero-control-btn:hover {
-    background: rgba(0, 0, 0, 0.7);
-    transform: scale(1.05);
-}
-
-.hero-indicators,
-#app [class*="board-content"] [class*="hero-indicators"] {
-    position: relative;
-    align-self: center;
-    margin: 0 0 0.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    z-index: 11;
-    padding: 6px 8px;
-    overflow: visible !important;
-    box-sizing: content-box;
-}
-
-.hero-indicator,
-#app [class*="board-content"] [class*="hero-indicators"] > *:not(.mystremio-cw-toggle) {
-    position: relative;
-    overflow: hidden;
-    padding: 0;
-    width: 10px;
-    height: 10px;
-    flex: none;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.4);
-    cursor: pointer;
-    transition: width 0.35s ease, height 0.2s ease, background 0.2s ease;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    transform: none;
-}
-
-.hero-indicator:hover,
-#app [class*="board-content"] [class*="hero-indicators"] > *:not(.mystremio-cw-toggle):hover {
-    background: rgba(255, 255, 255, 0.6);
-    /* scale does not change the row height, so the title beside the dots stays put. */
-    transform: scale(1.4);
-}
-
-.hero-indicator.active:hover,
-#app [class*="board-content"] [class*="hero-indicators"] > *.active:hover {
-    /* 1.4 on the 40px timer fills the 8px gap and touches the neighbors. */
-    transform: scale(1.15);
-}
-
-.hero-indicator.active,
-#app [class*="board-content"] [class*="hero-indicators"] > *.active {
-    width: 40px;
-    height: 10px;
-    background: rgba(255, 255, 255, 0.25);
-}
-
-/* Fill length = hero rotation (8s) minus the 350ms crossfade before the next title. */
-.hero-indicator.active::after,
-#app [class*="board-content"] [class*="hero-indicators"] > *.active::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: rgba(255, 255, 255, 0.9);
-    transform: translateX(-100%);
-    will-change: transform;
-    /* transform runs on the compositor; animating width stuttered whenever the main thread was busy. */
-    animation: mystremio-hero-indicator-fill 7.65s linear forwards;
-}
-
-@keyframes mystremio-hero-indicator-fill {
-    to {
-        transform: translateX(0);
-    }
-}
-
-.mystremio-cw-toggle {
-    width: 18px;
-    height: 14px;
-    flex: none;
-    margin-right: 2px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: rgba(255, 255, 255, 0.92);
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    transform: rotate(180deg);
-    transition: opacity 0.2s ease, transform 0.35s ease;
-}
-
-.mystremio-cw-toggle:hover {
-    opacity: 0.65;
-}
-
-.mystremio-cw-toggle span {
-    width: 11px;
-    height: 11px;
-    border-top: 2px solid currentColor;
-    border-left: 2px solid currentColor;
-    transform: translateY(2px) rotate(45deg);
-}
-
-.mystremio-cw-toggle.is-collapsed {
-    transform: none;
-}
-
-/* Hidden CW keeps its measured height so the hero overlap stays put, but the posters are gone. */
-#app [class*="board-content"].mystremio-cw-collapsed [class*="continue-watching-row"] {
-    height: var(--mystremio-hero-cw-h, 0px) !important;
-    min-height: var(--mystremio-hero-cw-h, 0px) !important;
-    overflow: hidden !important;
-    pointer-events: none !important;
-}
-
-#app [class*="board-content"].mystremio-cw-collapsed [class*="continue-watching-row"] > * {
-    display: none !important;
-}
-
-#heroImage,
-#heroLogo,
-#heroDescription,
-#heroInfo {
-    transition: opacity 0.3s ease-in-out;
-}
-
-.hero-overlay-button-watch svg,
-.hero-overlay-button svg {
-    margin-right: 4px;
-}
-
 /* IMDB Icon and Rating Styles */
 .rating-item {
     display: flex;
@@ -2041,146 +1520,9 @@ html.stremio-custom-player-route .context-menu-portal [class*="menu-container"][
     flex-shrink: 0;
 }
 
-#heroLoadingScreen {
-    display: none !important;
-}
-
-.loading-backdrop {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(135deg, #0c0c0c 0%, #1a1a1a 50%, #0c0c0c 100%);
-    background-size: 400% 400%;
-    animation: gradientShift 8s ease-in-out infinite;
-}
-
-.loading-content {
-    position: relative !important;
-    z-index: 10;
-    text-align: center;
-    color: white;
-    transform: none !important;
-    top: auto !important;
-    left: auto !important;
-}
-
-#heroLoadingScreen .loading-content {
-    position: absolute !important;
-    top: 50% !important;
-    left: 50% !important;
-    transform: translate(-50%, -50%) !important;
-}
-
 /* Prevent any interference during ghost clicks */
 body.ghost-clicking {
     overflow: hidden !important;
-}
-
-body.ghost-clicking #heroLoadingScreen {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    transform: none !important;
-}
-
-.loading-logo-container {
-    position: relative;
-    display: inline-block;
-    height: 100px;
-    margin-bottom: 30px;
-}
-
-.loading-logo {
-    width: 80px;
-    height: 80px;
-    object-fit: contain;
-    animation: logoFloat 3s ease-in-out infinite;
-    position: relative;
-    z-index: 2;
-}
-
-.loading-pulse {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
-    animation: pulse 2s ease-in-out infinite;
-}
-
-.loading-text {
-    font-size: 16px;
-    font-weight: 400;
-    color: rgba(255, 255, 255, 0.9);
-    margin-bottom: 20px;
-    min-height: 20px;
-    transition: all 0.3s ease;
-    text-shadow: 0 0 10px rgba(139, 69, 255, 0.3);
-}
-
-.loading-bar {
-    width: 200px;
-    height: 2px;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 1px;
-    overflow: hidden;
-    margin: 0 auto;
-    position: relative;
-}
-
-.loading-progress {
-    height: 100%;
-    background: linear-gradient(90deg, #fff);
-    background-size: 200% 100%;
-    border-radius: 1px;
-    width: 0%;
-    transition: width 0.5s ease;
-    animation: shimmer 2s linear infinite;
-}
-
-@keyframes gradientShift {
-    0%,
-    100% {
-        background-position: 0% 50%;
-    }
-    50% {
-        background-position: 100% 50%;
-    }
-}
-
-@keyframes logoFloat {
-    0%,
-    100% {
-        transform: translateY(0px);
-    }
-    50% {
-        transform: translateY(-10px);
-    }
-}
-
-@keyframes pulse {
-    0%,
-    100% {
-        transform: translate(-50%, -50%) scale(1);
-        opacity: 0.7;
-    }
-    50% {
-        transform: translate(-50%, -50%) scale(1.2);
-        opacity: 0.3;
-    }
-}
-
-@keyframes shimmer {
-    0% {
-        background-position: -200% 0%;
-    }
-    100% {
-        background-position: 200% 0%;
-    }
 }
 
 /* ========================= ENHANCED VERTICAL NAV ANIMATIONS ========================= */
@@ -2229,7 +1571,7 @@ body.ghost-clicking #heroLoadingScreen {
         inset 0 -1px 0 rgba(0, 0, 0, 0.1) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-    border: 2px solid rgba(255, 255, 255, 0.5) !important;
+    border: 1px solid rgba(255, 255, 255, 0.5) !important;
     opacity: 1 !important;
     transform: none !important;
     overflow: visible !important;
@@ -2279,13 +1621,6 @@ body.ghost-clicking #heroLoadingScreen {
     transition: all 0.1s ease-out !important;
 }
 
-/* Smooth focus states */
-#app [class*="nav-tab-button-container"]:focus {
-    outline: 2px solid rgba(255, 255, 255, 0.3) !important;
-    outline-offset: 2px !important;
-    transition: outline 0.2s ease-out !important;
-}
-
 /* Activate the indicator when any tab is hovered */
 #app [class*="vertical-nav-bar-container"]:hover::before {
     transform: translateY(-50%) scaleX(1) !important;
@@ -2293,6 +1628,11 @@ body.ghost-clicking #heroLoadingScreen {
 
 .menu-xeE06 {
     padding: 7rem 1.5rem !important;
+}
+
+/* The nav floats over the page (nav-content-container top: 0), so settings pages start below it. */
+#app [class*="settings-container"] [class*="settings-content"] > [class*="pane"] {
+    padding-top: calc(var(--horizontal-nav-bar-size, 5.5rem) + var(--safe-area-inset-top, 0px) + 1rem) !important;
 }
 
 .custom-episode-title {
@@ -2311,43 +1651,11 @@ body.ghost-clicking #heroLoadingScreen {
 }
 
 /* ========================= PLAYER TITLE FIX ========================= */
-/* Hide the stream source/addon name that shows by default */
-.player-container-wIELK
-    .info-bar-container-Hp7be
-    .title-container-p70JY
-    .title-GU3f7 {
-    display: none !important;
-}
-
-/* Show the actual video/episode title instead */
-.player-container-wIELK
-    .info-bar-container-Hp7be
-    .title-container-p70JY
-    .video-title-r7ufx,
-.player-container-wIELK
-    .info-bar-container-Hp7be
-    .title-container-p70JY
-    [class*="video-title"],
-.player-container-wIELK
-    .info-bar-container-Hp7be
-    .title-container-p70JY
-    [class*="meta-title"] {
-    display: block !important;
-    font-size: 1.2rem !important;
-    font-weight: 600 !important;
-    color: rgba(255, 255, 255, 0.95) !important;
-}
 
 /* Alternative: If the title still shows stream source, this targets the label directly */
 .player-container-wIELK .control-bar-container-xsWA7 [class*="title"] {
     font-size: 1.1rem !important;
     color: rgba(255, 255, 255, 0.9) !important;
-}
-
-/* Make sure the info bar shows proper content */
-.player-container-wIELK .info-bar-container-Hp7be {
-    display: flex !important;
-    align-items: center !important;
 }
 
 .seek-bar-container-JGGTa .label-QFbsS {
@@ -2371,8 +1679,8 @@ body.ghost-clicking #heroLoadingScreen {
     align-items: center;
     display: flex;
     flex-direction: row;
-    background: rgba(42, 42, 46, 0.58) !important;
-    background-color: rgba(42, 42, 46, 0.58) !important;
+    background: rgba(42, 42, 46, 0.88) !important;
+    background-color: rgba(42, 42, 46, 0.88) !important;
     border-radius: 20px !important;
     box-shadow:
         0 8px 32px rgba(0, 0, 0, 0.2),
@@ -2391,8 +1699,8 @@ body.ghost-clicking #heroLoadingScreen {
 .control-bar-container-xsWA7 .control-bar-buttons-container-SWhkU:hover,
 .control-bar-container-xsWA7 .control-bar-buttons-container-SWhkU:active,
 .control-bar-container-xsWA7 .control-bar-buttons-container-SWhkU:focus-within {
-    background: rgba(42, 42, 46, 0.58) !important;
-    background-color: rgba(42, 42, 46, 0.58) !important;
+    background: rgba(42, 42, 46, 0.88) !important;
+    background-color: rgba(42, 42, 46, 0.88) !important;
 }
 
 .slider-container-nJz5F .track-gItfW {
@@ -2425,7 +1733,7 @@ body.ghost-clicking #heroLoadingScreen {
     right: -4rem;
     top: 50%;
     transform: translateY(-50%);
-    background: rgba(42, 42, 46, 0.58) !important;
+    background: rgba(42, 42, 46, 0.88) !important;
     border-radius: 999px !important;
     box-shadow:
         0 8px 32px rgba(0, 0, 0, 0.2),
@@ -2467,7 +1775,7 @@ body.ghost-clicking #heroLoadingScreen {
  * Continue Watching title bar:
  * - Collapse stock 4rem slot (CW → next catalog gap).
  * - Native titles (Titlebar off): same font size + cover gap as Enhanced Titlebar
- *   (.enhanced-title 16px / .enhanced-title-bar padding 5px) — nothing else.
+ *   (.enhanced-title 16px / .enhanced-title-bar padding 4px) — nothing else.
  * - Enhanced Titlebar still sizes itself via height: auto.
  */
 [class*="continue-watching-row"] [class*="meta-item-container"] [class*="title-bar-container"] {
@@ -2493,9 +1801,9 @@ body.ghost-clicking #heroLoadingScreen {
 [class*="continue-watching-row"]
     [class*="meta-item-container"]
     [class*="title-bar-container"]:not(.enhanced-title-bar) {
-    padding-top: 5px !important;
-    padding-right: 10px !important;
-    padding-bottom: 0.1rem !important;
+    padding-top: 4px !important;
+    padding-right: 8px !important;
+    padding-bottom: 2px !important;
     padding-left: 4px !important;
 }
 
@@ -2589,12 +1897,10 @@ body.ghost-clicking #heroLoadingScreen {
     .play-icon-outer-r3iKR {
     background: rgba(255, 255, 255, 0.3) !important;
     border-radius: 999px !important;
-    box-shadow:
-        0 4px 16px rgba(0, 0, 0, 0.3),
-        inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3) !important;
     backdrop-filter: blur(12px) saturate(160%) !important;
     border: 1px solid rgba(255, 255, 255, 0.2) !important;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease !important;
 }
 
 /* Default play icon color */
@@ -2603,7 +1909,7 @@ body.ghost-clicking #heroLoadingScreen {
     .play-icon-layer-vpQIo
     .play-icon-QmEEA {
     color: rgba(255, 255, 255, 0.9) !important;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    transition: color 0.15s ease !important;
 }
 
 /* Create full-poster gray overlay on hover (hidden by default) */
@@ -2620,7 +1926,7 @@ body.ghost-clicking #heroLoadingScreen {
     opacity: 0 !important;
     z-index: 5 !important;
     pointer-events: none !important;
-    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    transition: opacity 0.15s ease !important;
     border-radius: inherit !important;
 }
 
@@ -2635,14 +1941,7 @@ body.ghost-clicking #heroLoadingScreen {
     .play-icon-layer-vpQIo
     .play-icon-outer-r3iKR {
     background: rgba(255, 255, 255, 0.45) !important;
-    box-shadow:
-        0 8px 32px rgba(0, 0, 0, 0.4),
-        0 4px 16px rgba(0, 0, 0, 0.2),
-        inset 0 1px 0 rgba(255, 255, 255, 0.6),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.1) !important;
-    backdrop-filter: blur(16px) saturate(200%) brightness(110%) !important;
-    border: 1.5px solid rgba(255, 255, 255, 0.5) !important;
-    transform: scale(1.02) !important;
+    border-color: rgba(255, 255, 255, 0.4) !important;
 }
 
 /* HOVER STATE: Bright white play icon */
@@ -2650,181 +1949,24 @@ body.ghost-clicking #heroLoadingScreen {
     .poster-container-qkw48:hover
     .play-icon-layer-vpQIo
     .play-icon-QmEEA {
-    color: rgba(255, 255, 255, 1) !important;
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3)) !important;
+    color: #fff !important;
 }
 
 /* ========================= WATCHED FLAG GLASS STYLING ========================= */
 
-/* Watched flag container - keep original position */
-.upcoming-watched-container-msCaq {
-    z-index: 20 !important;
-}
-
-/* Watched flag inner container - glass morphism with yellow tinge */
-.upcoming-watched-container-msCaq .watched-container-gvzs3 {
-    display: flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-    padding: 6px 12px !important;
-    background: rgba(255, 220, 100, 0.35) !important;
-    border-radius: 999px !important;
-    box-shadow:
-        0 4px 16px rgba(0, 0, 0, 0.3),
-        inset 0 1px 0 rgba(255, 240, 150, 0.5) !important;
-    backdrop-filter: blur(12px) saturate(160%) !important;
-    border: 1px solid rgba(255, 200, 80, 0.4) !important;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-}
-
-/* Hover effect for watched flag */
-.upcoming-watched-container-msCaq .watched-container-gvzs3:hover {
-    background: rgba(255, 210, 80, 0.45) !important;
-    box-shadow:
-        0 6px 20px rgba(0, 0, 0, 0.4),
-        inset 0 1px 0 rgba(255, 240, 150, 0.6) !important;
-    backdrop-filter: blur(14px) saturate(180%) brightness(105%) !important;
-    border: 1px solid rgba(255, 190, 60, 0.5) !important;
-    transform: scale(1.02) !important;
-}
-
-/* Watched flag icon */
-.upcoming-watched-container-msCaq .flag-icon-RDrvf {
-    width: 14px !important;
-    height: 14px !important;
-    color: rgba(255, 255, 255, 0.95) !important;
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3)) !important;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-}
-
-/* Watched flag label */
-.upcoming-watched-container-msCaq .flag-label-zJloD {
-    font-size: 12px !important;
-    font-weight: 600 !important;
-    color: rgba(255, 255, 255, 0.95) !important;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
-    letter-spacing: 0.3px !important;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-}
-
-/* Enhance on hover */
-.upcoming-watched-container-msCaq
-    .watched-container-gvzs3:hover
-    .flag-icon-RDrvf,
-.upcoming-watched-container-msCaq
-    .watched-container-gvzs3:hover
-    .flag-label-zJloD {
-    color: rgba(255, 255, 255, 1) !important;
-    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4)) !important;
-}
-
 /* ========================= UPCOMING FLAG GLASS STYLING (GREEN) ========================= */
-
-/* Upcoming flag container - keep original position */
-.upcoming-watched-container-msCaq {
-    z-index: 20 !important;
-}
-
-/* Upcoming flag inner container - glass morphism with green tinge */
-.upcoming-watched-container-msCaq .upcoming-container-LXfQ7 {
-    display: flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-    padding: 6px 12px !important;
-    background: rgba(100, 255, 150, 0.35) !important;
-    border-radius: 999px !important;
-    box-shadow:
-        0 4px 16px rgba(0, 0, 0, 0.3),
-        inset 0 1px 0 rgba(150, 255, 180, 0.5) !important;
-    backdrop-filter: blur(12px) saturate(160%) !important;
-    border: 1px solid rgba(80, 255, 120, 0.4) !important;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-}
-
-/* Hover effect for upcoming flag */
-.upcoming-watched-container-msCaq .upcoming-container-LXfQ7:hover {
-    background: rgba(90, 255, 140, 0.45) !important;
-    box-shadow:
-        0 6px 20px rgba(0, 0, 0, 0.4),
-        inset 0 1px 0 rgba(150, 255, 180, 0.6) !important;
-    backdrop-filter: blur(14px) saturate(180%) brightness(105%) !important;
-    border: 1px solid rgba(70, 255, 110, 0.5) !important;
-    transform: scale(1.02) !important;
-}
-
-/* Upcoming flag label */
-.upcoming-watched-container-msCaq .upcoming-container-LXfQ7 .flag-label-zJloD {
-    font-size: 12px !important;
-    font-weight: 600 !important;
-    color: rgba(255, 255, 255, 0.95) !important;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
-    letter-spacing: 0.3px !important;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-}
-
-/* Enhance on hover */
-.upcoming-watched-container-msCaq
-    .upcoming-container-LXfQ7:hover
-    .flag-label-zJloD {
-    color: rgba(255, 255, 255, 1) !important;
-    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4)) !important;
-}
 
 .meta-item-container-Tj0Ib {
     overflow: hidden;
+}
+/* The 5.2 item menu (right-click / more) renders inside the tile; unclip while it is open. */
+.meta-item-container-Tj0Ib.active {
+    overflow: visible;
 }
 
 .custom-icon {
     width: 1.9rem !important;
     height: 1.6rem !important;
-}
-
-.meta-links-container-dh69_ .links-container-C8Mw9 .link-container-gHxPW {
-    background: rgba(70, 70, 70, 0.22) !important;
-    backdrop-filter: var(--backdrop-filter) !important;
-    border: 1px solid rgba(255, 255, 255, 0.04) !important;
-    box-shadow:
-        0 0px 0px rgba(0, 0, 0, 0.2),
-        0 0px 10px rgba(0, 0, 0, 0.1),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.1) !important;
-}
-
-.meta-preview-container-o22hc
-    .action-buttons-container-XbKVa
-    .action-button-XIZa3.wide {
-    background: rgba(70, 70, 70, 0.22) !important;
-    box-shadow:
-        0 8px 32px rgba(0, 0, 0, 0.2),
-        0 4px 16px rgba(0, 0, 0, 0.1),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.1) !important;
-    backdrop-filter: var(--backdrop-filter) !important;
-    border: 1px solid rgba(255, 255, 255, 0.04) !important;
-}
-
-.meta-preview-container-o22hc .ratings-zUtHH {
-    background: rgba(70, 70, 70, 0.22) !important;
-    box-shadow:
-        0 8px 32px rgba(0, 0, 0, 0.2),
-        0 4px 16px rgba(0, 0, 0, 0.1),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.1) !important;
-    backdrop-filter: var(--backdrop-filter) !important;
-    border: 1px solid rgba(255, 255, 255, 0.04) !important;
-}
-
-.meta-preview-container-o22hc
-    .action-buttons-container-XbKVa
-    .action-button-XIZa3 {
-    background: rgba(70, 70, 70, 0.22) !important;
-    box-shadow:
-        0 8px 32px rgba(0, 0, 0, 0.2),
-        0 4px 16px rgba(0, 0, 0, 0.1),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.1) !important;
-    backdrop-filter: var(--backdrop-filter) !important;
-    border: 1px solid rgba(255, 255, 255, 0.04) !important;
 }
 
 .chip-L3r9A.active-jnhyP {
@@ -2839,7 +1981,6 @@ body.ghost-clicking #heroLoadingScreen {
     will-change: auto !important;
 }
 
-.menu-xeE06 .button-DNmYL.selected-S7SeK,
 [class*="selectable-inputs"] [class*="button"].selected,
 [class*="selectable-inputs"] [class*="select-input"][class*="selected"],
 [class*="library-content"] [class*="button"][class*="selected"],
@@ -2920,7 +2061,6 @@ body.ghost-clicking #heroLoadingScreen {
 }
 
 .library-container-zM_bj .meta-item-container-Tj0Ib .poster-container-qkw48 .watched-icon-layer-bi3DO {
-    background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.5) 100%) !important;
     backdrop-filter: none !important;
 }
 
@@ -2965,7 +2105,7 @@ body.ghost-clicking #heroLoadingScreen {
     border-left: 4px solid #fff;
     border-bottom: 4px solid #fff;
     transform: rotate(-45deg);
-    margin-bottom: 6px; /* spacing between check and label */
+    margin-bottom: 4px; /* spacing between check and label */
     box-sizing: border-box;
 }
 
@@ -2979,10 +2119,8 @@ body.ghost-clicking #heroLoadingScreen {
     content: "Watched";
     display: block;
     color: #fff;
-    font-weight: 700;
+    font-weight: 500;
     font-size: 14px;
-    letter-spacing: 0.6px;
-    text-transform: none;
 }
 
 .dropdown-MWaxp {
@@ -3023,17 +2161,6 @@ body.ghost-clicking #heroLoadingScreen {
     border: 1px solid rgba(255, 255, 255, 0.04) !important;
 }
 
-.option-vFOAS .content-P2T0i .button {
-    background: rgba(70, 70, 70, 0.22) !important;
-    box-shadow:
-        0 8px 32px rgba(0, 0, 0, 0.2),
-        0 4px 16px rgba(0, 0, 0, 0.1),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.1) !important;
-    backdrop-filter: var(--backdrop-filter) !important;
-    border: 1px solid rgba(255, 255, 255, 0.04) !important;
-}
-
 [class*="multiselect-menu"] {
     background: transparent !important;
     box-shadow: none !important;
@@ -3044,17 +2171,6 @@ body.ghost-clicking #heroLoadingScreen {
     background: transparent !important;
 }
 
-[class*="multiselect-menu"] [class*="multiselect-button"] {
-    background: rgba(70, 70, 70, 0.22) !important;
-    box-shadow:
-        0 4px 16px rgba(0, 0, 0, 0.25),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.1) !important;
-    backdrop-filter: var(--backdrop-filter) !important;
-    border: 1px solid rgba(255, 255, 255, 0.04) !important;
-}
-
-[class*="select-choices-wrapper"] [class*="multiselect-menu"] [class*="dropdown"],
 [class*="multiselect-menu"] [class*="dropdown"] {
     background: rgba(30, 30, 30, 0.95) !important;
     backdrop-filter: var(--backdrop-filter) !important;
@@ -3072,17 +2188,6 @@ body.ghost-clicking #heroLoadingScreen {
 
 .item-PwXPg.today-JJfHO .heading-aqSxF {
     background: rgba(255, 255, 255, 0.12) !important;
-}
-
-.shortcut-container-iOrn9 kbd {
-    background: rgba(70, 70, 70, 0.22) !important;
-    box-shadow:
-        0 8px 0px rgba(0, 0, 0, 0.2),
-        0 4px 16px rgba(0, 0, 0, 0.1),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.1) !important;
-    backdrop-filter: var(--backdrop-filter) !important;
-    border: 1px solid rgba(255, 255, 255, 0.04) !important;
 }
 
 .library-container-zM_bj .library-content-PgX4O .meta-items-container-IKrND {
@@ -3119,10 +2224,11 @@ body.ghost-clicking #heroLoadingScreen {
 
 /* Side drawer main container - glass background */
 .side-drawer-r9EuA.side-drawer-layer-CZtJ1 {
-    background: rgba(20, 20, 20, 0.85) !important;
-    backdrop-filter: blur(20px) saturate(140%) !important;
-    border-left: 1px solid rgba(255, 255, 255, 0.08) !important;
-    box-shadow: -4px 0 24px rgba(0, 0, 0, 0.3) !important;
+    background: rgba(42, 42, 46, 0.88) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-left: 1px solid rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
     z-index: 100 !important;
 }
 
@@ -3154,75 +2260,7 @@ body.ghost-clicking #heroLoadingScreen {
     transform: scale(1.05) !important;
 }
 
-/* Season navigation buttons */
-.seasons-bar-container-nOZjG .prev-season-button-bs1GQ,
-.seasons-bar-container-nOZjG .next-season-button-RrYAq {
-    background: rgba(70, 70, 70, 0.25) !important;
-    border-radius: 8px !important;
-    box-shadow:
-        0 2px 8px rgba(0, 0, 0, 0.2),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15) !important;
-    backdrop-filter: blur(10px) !important;
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-}
-
-.seasons-bar-container-nOZjG .prev-season-button-bs1GQ:not(.disabled):hover,
-.seasons-bar-container-nOZjG .next-season-button-RrYAq:not(.disabled):hover {
-    background: rgba(90, 90, 90, 0.35) !important;
-    box-shadow:
-        0 4px 12px rgba(0, 0, 0, 0.3),
-        inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
-    transform: translateY(-1px) !important;
-}
-
-.seasons-bar-container-nOZjG .prev-season-button-bs1GQ.disabled,
-.seasons-bar-container-nOZjG .next-season-button-RrYAq.disabled {
-    opacity: 0.4 !important;
-}
-
-/* Season selector dropdown */
-.seasons-bar-container-nOZjG .multiselect-menu-qMdaj .multiselect-button-XXdgA {
-    background: rgba(70, 70, 70, 0.25) !important;
-    border-radius: 8px !important;
-    box-shadow:
-        0 2px 8px rgba(0, 0, 0, 0.2),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15) !important;
-    backdrop-filter: blur(10px) !important;
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-}
-
-.seasons-bar-container-nOZjG
-    .multiselect-menu-qMdaj
-    .multiselect-button-XXdgA:hover {
-    background: rgba(90, 90, 90, 0.35) !important;
-    box-shadow:
-        0 4px 12px rgba(0, 0, 0, 0.3),
-        inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
-}
-
-/* Episode list items - glass cards */
-.side-drawer-r9EuA .video-container-ezBpK {
-    background: rgba(50, 50, 50, 0.2) !important;
-    border-radius: 12px !important;
-    box-shadow:
-        0 2px 8px rgba(0, 0, 0, 0.2),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-    backdrop-filter: blur(8px) !important;
-    border: 1px solid rgba(255, 255, 255, 0.06) !important;
-    margin-bottom: 8px !important;
-}
-
-/* Episode thumbnail styling */
-.side-drawer-r9EuA .thumbnail-container-Zm8Cl {
-    border-radius: 8px !important;
-    overflow: hidden !important;
-    position: relative !important;
-}
-
 /* Play button icon in side drawer - frosted glass style */
-.side-drawer-r9EuA .icon-rAZvO,
 .side-drawer-r9EuA svg[viewBox="0 0 512 512"]:has(path[d*="231.137"]) {
     width: 48px !important;
     height: 48px !important;
@@ -3235,76 +2273,6 @@ body.ghost-clicking #heroLoadingScreen {
     backdrop-filter: blur(12px) saturate(160%) !important;
     border: 1px solid rgba(255, 255, 255, 0.2) !important;
     color: rgba(255, 255, 255, 0.95) !important;
-}
-
-/* Container for play icon if it exists */
-.side-drawer-r9EuA .thumbnail-container-Zm8Cl > svg,
-.side-drawer-r9EuA .thumbnail-container-Zm8Cl [class*="icon"] {
-    position: absolute !important;
-    top: 50% !important;
-    left: 50% !important;
-    transform: translate(-50%, -50%) !important;
-    z-index: 10 !important;
-}
-
-/* Episode progress bar - glass style */
-.side-drawer-r9EuA .progress-bar-container-w8eFT {
-    background: rgba(255, 255, 255, 0.1) !important;
-    border-radius: 2px !important;
-    overflow: hidden !important;
-}
-
-.side-drawer-r9EuA .progress-bar-E23CT {
-    background: rgba(255, 255, 255, 0.9) !important;
-    box-shadow: 0 0 8px rgba(255, 255, 255, 0.5) !important;
-    border-radius: 2px !important;
-}
-
-.side-drawer-r9EuA .progress-bar-background-Q7aEH {
-    background: rgba(0, 0, 0, 0.2) !important;
-}
-
-/* Episode title styling */
-.side-drawer-r9EuA .title-container-NcfV9 {
-    font-weight: 600 !important;
-    color: rgba(255, 255, 255, 0.95) !important;
-}
-
-/* Release date label */
-.side-drawer-r9EuA .released-container-XLPqf {
-    color: rgba(255, 255, 255, 0.6) !important;
-    font-size: 11px !important;
-}
-
-/* Meta preview container at top */
-.side-drawer-r9EuA .side-drawer-meta-preview-pB8v6 {
-    background: rgba(50, 50, 50, 0.25) !important;
-    border-radius: 12px !important;
-    box-shadow:
-        0 4px 16px rgba(0, 0, 0, 0.3),
-        inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
-    backdrop-filter: blur(12px) !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    padding: 16px !important;
-    margin-bottom: 16px !important;
-}
-
-/* Show logo */
-.side-drawer-r9EuA .logo-X3hTV {
-    filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5)) !important;
-}
-
-/* Description text */
-.side-drawer-r9EuA .description-container-yi8iU {
-    color: rgba(255, 255, 255, 0.8) !important;
-    line-height: 1.5 !important;
-}
-
-/* Runtime and release labels */
-.side-drawer-r9EuA .runtime-label-TzAGI,
-.side-drawer-r9EuA .release-info-label-LPJMB {
-    color: rgba(255, 255, 255, 0.7) !important;
-    font-size: 13px !important;
 }
 
 /* ========================= DATA ENRICHMENT PLUGIN STYLES ========================= */
@@ -3397,7 +2365,7 @@ body.ghost-clicking #heroLoadingScreen {
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.2s ease;
+    transition: background 0.16s ease, opacity 0.16s ease;
     opacity: 0;
     pointer-events: none;
 }
@@ -3415,7 +2383,6 @@ body.ghost-clicking #heroLoadingScreen {
 
 .enhanced-scroll-btn:hover {
     background: rgba(0, 0, 0, 0.85);
-    transform: translateY(-50%) scale(1.1);
 }
 
 .enhanced-scroll-left {
@@ -3430,11 +2397,6 @@ body.ghost-clicking #heroLoadingScreen {
 .enhanced-genres-section,
 .enhanced-franchise-section {
     margin-bottom: 24px;
-}
-
-[class*="meta-details"].mystremio-de-active [class*="meta-links-container"]:not([class*="enhanced-"]),
-[class*="meta-preview"].mystremio-de-active [class*="meta-links-container"]:not([class*="enhanced-"]) {
-    display: none !important;
 }
 
 .enhanced-genre-icon-circle {
@@ -3489,13 +2451,12 @@ body.ghost-clicking #heroLoadingScreen {
     border-radius: 999px;
     backdrop-filter: var(--backdrop-filter);
     border: 1px solid rgba(255, 255, 255, 0.08);
-    transition: all 0.3s ease;
+    transition: background 0.16s ease;
     cursor: pointer;
 }
 
 .enhanced-cast-item:hover {
     background: rgba(90, 90, 90, 0.35);
-    transform: translateY(-2px);
 }
 
 .enhanced-cast-image-container {
@@ -3551,11 +2512,11 @@ body.ghost-clicking #heroLoadingScreen {
     flex-shrink: 0;
     width: 180px;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: transform 0.16s ease;
 }
 
 .enhanced-poster-item:hover {
-    transform: translateY(-6px) scale(1.03);
+    transform: translateY(-2px);
 }
 
 .enhanced-poster-item img,
@@ -3612,35 +2573,6 @@ body.ghost-clicking #heroLoadingScreen {
     overflow: hidden !important;
 }
 
-/* Section heading */
-.data-enrichment-settings-section .section-heading-Zp2bz {
-    display: flex !important;
-    align-items: center !important;
-    padding: 16px 20px !important;
-    background: rgba(255, 255, 255, 0.03) !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
-    transition: background 0.2s ease !important;
-}
-
-.data-enrichment-settings-section .section-heading-Zp2bz:hover {
-    background: rgba(255, 255, 255, 0.06) !important;
-}
-
-/* Icon styling */
-.data-enrichment-settings-section .icon-mYqgJ {
-    font-size: 18px !important;
-    margin-right: 12px !important;
-    filter: drop-shadow(0 0 8px rgba(255, 165, 0, 0.5)) !important;
-}
-
-/* Section label */
-.data-enrichment-settings-section .section-label-EgxHt {
-    font-size: 15px !important;
-    font-weight: 600 !important;
-    color: rgba(255, 255, 255, 0.95) !important;
-    letter-spacing: 0.3px !important;
-}
-
 /* Settings content area */
 .data-enrichment-settings-section .de-settings-content {
     padding: 16px 20px !important;
@@ -3651,13 +2583,6 @@ body.ghost-clicking #heroLoadingScreen {
 
 .data-enrichment-settings-section .de-settings-content.de-collapsed {
     display: none !important;
-}
-
-/* Option containers */
-.data-enrichment-settings-section .option-container-pZ9Ip {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 8px !important;
 }
 
 /* Toggle row layout */
@@ -3675,13 +2600,6 @@ body.ghost-clicking #heroLoadingScreen {
 .data-enrichment-settings-section .de-toggle-row:hover {
     background: rgba(255, 255, 255, 0.06) !important;
     border-color: rgba(255, 255, 255, 0.08) !important;
-}
-
-/* Labels */
-.data-enrichment-settings-section .label-YVD3e {
-    font-size: 14px !important;
-    font-weight: 500 !important;
-    color: rgba(255, 255, 255, 0.85) !important;
 }
 
 /* Input field styling */
@@ -4265,40 +3183,6 @@ body.ghost-clicking #heroLoadingScreen {
     width: 100% !important;
 }
 
-/* Detail-only: flush backdrop (do not touch Board nav overflow — stock clip keeps hero edge clean) */
-#app [class*="metadetails-container"] {
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-}
-
-#app [class*="metadetails-container"] [class*="background-image-layer"] {
-    background-color: var(--background) !important;
-    left: 0 !important;
-    right: 0 !important;
-    top: 0 !important;
-    bottom: 0 !important;
-}
-
-[class*="hero-row"] {
-    margin-bottom: 0.25rem !important;
-    /* Drop the bitmap once the row is off screen. auto keeps the height from the last paint. */
-    content-visibility: auto;
-    contain-intrinsic-size: auto 100vh;
-}
-
-#app [class*="board-content"] [class*="hero-image-stack"] {
-    transform: translateZ(0);
-}
-
-[class*="hero-row"] + [class*="board-row"] {
-    margin-top: 0.5rem !important;
-}
-
-[class*="hero-image-"] {
-    object-fit: cover !important;
-    object-position: center center !important;
-}
-
 /* ========================= MYSTREMIO: UPDATER BANNER ========================= */
 /*
  * Native banner used --primary-accent-color for the bar background.
@@ -4404,13 +3288,11 @@ html body #app [class*="updater-banner"] [class*="close"] svg {
 }
 
 /* The main action is white, everything else stays glass. */
-.hero-overlay-button-watch,
 #app [class*="install-button-container"] {
     background: #fff !important;
     color: rgb(20, 20, 20) !important;
     font-weight: 600 !important;
 }
-.hero-overlay-button-watch:hover,
 #app [class*="install-button-container"]:hover {
     background: rgba(255, 255, 255, 0.86) !important;
 }
@@ -4420,28 +3302,346 @@ html body #app [class*="updater-banner"] [class*="close"] svg {
     fill: rgb(20, 20, 20) !important;
 }
 
-/* Line icons in place of the characters "▶" and "ⓘ". */
-.hero-overlay-button-watch .play-icon,
-.hero-overlay-button .info-icon {
-    flex: none;
-    width: 16px;
-    height: 16px;
-    font-size: 0 !important;
-    background: currentColor;
-    -webkit-mask: center / contain no-repeat;
-    mask: center / contain no-repeat;
-}
-.hero-overlay-button-watch .play-icon {
-    -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M8 5v14l11-7z'/></svg>");
-    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M8 5v14l11-7z'/></svg>");
-}
-.hero-overlay-button .info-icon {
-    -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><circle cx='12' cy='12' r='9'/><path d='M12 11v6M12 7.5v.5'/></svg>");
-    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><circle cx='12' cy='12' r='9'/><path d='M12 11v6M12 7.5v.5'/></svg>");
-}
-
 /* The slogan is already in quotation marks; hierarchy comes from size and colour, not from bold italics. */
 .detail-slogan {
     font-style: normal !important;
     font-weight: 500 !important;
+    /* 5.2: the slogan sits right under the logo inside the details Hero. */
+    margin-top: 0.75rem !important;
+}
+
+/* ======================= STREMIO 5.2 (stremio-web 39897a6) =======================
+ * Hashed names come from the CSS modules of the pinned stremio-web build. They stay
+ * stable as long as the .less file paths do; re-check them on every upstream update.
+ */
+
+/* Shared glass surface for pills, round buttons and menus on the new pages. */
+:root {
+    --mystremio-glass-bg: rgba(70, 70, 70, 0.22);
+    --mystremio-glass-bg-hover: rgba(255, 255, 255, 0.14);
+    --mystremio-glass-border: 1px solid rgba(255, 255, 255, 0.06);
+    --mystremio-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    --mystremio-menu-bg: rgba(30, 30, 30, 0.92);
+    --mystremio-menu-shadow: var(--outer-glow);
+}
+
+/* ---------- Board Spotlight: the MyStremio hero ---------- */
+
+/* Taller than upstream, like the old hero: the first row starts at about 80% of the window. */
+@media (min-height: 500px) {
+    .spotlight-x1itn {
+        height: clamp(38rem, calc(var(--dynamic-viewport-height) * 0.8), 64rem) !important;
+    }
+}
+
+/* MyStremio has no vertical nav bar: drop upstream's 6rem left gutter from the Spotlight board,
+   so rows, hero copy and logo start on the same left edge as without Spotlight. */
+.board-content-container-ToQTz.with-spotlight-IjBeV .board-content-nPWv1 {
+    --vertical-nav-bar-size: 0rem;
+}
+
+/* Backdrop runs to the window top behind the nav; only the bottom fades into the board. */
+.spotlight-x1itn .art-p4FTB {
+    -webkit-mask-image: linear-gradient(180deg, #000 0, #000 72%, rgba(0, 0, 0, 0.55) 88%, transparent 100%) !important;
+    mask-image: linear-gradient(180deg, #000 0, #000 72%, rgba(0, 0, 0, 0.55) 88%, transparent 100%) !important;
+}
+
+.spotlight-x1itn .scrim-BiY8m {
+    background:
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.2) 14%, rgba(0, 0, 0, 0) 40%),
+        linear-gradient(to right, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.36) 22%, rgba(0, 0, 0, 0.1) 44%, rgba(0, 0, 0, 0) 60%) !important;
+}
+
+/* Copy sits above the dot pager, the pager sits above the first row. */
+.spotlight-x1itn .slide-RSG42,
+.board-spotlight-fZq6R .content-sYY0J {
+    bottom: 7.75rem !important;
+    gap: 1rem !important;
+}
+
+/* Old hero order: logo, description, facts, buttons. */
+.slide-RSG42 .description-AZ2_k {
+    order: 1;
+    max-width: 32rem !important;
+    font-size: 1.125rem !important;
+    line-height: 1.5 !important;
+    color: rgba(255, 255, 255, 0.92) !important;
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
+}
+
+.slide-RSG42 .facts-oksaG {
+    order: 2;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.slide-RSG42 .actions-K2F6P {
+    order: 3;
+    gap: 0.5rem !important;
+    margin-top: 0.25rem !important;
+}
+
+/* Main action is white, like the install button; everything else is glass. */
+.slide-RSG42 .watch-GjAGU {
+    height: 2.75rem !important;
+    padding: 0 1.25rem 0 1rem !important;
+    gap: 0.5rem !important;
+    border-radius: 999px !important;
+    background: #fff !important;
+    color: rgb(20, 20, 20) !important;
+    font-size: 0.95rem !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+    transition: background-color 0.15s ease !important;
+}
+
+.slide-RSG42 .watch-GjAGU .icon-Ugkfs {
+    width: 1.125rem !important;
+    height: 1.125rem !important;
+    color: rgb(20, 20, 20) !important;
+    fill: rgb(20, 20, 20) !important;
+}
+
+.slide-RSG42 .watch-GjAGU:hover,
+.slide-RSG42 .watch-GjAGU:focus {
+    filter: none !important;
+    background: rgba(255, 255, 255, 0.86) !important;
+}
+
+.slide-RSG42 .toggle-xEJ2M,
+.slide-RSG42 .round-MDN9P {
+    width: 2.75rem !important;
+    height: 2.75rem !important;
+    background: rgba(32, 32, 32, 0.72) !important;
+    border: var(--mystremio-glass-border) !important;
+    box-shadow: var(--mystremio-glass-shadow) !important;
+    /* No live blur: it resamples the cross-fading backdrop every frame in WebView2. */
+    backdrop-filter: none !important;
+}
+
+/* One visual height (about 1.2rem): each glyph fills its box differently. */
+.slide-RSG42 .toggle-xEJ2M {
+    --glyph: 1.6rem !important;
+}
+
+.slide-RSG42 .round-MDN9P .icon-Ugkfs {
+    width: 1.375rem !important;
+    height: 1.375rem !important;
+}
+
+.slide-RSG42 .round-MDN9P[aria-label="More Info"] .icon-Ugkfs {
+    width: 1.65rem !important;
+    height: 1.65rem !important;
+}
+
+.slide-RSG42 .toggle-xEJ2M:hover,
+.slide-RSG42 .toggle-xEJ2M:focus,
+.slide-RSG42 .round-MDN9P:hover,
+.slide-RSG42 .round-MDN9P:focus {
+    background: rgba(255, 255, 255, 0.16) !important;
+}
+
+/* Dot pager, centered above the first row. */
+.spotlight-x1itn .pager-Tpbnz {
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 4.5rem !important;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.pager-A9DVV {
+    gap: 0.25rem !important;
+}
+
+/* The full-width strip above is the same element and ignores the mouse; its dots and buttons must not. */
+.pager-A9DVV > * {
+    pointer-events: auto;
+}
+
+.pager-A9DVV .segments-_ANYm {
+    gap: 8px !important;
+    padding: 0 0.25rem !important;
+}
+
+.pager-A9DVV .segment-qXo6S {
+    width: 10px !important;
+    height: 1.75rem !important;
+    transition: width 0.35s ease !important;
+}
+
+.pager-A9DVV .segment-qXo6S.on-QLxEi {
+    width: 40px !important;
+}
+
+.pager-A9DVV .segment-qXo6S .bar-Spx3R {
+    height: 10px !important;
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.4) !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+    transition: background-color 0.15s ease !important;
+}
+
+.pager-A9DVV .segment-qXo6S.on-QLxEi .bar-Spx3R {
+    background: rgba(255, 255, 255, 0.25) !important;
+}
+
+.pager-A9DVV .segment-qXo6S .fill-Gq_v0 {
+    background: rgba(255, 255, 255, 0.9) !important;
+}
+
+.pager-A9DVV .segment-qXo6S:not(.on-QLxEi):hover .bar-Spx3R {
+    background: rgba(255, 255, 255, 0.6) !important;
+}
+
+/* Previous / pause / next stay for keyboard and mouse but only show while the pager is in use. */
+.pager-A9DVV .control-dg2cD {
+    width: 1.75rem !important;
+    height: 1.75rem !important;
+    opacity: 0 !important;
+    background: rgba(32, 32, 32, 0.72) !important;
+    border: var(--mystremio-glass-border);
+    backdrop-filter: none !important;
+    transition: opacity 0.2s ease !important;
+}
+
+.pager-A9DVV .control-dg2cD > svg {
+    width: 0.8rem !important;
+    height: 0.8rem !important;
+}
+
+.pager-A9DVV:hover .control-dg2cD,
+.pager-A9DVV:focus-within .control-dg2cD {
+    opacity: 0.85 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pager-A9DVV .segment-qXo6S,
+    .pager-A9DVV .segment-qXo6S .bar-Spx3R {
+        transition: none !important;
+    }
+}
+
+/* ---------- Context menus (MetaItem right click, video rows, subtitles) ---------- */
+
+.context-menu-kWx7C,
+.menu-container-EUaqA,
+.menu-ARBWd {
+    background: var(--mystremio-menu-bg) !important;
+    backdrop-filter: var(--backdrop-filter-menu) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 12px !important;
+    box-shadow: var(--mystremio-menu-shadow) !important;
+    padding: 6px !important;
+}
+
+.menu-container-EUaqA .option-container-iHl6R,
+.menu-ARBWd .option-EiWCu,
+.context-menu-option-na6Oz {
+    border-radius: 8px !important;
+    padding: 0.7rem 1rem !important;
+    transition: background-color 0.2s ease !important;
+}
+
+.menu-container-EUaqA .option-container-iHl6R:hover,
+.menu-container-EUaqA .option-container-iHl6R:focus,
+.menu-ARBWd .option-EiWCu:hover,
+.menu-ARBWd .option-EiWCu:focus,
+.context-menu-option-na6Oz:hover,
+.context-menu-option-na6Oz:focus {
+    background: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* ---------- Dropdowns (MultiselectMenu) ---------- */
+
+.multiselect-menu-qMdaj:hover,
+.multiselect-menu-qMdaj.active-gKhO5 {
+    background: transparent !important;
+}
+
+.multiselect-menu-qMdaj .button-teWrC {
+    background: var(--mystremio-glass-bg) !important;
+    border: var(--mystremio-glass-border) !important;
+    box-shadow: var(--mystremio-glass-shadow) !important;
+    backdrop-filter: var(--backdrop-filter) !important;
+    transition: background-color 0.2s ease !important;
+}
+
+.multiselect-menu-qMdaj:hover .button-teWrC,
+.multiselect-menu-qMdaj.active-gKhO5 .button-teWrC {
+    background: rgba(90, 90, 90, 0.35) !important;
+}
+
+.multiselect-menu-qMdaj .dropdown-MWaxp,
+.menu-popup-MnFmL {
+    background: var(--mystremio-menu-bg) !important;
+    backdrop-filter: var(--backdrop-filter-menu) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: var(--mystremio-menu-shadow) !important;
+}
+
+/* ---------- Settings cards ---------- */
+
+.group-schEY .card-MfwV4 {
+    background: var(--mystremio-glass-bg) !important;
+    border: var(--mystremio-glass-border) !important;
+    box-shadow: none !important;
+}
+
+/* ---------- Details page ---------- */
+
+.actions-vSzfT .button-obORB,
+.actions-vSzfT .group-HhJHU,
+.links-vymh7 .pill-xrCzt,
+.seasons-bar-eMVKS .step-JyGyV,
+.seasons-bar-eMVKS .seasons-H3OSf .button-teWrC {
+    background: var(--mystremio-glass-bg) !important;
+    border: var(--mystremio-glass-border) !important;
+    box-shadow: var(--mystremio-glass-shadow) !important;
+    backdrop-filter: var(--backdrop-filter) !important;
+}
+
+.actions-vSzfT .button-obORB:hover,
+.actions-vSzfT .button-obORB:focus,
+.links-vymh7 .pill-xrCzt:hover,
+.links-vymh7 .pill-xrCzt:focus,
+.seasons-bar-eMVKS .step-JyGyV:hover,
+.seasons-bar-eMVKS .step-JyGyV:focus-visible,
+.seasons-bar-eMVKS .seasons-H3OSf .button-teWrC:hover {
+    background: var(--mystremio-glass-bg-hover) !important;
+    border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+/* The seasons bar wrapper keeps the native pill; the glass sits on its button. */
+.seasons-bar-eMVKS .seasons-H3OSf {
+    background: transparent !important;
+}
+
+/* Main action is white here too. */
+.play-button-UgPyE:not(.disabled-d_WyM) {
+    background: #fff !important;
+    color: rgb(20, 20, 20) !important;
+}
+
+.play-button-UgPyE:not(.disabled-d_WyM):hover,
+.play-button-UgPyE:not(.disabled-d_WyM):focus {
+    background: rgba(255, 255, 255, 0.86) !important;
+}
+
+.play-button-UgPyE:not(.disabled-d_WyM) .separator-HJ8eC {
+    background: rgba(20, 20, 20, 0.3) !important;
+}
+
+/* ---------- Discover preview island ---------- */
+
+/* The nav floats over the page (nav-content-container top: 0), so the island starts level
+   with the filter row instead of under the fullscreen and profile buttons. */
+.discover-container-L6OGL .discover-content-CRsRg .preview-MQxcK {
+    /* 4.25rem filter row offset + its 1.5rem padding */
+    margin-top: 5.75rem !important;
+    background: rgba(30, 30, 30, 0.72) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: none !important;
 }

@@ -19,8 +19,9 @@ use crate::stremio_app::{
     constants::{
         APP_NAME, ENABLE_AUTOUPDATER, UPDATE_INTERVAL, WINDOW_MIN_HEIGHT, WINDOW_MIN_WIDTH,
     },
-    custom_api,
-    ipc::{RPCRequest, RPCResponse},
+    custom_api, external_player,
+    ipc::{CacheDirectoryRequest, RPCRequest, RPCResponse, LOCAL_SERVER_URL},
+    mpv_config,
     splash::SplashImage,
     stremio_player::Player,
     stremio_wevbiew::{apply_ui_scale, WebView},
@@ -87,6 +88,8 @@ pub struct MainWindow {
     pub requested_webview_transparent: Arc<Mutex<Option<bool>>>,
     /// Pending allowlisted power action, canonical: "sleep", "close", "sleep,close", …
     pub requested_power: Arc<Mutex<Option<String>>>,
+    pub requested_cache_directory: Arc<Mutex<Option<CacheDirectoryRequest>>>,
+    pub requested_mpv_config: Arc<Mutex<Option<u64>>>,
     pub saved_window_style: RefCell<WindowStyle>,
     /// Not owned by the main window: an owned window hides when the main window is minimized.
     pub pip: RefCell<Option<crate::stremio_app::pip::Session>>,
@@ -94,6 +97,14 @@ pub struct MainWindow {
     pub embed: nwg::EmbedResource,
     #[nwg_resource(source_embed: Some(&data.embed), source_embed_str: Some("MAINICON"))]
     pub window_icon: nwg::Icon,
+    #[nwg_resource(title: "Choose cache folder", action: nwg::FileDialogAction::OpenDirectory)]
+    pub cache_directory_picker: nwg::FileDialog,
+    #[nwg_resource(
+        title: "Choose mpv configuration file",
+        action: nwg::FileDialogAction::Open,
+        filters: "mpv config(*.conf)|Any(*.*)"
+    )]
+    pub mpv_config_picker: nwg::FileDialog,
     #[nwg_control(icon: Some(&data.window_icon), title: APP_NAME, flags: "MAIN_WINDOW")]
     #[nwg_events(
         OnWindowClose: [Self::on_quit(SELF, EVT_DATA)],
@@ -162,6 +173,12 @@ pub struct MainWindow {
     #[nwg_control]
     #[nwg_events(OnNotice: [Self::on_streaming_server_ready_notice] )]
     pub streaming_server_ready_notice: nwg::Notice,
+    #[nwg_control]
+    #[nwg_events(OnNotice: [Self::on_cache_directory_notice] )]
+    pub cache_directory_notice: nwg::Notice,
+    #[nwg_control]
+    #[nwg_events(OnNotice: [Self::on_mpv_config_notice] )]
+    pub mpv_config_notice: nwg::Notice,
 }
 
 impl MainWindow {
@@ -240,8 +257,14 @@ impl MainWindow {
 
         self.tray.tray_show_hide.set_checked(!self.start_hidden);
 
-        // Bounded wait after the splash is visible (server was spawned during UI build).
-        self.server.wait_ready(time::Duration::from_secs(15));
+        // Bounded wait after the splash is visible (servers were spawned during UI build).
+        // Only the local web UI must be up to navigate; the web app reconnects to EngineFS
+        // itself (custom_bootstrap ensureStreamingServerConnected). A launch file/magnet
+        // still waits for EngineFS so open-media does not hit a booting server.
+        self.server.wait_webui(time::Duration::from_secs(5));
+        if !self.command.is_empty() {
+            self.server.wait_ready(time::Duration::from_secs(15));
+        }
 
         custom_api::init();
         self.webview.endpoint.set(self.webui_url.clone()).ok();
@@ -381,6 +404,12 @@ impl MainWindow {
         let requested_window_chrome = self.requested_window_chrome.clone();
         let requested_webview_transparent = self.requested_webview_transparent.clone();
         let requested_power = self.requested_power.clone();
+        let requested_cache_directory = self.requested_cache_directory.clone();
+        let cache_directory_sender = self.cache_directory_notice.sender();
+        let requested_mpv_config = self.requested_mpv_config.clone();
+        let mpv_config_sender = self.mpv_config_notice.sender();
+        // The web UI sends its synced profile scale on every start; only later changes are user choices.
+        let mut interface_scale_received = false;
         thread::spawn(move || loop {
             let Ok(raw) = web_rx.recv() else {
                 break;
@@ -464,7 +493,81 @@ impl MainWindow {
                 match msg.get_method() {
                     // The handshake. Here we send some useful data to the WEB UI
                     None if msg.is_handshake() => {
-                        web_tx_web.send(RPCResponse::get_handshake()).ok();
+                        web_tx_web
+                            .send(RPCResponse::get_handshake(mpv_config::path().as_deref()))
+                            .ok();
+                    }
+                    Some("pick-cache-directory") => {
+                        if let Some(request) = msg.get_params().and_then(|params| {
+                            serde_json::from_value::<CacheDirectoryRequest>(params.clone()).ok()
+                        }) {
+                            let mut pending = requested_cache_directory.lock().unwrap();
+                            let error = if request.server_url != LOCAL_SERVER_URL {
+                                Some("The folder picker is only available for the shell's local server")
+                            } else if pending.is_some() {
+                                Some("A folder picker is already open")
+                            } else {
+                                None
+                            };
+                            if let Some(error) = error {
+                                web_tx_web
+                                    .send(RPCResponse::cache_directory_selected(
+                                        request.request_id,
+                                        Err(error.to_owned()),
+                                    ))
+                                    .ok();
+                            } else {
+                                *pending = Some(request);
+                                cache_directory_sender.notice();
+                            }
+                        }
+                    }
+                    Some("pick-mpv-config") => {
+                        if let Some(request_id) = msg
+                            .get_params()
+                            .and_then(|params| params.get("requestId"))
+                            .and_then(|value| value.as_u64())
+                        {
+                            let mut pending = requested_mpv_config.lock().unwrap();
+                            if pending.is_some() {
+                                web_tx_web
+                                    .send(RPCResponse::mpv_config_selected(
+                                        request_id,
+                                        Err("A file picker is already open".to_owned()),
+                                    ))
+                                    .ok();
+                            } else {
+                                *pending = Some(request_id);
+                                mpv_config_sender.notice();
+                            }
+                        }
+                    }
+                    Some("reset-mpv-config") => {
+                        if let Some(request_id) = msg
+                            .get_params()
+                            .and_then(|params| params.get("requestId"))
+                            .and_then(|value| value.as_u64())
+                        {
+                            let result = mpv_config::set("")
+                                .map(|_| mpv_config::path())
+                                .map_err(|error| error.to_string());
+                            web_tx_web
+                                .send(RPCResponse::mpv_config_selected(request_id, result))
+                                .ok();
+                        }
+                    }
+                    Some("win-set-interface-scale") => {
+                        if let Some(scale) = msg
+                            .get_params()
+                            .and_then(|params| params.get("scale"))
+                            .and_then(|value| value.as_u64())
+                        {
+                            // Keep the per-monitor scale at startup; bind later changes to this monitor.
+                            if interface_scale_received {
+                                custom_api::set_ui_scale(scale as u32);
+                            }
+                            interface_scale_received = true;
+                        }
                     }
                     Some("win-set-visibility") => {
                         if let Some(fullscreen) = msg
@@ -551,48 +654,9 @@ impl MainWindow {
                         }
                     }
                     Some("play-external") => {
-                        if let Some(arg) = msg.get_params() {
-                            let arg = arg.as_str().unwrap_or("");
-                            let arg_lc = arg.to_lowercase();
-                            const ALLOWED_SCHEMES: &[&str] = &["mpv://", "vlc://", "potplayer://"];
-                            let allowed = ALLOWED_SCHEMES.iter().any(|s| arg_lc.starts_with(s));
-                            if !arg.is_empty() && allowed {
-                                if let Some(stream_url) =
-                                    arg_lc.starts_with("mpv://").then(|| &arg[6..])
-                                {
-                                    // `--` ends mpv's option parsing; the stream URL can't smuggle flags.
-                                    let mpv_paths: Vec<String> = vec![
-                                        std::env::var("ProgramFiles")
-                                            .ok()
-                                            .map(|v| format!("{v}\\mpv\\mpv.exe")),
-                                        std::env::var("ProgramFiles(x86)")
-                                            .ok()
-                                            .map(|v| format!("{v}\\mpv\\mpv.exe")),
-                                        std::env::var("LOCALAPPDATA")
-                                            .ok()
-                                            .map(|v| format!("{v}\\Programs\\mpv\\mpv.exe")),
-                                        std::env::var("LOCALAPPDATA")
-                                            .ok()
-                                            .map(|v| format!("{v}\\mpv\\mpv.exe")),
-                                        Some("mpv.exe".to_string()),
-                                    ]
-                                    .into_iter()
-                                    .flatten()
-                                    .collect();
-                                    for path in &mpv_paths {
-                                        if Command::new(path)
-                                            .arg("--")
-                                            .arg(stream_url)
-                                            .creation_flags(CREATE_BREAKAWAY_FROM_JOB)
-                                            .spawn()
-                                            .is_ok()
-                                        {
-                                            break;
-                                        }
-                                    }
-                                } else {
-                                    open::that(arg).ok();
-                                }
+                        if let Some(arg) = msg.get_params().and_then(|value| value.as_str()) {
+                            if let Err(error) = external_player::play(arg) {
+                                eprintln!("External player request failed: {error}");
                             }
                         }
                     }
@@ -849,6 +913,65 @@ impl MainWindow {
         self.webview.execute_script(
             r#"try{window.__stremioCustomNudgeBoardCatalogLoadRange&&window.__stremioCustomNudgeBoardCatalogLoadRange('splash-hide');}catch(e){}"#,
         );
+    }
+    fn on_cache_directory_notice(&self) {
+        let request = self.requested_cache_directory.lock().unwrap().clone();
+        let Some(request) = request else { return };
+        if let Some(directory) = &request.directory {
+            // An unplugged drive must not prevent choosing a different folder.
+            self.cache_directory_picker.set_default_folder(directory).ok();
+        }
+        // Show runs a nested message loop; keep the pending request, but no locks or borrows.
+        let result = if self.cache_directory_picker.run(Some(&self.window)) {
+            self.cache_directory_picker
+                .get_selected_item()
+                .map_err(|error| error.to_string())
+                .and_then(|path| {
+                    path.into_string()
+                        .map(Some)
+                        .map_err(|_| "The selected folder path is not valid Unicode".to_owned())
+                })
+        } else {
+            Ok(None)
+        };
+        self.requested_cache_directory.lock().unwrap().take();
+        if let Some((web_tx, _)) = self.webview.channel.borrow().as_ref() {
+            web_tx
+                .send(RPCResponse::cache_directory_selected(request.request_id, result))
+                .ok();
+        }
+    }
+    fn on_mpv_config_notice(&self) {
+        let request_id = *self.requested_mpv_config.lock().unwrap();
+        let Some(request_id) = request_id else { return };
+        let directory = mpv_config::path()
+            .and_then(|path| Path::new(&path).parent().map(Path::to_path_buf))
+            .or_else(|| std::env::var_os("APPDATA").map(|dir| PathBuf::from(dir).join("mpv")));
+        if let Some(directory) = directory.as_deref().and_then(Path::to_str) {
+            self.mpv_config_picker.set_default_folder(directory).ok();
+        }
+        let result = if self.mpv_config_picker.run(Some(&self.window)) {
+            self.mpv_config_picker
+                .get_selected_item()
+                .map_err(|error| error.to_string())
+                .and_then(|path| {
+                    path.into_string()
+                        .map_err(|_| "The selected file path is not valid Unicode".to_owned())
+                })
+                .and_then(|path| {
+                    mpv_config::set(&path)
+                        .map(|_| Some(path))
+                        .map_err(|error| error.to_string())
+                })
+        } else {
+            Ok(mpv_config::path())
+        };
+        self.requested_mpv_config.lock().unwrap().take();
+        if let Some((web_tx, _)) = self.webview.channel.borrow().as_ref() {
+            web_tx
+                .send(RPCResponse::mpv_config_selected(request_id, result))
+                .ok();
+        }
     }
     fn on_focus_notice(&self) {
         self.window.set_visible(true);

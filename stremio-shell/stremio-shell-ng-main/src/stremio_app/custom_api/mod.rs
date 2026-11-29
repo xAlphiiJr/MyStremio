@@ -2,7 +2,7 @@ mod aniskip_proxy;
 mod api_keys;
 mod imdb_suggest;
 mod introdb_proxy;
-mod paths;
+pub(crate) mod paths;
 mod ratings_proxy;
 // Android has no second libmpv for hover stills.
 #[cfg(not(target_os = "android"))]
@@ -192,6 +192,14 @@ pub fn register_ui_scale_apply_sender(sender: flume::Sender<()>) {
 
 pub fn register_power_resume_sender(sender: flume::Sender<()>) {
     let _ = POWER_RESUME_TX.set(Mutex::new(Some(sender)));
+}
+
+/// Saves a user-chosen UI scale, binds it to the current monitor and applies it.
+pub fn set_ui_scale(percent: u32) -> u32 {
+    let normalized = save_ui_scale_percent(percent);
+    mark_ui_scale_user_bind(normalized);
+    request_ui_scale_apply();
+    normalized
 }
 
 pub fn request_ui_scale_apply() {
@@ -647,10 +655,7 @@ pub fn handle_request(message: &Value) -> Option<String> {
                         .or_else(|| v.as_i64().map(|n| if n < 0 { 0 } else { n as u64 }))
                 })
                 .unwrap_or(100) as u32;
-            let normalized = save_ui_scale_percent(percent);
-            mark_ui_scale_user_bind(normalized);
-            request_ui_scale_apply();
-            json!(normalized)
+            json!(set_ui_scale(percent))
         }
         "recover-streaming-server" => {
             request_power_resume();

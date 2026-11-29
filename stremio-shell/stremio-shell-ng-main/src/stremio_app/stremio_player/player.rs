@@ -1,5 +1,6 @@
 use crate::stremio_app::custom_api;
 use crate::stremio_app::ipc;
+use crate::stremio_app::mpv_config;
 use crate::stremio_app::RPCResponse;
 use flume::{Receiver, Sender};
 use libmpv2::{events::Event, events::EventContext, Format, Mpv, SetData};
@@ -198,6 +199,15 @@ fn create_shareable_mpv(window_handle: HWND) -> Arc<Mpv> {
         Ok(())
     });
     let mpv = Arc::new(mpv.expect("cannot build MPV"));
+    // libmpv2 4.x only loads config files after init; no file is loaded yet, so all options apply.
+    if let Some(path) = mpv_config::path() {
+        if let Err(error) = mpv.load_config(&path) {
+            eprintln!("mpv: cannot load {path}: {error:?}");
+        }
+        // A user config must not break the web player's end-of-file handling.
+        let _ = mpv.set_property("keep-open", "no");
+        let _ = mpv.set_property("loop-file", "no");
+    }
     apply_stored_player_volume(&mpv);
     mpv
 }

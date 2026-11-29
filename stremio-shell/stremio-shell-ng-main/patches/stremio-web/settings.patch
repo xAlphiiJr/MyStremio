@@ -1,0 +1,304 @@
+diff --git a/src/common/CONSTANTS.js b/src/common/CONSTANTS.js
+index cda5dcbff..c6f27b1ae 100644
+--- a/src/common/CONSTANTS.js
++++ b/src/common/CONSTANTS.js
+@@ -8,7 +8,8 @@ const SUBTITLES_SIZES = [75, 100, 125, 150, 175, 200, 250];
+ const SUBTITLES_FONTS = ['PlusJakartaSans', 'Arial', 'Halvetica', 'Times New Roman', 'Verdana', 'Courier', 'Lucida Console', 'sans-serif', 'serif', 'monospace'];
+ const SEEK_TIME_DURATIONS = [3000, 5000, 10000, 15000, 20000, 30000];
+ const NEXT_VIDEO_POPUP_DURATIONS = [0, 5000, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000, 50000, 55000, 60000, 65000, 70000, 75000, 80000, 85000, 90000];
+-const INTERFACE_SCALES = [75, 100, 125, 150, 175];
++// MyStremio: up to 250% for 4K TVs (core stores interfaceScale as u8; the shell snaps to the same steps).
++const INTERFACE_SCALES = [75, 100, 125, 150, 175, 200, 250];
+ const CATALOG_PREVIEW_SIZE = 10;
+ const CATALOG_PAGE_SIZE = 100;
+ const NONE_EXTRA_VALUE = 'None';
+diff --git a/src/routes/Settings/Device/Device.tsx b/src/routes/Settings/Device/Device.tsx
+index a1150ff02..6fa8672d3 100644
+--- a/src/routes/Settings/Device/Device.tsx
++++ b/src/routes/Settings/Device/Device.tsx
+@@ -2,7 +2,7 @@
+ 
+ import React from 'react';
+ import { useTranslation } from 'react-i18next';
+-import { useDiscord, usePlatform } from 'stremio/common';
++import { usePlatform } from 'stremio/common';
+ import { MultiselectMenu, Toggle } from 'stremio/components';
+ import { Group, Row } from '../components';
+ import useDeviceOptions from './useDeviceOptions';
+@@ -16,7 +16,6 @@ const Device = ({ profile }: Props) => {
+     const { t } = useTranslation();
+     const platform = usePlatform();
+     const { shell } = platform;
+-    const discord = useDiscord();
+ 
+     const {
+         surroundSoundToggle,
+@@ -27,7 +26,6 @@ const Device = ({ profile }: Props) => {
+         pauseOnMinimizeToggle,
+         quitOnCloseToggle,
+         escExitFullscreenToggle,
+-        discordRpcToggle,
+         mpvConfigSelect,
+     } = useDeviceOptions(profile);
+ 
+@@ -85,12 +83,6 @@ const Device = ({ profile }: Props) => {
+                         <Row rowId={'esc'} label={t('SETTINGS_FULLSCREEN_EXIT')}>
+                             <Toggle aria-label={t('SETTINGS_FULLSCREEN_EXIT')} {...escExitFullscreenToggle} />
+                         </Row>
+-                        {
+-                            discord.available &&
+-                                <Row rowId={'discord'} label={t('SETTINGS_DISCORD')}>
+-                                    <Toggle aria-label={t('SETTINGS_DISCORD')} {...discordRpcToggle} />
+-                                </Row>
+-                        }
+                     </Group>
+             }
+         </React.Fragment>
+diff --git a/src/routes/Settings/Help/Help.tsx b/src/routes/Settings/Help/Help.tsx
+index 4229342fb..27e45448d 100644
+--- a/src/routes/Settings/Help/Help.tsx
++++ b/src/routes/Settings/Help/Help.tsx
+@@ -4,6 +4,7 @@ import React, { useCallback, useMemo } from 'react';
+ import { useTranslation } from 'react-i18next';
+ import { usePlatform, useToast } from 'stremio/common';
+ import { Group, LinkRow, Row, RowButton } from '../components';
++import { AboutMyStremio } from '../MyStremio';
+ import styles from './Help.less';
+ 
+ type Props = {
+@@ -42,6 +43,7 @@ const Help = ({ streamingServer }: Props) => {
+             <Group title={t('SETTINGS_GROUP_HELP')}>
+                 <LinkRow label={t('SETTINGS_SUPPORT')} href={'https://stremio.zendesk.com/hc/en-us'} />
+             </Group>
++            <AboutMyStremio />
+             <Group title={t('ABOUT_STREMIO')}>
+                 {
+                     versions.map(({ id, label, value, display }) => (
+diff --git a/src/routes/Settings/Settings.tsx b/src/routes/Settings/Settings.tsx
+index 3505c750e..38b5adcac 100644
+--- a/src/routes/Settings/Settings.tsx
++++ b/src/routes/Settings/Settings.tsx
+@@ -25,6 +25,7 @@ import Streaming from './Streaming';
+ import Account from './Account';
+ import Shortcuts from './Shortcuts';
+ import Help from './Help';
++import { Content, Extras, Plugins, QuickSettings } from './MyStremio';
+ import styles from './Settings.less';
+ 
+ const Settings = () => {
+@@ -177,6 +178,10 @@ const Settings = () => {
+     } else {
+         content = (
+             <Page title={page.label} scope={page.scope} onBack={hubLayout ? onBack : undefined}>
++                {page.id === PAGES.QUICK && <QuickSettings profile={profile} />}
++                {page.id === PAGES.CONTENT && <Content />}
++                {page.id === PAGES.PLUGINS && <Plugins />}
++                {page.id === PAGES.EXTRAS && <Extras />}
+                 {page.id === PAGES.INTERFACE && <Interface profile={profile} spotlight={spotlight} />}
+                 {page.id === PAGES.PLAYER && <Player profile={profile} />}
+                 {page.id === PAGES.INTEGRATIONS && <Integrations profile={profile} trakt={trakt} />}
+diff --git a/src/routes/Settings/constants.ts b/src/routes/Settings/constants.ts
+index e49a611d8..637f3210b 100644
+--- a/src/routes/Settings/constants.ts
++++ b/src/routes/Settings/constants.ts
+@@ -1,4 +1,8 @@
+ const PAGES = {
++    QUICK: 'quick',
++    CONTENT: 'content',
++    PLUGINS: 'plugins',
++    EXTRAS: 'extras',
+     INTERFACE: 'interface',
+     PLAYER: 'player',
+     INTEGRATIONS: 'integrations',
+diff --git a/src/routes/Settings/useSettingsPages.ts b/src/routes/Settings/useSettingsPages.ts
+index 1be359c4b..92c783a92 100644
+--- a/src/routes/Settings/useSettingsPages.ts
++++ b/src/routes/Settings/useSettingsPages.ts
+@@ -30,6 +30,16 @@ const useSettingsPages = () => {
+         const savedScope = installed ? t('SETTINGS_SCOPE_SAVED_ON_DEVICE') : t('SETTINGS_SCOPE_SAVED_IN_BROWSER');
+ 
+         return [
++            {
++                id: 'mystremio',
++                label: 'MyStremio',
++                pages: [
++                    { id: PAGES.QUICK, icon: 'settings-outline', label: 'Quick Settings', scope: null },
++                    { id: PAGES.CONTENT, icon: 'list', label: 'Content', scope: savedScope },
++                    { id: PAGES.PLUGINS, icon: 'addons-outline', label: 'Plugins', scope: null },
++                    { id: PAGES.EXTRAS, icon: 'cloud-library', label: 'Extras', scope: null },
++                ],
++            },
+             {
+                 id: 'preferences',
+                 label: t('SETTINGS_GROUP_PREFERENCES'),
+diff --git a/src/routes/Settings/useSettingsSearch.ts b/src/routes/Settings/useSettingsSearch.ts
+index 08e3e07b7..b0bd10cab 100644
+--- a/src/routes/Settings/useSettingsSearch.ts
++++ b/src/routes/Settings/useSettingsSearch.ts
+@@ -2,7 +2,7 @@
+ 
+ import { useMemo } from 'react';
+ import { useTranslation } from 'react-i18next';
+-import { useDiscord, usePlatform, useShortcuts } from 'stremio/common';
++import { usePlatform, useShortcuts } from 'stremio/common';
+ import { PAGES } from './constants';
+ import isTraktAuthenticated from './isTraktAuthenticated';
+ import { isCacheLocationSupported } from './Streaming/useCacheLocation';
+@@ -40,7 +40,6 @@ const toWords = (text: string) => text.toLowerCase().split(/[^\p{L}\p{N}%]+/u).f
+ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Profile, streamingServer: StreamingServer, spotlightPicks: number) => {
+     const { t } = useTranslation();
+     const platform = usePlatform();
+-    const discord = useDiscord();
+     const { grouped: shortcutGroups } = useShortcuts();
+ 
+     const candidates = useMemo(() => {
+@@ -53,6 +52,29 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
+         const row = (page: string, rowId: string, label: string, keys = '', button = ''): Candidate => ({ terms: [`${label} ${keys} ${button}`], label, page, row: rowId });
+ 
+         const byPage: Record<string, Candidate[]> = {
++            [PAGES.QUICK]: [
++                row(PAGES.QUICK, 'msQuickSubs', 'Quick select subtitles', 'language captions favorite'),
++                row(PAGES.QUICK, 'msQuickAudio', 'Quick select audio', 'language dub favorite'),
++                row(PAGES.QUICK, 'msFavSubs', 'Favorite subtitle languages', 'captions'),
++                row(PAGES.QUICK, 'msFavAudio', 'Favorite audio languages', 'dub'),
++                row(PAGES.QUICK, 'msQuickPlayRes', 'Quick Play resolution', 'watch now 4k 1080p'),
++                row(PAGES.QUICK, 'msQuickPlayQuality', 'Quick Play quality', 'watch now hdr remux bluray'),
++                row(PAGES.QUICK, 'msAutoskip', 'Autoskip', 'skip intro credits recap preview'),
++                row(PAGES.QUICK, 'msReload', 'Reload MyStremio', 'restart refresh'),
++            ],
++            [PAGES.CONTENT]: [
++                { terms: ['Organize content catalogs board discover search streams addons order hide show drag'], label: 'Organize content', page: PAGES.CONTENT },
++            ],
++            [PAGES.PLUGINS]: [
++                row(PAGES.PLUGINS, 'msApiKeys', 'API Keys', 'tmdb rpdb mdblist introdb token'),
++                row(PAGES.PLUGINS, 'msPluginsFolder', 'Plugins folder', 'open plugin.js'),
++            ],
++            [PAGES.EXTRAS]: [
++                row(PAGES.EXTRAS, 'msPreload', 'Buffer ahead', 'preload cache seconds'),
++                row(PAGES.EXTRAS, 'msStreamCache', 'Stream cache', 'clear'),
++                row(PAGES.EXTRAS, 'msLibraryCsv', 'Library export', 'backup export import csv collections movies series'),
++                row(PAGES.EXTRAS, 'msDiscord', 'Discord Rich Presence', 'rpc status'),
++            ],
+             [PAGES.INTERFACE]: [
+                 row(PAGES.INTERFACE, 'lang', t('SETTINGS_UI_LANGUAGE'), 'language translation locale'),
+                 row(PAGES.INTERFACE, 'zoom', t('SETTINGS_UI_ZOOM'), 'scale size bigger smaller'),
+@@ -94,7 +116,6 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
+                     row(PAGES.DEVICE, 'quit', t('SETTINGS_QUIT_ON_CLOSE'), 'tray window'),
+                     row(PAGES.DEVICE, 'esc', t('SETTINGS_FULLSCREEN_EXIT'), 'esc keyboard fullscreen'),
+                 ] : []),
+-                ...(shell.active && discord.available ? [row(PAGES.DEVICE, 'discord', t('SETTINGS_DISCORD'), 'rich presence rpc')] : []),
+             ],
+             [PAGES.STREAMING]: [
+                 { terms: [`${t('SETTINGS_GROUP_STREAMING_SERVER')} url address`], label: t('SETTINGS_GROUP_STREAMING_SERVER'), page: PAGES.STREAMING, row: 'urls' },
+@@ -133,6 +154,8 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
+                 { terms: [t('TERMS_OF_SERVICE')], label: t('TERMS_OF_SERVICE'), page: PAGES.HELP },
+                 { terms: [t('PRIVACY_POLICY')], label: t('PRIVACY_POLICY'), page: PAGES.HELP },
+                 { terms: [t('SETTINGS_SOURCE_CODE')], label: t('SETTINGS_SOURCE_CODE'), page: PAGES.HELP },
++                { terms: ['MyStremio on GitHub repository'], label: 'MyStremio on GitHub', page: PAGES.HELP },
++                ...(shell.active ? [row(PAGES.HELP, 'msUpdate', 'Update MyStremio', 'update now upgrade version')] : []),
+             ],
+         };
+ 
+@@ -145,7 +168,7 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
+                 ...(byPage[page.id] ?? []).map((candidate) => ({ ...candidate, crumb })),
+             ];
+         }));
+-    }, [t, groups, platform, discord.available, profile, streamingServer, shortcutGroups, spotlightPicks]);
++    }, [t, groups, platform, profile, streamingServer, shortcutGroups, spotlightPicks]);
+ 
+     return useMemo<SearchResult[]>(() => {
+         const tokens = toWords(query);
+diff --git a/src/App/useInterfaceScale.ts b/src/App/useInterfaceScale.ts
+index fabf5c111..a372969b9 100644
+--- a/src/App/useInterfaceScale.ts
++++ b/src/App/useInterfaceScale.ts
+@@ -5,6 +5,7 @@ import { useCore } from 'stremio/core';
+ import { usePlatform } from 'stremio/common/Platform';
+ import { INTERFACE_SCALES } from 'stremio/common/CONSTANTS';
+ import { normalizeInterfaceScale, setInterfaceScale } from 'stremio/common/interfaceScale';
++import { readMonitorScale, setMonitorScale } from 'stremio/common/monitorInterfaceScale';
+ 
+ type ScaleAction = 'decrease' | 'increase' | 'reset';
+ 
+@@ -19,14 +20,20 @@ const useInterfaceScale = (profile: Profile) => {
+     }, [profile.settings]);
+ 
+     const changeInterfaceScale = useCallback((action: ScaleAction) => {
++        // MyStremio: the desktop shell keeps the interface size per monitor.
++        const perMonitor = shell.active && shell.capabilities.nativeInterfaceScale;
+         const settings = settingsRef.current;
+-        if (!settings) return;
++        if (!settings && !perMonitor) return;
+ 
+-        const current = normalizeInterfaceScale(settings.interfaceScale);
++        const current = perMonitor ? readMonitorScale() : normalizeInterfaceScale(settings.interfaceScale);
+         const index = INTERFACE_SCALES.indexOf(current);
+         const next = action === 'reset' ? 100 : INTERFACE_SCALES[
+             Math.max(0, Math.min(INTERFACE_SCALES.length - 1, index + (action === 'increase' ? 1 : -1)))
+         ];
++        if (perMonitor) {
++            if (next !== current) setMonitorScale(next);
++            return;
++        }
+         if (next === settings.interfaceScale) return;
+ 
+         settingsRef.current = { ...settings, interfaceScale: next };
+@@ -34,14 +41,13 @@ const useInterfaceScale = (profile: Profile) => {
+             action: 'Ctx',
+             args: { action: 'UpdateSettings', args: settingsRef.current }
+         });
+-    }, [core.transport]);
++    }, [core.transport, shell]);
+ 
+     useEffect(() => {
+         if (shell.active && !shell.state.initialized) return;
+ 
+         if (shell.capabilities.nativeInterfaceScale) {
+             setInterfaceScale(1);
+-            shell.send('win-set-interface-scale', { scale });
+         } else {
+             setInterfaceScale(scale / 100);
+         }
+diff --git a/src/routes/Settings/Interface/useInterfaceOptions.ts b/src/routes/Settings/Interface/useInterfaceOptions.ts
+index 078514615..3da39dc55 100644
+--- a/src/routes/Settings/Interface/useInterfaceOptions.ts
++++ b/src/routes/Settings/Interface/useInterfaceOptions.ts
+@@ -1,11 +1,16 @@
+ import { useMemo } from 'react';
+ import { useCore } from 'stremio/core';
++import { usePlatform } from 'stremio/common/Platform';
++import { setMonitorScale, useMonitorScale } from 'stremio/common/monitorInterfaceScale';
+ import { interfaceLanguages, useLanguageSorting } from 'stremio/common';
+ import { INTERFACE_SCALES } from 'stremio/common/CONSTANTS';
+ import { normalizeInterfaceScale } from 'stremio/common/interfaceScale';
+ 
+ const useInterfaceOptions = (profile: Profile) => {
+     const core = useCore();
++    const { shell } = usePlatform();
++    const perMonitor = shell.active && shell.capabilities.nativeInterfaceScale;
++    const monitorScale = useMonitorScale();
+ 
+     const interfaceLanguageOptions = useMemo(() =>
+         interfaceLanguages.map(({ name, codes }) => ({
+@@ -35,7 +40,11 @@ const useInterfaceOptions = (profile: Profile) => {
+         }
+     }), [profile.settings, sortedOptions]);
+ 
+-    const interfaceSize = useMemo(() => ({
++    const interfaceSize = useMemo(() => perMonitor ? {
++        value: monitorScale,
++        options: INTERFACE_SCALES,
++        onChange: setMonitorScale,
++    } : {
+         value: normalizeInterfaceScale(profile.settings.interfaceScale),
+         options: INTERFACE_SCALES,
+         onChange: (value: number) => {
+@@ -50,7 +59,7 @@ const useInterfaceOptions = (profile: Profile) => {
+                 }
+             });
+         }
+-    }), [profile.settings, core.transport]);
++    }, [perMonitor, monitorScale, profile.settings, core.transport]);
+ 
+     const hideSpoilersToggle = useMemo(() => ({
+         checked: profile.settings.hideSpoilers,

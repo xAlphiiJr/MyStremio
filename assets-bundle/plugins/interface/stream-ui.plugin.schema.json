@@ -1,26 +1,5 @@
 ﻿[
   {
-    "key": "enable_torrent_accordions",
-    "type": "toggle",
-    "label": "Group torrent/debrid streams",
-    "description": "Group torrent and debrid stream providers into collapsible sections.",
-    "defaultValue": true
-  },
-  {
-    "key": "enable_usenet_accordions",
-    "type": "toggle",
-    "label": "Group Usenet streams",
-    "description": "Group Usenet and NZB stream providers into collapsible sections.",
-    "defaultValue": true
-  },
-  {
-    "key": "enable_merge_debrid_search",
-    "type": "toggle",
-    "label": "Merge Debrid Search addons",
-    "description": "Put Intelligent Debrid Search, Debrid Search, and StremThru Store (Store | RD/TB/…) into one accordion. Turn off to keep separate folders.",
-    "defaultValue": true
-  },
-  {
     "key": "enable_ratings_aggregator",
     "type": "toggle",
     "label": "Show ratings panel",

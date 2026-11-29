@@ -1,7 +1,7 @@
 /**
  * @name Meta Hover Panel
  * @description Rich movie/series info panel on poster hover using Cinemeta metadata.
- * @version 2.2.6
+ * @version 2.3.0
  * @author MyStremio
  * @category Metadata
  */
@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  const PLUGIN_VERSION = '2.2.7';
+  const PLUGIN_VERSION = '2.3.0';
 
   const CONFIG = {
     HOVER_DELAY: 450,
@@ -56,7 +56,6 @@
       border: 1px solid rgba(255, 255, 255, 0.1);
       box-shadow:
         0 16px 48px rgba(0, 0, 0, 0.55),
-        0 0 0 1px rgba(123, 91, 245, 0.25),
         inset 0 1px 0 rgba(255, 255, 255, 0.08);
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
@@ -64,7 +63,7 @@
       font-family: inherit;
       pointer-events: none;
       opacity: 0;
-      transform: translateY(8px) scale(0.98);
+      transform: translateY(8px);
       transition: opacity 0.2s ease, transform 0.2s ease;
     }
 
@@ -82,7 +81,7 @@
 
     .meta-hover-panel.visible {
       opacity: 1;
-      transform: translateY(0) scale(1);
+      transform: none;
       pointer-events: auto;
     }
 
@@ -92,7 +91,7 @@
       flex: none;
       /* App reset sets overflow:hidden on every element and cuts the hover circle. */
       overflow: visible;
-      padding: 0.95rem 1rem 0.8rem 1.15rem;
+      padding: 1rem;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
@@ -117,7 +116,7 @@
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 0.4rem;
+      gap: 0.5rem;
       overflow: visible;
     }
 
@@ -187,15 +186,15 @@
 
     .meta-hover-panel-title {
       min-width: 0;
-      font-size: 1.35rem;
-      font-weight: 700;
+      font-size: 1.25rem;
+      font-weight: 600;
       line-height: 1.2;
       margin: 0;
     }
 
     .meta-hover-panel-meta {
-      font-size: 0.82rem;
-      line-height: 1.2;
+      font-size: 0.875rem;
+      line-height: 1.25;
       color: rgba(255, 255, 255, 0.78);
     }
 
@@ -203,42 +202,42 @@
       display: inline-flex;
       align-items: center;
       gap: 0.3rem;
-      background: linear-gradient(135deg, #f5c518, #e4b00d);
+      background: #f5c518;
       color: #111;
-      font-weight: 800;
+      font-weight: 600;
       font-size: 0.68rem;
       padding: 0.15rem 0.35rem;
       border-radius: 3px;
     }
 
     .meta-hover-panel-rating {
-      font-weight: 700;
-      color: #f5c518;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
     }
 
     .meta-hover-panel-ratings-host {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 0.35rem;
-      min-height: 22px;
+      gap: 0.25rem;
+      min-height: 24px;
       max-width: 100%;
-      margin-top: 0.55rem;
+      margin-top: 0.5rem;
       pointer-events: auto;
     }
 
     .meta-hover-panel-chip {
       display: inline-flex;
       align-items: center;
-      gap: 0.28rem;
+      gap: 0.25rem;
       margin: 0;
-      padding: 0.18rem 0.45rem;
+      padding: 0.25rem 0.5rem;
       border: 1px solid rgba(255, 255, 255, 0.14);
       background: rgba(0, 0, 0, 0.42);
       color: #fff;
       font: inherit;
-      font-size: 0.72rem;
-      font-weight: 700;
+      font-size: 0.8125rem;
+      font-weight: 500;
       line-height: 1;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
@@ -247,7 +246,6 @@
     }
 
     .meta-hover-panel-chip:hover {
-      filter: brightness(1.08);
       border-color: rgba(255, 255, 255, 0.24);
     }
 
@@ -258,9 +256,8 @@
       height: 15px;
       padding: 0 5px;
       border-radius: 3px;
-      font-size: 0.58rem;
-      font-weight: 800;
-      letter-spacing: 0.02em;
+      font-size: 0.6875rem;
+      font-weight: 600;
     }
 
     .meta-hover-panel-chip-brand[data-key="imdb"] { background: #f5c518; color: #111; }
@@ -274,30 +271,14 @@
     .meta-hover-panel-chip-brand[data-key="tvmaze"] { background: #3c948b; color: #fff; }
     .meta-hover-panel-chip-brand[data-key="tvdb"] { background: #6cd591; color: #111; }
 
-    .meta-hover-panel-chip-value { font-weight: 700; }
-    .meta-hover-panel-chip-value[data-key="imdb"] { color: #f5c518; }
-    .meta-hover-panel-chip-value[data-key="tmdb"] { color: #01b4e4; }
-    .meta-hover-panel-chip-value[data-key="mal"] { color: #2ecc71; }
-    .meta-hover-panel-chip-value[data-key="rt"] { color: #fa320a; }
-    .meta-hover-panel-chip-value[data-key="metacritic"] { color: #2ecc71; }
-    .meta-hover-panel-chip-value[data-key="trakt"] { color: #ed1c24; }
-    .meta-hover-panel-chip-value[data-key="letterboxd"] { color: #00e054; }
-    .meta-hover-panel-chip-value[data-key="tvmaze"] { color: #3c948b; }
-    .meta-hover-panel-chip-value[data-key="tvdb"] { color: #6cd591; }
-
-    .meta-hover-panel-chip[data-key="fsk"] {
-      background: rgba(245, 197, 24, 0.16);
-      border-color: rgba(245, 197, 24, 0.45);
-    }
-
     .meta-hover-panel-chip-age {
       min-width: 1.4rem;
-      padding: 0.05rem 0.35rem;
+      padding: 0 0.25rem;
       border-radius: 999px;
-      background: #f5c518;
-      color: #111;
-      font-size: 0.65rem;
-      font-weight: 800;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 600;
       text-align: center;
     }
 
@@ -322,7 +303,7 @@
     }
 
     .meta-hover-panel-section {
-      padding: 0.85rem 1.15rem;
+      padding: 0.75rem 1rem;
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
 
@@ -331,30 +312,28 @@
     }
 
     .meta-hover-panel-label {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: rgba(255, 255, 255, 0.45);
-      margin-bottom: 0.45rem;
+      font-size: 0.875rem;
+      color: rgba(255, 255, 255, 0.55);
+      margin-bottom: 0.5rem;
     }
 
     .meta-hover-panel-tags {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.4rem;
+      gap: 0.5rem;
     }
 
     .meta-hover-panel-tag {
-      padding: 0.28rem 0.65rem;
+      padding: 0.25rem 0.75rem;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.08);
-      font-size: 0.78rem;
+      font-size: 0.8125rem;
       color: rgba(255, 255, 255, 0.9);
     }
 
     .meta-hover-panel-plot {
-      font-size: 0.86rem;
+      font-size: 0.9375rem;
       line-height: 1.45;
       color: rgba(255, 255, 255, 0.82);
       display: -webkit-box;
@@ -366,36 +345,36 @@
     .meta-hover-panel-person {
       display: flex;
       align-items: center;
-      gap: 0.65rem;
+      gap: 0.75rem;
     }
 
     .meta-hover-panel-person img {
-      width: 2.4rem;
-      height: 2.4rem;
+      width: 2.5rem;
+      height: 2.5rem;
       border-radius: 50%;
       object-fit: cover;
       background: rgba(255, 255, 255, 0.08);
     }
 
     .meta-hover-panel-person-name {
-      font-size: 0.88rem;
-      font-weight: 600;
+      font-size: 0.9375rem;
+      font-weight: 500;
     }
 
     .meta-hover-panel-person-role {
-      font-size: 0.76rem;
+      font-size: 0.8125rem;
       color: rgba(255, 255, 255, 0.55);
     }
 
     .meta-hover-panel-cast-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 0.65rem;
+      gap: 0.75rem;
     }
 
     .meta-hover-panel-loading {
-      padding: 1.25rem 1.15rem;
-      font-size: 0.85rem;
+      padding: 1.25rem 1rem;
+      font-size: 0.875rem;
       color: rgba(255, 255, 255, 0.6);
     }
   `;
@@ -1288,7 +1267,7 @@
       parts.push(String(meta.year));
     }
     if (type === 'series' && Array.isArray(meta.videos) && meta.videos.length) {
-      parts.push(`${meta.videos.length} Episodes`);
+      parts.push(`${meta.videos.length} episode${meta.videos.length === 1 ? '' : 's'}`);
     }
     if (meta.runtime) parts.push(meta.runtime);
     return parts.filter(Boolean).join(' · ');
@@ -2266,7 +2245,7 @@
     const loading = document.createElement('div');
     loading.className = 'meta-hover-panel visible';
     loading.id = 'meta-hover-panel-active';
-    loading.innerHTML = '<div class="meta-hover-panel-loading">Lade Infos…</div>';
+    loading.innerHTML = '<div class="meta-hover-panel-loading">Loading</div>';
     document.body.appendChild(loading);
     positionPanel(loading, panelAnchorRect(anchor));
     activePanel = loading;
@@ -2294,7 +2273,7 @@
     }
     if (!result) {
       if (activePanel) {
-        activePanel.innerHTML = '<div class="meta-hover-panel-loading">Keine Metadaten</div>';
+        activePanel.innerHTML = '<div class="meta-hover-panel-loading">No metadata</div>';
         setTimeout(() => {
           if (generation !== showGeneration) return;
           removePanel();
@@ -2332,7 +2311,9 @@
 
   function getMetaItemAnchor(target) {
     if (!(target instanceof Element)) return null;
-    return target.closest('[class*="meta-item-container"]');
+    const item = target.closest('[class*="meta-item-container"]');
+    // Stremio 5.2 marks the item 'active' while its right-click menu is open: never cover that menu.
+    return item && !item.classList.contains('active') ? item : null;
   }
 
   function clearHoverState() {
@@ -2594,7 +2575,8 @@
    * @returns {void}
    */
   function handlePointerDown(event) {
-    if (!(event instanceof PointerEvent) || event.button !== 0) return;
+    // Left click opens the title, right click opens the native item menu: both dismiss the panel.
+    if (!(event instanceof PointerEvent) || (event.button !== 0 && event.button !== 2)) return;
     if (event.target instanceof Element && event.target.closest('.meta-hover-panel')) return;
     const anchor = getMetaItemAnchor(event.target);
     if (anchor || activePanel || trackedAnchor) {

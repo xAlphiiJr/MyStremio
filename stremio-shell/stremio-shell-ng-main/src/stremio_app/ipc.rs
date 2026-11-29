@@ -6,6 +6,17 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub type Channel = RefCell<Option<(flume::Sender<String>, flume::Receiver<String>)>>;
 
+/// The local streaming server the shell starts; the web UI compares it to its selected server.
+pub const LOCAL_SERVER_URL: &str = "http://127.0.0.1:11470/";
+
+#[derive(Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CacheDirectoryRequest {
+    pub request_id: u64,
+    pub server_url: String,
+    pub directory: Option<String>,
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct RPCRequest {
     pub id: u64,
@@ -53,7 +64,10 @@ pub struct RPCResponse {
 }
 
 impl RPCResponse {
-    pub fn get_handshake() -> String {
+    pub fn get_handshake(mpv_config: Option<&str>) -> String {
+        let property = |name: &str, value: &str| {
+            vec![String::new(), name.to_string(), String::new(), value.to_string()]
+        };
         let resp = RPCResponse {
             id: 0,
             object: "transport".to_string(),
@@ -62,12 +76,13 @@ impl RPCResponse {
                 transport: RPCResponseDataTransport {
                     properties: vec![
                         vec![],
-                        vec![
-                            "".to_string(),
-                            "shellVersion".to_string(),
-                            "".to_string(),
-                            VERSION.to_string(),
-                        ],
+                        property("shellVersion", VERSION),
+                        property("streamingServerUrl", LOCAL_SERVER_URL),
+                        property("cacheDirectoryPicker", "true"),
+                        property("nativeInterfaceScale", "true"),
+                        property("nativeAssSubtitles", "true"),
+                        property("audioPassthrough", "true"),
+                        property("mpvConfig", mpv_config.unwrap_or_default()),
                     ],
                     signals: vec![],
                     methods: vec![vec!["onEvent".to_string(), "".to_string()]],
@@ -116,5 +131,29 @@ impl RPCResponse {
     }
     pub fn streaming_server_ready() -> String {
         Self::response_message(Some(json!(["mystremio-streaming-server-ready"])))
+    }
+    pub fn cache_directory_selected(
+        request_id: u64,
+        result: Result<Option<String>, String>,
+    ) -> String {
+        Self::path_selected("cache-directory-selected", request_id, result)
+    }
+    pub fn mpv_config_selected(request_id: u64, result: Result<Option<String>, String>) -> String {
+        Self::path_selected("mpv-config-selected", request_id, result)
+    }
+    fn path_selected(
+        event: &str,
+        request_id: u64,
+        result: Result<Option<String>, String>,
+    ) -> String {
+        let (path, error) = match result {
+            Ok(path) => (path, None),
+            Err(error) => (None, Some(error)),
+        };
+        Self::response_message(Some(json!([event, {
+            "requestId": request_id,
+            "path": path,
+            "error": error,
+        }])))
     }
 }

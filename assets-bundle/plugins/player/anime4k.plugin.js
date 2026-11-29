@@ -29,8 +29,7 @@
   const CONTRIBUTE_BTN_ID = 'tidb-contribute-btn';
   const CAST_BTN_ID = 'mystremio-cast-overlay-btn';
   const SLEEP_BTN_ID = 'mystremio-sleep-timer-btn';
-  const ICON_SIZE = '2.0rem';
-  const PANEL_VERSION = '2';
+  const PANEL_VERSION = '3';
 
   /**
    * Mode → relative shader filenames (CNN quality suffixes rewritten at apply time).
@@ -426,114 +425,6 @@
       (document.head || document.documentElement).appendChild(style);
     }
     style.textContent = `
-      #${BTN_ID} {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        flex: none !important;
-        position: relative !important;
-        z-index: 2 !important;
-        pointer-events: auto !important;
-      }
-      #${BTN_ID} [class*="button-container"] {
-        display: none !important;
-      }
-      #${BTN_ID} [class*="icon"],
-      #${BTN_ID} svg {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        width: ${ICON_SIZE} !important;
-        height: ${ICON_SIZE} !important;
-        min-width: ${ICON_SIZE} !important;
-        min-height: ${ICON_SIZE} !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        line-height: 0 !important;
-      }
-      #${BTN_ID} svg {
-        flex: none !important;
-        fill: none !important;
-        stroke: currentColor !important;
-        pointer-events: none !important;
-      }
-      #${BTN_ID}.active {
-        background: rgba(255, 255, 255, 0.12) !important;
-      }
-      #${PANEL_ID} {
-        position: fixed;
-        z-index: 2147483000;
-        width: min(16.5rem, calc(100vw - 2rem));
-        padding: 0.65rem 0.75rem 0.75rem;
-        border-radius: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        background: rgba(42, 42, 46, 0.58);
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-        color: #fff;
-        font-family: inherit;
-        font-size: 0.78rem;
-        line-height: 1.2;
-        display: none;
-        pointer-events: auto;
-      }
-      #${PANEL_ID}.open { display: block; }
-      #${PANEL_ID} .mystremio-anime4k-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.5rem;
-        margin-bottom: 0.55rem;
-      }
-      #${PANEL_ID} .mystremio-anime4k-title {
-        font-size: 0.82rem;
-        font-weight: 600;
-        letter-spacing: 0.01em;
-      }
-      #${PANEL_ID} .mystremio-anime4k-close {
-        border: none;
-        background: transparent;
-        color: rgba(255, 255, 255, 0.55);
-        font-size: 1rem;
-        line-height: 1;
-        cursor: pointer;
-        width: 1.2rem;
-        height: 1.2rem;
-        border-radius: 6px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
-      #${PANEL_ID} .mystremio-anime4k-close:hover {
-        background: rgba(255, 255, 255, 0.08);
-        color: rgba(255, 255, 255, 0.9);
-      }
-      #${PLAYER_CHIPS_ID} {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.4rem;
-      }
-      #${PLAYER_CHIPS_ID} button {
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 999px;
-        padding: 0.35rem 0.7rem;
-        color: rgba(255, 255, 255, 0.88);
-        background: rgba(255, 255, 255, 0.08);
-        cursor: pointer;
-        font-size: 0.75rem;
-        font-weight: 600;
-        line-height: 1.2;
-      }
-      #${PLAYER_CHIPS_ID} button.is-active {
-        background: rgba(255, 255, 255, 0.28);
-        border-color: rgba(255, 255, 255, 0.4);
-      }
-      #${PLAYER_CHIPS_ID} button:hover {
-        background: rgba(255, 255, 255, 0.18);
-      }
       html.${OVERLAY_LOCK_CLASS} [class*="player-container"] {
         cursor: default !important;
       }
@@ -568,7 +459,7 @@
     svg.setAttribute('stroke-linejoin', 'round');
     svg.setAttribute('aria-hidden', 'true');
     if (className) svg.setAttribute('class', className);
-    const paths = ['M4 7h16', 'M4 12h10', 'M4 17h7', 'M16 12l4-2.5V14.5L16 12z'];
+    const paths = ['M5.5 5.5h13a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16V8a2.5 2.5 0 0 1 2.5-2.5z', 'M8.6 9.2 6.6 13h4', 'M9.9 11v3.8', 'M13.6 9.2v5.6', 'M17.2 9.2l-3.4 3.2 3.4 2.4'];
     for (const d of paths) {
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       path.setAttribute('d', d);
@@ -581,19 +472,10 @@
    * @param {Element} button
    */
   function replaceButtonIcon(button) {
-    const iconWrap = button.querySelector('[class*="icon"]');
-    const refSvg = button.querySelector('svg');
-    const svgClass = refSvg?.getAttribute('class') || '';
-    const svg = buildAnime4kIconSvg(svgClass);
-    if (iconWrap) {
-      iconWrap.replaceChildren(svg);
-      return;
-    }
-    if (refSvg) {
-      refSvg.replaceWith(svg);
-      return;
-    }
-    button.appendChild(svg);
+    const svg = buildAnime4kIconSvg(button.querySelector('svg')?.getAttribute('class') || '');
+    const icon = button.querySelector('svg');
+    if (icon) icon.replaceWith(svg);
+    else button.appendChild(svg);
   }
 
   /**
@@ -689,20 +571,22 @@
 
     panel = document.createElement('div');
     panel.id = PANEL_ID;
+    panel.className = 'mystremio-player-panel';
     panel.dataset.mystremioAnime4kVersion = PANEL_VERSION;
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', 'Anime4K');
     panel.innerHTML = `
-      <div class="mystremio-anime4k-header">
-        <span class="mystremio-anime4k-title">Anime4K</span>
-        <button type="button" class="mystremio-anime4k-close" data-mystremio-anime4k-close aria-label="Close">×</button>
+      <div class="mystremio-panel-header">
+        <span class="mystremio-panel-title">Anime4K</span>
+        <button type="button" class="mystremio-panel-icon-btn" data-mystremio-anime4k-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="M6 6l12 12"></path></svg></button>
       </div>
-      <div id="${PLAYER_CHIPS_ID}" role="group" aria-label="Anime4K mode"></div>
+      <div id="${PLAYER_CHIPS_ID}" class="mystremio-panel-row" role="group" aria-label="Anime4K mode"></div>
     `;
     const chips = panel.querySelector(`#${PLAYER_CHIPS_ID}`);
     for (const option of MODE_OPTIONS) {
       const btn = document.createElement('button');
       btn.type = 'button';
+      btn.className = 'mystremio-panel-chip';
       btn.textContent = option.label;
       btn.setAttribute('data-mode', option.value);
       btn.addEventListener('click', (event) => {
@@ -877,7 +761,7 @@
         closePanel();
       }
     };
-    document.addEventListener('keydown', keyHandler);
+    document.addEventListener('keydown', keyHandler, true);
   }
 
   function unbindPanelHandlers() {
@@ -888,7 +772,7 @@
       outsideHandler = null;
     }
     if (keyHandler) {
-      document.removeEventListener('keydown', keyHandler);
+      document.removeEventListener('keydown', keyHandler, true);
       keyHandler = null;
     }
   }

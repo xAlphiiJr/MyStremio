@@ -264,7 +264,6 @@
     style.id = TOP_SEAM_FIX_STYLE_ID;
     style.textContent = `
       html, body, #app,
-      [class*="hero-container"], [class*="hero-slot"],
       [class*="main-nav-bars-container"], [class*="nav-content-container"],
       #app nav[class*="horizontal-nav-bar"] {
         border-top: 0 !important; margin-top: 0 !important;

@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::{
     env, fs,
     io::Read,
-    net::TcpStream,
+    net::{Ipv4Addr, SocketAddr, TcpStream},
     ops::Deref,
     os::windows::{io::AsRawHandle, process::CommandExt},
     path,
@@ -26,6 +26,18 @@ use winapi::um::{
 };
 
 const ENGINE_HOST: &str = "127.0.0.1:11470";
+const ENGINE_PORT: u16 = 11470;
+const WEBUI_PORT: u16 = 11475;
+
+/// Fast loopback probe. A plain connect to a closed port on Windows retries
+/// for ~2s before failing; a listening loopback socket answers in well under 250ms.
+fn port_open(port: u16) -> bool {
+    TcpStream::connect_timeout(
+        &SocketAddr::from((Ipv4Addr::LOCALHOST, port)),
+        Duration::from_millis(250),
+    )
+    .is_ok()
+}
 
 #[derive(Default)]
 pub struct StremioServer {
@@ -176,7 +188,9 @@ fn spawn_server_thread(
             "http://127.0.0.1:11475/index.html#/?streamingServerUrl=http%3A%2F%2F127.0.0.1%3A11470%2F";
         let local_webui_available = webui_server_path.exists() && webui_index.exists();
 
-        if local_webui_available && TcpStream::connect("127.0.0.1:11475").is_err() {
+        // Not waited for here: MainWindow::on_init waits for the web UI port, so
+        // webui-server and EngineFS boot in parallel.
+        if local_webui_available && !port_open(WEBUI_PORT) {
             match Command::new(runtime_path.clone())
                 .arg(&webui_server_path)
                 .arg("--dir")
@@ -197,13 +211,6 @@ fn spawn_server_thread(
                     eprintln!("Cannot execute webui-server: {err}");
                 }
             }
-
-            for _ in 0..50 {
-                if TcpStream::connect("127.0.0.1:11475").is_ok() {
-                    break;
-                }
-                thread::sleep(Duration::from_millis(100));
-            }
         }
 
         // A leftover can answer once, then die with the previous process's job.
@@ -221,7 +228,8 @@ fn spawn_server_thread(
         let mut attempt = 0;
         loop {
             attempt += 1;
-            if !StremioServer::is_engine_reachable() {
+            // Only a listener that does not answer HTTP needs killing; skip netstat on a free port.
+            if !StremioServer::is_engine_reachable() && port_open(ENGINE_PORT) {
                 let self_pid = std::process::id();
                 for pid in engine_listener_pids() {
                     if pid != self_pid {
@@ -376,6 +384,9 @@ impl StremioServer {
      * True when EngineFS on :11470 answers HTTP GET /settings.
      */
     pub fn is_engine_reachable() -> bool {
+        if !port_open(ENGINE_PORT) {
+            return false;
+        }
         let client = match reqwest::blocking::Client::builder()
             .timeout(Duration::from_secs(2))
             .no_proxy()
@@ -407,6 +418,23 @@ impl StremioServer {
             self.server_pid.clone(),
             self.webui_pid.clone(),
         );
+    }
+
+    /**
+     * Block until the local web UI server accepts connections, or until `timeout` elapses.
+     */
+    pub fn wait_webui(&self, timeout: Duration) {
+        if self.development {
+            return;
+        }
+        let deadline = Instant::now() + timeout;
+        while Instant::now() < deadline {
+            if port_open(WEBUI_PORT) {
+                return;
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
+        eprintln!("Timed out waiting for the web UI server; continuing startup");
     }
 
     /**

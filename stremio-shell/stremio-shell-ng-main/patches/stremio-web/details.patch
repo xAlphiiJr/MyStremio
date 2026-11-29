@@ -1,0 +1,301 @@
+diff --git a/src/routes/Details/Details.less b/src/routes/Details/Details.less
+index 709309355..942af86c1 100644
+--- a/src/routes/Details/Details.less
++++ b/src/routes/Details/Details.less
+@@ -53,6 +53,35 @@
+     .details .content {
+         overflow: hidden;
+     }
++
++    // MyStremio: fill the space up to the streams panel and keep the actions pinned while the info scrolls.
++    .details .hero {
++        max-width: none;
++        overflow: hidden;
++        padding-bottom: var(--hero-reserve);
++
++        // The Hero (first child) keeps its own class first: plugins match on [class^="hero-"].
++        > :first-child {
++            flex: 1 1 auto;
++            min-height: 0;
++            overflow-y: auto;
++            scrollbar-width: none;
++            mask-image: linear-gradient(180deg, #000000 calc(100% - 2.5rem), transparent);
++
++            &::-webkit-scrollbar {
++                display: none;
++            }
++
++            // Plugin-inserted blocks must not shrink to fit; the Hero scrolls instead.
++            > * {
++                flex-shrink: 0;
++            }
++        }
++
++        .actions {
++            flex: none;
++        }
++    }
+ }
+ 
+ @media @desktop-tiny {
+diff --git a/src/routes/Details/Details.tsx b/src/routes/Details/Details.tsx
+index 12461c0f0..6b5ae557a 100644
+--- a/src/routes/Details/Details.tsx
++++ b/src/routes/Details/Details.tsx
+@@ -122,6 +122,22 @@ const Details = () => {
+         navigate(nextPathname, { replace: true, state: location.state });
+     }, [id, videoId, location.pathname, location.state, navigate]);
+ 
++    const heroActions = metaItem !== null ?
++        <Actions
++            className={styles['actions']}
++            primary={primary}
++            trailerHref={trailerHref}
++            inLibrary={metaItem.inLibrary}
++            onToggleLibrary={actions.toggleLibrary}
++            watched={metaItem.watched}
++            onToggleWatched={actions.toggleWatched}
++            ratingInfo={details.ratingInfo}
++            shareUrl={share?.href ?? null}
++            toggles={!isMobile}
++        />
++        :
++        null;
++
+     const navBar = (
+         <HorizontalNavBar
+             className={styles['nav-bar']}
+@@ -203,19 +219,13 @@ const Details = () => {
+                                     metaItem === null ?
+                                         <Placeholder variant={streamPath !== null && type !== 'movie' ? 'episode' : 'hero'} />
+                                         :
+-                                        <Hero key={metaItem.id} metaItem={metaItem} video={video} libraryItem={details.libraryItem} compact={isMobile}>
+-                                            <Actions
+-                                                primary={primary}
+-                                                trailerHref={trailerHref}
+-                                                inLibrary={metaItem.inLibrary}
+-                                                onToggleLibrary={actions.toggleLibrary}
+-                                                watched={metaItem.watched}
+-                                                onToggleWatched={actions.toggleWatched}
+-                                                ratingInfo={details.ratingInfo}
+-                                                shareUrl={share?.href ?? null}
+-                                                toggles={!isMobile}
+-                                            />
+-                                        </Hero>
++                                        <React.Fragment>
++                                            <Hero key={metaItem.id} metaItem={metaItem} video={video} libraryItem={details.libraryItem} compact={isMobile}>
++                                                {isMobile ? heroActions : null}
++                                            </Hero>
++                                            {/* MyStremio: on desktop the actions stay pinned below the scrolling hero. */}
++                                            {!isMobile ? heroActions : null}
++                                        </React.Fragment>
+                     }
+                 </div>
+                 {
+diff --git a/src/routes/Details/Panel/Panel.less b/src/routes/Details/Panel/Panel.less
+index 430b5033a..2d5498d07 100644
+--- a/src/routes/Details/Panel/Panel.less
++++ b/src/routes/Details/Panel/Panel.less
+@@ -42,11 +42,12 @@
+     .panel {
+         position: absolute;
+         top: calc(@nav-size + 1rem);
+-        right: @panel-gap;
+-        bottom: @panel-gap;
++        // MyStremio: the streams panel sits flush with the right and bottom screen edges.
++        right: 0;
++        bottom: 0;
+         z-index: 3;
+         width: @panel-width;
+-        border-radius: @panel-radius;
++        border-radius: @panel-radius 0 0 @panel-radius;
+         background-color: @panel-background;
+         backdrop-filter: blur(8px) saturate(1.2);
+ 
+@@ -69,8 +70,6 @@
+ 
+ @media @desktop-narrow {
+     .panel {
+-        right: @panel-gap-narrow;
+-        bottom: @panel-gap-narrow;
+         width: @panel-width-narrow;
+ 
+         .header {
+@@ -86,8 +85,6 @@
+ @media @desktop-short {
+     .panel {
+         top: calc(@nav-size + 0.25rem);
+-        right: @panel-gap-narrow;
+-        bottom: calc(1rem + var(--safe-area-inset-bottom));
+ 
+         .header {
+             padding: 0.875rem 1rem 0;
+diff --git a/src/routes/Details/Streams/Streams.less b/src/routes/Details/Streams/Streams.less
+index 59e2ef1da..a6423daa0 100644
+--- a/src/routes/Details/Streams/Streams.less
++++ b/src/routes/Details/Streams/Streams.less
+@@ -141,16 +141,53 @@
+         }
+ 
+         .group-label {
+-            padding: 0.5rem 1.125rem 0.25rem;
++            display: flex;
++            align-items: center;
++            gap: 0.625rem;
++            padding: 0.625rem 1.125rem;
++            border-radius: 999px;
+             font-size: 0.8125rem;
+             line-height: 1.125rem;
+-            font-weight: 700;
+-            letter-spacing: 0.04em;
+-            text-transform: uppercase;
++            font-weight: 600;
+             color: @text-tertiary;
+-            overflow: hidden;
+-            text-overflow: ellipsis;
+-            white-space: nowrap;
++            transition: background-color 0.15s @ease, color 0.15s @ease;
++
++            &:hover, &:focus {
++                background-color: @overlay-hover;
++                color: var(--primary-foreground-color);
++            }
++
++            .group-name {
++                flex: 0 1 auto;
++                overflow: hidden;
++                text-overflow: ellipsis;
++                white-space: nowrap;
++            }
++
++            .group-count {
++                flex: none;
++                padding: 0 0.5rem;
++                border-radius: 999px;
++                background-color: @overlay-hover;
++                font-size: 0.75rem;
++            }
++
++            .group-icon {
++                flex: none;
++                width: 0.875rem;
++                height: 0.875rem;
++                margin-left: auto;
++                transition: transform 0.2s @ease;
++            }
++        }
++
++        // Collapsed rows stay mounted (hidden) so plugins such as stream-ui can still read them.
++        &:not(.open) > :not(.group-label) {
++            display: none;
++        }
++
++        &.open .group-label .group-icon {
++            transform: rotate(90deg);
+         }
+     }
+ 
+diff --git a/src/routes/Details/Streams/Streams.tsx b/src/routes/Details/Streams/Streams.tsx
+index 982c3dcdb..2ad85d45a 100644
+--- a/src/routes/Details/Streams/Streams.tsx
++++ b/src/routes/Details/Streams/Streams.tsx
+@@ -31,6 +31,17 @@ type Props = {
+ };
+ 
+ const ALL_ADDONS_KEY = 'ALL';
++// MyStremio: addon groups collapse like the old stream accordions; open state is remembered per addon name.
++const OPEN_GROUPS_KEY = 'mystremio_stream_groups_open_v1';
++
++const readOpenGroups = (): Record<string, boolean> => {
++    try {
++        const value = JSON.parse(localStorage.getItem(OPEN_GROUPS_KEY) ?? '{}');
++        return value !== null && typeof value === 'object' ? value : {};
++    } catch {
++        return {};
++    }
++};
+ 
+ const subscribeToOnlineStatus = (onChange: () => void) => {
+     window.addEventListener('online', onChange);
+@@ -82,6 +93,19 @@ const Streams = ({ streams, video, type, canMarkWatched, title, onBack, onEpisod
+             groups.filter(({ addon }) => addon.transportUrl === effectiveSelectedAddon);
+     }, [groups, effectiveSelectedAddon]);
+ 
++    const [openGroups, setOpenGroups] = useState(readOpenGroups);
++    const setGroupOpen = useCallback((name: string, open: boolean) => {
++        setOpenGroups((prev) => {
++            const next = { ...prev, [name]: open };
++            try {
++                localStorage.setItem(OPEN_GROUPS_KEY, JSON.stringify(next));
++            } catch {
++                // Storage unavailable: keep the state for this session only.
++            }
++            return next;
++        });
++    }, []);
++
+     const groupsRef = useRef<HTMLDivElement>(null);
+     const hasLastUsed = visibleGroups.some(({ streams }) => streams.some((stream) => stream.lastUsed === true));
+     useEffect(() => {
+@@ -193,29 +217,38 @@ const Streams = ({ streams, video, type, canMarkWatched, title, onBack, onEpisod
+                             :
+                             <div ref={groupsRef} className={styles['groups']}>
+                                 {
+-                                    visibleGroups.map(({ addon, streams }) => (
+-                                        <section key={addon.transportUrl} className={styles['group']} aria-label={addon.manifest.name}>
+-                                            {
+-                                                effectiveSelectedAddon === ALL_ADDONS_KEY ?
+-                                                    <p className={styles['group-label']}>{addon.manifest.name}</p>
+-                                                    :
+-                                                    null
+-                                            }
+-                                            {
+-                                                streams.map((stream, index) => (
+-                                                    <Stream
+-                                                        key={index}
+-                                                        stream={stream}
+-                                                        playerType={profile.settings.playerType}
+-                                                        addonName={addon.manifest.name}
+-                                                        videoId={video?.id}
+-                                                        videoReleased={video?.released}
+-                                                        canMarkWatched={canMarkWatched}
+-                                                    />
+-                                                ))
+-                                            }
+-                                        </section>
+-                                    ))
++                                    visibleGroups.map(({ addon, streams }) => {
++                                        const name = addon.manifest.name;
++                                        const collapsible = effectiveSelectedAddon === ALL_ADDONS_KEY;
++                                        const open = !collapsible || (openGroups[name] ?? (visibleGroups.length === 1 || streams.some((stream) => stream.lastUsed === true)));
++                                        return (
++                                            <section key={addon.transportUrl} className={classNames(styles['group'], { [styles['open']]: open })} aria-label={name}>
++                                                {
++                                                    collapsible ?
++                                                        <Button className={styles['group-label']} aria-expanded={open} onClick={() => setGroupOpen(name, !open)}>
++                                                            <span className={styles['group-name']}>{name}</span>
++                                                            <span className={styles['group-count']}>{streams.length}</span>
++                                                            <Icon className={styles['group-icon']} name={'chevron-forward'} />
++                                                        </Button>
++                                                        :
++                                                        null
++                                                }
++                                                {
++                                                    streams.map((stream, index) => (
++                                                        <Stream
++                                                            key={index}
++                                                            stream={stream}
++                                                            playerType={profile.settings.playerType}
++                                                            addonName={name}
++                                                            videoId={video?.id}
++                                                            videoReleased={video?.released}
++                                                            canMarkWatched={canMarkWatched}
++                                                        />
++                                                    ))
++                                                }
++                                            </section>
++                                        );
++                                    })
+                                 }
+                                 {installAddons}
+                             </div>

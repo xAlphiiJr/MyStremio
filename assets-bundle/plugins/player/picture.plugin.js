@@ -39,10 +39,7 @@
   const LEGACY_STORAGE_KEY = 'stremio-custom-player-brightness';
   const DIM_SHADER_MIGRATED_KEY = 'stremio-custom-migrate-dim-shader-v1';
   const DIM_SHADER_FILE = 'mystremio-dim.glsl';
-  const DIM_SHADER_PARAM = 'mystremio_dim';
-  const DIM_SHADER_OPTS_KEY = `mystremio-dim/${DIM_SHADER_PARAM}`;
-  const ICON_SIZE = '2.0rem';
-  const PANEL_VERSION = '11';
+  const PANEL_VERSION = '12';
   const SLIDER_ACTIVE_CLASS = 'mystremio-brightness-slider-active';
 
   /**
@@ -115,7 +112,7 @@
   }
 
   /**
-   * Fine EQ knobs only. Dim is a separate linear GLSL multiply.
+   * Fine EQ knobs only.
    *
    * @param {EqState} s
    * @returns {{ brightness: number, contrast: number, gamma: number, saturation: number }}
@@ -224,29 +221,15 @@
   }
 
   /**
-   * Keep softsubs out of the picture pipeline (video-only tone via lavfi eq).
+   * Keep softsubs out of the picture pipeline.
    */
   function ensureSubtitlesUnblended() {
     sendMpvSetProp('blend-subtitles', 'no');
   }
 
   /**
-   * Maps absolute mpv-style EQ (−100…100) to lavfi `eq` filter params.
-   * Applied as a named video filter so ASS/OSD softsubs are not dimmed.
-   *
-   * @param {{ brightness: number, contrast: number, gamma: number, saturation: number }} props
-   * @returns {string}
-   */
-  function buildVideoEqFilter(props) {
-    const b = props.brightness / 100;
-    const c = Math.max(0.01, 1 + props.contrast / 100);
-    const g = Math.max(0.1, 1 + props.gamma / 100);
-    const sat = Math.max(0, 1 + props.saturation / 100);
-    return `@mystremio-pic:eq=brightness=${b}:contrast=${c}:gamma=${g}:saturation=${sat}`;
-  }
-
-  /**
-   * Fine EQ via video-only `vf`. Dim is a linear GLSL multiply (phone brightness).
+   * All controls run in one video-only shader. A lavfi filter cannot take the
+   * GPU-decoded frames Stremio 5.2 uses (hwdec auto).
    *
    * @param {EqState} [s]
    */
@@ -257,14 +240,7 @@
     sendMpvSetProp('contrast', 0);
     sendMpvSetProp('gamma', 0);
     sendMpvSetProp('saturation', 0);
-    const props = resolveMpvProps(next);
-    const neutral =
-      props.brightness === 0 &&
-      props.contrast === 0 &&
-      props.gamma === 0 &&
-      props.saturation === 0;
-    sendMpvSetProp('vf', neutral ? '' : buildVideoEqFilter(props));
-    applyDimShader(next.dim);
+    applyPictureShader(next);
   }
 
   function ensureGlslComposer() {
@@ -307,51 +283,65 @@
   /**
    * mpv `--glsl-shader-opts` is `basename/param=value` (gpu-next / libplacebo).
    *
-   * @param {number} factor 0–1
+   * @param {EqState} s
    * @returns {string}
    */
-  function dimShaderOpts(factor) {
-    return `${DIM_SHADER_OPTS_KEY}=${factor.toFixed(4)}`;
+  function pictureShaderOpts(s) {
+    const props = resolveMpvProps(s);
+    const params = {
+      dim: s.dim / 100,
+      brightness: props.brightness / 100,
+      contrast: 1 + props.contrast / 100,
+      gamma: Math.max(0.1, 1 + props.gamma / 100),
+      saturation: 1 + props.saturation / 100,
+    };
+    return Object.entries(params)
+      .map(([key, value]) => `mystremio-dim/mystremio_${key}=${value.toFixed(4)}`)
+      .join(',');
   }
 
   /**
-   * Attach dim hook then set PARAM. Opts before the shader never apply.
+   * Attach the hook, then set its params. Opts before the shader never apply.
    *
    * @param {string} dir
-   * @param {number} factor 0–1
+   * @param {EqState} s
    */
-  function attachDimShader(dir, factor) {
+  function attachPictureShader(dir, s) {
     const composer = ensureGlslComposer();
     composer.layers.dim = [`${dir}\\${DIM_SHADER_FILE}`.replace(/\//g, '\\')];
     composer.apply();
-    sendMpvSetProp('glsl-shader-opts', dimShaderOpts(factor));
+    sendMpvSetProp('glsl-shader-opts', pictureShaderOpts(s));
+  }
+
+  function detachPictureShader() {
+    const composer = ensureGlslComposer();
+    composer.layers.dim = [];
+    composer.apply();
+    sendMpvSetProp('glsl-shader-opts', '');
   }
 
   /**
-   * @param {number} dim 0–100 (100 = no dim)
+   * @param {EqState} s
    */
-  function applyDimShader(dim) {
-    const composer = ensureGlslComposer();
-    const factor = Math.max(0, Math.min(1, clampInt(dim, 0, 100, 100) / 100));
-    if (factor >= 0.999) {
-      composer.layers.dim = [];
-      composer.apply();
-      sendMpvSetProp('glsl-shader-opts', '');
+  function applyPictureShader(s) {
+    const neutral = ['dim', 'contrast', 'brightness', 'gamma', 'saturation'].every(
+      (key) => s[key] === DEFAULT_STATE[key]
+    );
+    if (neutral) {
+      detachPictureShader();
       return;
     }
     if (shadersDir) {
-      attachDimShader(shadersDir, factor);
+      attachPictureShader(shadersDir, s);
       return;
     }
     resolveShadersDir().then((dir) => {
       if (!dir) {
-        console.warn('[StremioCustom] shadersPath unavailable; cannot apply dim shader.');
-        composer.layers.dim = [];
-        composer.apply();
-        sendMpvSetProp('glsl-shader-opts', '');
+        console.warn('[StremioCustom] shadersPath unavailable; cannot apply picture settings.');
+        detachPictureShader();
         return;
       }
-      attachDimShader(dir, factor);
+      attachPictureShader(dir, state);
     });
   }
 
@@ -364,11 +354,7 @@
     sendMpvSetProp('contrast', 0);
     sendMpvSetProp('gamma', 0);
     sendMpvSetProp('saturation', 0);
-    sendMpvSetProp('vf', '');
-    const composer = ensureGlslComposer();
-    composer.layers.dim = [];
-    composer.apply();
-    sendMpvSetProp('glsl-shader-opts', '');
+    detachPictureShader();
     lastAppliedSig = '';
   }
 
@@ -424,23 +410,16 @@
   }
 
   /**
-   * @param {HTMLInputElement|null} slider
-   * @param {number} percent 0–100 fill
-   */
-  function updateSliderFill(slider, percent) {
-    if (!slider) return;
-    const pct = clampInt(percent, 0, 100, 50);
-    slider.style.setProperty('--eq-pct', `${pct}%`);
-  }
-
-  /**
-   * Maps a bipolar (−100…100) slider value to a 0–100 track fill percent.
+   * Fills the track from the neutral point to the thumb center.
    *
-   * @param {number} value
-   * @returns {number}
+   * @param {HTMLInputElement} slider
+   * @param {number} from 0–1
+   * @param {number} to 0–1
    */
-  function bipolarFill(value) {
-    return clampInt(((clampInt(value, -100, 100, 0) + 100) / 200) * 100, 0, 100, 50);
+  function updateSliderFill(slider, from, to) {
+    const at = (p) => `calc(0.4375rem + (100% - 0.875rem) * ${p})`;
+    slider.style.setProperty('--eq-from', from === 0 ? '0px' : at(Math.min(from, to)));
+    slider.style.setProperty('--eq-to', at(Math.max(from, to)));
   }
 
   function stopSliderBubble(event) {
@@ -526,11 +505,11 @@
   }
 
   function resetIconHtml() {
-    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${RESET_ICON_PATHS[0]}"></path><path d="${RESET_ICON_PATHS[1]}"></path></svg>`;
+    return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${RESET_ICON_PATHS[0]}"></path><path d="${RESET_ICON_PATHS[1]}"></path></svg>`;
   }
 
   function eqResetButton(key, label) {
-    return `<button type="button" class="mystremio-eq-reset" data-eq-reset="${key}" aria-label="Reset ${label}">${resetIconHtml()}</button>`;
+    return `<button type="button" class="mystremio-panel-icon-btn" data-eq-reset="${key}" aria-label="Reset ${label}">${resetIconHtml()}</button>`;
   }
 
   function persistAndApply() {
@@ -625,10 +604,10 @@
 
   function buildBrightnessIconSvg(className) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('viewBox', '-1 -1 26 26');
     svg.setAttribute('fill', 'none');
     svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '1.5');
+    svg.setAttribute('stroke-width', '1.625');
     svg.setAttribute('stroke-linecap', 'round');
     svg.setAttribute('stroke-linejoin', 'round');
     svg.setAttribute('aria-hidden', 'true');
@@ -659,20 +638,10 @@
   }
 
   function replaceButtonIcon(button) {
-    const iconWrap = button.querySelector('[class*="icon"]');
-    const refSvg = button.querySelector('svg');
-    const svgClass = refSvg?.getAttribute('class') || '';
-    const svg = buildBrightnessIconSvg(svgClass);
-
-    if (iconWrap) {
-      iconWrap.replaceChildren(svg);
-      return;
-    }
-    if (refSvg) {
-      refSvg.replaceWith(svg);
-      return;
-    }
-    button.appendChild(svg);
+    const svg = buildBrightnessIconSvg(button.querySelector('svg')?.getAttribute('class') || '');
+    const icon = button.querySelector('svg');
+    if (icon) icon.replaceWith(svg);
+    else button.appendChild(svg);
   }
 
   function isStaleButton(button) {
@@ -688,204 +657,64 @@
       (document.head || document.documentElement).appendChild(style);
     }
     style.textContent = `
-      #${BTN_ID} {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        flex: none !important;
-        position: relative !important;
-        z-index: 2 !important;
-        pointer-events: auto !important;
-      }
-      #${BTN_ID} [class*="button-container"] {
-        display: none !important;
-      }
-      #${BTN_ID} [class*="icon"],
-      #${BTN_ID} svg {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        width: ${ICON_SIZE} !important;
-        height: ${ICON_SIZE} !important;
-        min-width: ${ICON_SIZE} !important;
-        min-height: ${ICON_SIZE} !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        line-height: 0 !important;
-      }
-      #${BTN_ID} svg {
-        flex: none !important;
-        fill: none !important;
-        stroke: currentColor !important;
-        pointer-events: none !important;
-      }
-      #${BTN_ID}.active {
-        background: rgba(255, 255, 255, 0.12) !important;
-      }
-      #${PANEL_ID} {
-        position: fixed;
-        z-index: 2147483000;
-        width: min(15.5rem, calc(100vw - 2rem));
-        padding: 0.65rem 0.75rem 0.7rem;
-        border-radius: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        background: rgba(42, 42, 46, 0.58);
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-        color: #fff;
-        font-family: inherit;
-        font-size: 0.78rem;
-        line-height: 1.2;
-        display: none;
-        pointer-events: auto;
-        overflow: visible;
-      }
-      #${PANEL_ID}.open { display: block; }
-      #${PANEL_ID} .mystremio-brightness-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.5rem;
-        margin-bottom: 0.5rem;
-      }
-      #${PANEL_ID} .mystremio-brightness-title {
-        font-size: 0.82rem;
-        font-weight: 600;
-        letter-spacing: 0.01em;
-      }
-      #${PANEL_ID} .mystremio-brightness-header-actions {
-        display: flex;
-        align-items: center;
-        gap: 0.35rem;
-      }
-      #${PANEL_ID} .mystremio-brightness-reset,
-      #${PANEL_ID} .mystremio-eq-reset {
-        border: none;
-        background: transparent;
-        color: rgba(255, 255, 255, 0.62);
-        cursor: pointer;
-        padding: 0;
-        border-radius: 6px;
-        width: 1.15rem;
-        height: 1.15rem;
-        flex: none;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
-      #${PANEL_ID} .mystremio-brightness-reset svg,
-      #${PANEL_ID} .mystremio-eq-reset svg {
-        width: 0.92rem;
-        height: 0.92rem;
-        display: block;
-        pointer-events: none;
-      }
-      #${PANEL_ID} .mystremio-brightness-reset:hover,
-      #${PANEL_ID} .mystremio-eq-reset:hover {
-        background: rgba(255, 255, 255, 0.12);
-        color: rgba(255, 255, 255, 0.95);
-      }
-      #${PANEL_ID} .mystremio-brightness-close {
-        border: none;
-        background: transparent;
-        color: rgba(255, 255, 255, 0.55);
-        font-size: 1rem;
-        line-height: 1;
-        cursor: pointer;
-        width: 1.2rem;
-        height: 1.2rem;
-        flex: none;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 6px;
-      }
-      #${PANEL_ID} .mystremio-brightness-close:hover {
-        background: rgba(255, 255, 255, 0.08);
-        color: rgba(255, 255, 255, 0.9);
-      }
       #${PANEL_ID} .mystremio-eq-row {
         display: grid;
-        grid-template-columns: 4.4rem 1fr 2.1rem 1.15rem;
+        grid-template-columns: 5.25rem minmax(0, 1fr) 3rem 2rem;
         align-items: center;
-        gap: 0.4rem;
-        min-height: 1.55rem;
-        margin-top: 0.28rem;
+        gap: 0.5rem;
+        height: 2.25rem;
+        margin-right: -0.5rem;
       }
-      #${PANEL_ID} .mystremio-eq-row.is-master {
-        margin-top: 0.1rem;
-        margin-bottom: 0.2rem;
-        padding-bottom: 0.35rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      #${PANEL_ID} .mystremio-eq-divider {
+        height: 1px;
+        margin: 0.5rem 0;
+        background: rgba(255, 255, 255, 0.1);
       }
       #${PANEL_ID} .mystremio-eq-label {
-        font-size: 0.72rem;
-        font-weight: 600;
-        color: rgba(255, 255, 255, 0.78);
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: rgba(255, 255, 255, 0.88);
         white-space: nowrap;
       }
       #${PANEL_ID} .mystremio-eq-value {
-        font-size: 0.7rem;
-        font-weight: 500;
+        font-size: 0.875rem;
         font-variant-numeric: tabular-nums;
-        color: rgba(255, 255, 255, 0.62);
+        color: rgba(255, 255, 255, 0.72);
         text-align: right;
         white-space: nowrap;
       }
+      #${PANEL_ID} .is-default { visibility: hidden; }
       #${PANEL_ID} [data-eq-key] {
         -webkit-appearance: none;
         appearance: none;
         width: 100%;
-        height: 1.35rem;
+        height: 1.5rem;
         margin: 0;
+        border-radius: 8px;
         background: transparent;
         cursor: pointer;
         touch-action: none;
-        overflow: visible;
-        --eq-pct: 50%;
       }
       #${PANEL_ID} [data-eq-key]::-webkit-slider-runnable-track {
-        height: 0.28rem;
+        height: 0.25rem;
         border-radius: 999px;
         background: linear-gradient(
           to right,
-          rgba(255, 255, 255, 0.92) 0%,
-          rgba(255, 255, 255, 0.92) var(--eq-pct, 50%),
-          rgba(255, 255, 255, 0.2) var(--eq-pct, 50%),
-          rgba(255, 255, 255, 0.2) 100%
+          rgba(255, 255, 255, 0.2) var(--eq-from, 0px),
+          rgba(255, 255, 255, 0.92) var(--eq-from, 0px),
+          rgba(255, 255, 255, 0.92) var(--eq-to, 0px),
+          rgba(255, 255, 255, 0.2) var(--eq-to, 0px)
         );
-      }
-      #${PANEL_ID} [data-eq-key]::-moz-range-track {
-        height: 0.28rem;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.2);
-        border: none;
-      }
-      #${PANEL_ID} [data-eq-key]::-moz-range-progress {
-        height: 0.28rem;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.92);
+        overflow: visible;
       }
       #${PANEL_ID} [data-eq-key]::-webkit-slider-thumb {
         -webkit-appearance: none;
         appearance: none;
-        width: 0.72rem;
-        height: 0.72rem;
-        margin-top: calc((0.28rem - 0.72rem) / 2);
+        width: 0.875rem;
+        height: 0.875rem;
+        margin-top: -0.3125rem;
         border-radius: 50%;
         background: #fff;
-        border: none;
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-      }
-      #${PANEL_ID} [data-eq-key]::-moz-range-thumb {
-        width: 0.72rem;
-        height: 0.72rem;
-        border-radius: 50%;
-        background: #fff;
-        border: none;
         box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
       }
       html.${SLIDER_ACTIVE_CLASS} {
@@ -919,42 +748,29 @@
     if (!panel) return;
 
     const rows = [
-      { key: 'dim', value: state.dim, label: `${state.dim}%`, fill: state.dim },
-      {
-        key: 'contrast',
-        value: state.contrast,
-        label: String(state.contrast),
-        fill: bipolarFill(state.contrast),
-      },
-      {
-        key: 'brightness',
-        value: state.brightness,
-        label: String(state.brightness),
-        fill: bipolarFill(state.brightness),
-      },
-      {
-        key: 'gamma',
-        value: state.gamma,
-        label: String(state.gamma),
-        fill: bipolarFill(state.gamma),
-      },
-      {
-        key: 'saturation',
-        value: state.saturation,
-        label: String(state.saturation),
-        fill: bipolarFill(state.saturation),
-      },
+      { key: 'dim', label: `${state.dim}%`, from: 0, to: state.dim / 100 },
+      ...['contrast', 'brightness', 'gamma', 'saturation'].map((key) => ({
+        key,
+        label: String(state[key]),
+        from: 0.5,
+        to: (state[key] + 100) / 200,
+      })),
     ];
 
+    let allDefault = true;
     for (const row of rows) {
+      const isDefault = state[row.key] === DEFAULT_STATE[row.key];
+      allDefault = allDefault && isDefault;
       const slider = panel.querySelector(`[data-eq-key="${row.key}"]`);
       const valueEl = panel.querySelector(`[data-eq-value="${row.key}"]`);
       if (slider instanceof HTMLInputElement) {
-        slider.value = String(row.value);
-        updateSliderFill(slider, row.fill);
+        slider.value = String(state[row.key]);
+        updateSliderFill(slider, row.from, row.to);
       }
       if (valueEl) valueEl.textContent = row.label;
+      panel.querySelector(`[data-eq-reset="${row.key}"]`)?.classList.toggle('is-default', isDefault);
     }
+    panel.querySelector('[data-mystremio-brightness-reset]')?.classList.toggle('is-default', allDefault);
   }
 
   function ensurePanel() {
@@ -971,23 +787,23 @@
 
     panel = document.createElement('div');
     panel.id = PANEL_ID;
+    panel.className = 'mystremio-player-panel';
     panel.dataset.mystremioBrightnessVersion = PANEL_VERSION;
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', 'Picture Settings');
     panel.innerHTML = `
-      <div class="mystremio-brightness-header">
-        <span class="mystremio-brightness-title">Picture Settings</span>
-        <div class="mystremio-brightness-header-actions">
-          <button type="button" class="mystremio-brightness-reset" data-mystremio-brightness-reset aria-label="Reset all">${resetIconHtml()}</button>
-          <button type="button" class="mystremio-brightness-close" data-mystremio-brightness-close aria-label="Close">×</button>
-        </div>
+      <div class="mystremio-panel-header">
+        <span class="mystremio-panel-title">Picture settings</span>
+        <button type="button" class="mystremio-panel-icon-btn" data-mystremio-brightness-reset aria-label="Reset all">${resetIconHtml()}</button>
+        <button type="button" class="mystremio-panel-icon-btn" data-mystremio-brightness-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="M6 6l12 12"></path></svg></button>
       </div>
-      <div class="mystremio-eq-row is-master">
+      <div class="mystremio-eq-row">
         <span class="mystremio-eq-label">Dim</span>
         <input type="range" min="0" max="100" step="1" value="100" data-eq-key="dim" aria-label="Dim" />
         <span class="mystremio-eq-value" data-eq-value="dim">100%</span>
         ${eqResetButton('dim', 'Dim')}
       </div>
+      <div class="mystremio-eq-divider"></div>
       <div class="mystremio-eq-row">
         <span class="mystremio-eq-label">Contrast</span>
         <input type="range" min="-100" max="100" step="1" value="0" data-eq-key="contrast" aria-label="Contrast" />
@@ -1138,7 +954,7 @@
         closePanel();
       }
     };
-    document.addEventListener('keydown', keyHandler);
+    document.addEventListener('keydown', keyHandler, true);
   }
 
   function unbindPanelHandlers() {
@@ -1149,7 +965,7 @@
       outsideHandler = null;
     }
     if (keyHandler) {
-      document.removeEventListener('keydown', keyHandler);
+      document.removeEventListener('keydown', keyHandler, true);
       keyHandler = null;
     }
   }

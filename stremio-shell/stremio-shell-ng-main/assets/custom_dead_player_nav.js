@@ -2,9 +2,9 @@
   'use strict';
 
   /**
-   * 1) Detail Back returns to the previous surface (search/discover/library/board).
-   * 2) History restores into a dead `#/player` bounce to board.
-   * Navigates via replaceState + PopStateEvent so HashRouter unmounts MetaDetails.
+   * History restores into a dead `#/player` bounce to board.
+   * (Detail Back to the previous surface is native since stremio-web 5.2: useGoBack + route origin.)
+   * Navigates via replaceState + PopStateEvent so HashRouter unmounts the player.
    * Never `#/board` — that hits path:"*" NotFound.
    */
 
@@ -18,7 +18,6 @@
   const PLAY_INTENT_MS = 2500;
 
   let lastHash = location.hash || '';
-  let lastOriginHash = '#/';
   let playIntentUntil = 0;
   let suppressSelfRedirect = false;
 
@@ -42,12 +41,6 @@
   function isBoardHash(hash) {
     const h = hash || '';
     return h === '' || h === '#' || h === '#/' || /^#\/\?/.test(h);
-  }
-
-  function rememberOrigin(hash) {
-    const h = hash || '';
-    if (!h || isDetailHash(h) || isPlayerHash(h)) return;
-    lastOriginHash = h;
   }
 
   function originUrl(hash) {
@@ -129,82 +122,11 @@
   }
 
   /**
-   * Capture MetaDetails nav-bar Back only — not season/streams dropdown backs.
-   * @param {Event} event
-   */
-  function onDetailBackClick(event) {
-    if (!isDetailHash(location.hash || '')) return;
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-
-    const back = target.closest(
-      'nav[class*="horizontal-nav-bar"] [class*="back-button"], ' +
-        '[class*="meta-details"] [class*="back-button"], ' +
-        '[class*="metadetails"] [class*="back-button"], ' +
-        '[class*="nav-bar-back-button"]'
-    );
-    if (!back) return;
-    if (back.closest('[class*="menu-container"], [class*="modal"], [role="dialog"], [class*="dropdown"]')) {
-      return;
-    }
-    if (back.closest('[class*="streams-list"], [class*="season"], [class*="video-"]')) {
-      return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-    if (typeof event.stopImmediatePropagation === 'function') {
-      event.stopImmediatePropagation();
-    }
-
-    notifySuppressSearchSuggestions();
-
-    const origin = lastOriginHash;
-    if (origin && !isBoardHash(origin) && origin !== (location.hash || '')) {
-      const idx = history.state && typeof history.state.idx === 'number' ? history.state.idx : 0;
-      if (idx > 0) {
-        suppressSelfRedirect = true;
-        const onPop = () => {
-          window.removeEventListener('popstate', onPop);
-          const landed = location.hash || '';
-          const ok =
-            landed === origin ||
-            (isSearchLikeHash(origin) && isSearchLikeHash(landed)) ||
-            (!isDetailHash(landed) && !isPlayerHash(landed) && !isBoardHash(landed));
-          if (ok) {
-            lastHash = landed;
-            rememberOrigin(landed);
-            notifySuppressSearchSuggestions();
-            return;
-          }
-          goToHash(origin, 'Detail back fallback → origin');
-        };
-        window.addEventListener('popstate', onPop);
-        history.back();
-        window.setTimeout(() => {
-          window.removeEventListener('popstate', onPop);
-          if (isDetailHash(location.hash || '')) {
-            goToHash(origin, 'Detail back timeout → origin');
-          } else {
-            notifySuppressSearchSuggestions();
-          }
-        }, 280);
-        return;
-      }
-      goToHash(origin, `Detail back → ${origin}`);
-      return;
-    }
-    goToBoard('Detail back → board');
-  }
-
-  /**
    * @param {string} prev
    * @param {string} next
    * @param {string} source
    */
   function onRouteChange(prev, next, source) {
-    rememberOrigin(prev);
-    rememberOrigin(next);
     if (isDetailHash(prev) && isSearchLikeHash(next)) {
       notifySuppressSearchSuggestions();
     }
@@ -266,9 +188,6 @@
     true
   );
 
-  rememberOrigin(location.hash || '');
-
-  document.addEventListener('click', onDetailBackClick, true);
   document.addEventListener('pointerdown', onPointerTowardPlayer, true);
   document.addEventListener('click', onPointerTowardPlayer, true);
 
@@ -280,5 +199,5 @@
     { passive: true }
   );
 
-  console.info('[StremioCustom] Dead-player / detail-back nav guard ready (#/).');
+  console.info('[StremioCustom] Dead-player nav guard ready (#/).');
 })();

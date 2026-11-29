@@ -19,6 +19,8 @@
   const TOAST_ID = 'stremio-custom-addon-manager-toast';
   const CONFIRM_ID = 'mystremio-am-confirm';
   const PAGE_CLASS = 'mystremio-own-addons';
+  // Set once our list is in place; until then the page stays invisible instead of sliding into shape.
+  const READY_CLASS = 'mystremio-am-ready';
   const SEARCH_EXTRA = 'search';
   const HOME_HIDE_EXTRA = 'mystremio-home-hide';
   const META_HIDE_EXTRA = 'mystremio-meta-hide';
@@ -48,8 +50,6 @@
   const expanded = new Set();
   /** @type {object|null} */
   let originalCinemeta = null;
-  let dragFrom = -1;
-  let dragOver = -1;
   let domLock = 0;
   /** @type {Map<string, object|null>} */
   const remoteManifestByTransport = new Map();
@@ -265,37 +265,6 @@
       .every((extra) => extraOptions(extra).length > 0);
   }
 
-  function homeHideKey(addonId, type, id) {
-    return `${String(addonId || '')}\n${String(type || '')}\n${String(id || '')}`;
-  }
-
-  function publishHomeHidden(addons) {
-    const map = Object.create(null);
-    for (const addon of addons || []) {
-      const addonId = addon?.manifest?.id;
-      if (!addonId) continue;
-      for (const catalog of getCatalogs(addon)) {
-        if (!extraNamed(catalog, HOME_HIDE_EXTRA)) continue;
-        map[homeHideKey(addonId, catalog.type, catalog.id)] = 1;
-      }
-    }
-    window.__mystremioHomeHiddenCatalogs = map;
-    const render = window.__mystremioBoardRequestRender;
-    if (typeof render === 'function') {
-      try {
-        render();
-      } catch (_) {}
-    }
-  }
-
-  window.__mystremioCatalogHiddenFromHome = function (catalog) {
-    const map = window.__mystremioHomeHiddenCatalogs;
-    const addonId = catalog?.addon?.manifest?.id;
-    const id = catalog?.id;
-    if (!map || !addonId || id == null || id === '') return false;
-    return map[homeHideKey(addonId, catalog.type, id)] === 1;
-  };
-
   function repairHomeHide(catalog) {
     const extras = normalizeExtras(catalog);
     let changed = false;
@@ -353,11 +322,6 @@
 
   function toggleHomeVisibility(catalog) {
     setHomeVisible(catalog, !isHomeVisible(catalog));
-  }
-
-  function isSearchShown(catalog) {
-    if (isPureSearchCatalog(catalog)) return true;
-    return Boolean(extraNamed(catalog, SEARCH_EXTRA));
   }
 
   function catalogHasOptionalSearch(catalog) {
@@ -570,22 +534,6 @@
     }
     stripDummyExtras(settled);
     if (JSON.stringify(settled) !== settledJson) throw new Error('strip rewritten settled home hide');
-    publishHomeHidden([
-      {
-        manifest: {
-          id: 'com.example',
-          catalogs: [{ id: 'top', type: 'movie', extra: [{ name: HOME_HIDE_EXTRA, isRequired: false }] }],
-        },
-      },
-    ]);
-    const boardRow = { id: 'top', type: 'movie', addon: { manifest: { id: 'com.example', name: 'Example' } } };
-    if (!window.__mystremioCatalogHiddenFromHome(boardRow)) throw new Error('board row stayed visible');
-    if (window.__mystremioCatalogHiddenFromHome({ id: 'top', type: 'movie', addon: { manifest: { id: 'com.other' } } })) {
-      throw new Error('other addon row hidden');
-    }
-    if (window.__mystremioCatalogHiddenFromHome({ request: { base: 'https://example.test', path: { id: 'top', type: 'movie' } } })) {
-      throw new Error('request path still matched');
-    }
     const discoverOff = {
       id: 'top',
       type: 'movie',
@@ -682,64 +630,8 @@
     writeJson(CINEMETA_ORIGINAL_KEY, originalCinemeta);
   }
 
-  function cinemetaCatalogSource(addon) {
-    const catalogs = getCatalogs(addon);
-    if (catalogs.length) return catalogs;
-    const backup = readJson(CINEMETA_CATALOG_BACKUP_KEY, []);
-    return Array.isArray(backup) ? backup : [];
-  }
-
-  function cinemetaSearchRemoved(addon) {
-    const catalogs = cinemetaCatalogSource(addon);
-    if (!catalogs.length) return false;
-    return !catalogs.some(catalogHasOptionalSearch);
-  }
-
-  function cinemetaCatalogsRemoved(addon) {
-    if (readJson(CINEMETA_CATALOG_BACKUP_KEY, null)) return true;
-    return getCatalogs(addon).length === 0;
-  }
-
   function cinemetaMetadataRemoved(addon) {
     return !hasMetaResource(addon);
-  }
-
-  function applyCinemetaSearchPatch(addon, remove) {
-    const liveCatalogs = getCatalogs(addon);
-    const backup = readJson(CINEMETA_CATALOG_BACKUP_KEY, null);
-    const targets = liveCatalogs.length ? liveCatalogs : Array.isArray(backup) ? backup : [];
-    if (remove) {
-      for (const catalog of targets) stripOptionalSearch(catalog);
-      if (!liveCatalogs.length && Array.isArray(backup)) writeJson(CINEMETA_CATALOG_BACKUP_KEY, backup);
-      return;
-    }
-    const originalCatalogs = Array.isArray(originalCinemeta?.catalogs) ? originalCinemeta.catalogs : [];
-    for (const catalog of targets) {
-      const original = originalCatalogs.find((item) => catalogKey(item) === catalogKey(catalog));
-      restoreOptionalSearch(catalog, original);
-    }
-    if (!liveCatalogs.length && Array.isArray(backup)) writeJson(CINEMETA_CATALOG_BACKUP_KEY, backup);
-  }
-
-  function applyCinemetaCatalogsPatch(addon, remove) {
-    if (remove) {
-      const current = getCatalogs(addon);
-      if (current.length) writeJson(CINEMETA_CATALOG_BACKUP_KEY, JSON.parse(JSON.stringify(current)));
-      addon.manifest.catalogs = current.filter((catalog) => catalogKind(catalog) === 'search');
-      return;
-    }
-    const backup = readJson(CINEMETA_CATALOG_BACKUP_KEY, null);
-    const catalogs =
-      Array.isArray(backup) && backup.length
-        ? backup
-        : Array.isArray(originalCinemeta?.catalogs)
-          ? JSON.parse(JSON.stringify(originalCinemeta.catalogs))
-          : [];
-    addon.manifest.catalogs = catalogs;
-    writeJson(CINEMETA_CATALOG_BACKUP_KEY, null);
-    if (cinemetaSearchRemoved(addon) && catalogs.some(catalogHasOptionalSearch)) {
-      applyCinemetaSearchPatch(addon, true);
-    }
   }
 
   function applyCinemetaMetadataPatch(addon, remove) {
@@ -1165,22 +1057,6 @@
     return stripUnselectedMeta(addons);
   }
 
-  function syncMetadataOrderFromAddons(addons) {
-    if (!hasExplicitMetadataSelection()) return;
-    const selected = selectedMetadataValues();
-    if (!selected.length) return;
-    const next = [];
-    for (const addon of addons || []) {
-      const value = metadataKeyForAddon(addon);
-      if (!selected.some((item) => sameMetadataValue(item, value))) continue;
-      if (!next.some((item) => sameMetadataValue(item, value))) next.push(value);
-    }
-    for (const item of selected) {
-      if (!next.some((entry) => sameMetadataValue(entry, item))) next.push(item);
-    }
-    setMetadataAddons(next.length ? next : ['']);
-  }
-
   async function fetchCinemetaManifest(addon) {
     const raw = addonTransportUrl(addon);
     const manifestUrl = /manifest\.json/i.test(raw)
@@ -1247,7 +1123,6 @@
   function markDirty(nextAddons) {
     draft = cloneAddons(nextAddons);
     dirty = collectionSignature(draft) !== collectionSignature(liveAddons || []);
-    publishHomeHidden(draft);
     paintSyncButton();
     paintMetadataChip();
     refreshListPreserveScroll();
@@ -1269,7 +1144,6 @@
     if (!dirty) {
       const changed = collectionSignature(nextLive) !== collectionSignature(draft || []);
       draft = cloneAddons(nextLive);
-      publishHomeHidden(draft);
       paintSyncButton();
       paintMetadataChip();
       if (changed) refreshListPreserveScroll();
@@ -1442,15 +1316,14 @@
     }
   }
 
+  // Only the real page: stremio-web first renders an empty addons-container and replaces it ~300 ms later.
+  // Mounting into that placeholder made the list drop 159px once the filter row appeared.
   function findAddonsRoot() {
-    return (
-      document.querySelector('[class*="addons-content"]') ||
-      document.querySelector('[class*="addons-container"]')
-    );
+    return document.querySelector('[class*="addons-content"]');
   }
 
   function findAddonsHost() {
-    return document.querySelector('[class*="addons-content"]') || findAddonsRoot();
+    return findAddonsRoot();
   }
 
   function mountIntoAddonsHost(node) {
@@ -1965,7 +1838,7 @@
     if (!authKey) {
       if (!silent) {
         showToast(
-          t('Sign in to Stremio to sync addon changes.', 'Melde dich bei Stremio an, um Addons zu synchronisieren.')
+          t('Sign in to Stremio to sync addon changes', 'Melde dich bei Stremio an, um Addons zu synchronisieren')
         );
       }
       return false;
@@ -2022,8 +1895,7 @@
         writeDisabledAddonSearch(new Set());
       }
       writeBackup(cleaned);
-      publishHomeHidden(cleaned);
-      if (!silent) showToast(t('Addons synced.', 'Addons synchronisiert.'));
+      if (!silent) showToast(t('Addons synced', 'Addons synchronisiert'));
       paintSyncButton();
       if (!silent || isInstalledAddonsRoute()) {
         ensureExtraToolbar(true);
@@ -2033,7 +1905,7 @@
     } catch (error) {
       console.warn('[StremioCustom] Addon collection save failed:', error);
       if (!silent) {
-        showToast(t('Could not sync addon changes.', 'Addon-Änderungen konnten nicht synchronisiert werden.'));
+        showToast(t('Could not sync addon changes', 'Addon-Änderungen konnten nicht synchronisiert werden'));
       }
       return false;
     } finally {
@@ -2052,7 +1924,7 @@
 
   async function syncDraft() {
     if (!dirty) {
-      showToast(t('Nothing to sync.', 'Nichts zu synchronisieren.'));
+      showToast(t('Nothing to sync', 'Nichts zu synchronisieren'));
       return;
     }
     await persistAddons(workingAddons());
@@ -2127,6 +1999,9 @@
         opacity: 0 !important;
         pointer-events: none !important;
       }
+      html.${PAGE_CLASS}:not(.${READY_CLASS}) [class*="addons-container"] [class*="addons-content"] {
+        visibility: hidden !important;
+      }
       html.${PAGE_CLASS} nav[class*="horizontal-nav-bar"],
       html.${PAGE_CLASS} #stremio-custom-nav-transition-host {
         z-index: 220 !important;
@@ -2182,7 +2057,7 @@
         min-height: 0;
         width: 100%;
         box-sizing: border-box;
-        padding: 0.45rem 1.5rem 2rem;
+        padding: 0.5rem 1.5rem 2rem;
         color: #fff;
         overflow: hidden;
         pointer-events: auto;
@@ -2197,11 +2072,9 @@
       #${ROOT_ID} .mystremio-am-panel,
       #${ROOT_ID} .mystremio-am-icon,
       #${ROOT_ID} .mystremio-am-textbtn,
-      #${ROOT_ID} .mystremio-am-handle,
       #${ROOT_ID} .mystremio-am-name,
       #${ROOT_ID} .mystremio-catalog-name,
-      #${ROOT_ID} .mystremio-addon-soft-toggle,
-      #${ROOT_ID} .mystremio-catalog-toggle {
+      #${ROOT_ID} .mystremio-addon-soft-toggle {
         pointer-events: auto;
       }
       #${TOOLBAR_ID} .mystremio-am-chip,
@@ -2211,14 +2084,13 @@
         border: 1px solid rgba(255, 255, 255, 0.12);
         background: rgba(42, 42, 46, 0.92);
         color: #fff;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
         backdrop-filter: none;
         -webkit-backdrop-filter: none;
         font: inherit;
         box-sizing: border-box;
         display: inline-flex;
         align-items: center;
-        gap: 0.45rem;
+        gap: 0.5rem;
         padding: 0 1.25rem;
         cursor: pointer;
         font-weight: 600;
@@ -2253,14 +2125,17 @@
       }
       #${TOOLBAR_ID} .mystremio-am-chip:hover,
       #${TOOLBAR_ID} .mystremio-am-sync:hover,
-      #${ROOT_ID} .mystremio-am-icon:not(.mystremio-am-configure):hover {
+      #${ROOT_ID} .mystremio-am-icon:hover,
+      #${ROOT_ID} .mystremio-am-textbtn:hover {
         background: rgba(90, 90, 90, 0.32);
         border-color: rgba(255, 255, 255, 0.16);
       }
       #${TOOLBAR_ID} .mystremio-am-sync[data-dirty="true"] {
-        background: rgba(61, 220, 132, 0.28);
-        border-color: rgba(61, 220, 132, 0.4);
+        background: #f2f2f2;
+        border-color: transparent;
+        color: #141414;
       }
+      #${TOOLBAR_ID} .mystremio-am-sync[data-dirty="true"]:not(:disabled):hover { background: #fff; }
       #${TOOLBAR_ID} .mystremio-am-sync:disabled { opacity: 0.45; cursor: default; }
       #${SOURCE_MENU_ID} {
         display: none;
@@ -2268,7 +2143,7 @@
         min-width: 18rem;
         max-height: 18rem;
         overflow: auto;
-        padding: 0.35rem;
+        padding: 4px;
         border-radius: 14px;
         border: 1px solid rgba(255, 255, 255, 0.12);
         background: rgba(24, 24, 24, 0.96);
@@ -2279,7 +2154,7 @@
       #${SOURCE_MENU_ID} .mystremio-am-option-row {
         display: flex;
         align-items: center;
-        gap: 0.15rem;
+        gap: 0.25rem;
       }
       #${SOURCE_MENU_ID} .mystremio-am-option {
         display: block;
@@ -2288,7 +2163,7 @@
         text-align: left;
         border: 0;
         border-radius: 10px;
-        padding: 0.55rem 0.7rem;
+        padding: 0.5rem 0.75rem;
         background: transparent;
         color: #fff;
         font: inherit;
@@ -2300,7 +2175,7 @@
         height: 1.75rem;
         padding: 0;
         border: 0;
-        border-radius: 8px;
+        border-radius: 10px;
         background: transparent;
         color: #fff;
         cursor: pointer;
@@ -2315,10 +2190,11 @@
         opacity: 0.28;
         cursor: default;
       }
-      #${SOURCE_MENU_ID} .mystremio-am-option:hover,
-      #${SOURCE_MENU_ID} .mystremio-am-option[aria-selected="true"],
+      #${SOURCE_MENU_ID} .mystremio-am-option:hover {
+        background: rgba(255, 255, 255, 0.08);
+      }
       #${SOURCE_MENU_ID} .mystremio-am-option[aria-checked="true"] {
-        background: rgba(61, 220, 132, 0.22);
+        background: rgba(255, 255, 255, 0.16);
       }
       #${ROOT_ID} .mystremio-am-list {
         display: block;
@@ -2327,7 +2203,7 @@
         overflow-x: hidden;
         overflow-y: auto;
         box-sizing: border-box;
-        padding: 0.4rem 1.25rem 1.5rem 0;
+        padding: 0.5rem 1.25rem 1.5rem 0;
       }
       #${ROOT_ID} .mystremio-am-card {
         position: relative;
@@ -2338,9 +2214,8 @@
         margin: 0 0 1.5rem;
         overflow: visible;
         border-radius: var(--border-radius, 16px);
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.08);
         background: rgba(42, 42, 46, 0.92);
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14);
         backdrop-filter: none;
         -webkit-backdrop-filter: none;
         will-change: auto;
@@ -2348,9 +2223,6 @@
       #${ROOT_ID} .mystremio-am-card:last-child { margin-bottom: 0; }
       #${ROOT_ID} .mystremio-am-card:has(.mystremio-am-panel) { z-index: 3; }
       #${ROOT_ID} .mystremio-am-card[data-disabled="true"] { opacity: 0.58; }
-      #${ROOT_ID} .mystremio-am-card[data-drag-over="true"] {
-        outline: 2px solid rgba(61, 220, 132, 0.55);
-      }
       #${ROOT_ID} .mystremio-am-row {
         display: flex;
         align-items: center;
@@ -2360,22 +2232,11 @@
         box-sizing: border-box;
         overflow: visible;
       }
-      #${ROOT_ID} .mystremio-am-handle {
-        flex: 0 0 auto;
-        width: 1.7rem;
-        height: 2.2rem;
-        border: 0;
-        background: transparent;
-        color: rgba(255, 255, 255, 0.72);
-        cursor: grab;
-        padding: 0;
-      }
-      #${ROOT_ID} .mystremio-am-handle:active { cursor: grabbing; }
       #${ROOT_ID} .mystremio-am-logo-slot {
         flex: 0 0 5rem;
         width: 5rem;
         height: 5rem;
-        border-radius: 16px;
+        border-radius: 8px;
         background: rgba(255, 255, 255, 0.06);
         overflow: hidden;
         display: flex;
@@ -2385,9 +2246,9 @@
       #${ROOT_ID} .mystremio-am-logo {
         width: 5rem;
         height: 5rem;
-        border-radius: 16px;
+        border-radius: 8px;
         object-fit: contain;
-        padding: 0.35rem;
+        padding: 0.25rem;
         box-sizing: border-box;
       }
       #${ROOT_ID} .mystremio-am-logo-fallback {
@@ -2396,10 +2257,9 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.6rem;
-        font-weight: 700;
+        font-size: 1.5rem;
+        font-weight: 600;
         color: #fff;
-        letter-spacing: 0.02em;
       }
       #${ROOT_ID} .mystremio-am-copy { flex: 1 1 auto; min-width: 0; }
       #${ROOT_ID} .mystremio-am-name {
@@ -2408,14 +2268,14 @@
         background: transparent;
         color: #fff;
         font: inherit;
-        font-weight: 700;
+        font-weight: 600;
         font-size: 1.5rem;
         line-height: 1.25;
         padding: 0;
         outline: none;
       }
       #${ROOT_ID} .mystremio-am-desc {
-        margin-top: 0.45rem;
+        margin-top: 0.5rem;
         font-size: 0.95rem;
         line-height: 1.4;
         color: rgba(255, 255, 255, 0.72);
@@ -2451,13 +2311,13 @@
       }
       #${ROOT_ID} .mystremio-am-textbtn {
         padding: 0 1rem;
-        font-weight: 700;
+        font-weight: 600;
         font-size: 1.1rem;
       }
       #${ROOT_ID} .mystremio-am-icon[aria-expanded="true"],
       #${ROOT_ID} .mystremio-am-textbtn[aria-pressed="true"] {
-        background: rgba(61, 220, 132, 0.28);
-        border-color: rgba(61, 220, 132, 0.35);
+        background: rgba(255, 255, 255, 0.16);
+        border-color: rgba(255, 255, 255, 0.16);
       }
       #${ROOT_ID} .mystremio-am-icon.mystremio-am-configure {
         flex: none;
@@ -2466,28 +2326,35 @@
         height: 3.5rem;
         min-height: 3.5rem;
         padding: 0 1rem;
-        border: 0;
         overflow: visible;
-        background-color: var(--secondary-accent-color);
-        color: var(--primary-foreground-color);
         box-sizing: border-box;
       }
       #${ROOT_ID} .mystremio-am-icon.mystremio-am-configure svg {
         flex: none;
-        width: 2rem;
-        height: 2rem;
+        width: 1.5rem;
+        height: 1.5rem;
       }
-      #${ROOT_ID} .mystremio-am-icon.mystremio-am-configure:hover {
-        outline: var(--focus-outline-size, 0.15rem) solid var(--secondary-accent-color);
-        outline-offset: 0;
-        background-color: transparent;
+      #${ROOT_ID} .mystremio-am-icon[aria-expanded] svg {
+        width: 1.25rem;
+        height: 1.25rem;
+      }
+      #${TOOLBAR_ID} button:focus-visible,
+      #${SOURCE_MENU_ID} button:focus-visible,
+      #${ROOT_ID} button:focus-visible,
+      #${CONFIRM_ID} button:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+      }
+      #${ROOT_ID} .mystremio-am-name:focus,
+      #${ROOT_ID} .mystremio-catalog-name:focus {
+        box-shadow: 0 2px 0 rgba(255, 255, 255, 0.4);
       }
       #${ROOT_ID} .mystremio-am-share {
         flex: none;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 0.65rem;
+        gap: 0.5rem;
         height: 3.5rem;
         min-height: 3.5rem;
         padding: 0 1rem;
@@ -2510,7 +2377,7 @@
       }
       #${ROOT_ID} .mystremio-am-share-label {
         font-size: 1.1rem;
-        font-weight: 700;
+        font-weight: 600;
       }
       #${ROOT_ID} .mystremio-addon-soft-toggle {
         position: relative;
@@ -2525,8 +2392,8 @@
         cursor: pointer;
       }
       #${ROOT_ID} .mystremio-addon-soft-toggle[aria-checked="true"] {
-        background: rgba(61, 220, 132, 0.45);
-        border-color: rgba(61, 220, 132, 0.35);
+        background: var(--secondary-accent-color);
+        border-color: transparent;
       }
       #${ROOT_ID} .mystremio-addon-soft-knob {
         position: absolute;
@@ -2546,33 +2413,42 @@
       #${ROOT_ID} .mystremio-am-panel {
         position: relative;
         z-index: 2;
-        padding: 0 1.5rem 1.5rem 7.7rem;
+        padding: 0 1.5rem 1.5rem 7.5rem;
         color: rgba(255, 255, 255, 0.92);
+      }
+      #${ROOT_ID} .mystremio-am-panel > .mystremio-am-textbtn {
+        height: 2.75rem;
+        min-height: 2.75rem;
+        padding: 0 1.25rem;
+        margin-bottom: 1rem;
+        font-size: 0.95rem;
+        font-weight: 600;
       }
       #${ROOT_ID} .mystremio-am-patches {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.45rem;
-        margin-bottom: 0.75rem;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+      }
+      #${ROOT_ID} .mystremio-am-patches > .mystremio-am-textbtn {
+        height: 2.75rem;
+        min-height: 2.75rem;
+        padding: 0 1.25rem;
+        font-size: 0.95rem;
+        font-weight: 600;
       }
       #${ROOT_ID} .mystremio-catalog-row {
         display: flex;
-        align-items: center;
-        gap: 0.4rem;
-        padding: 0.45rem 0;
+        align-items: baseline;
+        gap: 1rem;
+        padding: 0.75rem 0;
         border-top: 1px solid rgba(255, 255, 255, 0.08);
-      }
-      #${ROOT_ID} .mystremio-catalog-row[data-disabled="true"] { opacity: 0.45; }
-      #${ROOT_ID} .mystremio-catalog-row[data-disabled="true"] .mystremio-catalog-name {
-        text-decoration: line-through;
       }
       #${ROOT_ID} .mystremio-catalog-kind {
         flex: 0 0 auto;
-        min-width: 4.4rem;
-        font-size: 0.72rem;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
+        min-width: 5.5rem;
+        font-size: 0.875rem;
+        font-weight: 500;
         color: rgba(255, 255, 255, 0.55);
       }
       #${ROOT_ID} .mystremio-catalog-name {
@@ -2582,27 +2458,9 @@
         background: transparent;
         color: #fff;
         font: inherit;
-        font-size: 0.9rem;
-        outline: none;
-      }
-      #${ROOT_ID} .mystremio-catalog-name[data-hidden="true"] { opacity: 0.55; }
-      #${ROOT_ID} .mystremio-catalog-toggle {
-        min-width: 1.7rem;
-        height: 1.7rem;
+        font-size: 1rem;
         padding: 0;
-        border-radius: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(70, 70, 70, 0.22);
-        color: rgba(255, 255, 255, 0.72);
-        font: inherit;
-        font-size: 0.72rem;
-        font-weight: 700;
-        cursor: pointer;
-      }
-      #${ROOT_ID} .mystremio-catalog-toggle[aria-pressed="true"] {
-        background: rgba(61, 220, 132, 0.28);
-        border-color: rgba(61, 220, 132, 0.35);
-        color: #fff;
+        outline: none;
       }
       #${CONFIRM_ID} {
         position: fixed;
@@ -2617,7 +2475,7 @@
       #${CONFIRM_ID} .mystremio-am-confirm-box {
         min-width: min(22rem, 90vw);
         max-width: 90vw;
-        padding: 1.25rem 1.4rem;
+        padding: 1.5rem;
         border-radius: 1rem;
         border: 1px solid rgba(255, 255, 255, 0.14);
         background: rgba(28, 28, 28, 0.96);
@@ -2632,11 +2490,11 @@
       #${CONFIRM_ID} .mystremio-am-confirm-actions {
         display: flex;
         justify-content: flex-end;
-        gap: 0.6rem;
+        gap: 0.75rem;
       }
       #${CONFIRM_ID} .mystremio-am-confirm-actions button {
-        min-height: 2.4rem;
-        padding: 0 1rem;
+        min-height: 2.75rem;
+        padding: 0 1.25rem;
         border-radius: 999px;
         border: 1px solid rgba(255, 255, 255, 0.14);
         background: rgba(70, 70, 70, 0.28);
@@ -2652,11 +2510,11 @@
       #${TOAST_ID} {
         position: fixed;
         left: 50%;
-        bottom: 1.4rem;
+        bottom: 1.5rem;
         transform: translateX(-50%);
         z-index: 2147483000;
         max-width: 90vw;
-        padding: 0.55rem 0.9rem;
+        padding: 0.5rem 1rem;
         border-radius: 999px;
         border: 1px solid rgba(255, 255, 255, 0.12);
         background: rgba(24, 24, 24, 0.92);
@@ -2680,8 +2538,6 @@
     return button;
   }
 
-  const ICON_GRIP =
-    '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg>';
   const ICON_UP =
     '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg>';
   const ICON_DOWN =
@@ -2693,58 +2549,6 @@
   const ICON_SHARE =
     '<svg viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"><path d="M396 459.9c-18 .11-35.6-6.92-48.4-19.61-13.1-12.68-20.4-29.97-20.7-48.09v-1.51L188.5 345.1c-7.4 9.27-16.7 16.74-27.5 21.83a77.86 77.86 0 0 1-34.25 7.56c-20.26.8-39.99-6.47-54.89-20.22-14.9-13.73-23.73-32.83-24.57-53.09a76.47 76.47 0 0 1 20.11-54.91 76.46 76.46 0 0 1 53.05-24.68c2.1-.09 4.19-.09 6.3 0 17.45.18 34.35 5.85 48.55 16.2l101.6-66.2c-6.3-12.84-9.7-26.88-10.2-41.19-.9-19.1 3.8-38.03 13.8-54.37 10.1-16.31 24.6-29.28 42.1-37.22 17.3-7.94 36.8-10.48 55.6-7.3a95.4 95.4 0 0 1 50.1 25.13c13.9 13.2 23.4 30.24 27.4 48.91 4.1 18.69 2.5 38.17-4.6 55.91-7 17.77-19.4 32.98-35.2 43.7-15.9 10.71-34.5 16.43-53.7 16.43-12.1.2-24.4-2.03-35.7-6.58-11.3-4.56-21.8-11.32-30.4-19.92l-100 64.71c5.7 10.86 8.7 22.93 8.8 35.2-.3 6.44-1.3 12.85-2.9 19.1l132.2 42.59c7.6-13.23 19.4-23.66 33.3-29.65 14.1-6.01 29.6-7.27 44.5-3.6 14.7 3.65 28 12.06 37.6 23.9 9.5 11.86 15 26.52 15.5 41.75-.1 18.45-7.4 36.14-20.2 49.34-13 13.2-30.4 20.9-48.9 21.47m0-104.41c-6.8.31-13.5 2.62-19.1 6.68-5.7 4.05-9.9 9.68-12.4 16.15-2.4 6.47-2.9 13.51-1.4 20.25 1.6 6.73 5.1 12.88 10 17.65 5.1 4.79 11.4 8 18.1 9.23 6.8 1.23 14 .44 20.3-2.28 6.4-2.72 11.7-7.25 15.5-13.03 3.8-5.76 5.8-12.54 5.8-19.45a35.87 35.87 0 0 0-11.1-25.18c-6.8-6.61-16.1-10.19-25.7-10.02m-270.55-102.9c-5.99-.13-11.95.9-17.53 3.05a46 46 0 0 0-15.04 9.53 45.8 45.8 0 0 0-10.25 14.55 45.8 45.8 0 0 0-3.89 17.38c-.13 5.99.89 11.95 3.06 17.53 2.16 5.58 5.4 10.69 9.52 15.04 4.14 4.32 9.08 7.8 14.56 10.23a45.7 45.7 0 0 0 17.37 3.9h2.2c5.99.13 11.95-.9 17.45-3.05 5.7-2.16 10.7-5.4 15.1-9.54 4.3-4.12 7.8-9.07 10.2-14.54 2.5-5.48 3.9-11.39 4-17.37.2-6-.9-11.95-3-17.54-2.3-5.58-5.4-10.7-9.7-15.03-4.1-4.33-9.1-7.82-14.4-10.25a46.6 46.6 0 0 0-17.46-3.89zM362.2 71.7c-7.9-.26-15.9 1.05-23.6 3.88-7.5 2.83-14.3 7.12-20.2 12.63-5.9 5.49-10.7 12.08-14 19.41-3.3 7.34-5.1 15.24-5.3 23.27V132c.2 16.24 6.9 31.71 18.6 43.01 11.7 11.32 27.4 17.53 43.5 17.29h1.1c8.2.38 16.4-.89 24.1-3.75 7.5-2.86 14.5-7.25 20.5-12.89 6-5.65 10.7-12.42 13.8-19.94 3.2-7.51 4.8-15.6 4.8-23.77 0-8.18-1.6-16.27-4.9-23.77-3.1-7.51-7.8-14.29-13.7-19.92-6-5.63-13.1-10.02-20.6-12.86-7.7-2.85-15.9-4.1-24.1-3.7"/></svg>';
 
-  function moveAddon(from, to) {
-    if (from === to || from < 0 || to < 0) return;
-    mutateDraft((addons) => {
-      if (from >= addons.length || to >= addons.length) return;
-      const [moved] = addons.splice(from, 1);
-      addons.splice(to, 0, moved);
-      syncMetadataOrderFromAddons(addons);
-    });
-  }
-
-  function bindDrag(handle, index) {
-    handle.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0) return;
-      event.preventDefault();
-      dragFrom = index;
-      dragOver = index;
-      handle.setPointerCapture(event.pointerId);
-    });
-    handle.addEventListener('pointermove', (event) => {
-      if (dragFrom < 0) return;
-      const el = document.elementFromPoint(event.clientX, event.clientY);
-      const card = el?.closest?.('.mystremio-am-card');
-      const next = Number(card?.dataset?.index);
-      document.querySelectorAll(`#${ROOT_ID} .mystremio-am-card`).forEach((node) => {
-        node.dataset.dragOver = Number(node.dataset.index) === next ? 'true' : 'false';
-      });
-      if (Number.isFinite(next)) dragOver = next;
-    });
-    handle.addEventListener('pointerup', () => {
-      const from = dragFrom;
-      const to = dragOver;
-      dragFrom = -1;
-      dragOver = -1;
-      document.querySelectorAll(`#${ROOT_ID} .mystremio-am-card`).forEach((node) => {
-        node.dataset.dragOver = 'false';
-      });
-      if (from >= 0 && to >= 0 && from !== to) moveAddon(from, to);
-    });
-  }
-
-  function catalogToggle(letter, label, pressed, onClick) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'mystremio-catalog-toggle';
-    button.textContent = letter;
-    button.title = label;
-    button.setAttribute('aria-label', label);
-    button.setAttribute('aria-pressed', pressed ? 'true' : 'false');
-    button.addEventListener('click', onClick);
-    return button;
-  }
-
   function hideSearchExtra(catalog) {
     const homeWasHidden = !isHomeVisible(catalog);
     writeExtras(
@@ -2754,212 +2558,47 @@
     if (homeWasHidden) setHomeVisible(catalog, false);
   }
 
-  function catalogRows(addon) {
-    const live = getCatalogs(addon);
-    const remote = remoteManifestByTransport.get(addonTransport(addon));
-    const remoteCatalogs = Array.isArray(remote?.catalogs) ? remote.catalogs : [];
-    const rows = live.map((catalog, catalogIndex) => ({ catalog, catalogIndex, removed: false }));
-    for (const catalog of remoteCatalogs) {
-      if (live.some((item) => catalogKey(item) === catalogKey(catalog))) continue;
-      rows.push({ catalog, catalogIndex: -1, removed: true });
-    }
-    return rows;
-  }
-
   function renderCatalogs(panel, addon, index) {
-    const rows = catalogRows(addon);
-    if (!rows.length) {
+    // Order and visibility per page live in Settings > Content; this panel only renames and restores.
+    const restore = document.createElement('button');
+    restore.type = 'button';
+    restore.className = 'mystremio-am-textbtn';
+    restore.textContent = t('Restore original catalogs', 'Original-Kataloge wiederherstellen');
+    restore.addEventListener('click', async () => {
+      const manifest = await ensureRemoteManifest(workingAddons()[index]);
+      if (!Array.isArray(manifest?.catalogs)) {
+        showToast(t('Could not load the addon manifest', 'Addon-Manifest konnte nicht geladen werden'));
+        return;
+      }
+      mutateDraft((addons) => {
+        if (addons[index]?.manifest) addons[index].manifest.catalogs = JSON.parse(JSON.stringify(manifest.catalogs));
+      });
+    });
+    panel.appendChild(restore);
+    const catalogs = getCatalogs(addon);
+    if (!catalogs.length) {
       const empty = document.createElement('div');
       empty.className = 'mystremio-am-desc';
       empty.textContent = t('No catalogs', 'Keine Kataloge');
       panel.appendChild(empty);
       return;
     }
-    const storedCount = getCatalogs(addon).length;
-    rows.forEach(({ catalog, catalogIndex, removed }) => {
-      const kind = catalogKind(catalog);
+    catalogs.forEach((catalog, catalogIndex) => {
       const row = document.createElement('div');
       row.className = 'mystremio-catalog-row';
-      const up = iconButton(
-        kind === 'search' ? t('Move search up', 'Suche nach oben') : t('Move catalog up', 'Katalog nach oben'),
-        ICON_UP
-      );
-      up.disabled = removed || catalogIndex === 0;
-      up.addEventListener('click', () => {
-        if (removed) return;
-        mutateDraft((addons) => {
-          const list = getCatalogs(addons[index]);
-          if (catalogIndex <= 0) return;
-          const [moved] = list.splice(catalogIndex, 1);
-          list.splice(catalogIndex - 1, 0, moved);
-        });
-      });
-      const down = iconButton(
-        kind === 'search' ? t('Move search down', 'Suche nach unten') : t('Move catalog down', 'Katalog nach unten'),
-        ICON_DOWN
-      );
-      down.disabled = removed || catalogIndex >= storedCount - 1;
-      down.addEventListener('click', () => {
-        if (removed) return;
-        mutateDraft((addons) => {
-          const list = getCatalogs(addons[index]);
-          if (catalogIndex >= list.length - 1) return;
-          const [moved] = list.splice(catalogIndex, 1);
-          list.splice(catalogIndex + 1, 0, moved);
-        });
-      });
       const kindTag = document.createElement('span');
       kindTag.className = 'mystremio-catalog-kind';
-      kindTag.textContent = kind === 'search' ? t('Search', 'Suche') : t('Catalog', 'Katalog');
+      kindTag.textContent = catalogKind(catalog) === 'search' ? t('Search', 'Suche') : t('Catalog', 'Katalog');
       const name = document.createElement('input');
       name.className = 'mystremio-catalog-name';
       name.value = String(catalog?.name || catalog?.id || '');
-      name.disabled = removed;
-      const homeHidden = removed || !isHomeVisible(catalog);
-      const searchVisible = !removed && isSearchShown(catalog);
-      const discoverVisible = !removed && isDiscoverVisible(catalog);
-      row.dataset.disabled = removed ? 'true' : 'false';
-      name.dataset.hidden = (kind === 'search' ? !searchVisible : homeHidden) || removed ? 'true' : 'false';
       name.addEventListener('change', () => {
-        if (removed) return;
         mutateDraft((addons) => {
           const item = getCatalogs(addons[index])[catalogIndex];
           if (item) item.name = name.value.trim() || item.id;
         });
       });
-      row.append(up, down, kindTag, name);
-      const toggleHome = () => {
-        mutateDraft((addons) => {
-          const list = getCatalogs(addons[index]);
-          if (removed) {
-            const item = JSON.parse(JSON.stringify(catalog));
-            list.push(item);
-            writeExtras(
-              item,
-              normalizeExtras(item).filter((extra) => extra.name !== SEARCH_EXTRA)
-            );
-            setHomeVisible(item, true);
-            return;
-          }
-          const item = list[catalogIndex];
-          if (item) toggleHomeVisibility(item);
-        });
-      };
-      const toggleDiscover = () => {
-        mutateDraft((addons) => {
-          const list = getCatalogs(addons[index]);
-          if (removed) {
-            const item = JSON.parse(JSON.stringify(catalog));
-            list.push(item);
-            writeExtras(
-              item,
-              normalizeExtras(item).filter((extra) => extra.name !== SEARCH_EXTRA)
-            );
-            setHomeVisible(item, false);
-            return;
-          }
-          const item = list[catalogIndex];
-          if (!item) return;
-          if (isDiscoverVisible(item)) {
-            if (!setDiscoverVisible(item, false)) list.splice(catalogIndex, 1);
-            return;
-          }
-          const homeHidden = !isHomeVisible(item);
-          setDiscoverVisible(item, true);
-          if (homeHidden) setHomeVisible(item, false);
-        });
-      };
-      if (kind === 'catalog') {
-        row.appendChild(
-          catalogToggle(
-            'H',
-            homeHidden ? t('Show on Home', 'Auf Home anzeigen') : t('Hide from Home', 'Von Home ausblenden'),
-            !homeHidden && !removed,
-            toggleHome
-          )
-        );
-      }
-      if (catalogShowsSearchToggle(addon, catalog) || removed) {
-        row.appendChild(
-          catalogToggle(
-            'S',
-            searchVisible
-              ? t('Hide from Search', 'Aus der Suche ausblenden')
-              : t('Show in Search', 'In der Suche anzeigen'),
-            searchVisible && !removed,
-            () => {
-              void (async () => {
-                if (removed) {
-                  mutateDraft((addons) => {
-                    const item = JSON.parse(JSON.stringify(catalog));
-                    getCatalogs(addons[index]).push(item);
-                    if (!extraNamed(item, SEARCH_EXTRA)) {
-                      const extras = normalizeExtras(item);
-                      extras.push({ name: SEARCH_EXTRA, isRequired: true });
-                      writeExtras(item, extras);
-                    }
-                    setDiscoverVisible(item, false);
-                  });
-                  return;
-                }
-                if (searchVisible && (isPureSearchCatalog(catalog) || !isDiscoverVisible(catalog))) {
-                  mutateDraft((addons) => {
-                    const list = getCatalogs(addons[index]);
-                    if (catalogIndex >= 0 && catalogIndex < list.length) list.splice(catalogIndex, 1);
-                  });
-                  return;
-                }
-                if (searchVisible) {
-                  mutateDraft((addons) => {
-                    const item = getCatalogs(addons[index])[catalogIndex];
-                    if (item) hideSearchExtra(item);
-                  });
-                  return;
-                }
-                const manifest = await ensureRemoteManifest(workingAddons()[index]);
-                const original = (manifest?.catalogs || []).find((item) => catalogKey(item) === catalogKey(catalog));
-                mutateDraft((addons) => {
-                  const item = getCatalogs(addons[index])[catalogIndex];
-                  if (!item) return;
-                  const homeWasHidden = !isHomeVisible(item);
-                  restoreOptionalSearch(item, original);
-                  if (homeWasHidden) setHomeVisible(item, false);
-                });
-              })();
-            }
-          )
-        );
-      }
-      if (kind === 'catalog') {
-        row.appendChild(
-          catalogToggle(
-            'D',
-            discoverVisible
-              ? t('Hide from Discover', 'Aus Discover ausblenden')
-              : t('Show in Discover', 'In Discover anzeigen'),
-            discoverVisible && !removed,
-            toggleDiscover
-          )
-        );
-      }
-      const remove = iconButton(
-        removed ? t('Enable catalog', 'Katalog aktivieren') : t('Disable catalog', 'Katalog deaktivieren'),
-        ''
-      );
-      remove.textContent = '×';
-      remove.addEventListener('click', () => {
-        if (removed) {
-          mutateDraft((addons) => {
-            getCatalogs(addons[index]).push(JSON.parse(JSON.stringify(catalog)));
-          });
-          return;
-        }
-        mutateDraft((addons) => {
-          const list = getCatalogs(addons[index]);
-          if (catalogIndex >= 0 && catalogIndex < list.length) list.splice(catalogIndex, 1);
-        });
-      });
-      row.appendChild(remove);
+      row.append(kindTag, name);
       panel.appendChild(row);
     });
   }
@@ -2969,24 +2608,12 @@
     wrap.className = 'mystremio-am-patches';
     const patches = [
       {
-        key: 'search',
-        on: cinemetaSearchRemoved(addon),
-        label: t('Remove Cinemeta Search', 'Cinemeta-Suche entfernen'),
-        apply: (target, remove) => applyCinemetaSearchPatch(target, remove),
-      },
-      {
-        key: 'catalogs',
-        on: cinemetaCatalogsRemoved(addon),
-        label: t('Remove Cinemeta Catalogs', 'Cinemeta-Kataloge entfernen'),
-        apply: (target, remove) => applyCinemetaCatalogsPatch(target, remove),
-      },
-      {
         key: 'metadata',
         on:
           METADATA_SELECTION_ENABLED &&
           hasExplicitMetadataSelection() &&
           !getMetadataAddons().some((item) => item === ''),
-        label: t('Remove Cinemeta Metadata', 'Cinemeta-Metadaten entfernen'),
+        label: t('Remove Cinemeta metadata', 'Cinemeta-Metadaten entfernen'),
         apply: null,
       },
     ];
@@ -3039,7 +2666,7 @@
         showToast(t('Cinemeta reset in draft. Sync to apply.', 'Cinemeta im Entwurf zurückgesetzt. Sync speichert.'));
       } catch (error) {
         console.warn('[StremioCustom] Cinemeta reset failed:', error);
-        showToast(t('Could not reset Cinemeta.', 'Cinemeta konnte nicht zurückgesetzt werden.'));
+        showToast(t('Could not reset Cinemeta', 'Cinemeta konnte nicht zurückgesetzt werden'));
       }
     });
     wrap.appendChild(reset);
@@ -3056,13 +2683,6 @@
 
     const row = document.createElement('div');
     row.className = 'mystremio-am-row';
-
-    const handle = document.createElement('button');
-    handle.type = 'button';
-    handle.className = 'mystremio-am-handle';
-    handle.title = t('Drag to reorder', 'Ziehen zum Sortieren');
-    handle.innerHTML = ICON_GRIP;
-    bindDrag(handle, index);
 
     const logoSlot = document.createElement('div');
     logoSlot.className = 'mystremio-am-logo-slot';
@@ -3107,7 +2727,7 @@
       share.addEventListener('click', () => {
         const url = addonTransportUrl(addon);
         if (!url) return;
-        const done = () => showToast(t('Addon URL copied.', 'Addon-URL kopiert.'));
+        const done = () => showToast(t('Addon URL copied', 'Addon-URL kopiert'));
         if (navigator.clipboard?.writeText) {
           navigator.clipboard.writeText(url).then(done).catch(() => {
             window.prompt(t('Copy addon URL', 'Addon-URL kopieren'), url);
@@ -3170,7 +2790,7 @@
     });
     actions.appendChild(toggle);
 
-    row.append(handle, logoSlot, copy, actions);
+    row.append(logoSlot, copy, actions);
     card.appendChild(row);
 
     if (open) {
@@ -3199,7 +2819,7 @@
     if (!visible.length) {
       const empty = document.createElement('div');
       empty.className = 'mystremio-am-desc';
-      empty.textContent = t('No installed addons match this filter.', 'Keine installierten Addons passen zum Filter.');
+      empty.textContent = t('No installed addons match this filter', 'Keine installierten Addons passen zum Filter');
       list.replaceChildren(empty);
       return;
     }
@@ -3244,6 +2864,7 @@
         }
         fillAddonList(list);
         positionOverlays();
+        document.documentElement.classList.add(READY_CLASS);
       } catch (error) {
         console.error('[StremioCustom] Addon manager render failed:', error);
         document.documentElement.classList.remove(PAGE_CLASS);
@@ -3253,7 +2874,7 @@
 
   function teardown() {
     withDomLock(() => {
-      document.documentElement.classList.remove(PAGE_CLASS);
+      document.documentElement.classList.remove(PAGE_CLASS, READY_CLASS);
       document.getElementById(ROOT_ID)?.remove();
       document.getElementById(TOOLBAR_ID)?.remove();
       document.getElementById(SOURCE_MENU_ID)?.remove();
@@ -3317,7 +2938,6 @@
       const preferred = cloneAddons(live);
       pinSearchOnlyCatalogs(preferred);
       repairHomeHides(preferred);
-      publishHomeHidden(preferred);
       if (!hasExplicitMetadataSelection()) {
         if (collectionSignature(preferred) === collectionSignature(live)) return;
         const pinnedOk = await persistAddons(preferred, { silent: true });
@@ -3374,7 +2994,6 @@
       }
       for (const catalog of getCatalogs(addon)) stripDummyExtras(catalog);
     }
-    publishHomeHidden(next);
     const afterMigrate = collectionSignature(next);
     healPrefixMetaAddons(next);
     if (visibilityChanged || afterMigrate !== before) markDirty(next);
@@ -3404,6 +3023,10 @@
     if (isInstalledAddonsRoute()) {
       ensureStyles();
       document.documentElement.classList.add(PAGE_CLASS);
+      // Never leave the page hidden if the core is slow or rendering fails.
+      window.setTimeout(() => {
+        if (isInstalledAddonsRoute()) document.documentElement.classList.add(READY_CLASS);
+      }, 1500);
       if (((liveAddons && liveAddons.length) || (draft && draft.length)) && findAddonsRoot()) {
         if (!document.getElementById(ROOT_ID)) render();
       }

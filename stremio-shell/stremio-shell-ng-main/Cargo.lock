@@ -988,9 +988,10 @@ checksum = "0419348c027fa7be448d2ae7ea0e4e04c2334c31dc4e74ab29f00a2a7ca69204"
 
 [[package]]
 name = "mystremio-shell"
-version = "2.5.5"
+version = "3.0.0"
 dependencies = [
  "anyhow",
+ "base64",
  "bitflags 2.4.2",
  "chrono",
  "clap",
@@ -1016,6 +1017,7 @@ dependencies = [
  "webview2-sys",
  "whoami",
  "winapi",
+ "winreg",
  "winres",
  "zip-extract",
 ]

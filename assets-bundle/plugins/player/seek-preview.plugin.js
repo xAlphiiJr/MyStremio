@@ -1,7 +1,7 @@
 /**
  * @name Seek Preview
  * @description Show a nearby frame when hovering the player seek bar
- * @version 1.0.10
+ * @version 1.0.13
  * @author MyStremio
  * @category player
  */
@@ -10,9 +10,8 @@
 (function () {
   'use strict';
 
-  const PLUGIN_VERSION = '1.0.10';
+  const PLUGIN_VERSION = '1.0.13';
   const PLUGIN_REF = 'player/seek-preview.plugin.js';
-  const HOVER_TS_REF = 'player/hover-timestamps.plugin.js';
   const STYLE_ID = 'stremio-seek-preview-styles';
   const CARD_ID = 'stremio-seek-preview-card';
   const LEGACY_TIME_ID = 'stremio-seek-preview-time';
@@ -36,10 +35,6 @@
 
   function isPluginEnabled() {
     return pluginOn(PLUGIN_REF);
-  }
-
-  function timestampsOn() {
-    return pluginOn(HOVER_TS_REF);
   }
 
   function teardown() {
@@ -97,14 +92,12 @@
         padding: 0 !important;
         border: 1px solid rgba(255, 255, 255, 0.18) !important;
         background: rgba(20, 20, 20, 0.92) !important;
-        transform: translate(-50%, -100%) !important;
+        transform: translate(-50%, calc(-100% - 2.15rem)) !important;
         display: none;
-        border-radius: 6px;
+        box-sizing: content-box;
+        border-radius: 8px;
         overflow: hidden;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-      }
-      #${CARD_ID}.is-raised {
-        transform: translate(-50%, calc(-100% - 2.15rem)) !important;
       }
       #${CARD_ID} canvas {
         display: block;
@@ -183,11 +176,17 @@
     return card;
   }
 
+  // Pointer coordinates include the Interface Size zoom on <html>; fixed positions use unzoomed px (like the native time pill).
+  function interfaceScale() {
+    const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--interface-scale'));
+    return scale > 0 ? scale : 1;
+  }
+
   function placeCard(x, top) {
     const card = getCard();
-    card.classList.toggle('is-raised', timestampsOn());
-    card.style.left = `${x}px`;
-    card.style.top = `${top}px`;
+    const scale = interfaceScale();
+    card.style.left = `${x / scale}px`;
+    card.style.top = `${top / scale}px`;
   }
 
   function paintFrame(frame) {
@@ -291,7 +290,7 @@
         return;
       }
       const rect = slider.getBoundingClientRect();
-      // shortcut: misses a duration that only hover-timestamps cached privately, upgrade when that value is on StremioCustomPlayback
+      // Falls back to the duration this plugin cached itself.
       const duration = Number(window.StremioCustomPlayback?.getDuration?.()) || durationSec;
       if (rect.width <= 0 || !(duration > 0)) {
         hide();
@@ -358,7 +357,6 @@
     injectStyles();
     const slider = getSeekSlider();
     bindHoverPreview(slider);
-    document.getElementById(CARD_ID)?.classList.toggle('is-raised', timestampsOn());
     ensureLoop(hoverBoundSlider && hoverBoundSlider === slider ? SLOW_POLL_MS : FAST_POLL_MS);
   }
 

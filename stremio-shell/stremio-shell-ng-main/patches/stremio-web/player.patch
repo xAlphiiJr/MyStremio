@@ -1,0 +1,87 @@
+diff --git a/src/routes/Player/ControlBar/SeekBar/styles.less b/src/routes/Player/ControlBar/SeekBar/styles.less
+index 0af282b57..41da5ce97 100644
+--- a/src/routes/Player/ControlBar/SeekBar/styles.less
++++ b/src/routes/Player/ControlBar/SeekBar/styles.less
+@@ -118,16 +118,22 @@
+     }
+ }
+ 
++// MyStremio: pill design of the former hover-timestamps plugin. The seek-preview plugin sits 2.15rem above the bar to clear it.
+ .seek-tooltip {
+     position: fixed;
+-    transform: translate(-50%, calc(-100% - 1rem));
+-    padding: 0.4rem 0.8rem;
+-    font-size: 1.1rem;
++    z-index: 2147482000;
++    transform: translate(-50%, -84%);
++    padding: 0.28rem 0.62rem;
++    font-size: 0.85rem;
++    font-weight: 600;
++    line-height: 1.1;
+     font-variant-numeric: tabular-nums;
+     white-space: nowrap;
+-    border-radius: var(--border-radius);
+-    background-color: var(--modal-background-color);
+-    box-shadow: 0 0.2rem 0.6rem rgba(0, 0, 0, 0.4);
++    color: #fff;
++    border-radius: 999px;
++    border: 1px solid rgba(255, 255, 255, 0.12);
++    background-color: rgba(30, 30, 30, 0.78);
++    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+     pointer-events: none;
+ }
+ 
+diff --git a/src/routes/Player/Player.js b/src/routes/Player/Player.js
+index c0192051c..485a1fd86 100644
+--- a/src/routes/Player/Player.js
++++ b/src/routes/Player/Player.js
+@@ -892,8 +892,8 @@ const Player = () => {
+             if (deltaY > 0) {
+                 onVolumeChangeRequested(Math.max(video.state.volume - 5, 0));
+             } else {
+-                if (video.state.volume < 100) {
+-                    onVolumeChangeRequested(Math.min(video.state.volume + 5, 100));
++                if (video.state.volume < 200) {
++                    onVolumeChangeRequested(Math.min(video.state.volume + 5, 200));
+                 }
+             }
+         };
+@@ -903,7 +903,7 @@ const Player = () => {
+             if (menusOpen || detailsHold.current !== null) return;
+             if (controlBarRef.current && controlBarRef.current.contains(e.target)) return;
+ 
+-            startPlaybackSpeedHold('pointer');
++            // MyStremio: no hold-to-2x on mouse hold, Space hold still speeds up.
+         };
+ 
+         const onMouseUp = (e) => {
+diff --git a/src/routes/Player/useAudio.ts b/src/routes/Player/useAudio.ts
+index 385d3772f..64c087c3a 100644
+--- a/src/routes/Player/useAudio.ts
++++ b/src/routes/Player/useAudio.ts
+@@ -26,6 +26,16 @@ const normalizeLanguage = (language?: string | null) => {
+     return (languages.find(value) ?? languages.find(value.toLowerCase()))?.code;
+ };
+ 
++// MyStremio: favorite audio languages from Settings are the fallback after the profile language.
++const favoriteLanguages = () => {
++    try {
++        const list = JSON.parse(localStorage.getItem('stremio-custom-fav-audio') || '[]');
++        return Array.isArray(list) ? list.map((code) => normalizeLanguage(String(code))) : [];
++    } catch {
++        return [];
++    }
++};
++
+ const findPreferredTrack = (
+     tracks: AudioTrack[],
+     selectedId: string | null,
+@@ -40,7 +50,7 @@ const findPreferredTrack = (
+     }
+ 
+     const selected = tracks.find((track) => track.id === selectedId);
+-    const languageOrder = [preferredLanguage, normalizeLanguage(globalLanguage)];
++    const languageOrder = [preferredLanguage, normalizeLanguage(globalLanguage), ...favoriteLanguages()];
+     for (const language of languageOrder) {
+         if (!language) {
+             continue;

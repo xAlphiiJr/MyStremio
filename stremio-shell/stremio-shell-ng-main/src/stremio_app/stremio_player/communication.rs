@@ -160,6 +160,7 @@ pub enum BoolProp {
     Seeking,
     EofReached,
     Keepaspect,
+    SubBold,
 }
 stringable!(BoolProp);
 // Int
@@ -201,12 +202,14 @@ stringable!(FpProp);
 #[serde(try_from = "String", into = "String")]
 #[display(style = "kebab-case")]
 pub enum StrProp {
+    AudioSpdif,
     DemuxerMaxBytes,
     FfmpegVersion,
+    ForceMediaTitle,
     GlslShaderOpts,
     GlslShaders,
     Hwdec,
-    InputDefaltBindings,
+    InputDefaultBindings,
     InputVoKeyboard,
     Metadata,
     MpvVersion,
@@ -259,6 +262,8 @@ pub enum MpvCmd {
     Loadfile,
     Stop,
     Seek,
+    SubAdd,
+    SubRemove,
 }
 stringable!(MpvCmd);
 

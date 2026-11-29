@@ -13,8 +13,11 @@
   const MENU_ID = 'stremio-custom-library-folder-menu';
   const MODAL_ID = 'stremio-custom-library-folder-modal';
   const TOAST_ID = 'stremio-custom-library-folder-toast';
+  const icon = (path) =>
+    `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+  const CHECK_ICON = icon('M20 6 9 17l-5-5');
+  const PLUS_ICON = icon('M12 5v14M5 12h14');
   const CSV_SCOPE_KEY = 'stremio-custom-library-csv-scope';
-  const LIBRARY_SETTINGS_ID = 'mystremio-library-csv';
   const DETAIL_LINK_SELECTOR =
     'a[href^="stremio:///detail/"], a[href*="#/detail/"], a[href*="/detail/"]';
 
@@ -70,6 +73,9 @@
     addedTo: (name) => t(`Added to “${name}”`, `Zu „${name}“ hinzugefügt`),
     removedFrom: (name) => t(`Removed from “${name}”`, `Aus „${name}“ entfernt`),
     removed: () => t('Removed', 'Entfernt'),
+    library: () => t('Library', 'Bibliothek'),
+    removeFromLibrary: () => t('Remove from library', 'Aus Bibliothek entfernen'),
+    removedFromLibrary: () => t('Removed from library', 'Aus Bibliothek entfernt'),
     rename: () => t('Rename', 'Umbenennen'),
     clearCollection: () => t('Clear collection', 'Sammlung leeren'),
     deleteCollection: () => t('Delete collection', 'Sammlung löschen'),
@@ -80,17 +86,6 @@
     plusTitle: () => t('New collection', 'Neue Sammlung'),
     plusTitleHint: () =>
       t('New collection (Shift+click title to add)', 'Neue Sammlung (Shift+Klick auf Titel zum Hinzufügen)'),
-    exportCollectionsCsv: () => t('Export collections CSV', 'Sammlungen als CSV exportieren'),
-    importCollectionsCsv: () => t('Import collections CSV', 'Sammlungen aus CSV importieren'),
-    exportLibraryCsvLabel: () => t('Export CSV', 'CSV exportieren'),
-    importLibraryCsvLabel: () => t('Import CSV', 'CSV importieren'),
-    libraryRowTitle: () => t('Library', 'Bibliothek'),
-    customCollectionsTitle: () => t('Custom Library Collections', 'Eigene Sammlungen'),
-    scopeMoviesShort: () => t('Movies', 'Filme'),
-    scopeSeriesShort: () => t('Series', 'Serien'),
-    scopeBothShort: () => t('Both', 'Beides'),
-    scopePlaceholder: () => t('Select', 'Auswählen'),
-    csvScope: () => t('Export / import', 'Export / Import'),
     exportedCsv: (count) => t(`Exported ${count} titles`, `${count} Titel exportiert`),
     importedCsv: ({ added, already, skipped, folders }) =>
       t(
@@ -320,7 +315,6 @@
         max-width: 2.75rem !important;
         padding: 0 !important;
         border-radius: 2.75rem !important;
-        font: 600 1.2rem/1 var(--default-font-family, inherit) !important;
         color: #fff !important;
         cursor: pointer !important;
         flex: 0 0 auto !important;
@@ -332,6 +326,8 @@
         backdrop-filter: blur(20px) saturate(180%) !important;
         border: 1px solid rgba(255, 255, 255, 0.04) !important;
       }
+      #${PLUS_ID}:hover { background: rgba(255, 255, 255, 0.14) !important; }
+      #${PLUS_ID}:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.85) !important; outline-offset: 2px !important; }
       body.sc-custom-library-folder-active
         [class*="library-container"]
         [class*="chip-"]:not([data-sc-custom-folder-tab])[class*="active-"] {
@@ -379,39 +375,42 @@
           0 4px 16px rgba(0, 0, 0, 0.3),
           inset 0 1px 0 rgba(255, 255, 255, 0.1);
         overflow: hidden;
-        padding: 6px;
+        padding: 4px;
       }
       #${MENU_ID}.open { display: block; }
+      body:has(#${MENU_ID}.open) .meta-hover-panel { display: none !important; }
       #${MENU_ID} .stremio-custom-library-menu-label {
-        padding: 12px 16px 8px;
+        padding: 8px 12px;
         font-size: 12px;
         line-height: 1.5;
-        color: rgba(255, 255, 255, 0.85);
+        color: rgba(255, 255, 255, 0.6);
         border-bottom: 1px solid rgba(255, 255, 255, 0.1);
         margin-bottom: 4px;
       }
       #${MENU_ID} button {
         display: flex;
         align-items: center;
-        gap: 10px;
-        width: calc(100% - 8px);
-        margin: 2px 4px;
+        gap: 8px;
+        width: 100%;
+        margin: 0;
         text-align: left;
         border: 0;
         background: transparent;
         color: #fff;
-        padding: 10px 16px;
+        padding: 8px 12px;
         border-radius: 8px;
         font: inherit;
         font-size: 14px;
         cursor: pointer;
-        transition: background 0.2s ease;
+        transition: background-color 0.15s ease;
       }
-      #${MENU_ID} button:hover {
-        background: rgba(255, 255, 255, 0.08);
+      #${MENU_ID} button:hover,
+      #${MENU_ID} button:focus-visible {
+        background: rgba(255, 255, 255, 0.12);
       }
-      #${MENU_ID} button.sc-checked {
-        color: rgba(255, 255, 255, 0.95);
+      #${MENU_ID} button svg {
+        flex: none;
+        margin-left: auto;
       }
       #${MODAL_ID} {
         position: fixed;
@@ -429,15 +428,15 @@
         background: rgba(30, 30, 30, 0.92);
         backdrop-filter: blur(20px) saturate(180%);
         border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 14px;
+        border-radius: 16px;
         box-shadow:
           0 16px 40px rgba(0, 0, 0, 0.45),
           inset 0 1px 0 rgba(255, 255, 255, 0.1);
-        padding: 1rem 1rem 0.85rem;
+        padding: 1rem;
       }
       #${MODAL_ID} h3 {
         margin: 0 0 0.75rem;
-        font-size: 1.05rem;
+        font-size: 1rem;
         font-weight: 600;
         color: #fff;
       }
@@ -448,14 +447,14 @@
         background: rgba(255, 255, 255, 0.06);
         color: #fff;
         border-radius: 8px;
-        padding: 0.55rem 0.7rem;
+        padding: 0.5rem 0.75rem;
         font: inherit;
       }
       #${MODAL_ID} .stremio-custom-library-modal-actions {
         display: flex;
         justify-content: flex-end;
         gap: 0.5rem;
-        margin-top: 0.9rem;
+        margin-top: 1rem;
       }
       #${MODAL_ID} .stremio-custom-library-modal-actions button {
         appearance: none;
@@ -463,13 +462,22 @@
         background: rgba(255, 255, 255, 0.08);
         color: #fff;
         border-radius: 999px;
-        padding: 0.4rem 0.95rem;
+        padding: 0.5rem 1rem;
         font: inherit;
         cursor: pointer;
+        transition: background-color 0.15s ease;
+      }
+      #${MODAL_ID} .stremio-custom-library-modal-actions button:hover {
+        background: rgba(255, 255, 255, 0.14);
       }
       #${MODAL_ID} .stremio-custom-library-modal-actions button.primary {
-        background: rgba(120, 120, 120, 0.55);
+        background: #fff;
+        border-color: transparent;
+        color: rgb(20, 20, 20);
         font-weight: 600;
+      }
+      #${MODAL_ID} .stremio-custom-library-modal-actions button.primary:hover {
+        background: rgba(255, 255, 255, 0.86);
       }
     `;
   }
@@ -594,7 +602,10 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = item.text;
-      if (item.checked) btn.classList.add('sc-checked');
+      if (item.checked) {
+        btn.setAttribute('aria-pressed', 'true');
+        btn.insertAdjacentHTML('beforeend', CHECK_ICON);
+      }
       btn.addEventListener('click', (event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -605,8 +616,8 @@
     }
 
     menu.classList.add('open');
-    menu.style.left = `${Math.min(x, window.innerWidth - 220)}px`;
-    menu.style.top = `${Math.min(y, window.innerHeight - 240)}px`;
+    menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - menu.offsetWidth - 8))}px`;
+    menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - menu.offsetHeight - 8))}px`;
   }
 
   function showToast(message) {
@@ -616,7 +627,7 @@
       toast.id = TOAST_ID;
       toast.style.cssText =
         'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:300003;' +
-        'background:rgba(30,30,30,0.92);color:#fff;padding:0.65rem 1rem;border-radius:12px;' +
+        'background:rgba(30,30,30,0.92);color:#fff;padding:0.75rem 1rem;border-radius:12px;' +
         'border:1px solid rgba(255,255,255,0.12);font:inherit;pointer-events:none;' +
         'backdrop-filter:blur(20px) saturate(180%);box-shadow:0 8px 32px rgba(0,0,0,0.45);';
       document.body.appendChild(toast);
@@ -645,13 +656,14 @@
           });
         },
       });
+      appendLibraryItems(menuItems, itemKey);
       return menuItems;
     }
 
     folders.forEach((folder) => {
       const hasItem = folder.items?.includes(itemKey);
       menuItems.push({
-        text: hasItem ? `✓ ${folder.name}` : folder.name,
+        text: folder.name,
         checked: hasItem,
         onClick: () => {
           if (hasItem) {
@@ -677,6 +689,8 @@
       },
     });
 
+    appendLibraryItems(menuItems, itemKey);
+
     if (activeFolderId) {
       menuItems.push({ type: 'label', text: TEXT.activeCollection() });
       menuItems.push({
@@ -690,6 +704,28 @@
     }
 
     return menuItems;
+  }
+
+  function appendLibraryItems(menuItems, itemKey) {
+    menuItems.push({ type: 'label', text: TEXT.library() });
+    menuItems.push({
+      text: TEXT.removeFromLibrary(),
+      onClick: () => void removeFromLibrary(itemKey),
+    });
+  }
+
+  async function removeFromLibrary(itemKey) {
+    const id = String(itemKey).slice(String(itemKey).indexOf(':') + 1);
+    try {
+      await getCore()?.dispatch({ action: 'Ctx', args: { action: 'RemoveFromLibrary', args: id } });
+    } catch (error) {
+      console.warn('[StremioCustom] Remove from library failed:', error);
+      return;
+    }
+    loadFolders().forEach((folder) => {
+      if (folder.items?.includes(itemKey)) removeItemFromFolder(folder.id, itemKey);
+    });
+    showToast(TEXT.removedFromLibrary());
   }
 
   function addItemToFolder(folderId, itemKey) {
@@ -944,7 +980,7 @@
       plus.type = 'button';
       plus.id = PLUS_ID;
       plus.dataset.scCustomFolderTab = '1';
-      plus.textContent = '+';
+      plus.innerHTML = PLUS_ICON;
       plus.addEventListener(
         'click',
         (event) => {
@@ -958,7 +994,6 @@
     }
 
     plus.title = getActiveFolder() ? TEXT.plusTitleHint() : TEXT.plusTitle();
-    plus.textContent = '+';
     return plus;
   }
 
@@ -1306,28 +1341,12 @@
     return 'both';
   }
 
-  function writeCsvScope(scope) {
-    const next = scope === 'movie' || scope === 'series' ? scope : 'both';
-    try {
-      localStorage.setItem(CSV_SCOPE_KEY, next);
-    } catch (_) {}
-    return next;
-  }
-
   function typeMatchesScope(type, scope) {
     const value = String(type || '').trim().toLowerCase();
     if (value !== 'movie' && value !== 'series') return false;
     if (scope === 'movie') return value === 'movie';
     if (scope === 'series') return value === 'series';
     return true;
-  }
-
-  function activeCsvScope() {
-    if (sessionCsvScope === 'movie' || sessionCsvScope === 'series' || sessionCsvScope === 'both') {
-      return sessionCsvScope;
-    }
-    sessionCsvScope = readCsvScope();
-    return sessionCsvScope;
   }
 
   function libraryRowDecision(visibleKeys, metaIds, type, id, name, scope) {
@@ -1556,7 +1575,7 @@
   }
 
   async function exportLibraryCsv() {
-    const scope = activeCsvScope();
+    const scope = readCsvScope();
     const loaded = await loadLibraryItems();
     if (!loaded) {
       showToast(TEXT.libraryUnread());
@@ -1605,7 +1624,7 @@
   }
 
   async function importLibraryCsv() {
-    const scope = activeCsvScope();
+    const scope = readCsvScope();
     const file = await pickCsvFile();
     if (!file) return;
     let rows;
@@ -1867,14 +1886,49 @@
     wireNativeTabs(inputsContainer);
   }
 
-  function openItemFolderMenu(event, itemRoot) {
+  function openItemFolderMenu(event, itemRoot, x, y) {
     const itemKey = extractItemKeyFromNode(itemRoot);
     if (!itemKey) return false;
 
     event.preventDefault();
     event.stopPropagation();
-    openMenu(event.clientX, event.clientY, buildFolderMenuItems(itemKey));
+    event.stopImmediatePropagation();
+    openMenu(x, y, buildFolderMenuItems(itemKey));
     return true;
+  }
+
+  function bindContextMenu() {
+    if (contextMenuBound) return;
+    contextMenuBound = true;
+
+    const libraryItemFor = (event) => {
+      if (!isLibraryPage()) return null;
+      const libraryRoot = document.querySelector('[class*="library-container"]');
+      if (!libraryRoot?.contains(event.target)) return null;
+      const itemRoot = findMetaItemRoot(event.target);
+      return itemRoot && libraryRoot.contains(itemRoot) ? itemRoot : null;
+    };
+
+    document.addEventListener(
+      'contextmenu',
+      (event) => {
+        const itemRoot = libraryItemFor(event);
+        if (itemRoot) openItemFolderMenu(event, itemRoot, event.clientX, event.clientY);
+      },
+      true
+    );
+
+    document.addEventListener(
+      'click',
+      (event) => {
+        const button = event.target.closest?.('[class*="menu-label-container"]');
+        const itemRoot = button && libraryItemFor(event);
+        if (!itemRoot) return;
+        const rect = button.getBoundingClientRect();
+        openItemFolderMenu(event, itemRoot, rect.left, rect.bottom);
+      },
+      true
+    );
   }
 
   function bindItemInteractions() {
@@ -1917,325 +1971,6 @@
     );
   }
 
-  function bindContextMenu() {
-    if (contextMenuBound) return;
-    contextMenuBound = true;
-
-    document.addEventListener(
-      'contextmenu',
-      (event) => {
-        if (!isLibraryPage()) return;
-        const libraryRoot = document.querySelector('[class*="library-container"]');
-        if (!libraryRoot?.contains(event.target)) return;
-
-        const itemRoot = findMetaItemRoot(event.target);
-        if (!itemRoot || !libraryRoot.contains(itemRoot)) return;
-
-        if (openItemFolderMenu(event, itemRoot)) return;
-      },
-      true
-    );
-  }
-
-  function isSettingsPage() {
-    return /#\/settings(?:[/?#]|$)/.test(location.hash || '');
-  }
-
-  function findButtonByOwnText(text) {
-    const settings = document.querySelector('[class*="settings-content"]');
-    if (!settings) return null;
-    for (const el of settings.querySelectorAll('[class*="button-container"]')) {
-      if (el.closest(`#${LIBRARY_SETTINGS_ID}`)) continue;
-      if (el.querySelector('[class*="button-container"]')) continue;
-      const value = (el.textContent || '').replace(/\s+/g, ' ').trim();
-      if (value === text) return el;
-    }
-    return null;
-  }
-
-  function setOwnButtonText(pill, text) {
-    const current = (pill.textContent || '').replace(/\s+/g, ' ').trim();
-    if (current === text) return;
-    const textNodes = [];
-    const walk = (el) => {
-      for (const node of el.childNodes) {
-        if (node.nodeType === Node.TEXT_NODE) {
-          if (node.textContent.trim()) textNodes.push(node);
-        } else if (node.nodeType === Node.ELEMENT_NODE) {
-          walk(node);
-        }
-      }
-    };
-    walk(pill);
-    if (textNodes.length === 1) {
-      textNodes[0].textContent = text;
-      return;
-    }
-    pill.textContent = text;
-  }
-
-  function bindPill(pill, text, onClick) {
-    if (!pill) return;
-    setOwnButtonText(pill, text);
-    if (pill.dataset.mystremioCsvBound === '1') return;
-    pill.dataset.mystremioCsvBound = '1';
-    pill.addEventListener(
-      'click',
-      (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        event.stopImmediatePropagation();
-        onClick();
-      },
-      true
-    );
-  }
-
-  function rowTitleLabel(row) {
-    for (const label of row.querySelectorAll('[class*="label-"]')) {
-      if (label.closest('button, [class*="button-container"]')) continue;
-      return label;
-    }
-    return null;
-  }
-
-  function rowPills(row) {
-    return Array.from(row.querySelectorAll('button, [class*="button-container"]')).filter(
-      (node) => !node.querySelector('button, [class*="button-container"]') && !node.dataset.mystremioScope
-    );
-  }
-
-  function setRowTitle(row, text) {
-    const title = rowTitleLabel(row);
-    if (!title) return;
-    const current = (title.textContent || '').replace(/\s+/g, ' ').trim();
-    if (current !== text) title.textContent = text;
-  }
-
-  const SCOPE_OPTIONS = [
-    ['movie', () => TEXT.scopeMoviesShort()],
-    ['series', () => TEXT.scopeSeriesShort()],
-    ['both', () => TEXT.scopeBothShort()],
-  ];
-
-  let sessionCsvScope = null;
-
-  function scopeChoiceLabel(scope) {
-    if (scope === 'movie') return TEXT.scopeMoviesShort();
-    if (scope === 'series') return TEXT.scopeSeriesShort();
-    if (scope === 'both') return TEXT.scopeBothShort();
-    return TEXT.scopePlaceholder();
-  }
-
-  function ensureCsvScopeStyles() {
-    const id = 'mystremio-library-csv-scope-style';
-    if (document.getElementById(id)) return;
-    const style = document.createElement('style');
-    style.id = id;
-    style.textContent = `
-      #${LIBRARY_SETTINGS_ID} .mystremio-scope-menu {
-        position: relative;
-        width: 100%;
-        margin: 0 0 0.65rem 0;
-      }
-      #${LIBRARY_SETTINGS_ID} .mystremio-scope-trigger {
-        box-sizing: border-box;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        width: 100%;
-        min-width: 9rem;
-        height: 2.75rem;
-        padding: 0 1.15rem;
-        border-radius: 2.75rem;
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        background: rgba(255, 255, 255, 0.1);
-        color: #fff;
-        font: 500 0.95rem/1 var(--default-font-family, inherit);
-        cursor: pointer;
-      }
-      #${LIBRARY_SETTINGS_ID} .mystremio-scope-trigger::after {
-        content: "";
-        width: 0.45rem;
-        height: 0.45rem;
-        margin-left: 0.75rem;
-        border-right: 2px solid #fff;
-        border-bottom: 2px solid #fff;
-        transform: rotate(45deg) translateY(-2px);
-        opacity: 0.8;
-      }
-      .mystremio-scope-list {
-        position: fixed;
-        z-index: 400;
-        margin: 0;
-        padding: 0.35rem;
-        border-radius: 0.9rem;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        background: rgb(32, 32, 36);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-      }
-      .mystremio-scope-list button {
-        display: block;
-        width: 100%;
-        margin: 0;
-        padding: 0.65rem 0.9rem;
-        border: 0;
-        border-radius: 0.65rem;
-        background: transparent;
-        color: #fff;
-        font: 500 0.95rem/1 var(--default-font-family, inherit);
-        text-align: left;
-        cursor: pointer;
-      }
-      .mystremio-scope-list button:hover,
-      .mystremio-scope-list button[aria-selected="true"] {
-        background: rgba(255, 255, 255, 0.12);
-      }
-    `;
-    (document.head || document.documentElement).appendChild(style);
-  }
-
-  function paintScopeMenu(root) {
-    if (!root) return;
-    const label = root.querySelector('[data-mystremio-scope-label]');
-    const next = scopeChoiceLabel(sessionCsvScope);
-    if (label && label.textContent !== next) label.textContent = next;
-    root.querySelectorAll('[data-mystremio-scope-option]').forEach((option) => {
-      const selected = option.dataset.mystremioScopeOption === sessionCsvScope;
-      if (option.getAttribute('aria-selected') !== (selected ? 'true' : 'false')) {
-        option.setAttribute('aria-selected', selected ? 'true' : 'false');
-      }
-    });
-  }
-
-  function closeScopeLists(except) {
-    document.querySelectorAll(`#${LIBRARY_SETTINGS_ID} [data-mystremio-scope-list]`).forEach((list) => {
-      if (list !== except) list.hidden = true;
-    });
-  }
-
-  function buildScopeMenu() {
-    const wrap = document.createElement('div');
-    wrap.className = 'mystremio-scope-menu';
-    wrap.dataset.mystremioScopeMenu = '1';
-
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'mystremio-scope-trigger';
-    button.setAttribute('aria-haspopup', 'listbox');
-    button.setAttribute('aria-label', TEXT.csvScope());
-    const label = document.createElement('span');
-    label.dataset.mystremioScopeLabel = '1';
-    label.textContent = scopeChoiceLabel(sessionCsvScope);
-    button.appendChild(label);
-
-    const list = document.createElement('div');
-    list.className = 'mystremio-scope-list';
-    list.dataset.mystremioScopeList = '1';
-    list.hidden = true;
-    list.setAttribute('role', 'listbox');
-
-    for (const [scope, labelOf] of SCOPE_OPTIONS) {
-      const option = document.createElement('button');
-      option.type = 'button';
-      option.dataset.mystremioScopeOption = scope;
-      option.setAttribute('role', 'option');
-      option.textContent = labelOf();
-      option.addEventListener('pointerdown', (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        event.stopImmediatePropagation();
-        sessionCsvScope = scope;
-        writeCsvScope(scope);
-        list.hidden = true;
-        paintScopeMenu(wrap);
-      }, true);
-      list.appendChild(option);
-    }
-
-    button.addEventListener('pointerdown', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-      if (list.hidden) {
-        const rect = button.getBoundingClientRect();
-        list.style.left = `${rect.left}px`;
-        list.style.top = `${rect.bottom + 6}px`;
-        list.style.width = `${rect.width}px`;
-        if (list.parentElement !== document.body) document.body.appendChild(list);
-        closeScopeLists(list);
-        list.hidden = false;
-      } else {
-        list.hidden = true;
-      }
-    }, true);
-
-    wrap.append(button, list);
-    paintScopeMenu(wrap);
-    return wrap;
-  }
-
-  let ensuringLibrarySettings = false;
-
-  function ensureLibrarySettings() {
-    if (ensuringLibrarySettings) return;
-    if (!isSettingsPage()) return;
-    ensuringLibrarySettings = true;
-    observer.disconnect();
-    try {
-    activeCsvScope();
-    document.querySelectorAll('[data-mystremio-library-section="1"]').forEach((node) => node.remove());
-    ensureCsvScopeStyles();
-
-    const exportPill =
-      findButtonByOwnText('Export library JSON') ||
-      findButtonByOwnText(TEXT.exportCollectionsCsv());
-    const importPill =
-      findButtonByOwnText('Import library JSON') ||
-      findButtonByOwnText(TEXT.importCollectionsCsv());
-    const backupRow = exportPill?.closest('[class*="option-"]') || exportPill?.parentElement;
-    if (!backupRow?.parentElement || !exportPill) return;
-
-    setRowTitle(backupRow, TEXT.customCollectionsTitle());
-    bindPill(exportPill, TEXT.exportCollectionsCsv(), () => exportCollectionsCsv());
-    bindPill(importPill, TEXT.importCollectionsCsv(), () => void importCollectionsCsv());
-
-    let row = document.getElementById(LIBRARY_SETTINGS_ID);
-    if (row && !row.querySelector('[data-mystremio-scope-menu]')) {
-      row.remove();
-      row = null;
-    }
-    if (row) {
-      setRowTitle(row, TEXT.libraryRowTitle());
-      paintScopeMenu(row.querySelector('[data-mystremio-scope-menu]'));
-      if (backupRow.previousElementSibling !== row) backupRow.before(row);
-      return;
-    }
-
-    row = backupRow.cloneNode(true);
-    row.id = LIBRARY_SETTINGS_ID;
-    row.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
-    row.querySelectorAll('[data-mystremio-csv-bound]').forEach((node) => {
-      delete node.dataset.mystremioCsvBound;
-    });
-    setRowTitle(row, TEXT.libraryRowTitle());
-
-    const pills = rowPills(row);
-    const exportCsvPill = pills[0];
-    const importCsvPill = pills[1];
-    if (!exportCsvPill || !importCsvPill) return;
-
-    exportCsvPill.before(buildScopeMenu());
-    bindPill(exportCsvPill, TEXT.exportLibraryCsvLabel(), () => void exportLibraryCsv());
-    bindPill(importCsvPill, TEXT.importLibraryCsvLabel(), () => void importLibraryCsv());
-    backupRow.before(row);
-    } finally {
-      ensuringLibrarySettings = false;
-      const root = document.body || document.documentElement;
-      if (root) observer.observe(root, { childList: true, subtree: true });
-    }
-  }
-
   function scheduleInject() {
     if (Date.now() < suppressInjectUntil) return;
     if (injectTimer) clearTimeout(injectTimer);
@@ -2262,28 +1997,15 @@
   window.__stremioCustomLibraryFoldersEnsure = scheduleInject;
 
   window.addEventListener('hashchange', scheduleInject);
-  if (!window.__stremioCsvScopeOutsideBound) {
-    window.__stremioCsvScopeOutsideBound = true;
-    document.addEventListener('pointerdown', (event) => {
-      const menu = event.target?.closest?.('[data-mystremio-scope-menu]');
-      if (!menu) closeScopeLists(null);
-    });
-  }
-
   window.addEventListener('hashchange', () => {
     if (!isLibraryPage()) {
       clearLibraryRouteState();
     }
-    if (!isSettingsPage()) sessionCsvScope = null;
-    if (isSettingsPage()) ensureLibrarySettings();
   });
   window.addEventListener('popstate', scheduleInject);
   document.addEventListener('stremio-custom-bootstrap-ready', scheduleInject);
 
-  const observer = new MutationObserver(() => {
-    if (isSettingsPage()) ensureLibrarySettings();
-    scheduleInject();
-  });
+  const observer = new MutationObserver(scheduleInject);
   const observeTarget = () => {
     const root = document.body || document.documentElement;
     if (!root) {
@@ -2294,6 +2016,13 @@
     scheduleInject();
   };
   observeTarget();
+
+  window.StremioCustomLibraryFolders = {
+    exportLibraryCsv,
+    importLibraryCsv,
+    exportCollectionsCsv,
+    importCollectionsCsv,
+  };
 
   window.__libraryCsvPlan = {
     parseCsv,

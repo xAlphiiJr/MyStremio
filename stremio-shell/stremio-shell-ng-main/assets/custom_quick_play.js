@@ -57,7 +57,7 @@
   };
   const CAM_RE = /\b(cam|camrip|hdcam|ts|telesync|hdts|tc|telecine|scr|screener)\b/i;
   const UNCACHED_RE = /\bdownload\b|uncached|⏳/i;
-  const MISS = 'No stream with the selected settings is available';
+  const MISS = 'No stream matches your filters';
 
   let playToken = 0;
 
@@ -317,10 +317,17 @@
     return order;
   }
 
+  // Stream addons switched off in Settings > Content are skipped here too.
+  function isHiddenAddon(group) {
+    const hidden = window.__mystremioStreamAddonHidden;
+    return typeof hidden === 'function' && Boolean(group.addon && hidden(group.addon.transportUrl));
+  }
+
   function collect(state) {
     const list = [];
     (state.streams || []).forEach((group) => {
       if (!group.content || group.content.type !== 'Ready' || !Array.isArray(group.content.content)) return;
+      if (isHiddenAddon(group)) return;
       const addon = group.addon && group.addon.manifest && group.addon.manifest.name;
       group.content.content.forEach((stream) => {
         if (stream && stream.deepLinks && stream.deepLinks.player && !stream.ytId && !stream.externalUrl && !stream.playerFrameUrl) {
@@ -334,6 +341,7 @@
   function pendingCount(state, type, id) {
     return (state.streams || []).filter((group) => {
       if (group.content && group.content.type && group.content.type !== 'Loading') return false;
+      if (isHiddenAddon(group)) return false;
       const resources = group.addon && group.addon.manifest && group.addon.manifest.resources;
       if (!resources || !resources.length) return true;
       return resources.some((resource) => {
@@ -593,7 +601,7 @@
       addon: entry && entry.addon,
       reasons,
       criteria,
-      label: stepped ? 'Playing the next better stream' : (entry && entry.addon ? 'Playing via ' + entry.addon : 'Starting playback'),
+      label: stepped ? 'Playing the closest match' : (entry && entry.addon ? 'Playing via ' + entry.addon : 'Starting playback'),
       hold: reasons.length ? 4000 : 600,
       miss: false,
     };
@@ -603,8 +611,33 @@
     try { window.core.dispatch({ action: 'Unload' }, 'meta_details'); } catch (_) {}
   }
 
+  // Standalone full-screen loader: the hero that used to style it is gone since Stremio 5.2.
+  const LOADER_CSS = `
+.mystremio-hero-watch-loader { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; background: #141414; color: #fff; font-family: inherit; }
+.mystremio-hero-watch-loader > * { position: relative; }
+.mystremio-hero-watch-loader > .mystremio-hero-watch-loader-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.35; filter: blur(24px); transform: scale(1.1); }
+.mystremio-hero-watch-loader-logo { max-width: min(420px, 70vw); max-height: 30vh; object-fit: contain; }
+.mystremio-hero-watch-loader-label { margin: 0; color: rgba(255, 255, 255, 0.75); font-size: 0.95rem; text-align: center; }
+.mystremio-hero-watch-loader-meta { margin: -1rem 0 0; max-width: min(720px, 80vw); color: rgba(255, 255, 255, 0.6); font-size: 0.85rem; font-variant-numeric: tabular-nums; text-align: center; }
+.mystremio-hero-watch-loader-meta:empty, .mystremio-hero-watch-loader-file:empty, .mystremio-hero-watch-loader-reasons:empty { display: none; }
+.mystremio-hero-watch-loader-file { margin: -0.75rem 0 0; max-width: min(720px, 80vw); font-size: 0.95rem; font-weight: 500; text-align: center; overflow-wrap: anywhere; }
+.mystremio-hero-watch-loader-reasons { margin: -0.75rem 0 0; padding: 0; max-width: min(720px, 80vw); list-style: none; color: rgba(255, 255, 255, 0.6); font-size: 0.85rem; text-align: center; }
+.mystremio-hero-watch-loader-cancel { height: 2.75rem; padding: 0 1.25rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(70, 70, 70, 0.35); color: #fff; font: inherit; font-size: 0.95rem; cursor: pointer; transition: background-color 0.15s ease; }
+.mystremio-hero-watch-loader-cancel:hover, .mystremio-hero-watch-loader-cancel:focus-visible { background: rgba(255, 255, 255, 0.12); }
+.mystremio-hero-watch-loader-cancel:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+`;
+
+  function ensureLoaderStyles() {
+    if (document.getElementById('mystremio-quick-play-loader-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'mystremio-quick-play-loader-styles';
+    style.textContent = LOADER_CSS;
+    document.head.appendChild(style);
+  }
+
   function showLoader(title) {
     document.getElementById('mystremio-quick-play-loader')?.remove();
+    ensureLoaderStyles();
     const rootEl = document.createElement('div');
     rootEl.id = 'mystremio-quick-play-loader';
     rootEl.className = 'mystremio-hero-watch-loader';
@@ -638,6 +671,7 @@
     cancel.textContent = 'Cancel';
     rootEl.append(label, meta, file, reasons, cancel);
     document.body.appendChild(rootEl);
+    cancel.focus({ preventScroll: true });
     return { root: rootEl, label, meta, file, reasons, cancel };
   }
 

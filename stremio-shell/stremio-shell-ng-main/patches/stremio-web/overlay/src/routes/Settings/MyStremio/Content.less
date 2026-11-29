@@ -1,0 +1,124 @@
+// MyStremio: Settings > Content list (drag handle, addon logo, label, toggle).
+
+@import (reference) '~stremio/common/screen-sizes.less';
+
+.empty {
+    padding: 2rem 0.5rem 0.75rem;
+    font-size: 0.9rem;
+    text-align: center;
+    color: var(--primary-foreground-color);
+    opacity: 0.6;
+}
+
+.list {
+    max-height: 34rem;
+    margin: 1rem -0.5rem 0;
+    padding: 0 0.5rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--overlay-color) transparent;
+}
+
+.item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3.5rem;
+    padding: 0.5rem 0.5rem 0.5rem 0.25rem;
+    border-radius: 0.75rem;
+    transition: background-color 0.15s ease-out, opacity 0.15s ease-out;
+
+    &:hover {
+        background-color: var(--overlay-color);
+    }
+
+    &.dragging {
+        background-color: var(--overlay-color);
+        opacity: 0.55;
+    }
+
+    &.off {
+        .logo, .label {
+            opacity: 0.45;
+        }
+
+        .logo {
+            filter: grayscale(1);
+        }
+    }
+
+    .handle {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2.5rem;
+        border-radius: 0.5rem;
+        color: var(--primary-foreground-color);
+        opacity: 0.45;
+        cursor: grab;
+
+        &:hover, &:focus {
+            opacity: 1;
+        }
+
+        &:focus-visible {
+            outline: var(--focus-outline-size) solid var(--primary-foreground-color);
+        }
+
+        .grip {
+            width: 0.625rem;
+            height: 1rem;
+            fill: currentColor;
+        }
+    }
+
+    .logo {
+        flex: none;
+        width: 2.25rem;
+        height: 2.25rem;
+        border-radius: 0.5rem;
+        object-fit: contain;
+
+        &.fallback {
+            padding: 0.5rem;
+            color: var(--primary-foreground-color);
+            background-color: var(--overlay-color);
+        }
+    }
+
+    .label {
+        flex: 1;
+        min-width: 0;
+        font-size: 1rem;
+        font-weight: 500;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow: hidden;
+        color: var(--primary-foreground-color);
+    }
+
+    .toggle {
+        flex: none;
+    }
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+@media only screen and (max-width: @minimum) {
+    .item {
+        gap: 0.5rem;
+
+        .label {
+            font-size: 0.9rem;
+        }
+    }
+}

@@ -1,0 +1,372 @@
+diff --git a/src/App/App.js b/src/App/App.js
+index f366b7b..20add3f 100644
+--- a/src/App/App.js
++++ b/src/App/App.js
+@@ -16,6 +16,7 @@ const { default: UpdaterBanner } = require('./UpdaterBanner');
+ const { default: ShortcutsModal } = require('./ShortcutsModal');
+ const { default: GamepadModal } = require('./GamepadModal');
+ const { default: useInterfaceScale } = require('./useInterfaceScale');
++const { ProfilesProvider } = require('stremio/common/Profiles');
+ const styles = require('./styles');
+ 
+ const ProtectedRoutes = withCoreSuspender(Routes);
+@@ -183,7 +184,9 @@ const App = () => {
+                                     <DeepLinkHandler />
+                                     <ShellOpenHandler />
+                                     <UpdaterBanner className={styles['updater-banner-container']} />
+-                                    <ProtectedRoutes />
++                                    <ProfilesProvider>
++                                        <ProtectedRoutes />
++                                    </ProfilesProvider>
+                                 </DiscordProvider>
+                             </FullscreenProvider>
+                         </ShortcutsProvider>
+diff --git a/src/App/ServicesToaster.js b/src/App/ServicesToaster.js
+index ebdedfd..0e9942c 100644
+--- a/src/App/ServicesToaster.js
++++ b/src/App/ServicesToaster.js
+@@ -40,6 +40,8 @@ const ServicesToaster = () => {
+         };
+         const onCoreError = (source, error) => {
+             if (source.event === 'UserPulledFromAPI' && source.args.uid === null) return;
++            // MyStremio: a rejected profile switch (wrong PIN) is reported by the profile picker.
++            if (source.event === 'UserAuthenticated' && source.args?.auth_request?.type === 'AuthenticateProfile') return;
+             if (source.event === 'LibrarySyncWithAPIPlanned' && source.args.uid === null) return;
+             if (error.type === 'Other' && error.code === 3 && source.event === 'AddonInstalled' && source.args.transport_url.startsWith('https://www.strem.io/trakt/addon')) return;
+ 
+diff --git a/src/components/AddonDetailsModal/AddonDetailsModal.js b/src/components/AddonDetailsModal/AddonDetailsModal.js
+index 9369891..1ddcd1a 100644
+--- a/src/components/AddonDetailsModal/AddonDetailsModal.js
++++ b/src/components/AddonDetailsModal/AddonDetailsModal.js
+@@ -7,6 +7,7 @@ const { useCore } = require('stremio/core');
+ const ModalDialog = require('stremio/components/ModalDialog');
+ const { withCoreSuspender } = require('stremio/common/CoreSuspender');
+ const { usePlatform } = require('stremio/common/Platform');
++const { useProfiles, addProfileAddon, removeProfileAddon } = require('stremio/common/Profiles');
+ const AddonDetailsWithRemoteAndLocalAddon = withRemoteAndLocalAddon(require('./AddonDetails'));
+ const useAddonDetails = require('./useAddonDetails');
+ const receivesWatchActivity = require('./receivesWatchActivity');
+@@ -51,18 +52,31 @@ const AddonDetailsModal = ({ transportUrl, onCloseRequest }) => {
+     const platform = usePlatform();
+     const addonDetails = useAddonDetails(transportUrl);
+     const [watchActivityTrusted, setWatchActivityTrusted] = React.useState(false);
++    // MyStremio: the account admin can apply an install/uninstall to every member profile as well.
++    const { profiles, masterKey } = useProfiles();
++    const members = React.useMemo(() => masterKey !== null ? profiles.filter(({ isMaster }) => !isMaster) : [], [profiles, masterKey]);
++    const [allProfiles, setAllProfiles] = React.useState(false);
++    const applyToMembers = React.useCallback((apply) => {
++        if (!allProfiles) return;
++        members.forEach(({ _id }) => apply(masterKey, _id).catch((error) => console.error('Profiles', error)));
++    }, [allProfiles, members, masterKey]);
+     const requiresWatchActivityTrust = addonDetails.localAddon === null &&
+         addonDetails.remoteAddon !== null &&
+         addonDetails.remoteAddon.content.type === 'Ready' &&
+         !addonDetails.remoteAddon.content.content.manifest.behaviorHints.configurationRequired &&
+         receivesWatchActivity(addonDetails.remoteAddon.content.content.manifest);
+-    const modalCheckboxes = React.useMemo(() => requiresWatchActivityTrust ? [
+-        {
++    const modalCheckboxes = React.useMemo(() => [
++        ...(requiresWatchActivityTrust ? [{
+             label: t('ADDON_WATCH_ACTIVITY_TRUST'),
+             checked: watchActivityTrusted,
+             onChange: () => setWatchActivityTrusted((value) => !value),
+-        }
+-    ] : [], [t, requiresWatchActivityTrust, watchActivityTrusted]);
++        }] : []),
++        ...(members.length > 0 ? [{
++            label: t('ADDON_APPLY_FOR_ALL_PROFILES', { defaultValue: 'Apply this change to all profiles' }),
++            checked: allProfiles,
++            onChange: () => setAllProfiles((value) => !value),
++        }] : []),
++    ], [t, requiresWatchActivityTrust, watchActivityTrusted, members, allProfiles]);
+     const modalButtons = React.useMemo(() => {
+         const cancelButton = {
+             className: styles['cancel-button'],
+@@ -103,7 +117,7 @@ const AddonDetailsModal = ({ transportUrl, onCloseRequest }) => {
+         const toggleButton = addonDetails.localAddon !== null ?
+             {
+                 className: styles['uninstall-button'],
+-                label: t('ADDON_UNINSTALL'),
++                label: allProfiles ? t('ADDON_UNINSTALL_ALL_PROFILES', { defaultValue: 'Uninstall on all profiles' }) : t('ADDON_UNINSTALL'),
+                 props: {
+                     onClick: (event) => {
+                         core.transport.dispatch({
+@@ -113,6 +127,7 @@ const AddonDetailsModal = ({ transportUrl, onCloseRequest }) => {
+                                 args: addonDetails.localAddon
+                             }
+                         });
++                        applyToMembers((authKey, profileId) => removeProfileAddon(authKey, profileId, addonDetails.localAddon.transportUrl));
+                         if (typeof onCloseRequest === 'function') {
+                             onCloseRequest({
+                                 type: 'uninstall',
+@@ -130,7 +145,7 @@ const AddonDetailsModal = ({ transportUrl, onCloseRequest }) => {
+                 {
+ 
+                     className: styles['install-button'],
+-                    label: t('ADDON_INSTALL'),
++                    label: allProfiles ? t('ADDON_INSTALL_ALL_PROFILES', { defaultValue: 'Install on all profiles' }) : t('ADDON_INSTALL'),
+                     props: {
+                         disabled: requiresWatchActivityTrust && !watchActivityTrusted,
+                         onClick: (event) => {
+@@ -144,6 +159,7 @@ const AddonDetailsModal = ({ transportUrl, onCloseRequest }) => {
+                                     args: addonDetails.remoteAddon.content.content
+                                 }
+                             });
++                            applyToMembers((authKey, profileId) => addProfileAddon(authKey, profileId, addonDetails.remoteAddon.content.content));
+                             if (typeof onCloseRequest === 'function') {
+                                 onCloseRequest({
+                                     type: 'install',
+@@ -157,7 +173,7 @@ const AddonDetailsModal = ({ transportUrl, onCloseRequest }) => {
+                 :
+                 null;
+         return configureButton && toggleButton ? [cancelButton, configureButton, toggleButton] : configureButton ? [cancelButton, configureButton] : toggleButton ? [cancelButton, toggleButton] : [cancelButton];
+-    }, [addonDetails, onCloseRequest, requiresWatchActivityTrust, watchActivityTrusted]);
++    }, [addonDetails, onCloseRequest, requiresWatchActivityTrust, watchActivityTrusted, allProfiles, applyToMembers]);
+     const modalBackground = React.useMemo(() => {
+         return addonDetails.remoteAddon?.content.type === 'Ready' ? addonDetails.remoteAddon.content.content.manifest.background : null;
+     }, [addonDetails.remoteAddon]);
+diff --git a/src/components/MainNavBars/MainNavBars.tsx b/src/components/MainNavBars/MainNavBars.tsx
+index 1b8037e..9e9997a 100644
+--- a/src/components/MainNavBars/MainNavBars.tsx
++++ b/src/components/MainNavBars/MainNavBars.tsx
+@@ -4,6 +4,7 @@ import React, { memo } from 'react';
+ import classnames from 'classnames';
+ import { VerticalNavBar, HorizontalNavBar } from 'stremio/components/NavBar';
+ import { useContentGamepadNavigation, useVerticalNavGamepadNavigation } from 'stremio/services/GamepadNavigation';
++import { useProfiles } from 'stremio/common/Profiles';
+ import styles from './MainNavBars.less';
+ 
+ const TABS = [
+@@ -14,6 +15,8 @@ const TABS = [
+     { id: 'addons', label: 'ADDONS', icon: 'addons', href: '/addons' },
+     { id: 'settings', label: 'SETTINGS', icon: 'settings', href: '/settings' },
+ ];
++// MyStremio: profiles that may not manage addons do not get the Addons tab.
++const TABS_WITHOUT_ADDONS = TABS.filter(({ id }) => id !== 'addons');
+ 
+ type Props = {
+     className: string,
+@@ -25,6 +28,7 @@ type Props = {
+ const MainNavBars = memo(({ className, route, query, children }: Props) => {
+     const navRef = React.useRef(null);
+     const contentRef = React.useRef(null);
++    const { currentProfile } = useProfiles();
+ 
+     const navRoute = route === 'continue_watching' ? 'library' : (route ?? '');
+     useContentGamepadNavigation(contentRef, navRoute);
+@@ -45,7 +49,7 @@ const MainNavBars = memo(({ className, route, query, children }: Props) => {
+                 ref={navRef}
+                 className={styles['vertical-nav-bar']}
+                 selected={route}
+-                tabs={TABS}
++                tabs={currentProfile?.canManageAddons === false ? TABS_WITHOUT_ADDONS : TABS}
+             />
+             <div ref={contentRef} className={styles['nav-content-container']}>{children}</div>
+         </div>
+diff --git a/src/components/NavBar/HorizontalNavBar/NavMenu/NavMenuContent.js b/src/components/NavBar/HorizontalNavBar/NavMenu/NavMenuContent.js
+index 41e4ccc..be0f54e 100644
+--- a/src/components/NavBar/HorizontalNavBar/NavMenu/NavMenuContent.js
++++ b/src/components/NavBar/HorizontalNavBar/NavMenu/NavMenuContent.js
+@@ -16,6 +16,7 @@ const { default: usePlayUrl } = require('stremio/common/usePlayUrl');
+ const useToast = require('stremio/common/Toast/useToast');
+ const { withCoreSuspender } = require('stremio/common/CoreSuspender');
+ const useStreamingServer = require('stremio/common/useStreamingServer');
++const { useProfiles } = require('stremio/common/Profiles');
+ const styles = require('./styles');
+ 
+ const NavMenuContent = ({ onClick }) => {
+@@ -29,6 +30,8 @@ const NavMenuContent = ({ onClick }) => {
+     const [fullscreen, requestFullscreen, exitFullscreen, , supported] = useFullscreen();
+     const [, isAndroidPWA] = usePWA();
+     const install = useInstallPrompt();
++    const { profiles, currentProfile, openPicker } = useProfiles();
++    const profileName = profiles.length > 1 ? currentProfile?.name : undefined;
+     const streamingServerWarningDismissed = React.useMemo(() => {
+         return streamingServer.settings !== null && streamingServer.settings.type === 'Ready' || (
+             !isNaN(profile.settings.streamingServerWarningDismissed.getTime()) &&
+@@ -81,8 +84,16 @@ const NavMenuContent = ({ onClick }) => {
+                 />
+                 <div className={styles['user-info-details']}>
+                     <div className={styles['email-container']}>
+-                        <div className={styles['email-label']}>{profile.auth === null ? t('ANONYMOUS_USER') : profile.auth.user.email}</div>
++                        <div className={styles['email-label']}>{profile.auth === null ? t('ANONYMOUS_USER') : profileName ?? profile.auth.user.email}</div>
+                     </div>
++                    {
++                        profileName ?
++                            <Button className={styles['logout-button-container']} title={t('USER_PROFILES_SWITCH_PROFILE', { defaultValue: 'Switch Profile' })} onClick={openPicker}>
++                                <div className={styles['logout-label']}>{t('USER_PROFILES_SWITCH_PROFILE', { defaultValue: 'Switch Profile' })}</div>
++                            </Button>
++                            :
++                            null
++                    }
+                     <Button className={styles['logout-button-container']} title={profile.auth === null ? `${t('LOG_IN')} / ${t('SIGN_UP')}` : t('LOG_OUT')} onClick={handleAuth}>
+                         <div className={styles['logout-label']}>{profile.auth === null ? `${t('LOG_IN')} / ${t('SIGN_UP')}` : t('LOG_OUT')}</div>
+                     </Button>
+@@ -118,10 +129,15 @@ const NavMenuContent = ({ onClick }) => {
+                     <Icon className={styles['icon']} name={'settings'} />
+                     <div className={styles['nav-menu-option-label']}>{ t('SETTINGS') }</div>
+                 </Button>
+-                <Button className={styles['nav-menu-option-container']} title={ t('ADDONS') } href={'#/addons'}>
+-                    <Icon className={styles['icon']} name={'addons-outline'} />
+-                    <div className={styles['nav-menu-option-label']}>{ t('ADDONS') }</div>
+-                </Button>
++                {
++                    currentProfile?.canManageAddons === false ?
++                        null
++                        :
++                        <Button className={styles['nav-menu-option-container']} title={ t('ADDONS') } href={'#/addons'}>
++                            <Icon className={styles['icon']} name={'addons-outline'} />
++                            <div className={styles['nav-menu-option-label']}>{ t('ADDONS') }</div>
++                        </Button>
++                }
+                 <Button className={styles['nav-menu-option-container']} title={ t('PLAY_URL_MAGNET_LINK') } onClick={onPlayMagnetLinkClick}>
+                     <Icon className={styles['icon']} name={'magnet-link'} />
+                     <div className={styles['nav-menu-option-label']}>{ t('PLAY_URL_MAGNET_LINK') }</div>
+diff --git a/src/routes/Settings/Account/Account.tsx b/src/routes/Settings/Account/Account.tsx
+index 81a3ac1..a44cfdf 100644
+--- a/src/routes/Settings/Account/Account.tsx
++++ b/src/routes/Settings/Account/Account.tsx
+@@ -3,6 +3,7 @@
+ import React, { useCallback, useMemo } from 'react';
+ import { useTranslation } from 'react-i18next';
+ import { useCore } from 'stremio/core';
++import { getAvatarUrl, useProfiles } from 'stremio/common/Profiles';
+ import { Group, Row, RowButton } from '../components';
+ import getAvatar from '../getAvatar';
+ import styles from './Account.less';
+@@ -19,7 +20,12 @@ const Account = ({ profile, dataExport }: Props) => {
+     const { t } = useTranslation();
+     const core = useCore();
+ 
+-    const avatar = useMemo(() => getAvatar(profile.auth), [profile.auth]);
++    const { profiles, currentProfile, openPicker } = useProfiles();
++    // MyStremio: with profiles the identity is the profile, not the account e-mail.
++    const profileName = profiles.length > 1 ? currentProfile?.name : undefined;
++    const avatar = useMemo(() => {
++        return currentProfile && (currentProfile.avatar !== undefined || currentProfile.gravatar) ? `url('${getAvatarUrl(currentProfile)}')` : getAvatar(profile.auth);
++    }, [profile.auth, currentProfile]);
+ 
+     const onLogout = useCallback(() => {
+         core.transport.dispatch({
+@@ -36,14 +42,18 @@ const Account = ({ profile, dataExport }: Props) => {
+                 <div className={styles['identity']}>
+                     <div className={styles['avatar']} style={{ backgroundImage: avatar }} />
+                     <div className={styles['text']}>
+-                        <div className={styles['name']} title={profile.auth === null ? t('ANONYMOUS_USER') : profile.auth.user.email}>
+-                            {profile.auth === null ? t('ANONYMOUS_USER') : profile.auth.user.email}
++                        <div className={styles['name']} title={profile.auth === null ? t('ANONYMOUS_USER') : profileName ?? profile.auth.user.email}>
++                            {profile.auth === null ? t('ANONYMOUS_USER') : profileName ?? profile.auth.user.email}
+                         </div>
+                         {
+                             profile.auth === null &&
+                                 <div className={styles['hint']}>{t('SETTINGS_ACCOUNT_GUEST_HINT')}</div>
+                         }
+                     </div>
++                    {
++                        profileName &&
++                            <RowButton icon={'person-outline'} label={t('USER_PROFILES_SWITCH_PROFILE', { defaultValue: 'Switch Profile' })} onClick={openPicker} />
++                    }
+                     {
+                         profile.auth !== null ?
+                             <RowButton icon={'exit'} label={t('LOG_OUT')} onClick={onLogout} />
+diff --git a/src/routes/Settings/Settings.tsx b/src/routes/Settings/Settings.tsx
+index 3505c75..4ec83bb 100644
+--- a/src/routes/Settings/Settings.tsx
++++ b/src/routes/Settings/Settings.tsx
+@@ -22,6 +22,7 @@ import Player from './Player';
+ import Integrations from './Integrations';
+ import Device from './Device';
+ import Streaming from './Streaming';
++import ManageProfiles from './ManageProfiles';
+ import Account from './Account';
+ import Shortcuts from './Shortcuts';
+ import Help from './Help';
+@@ -182,6 +183,7 @@ const Settings = () => {
+                 {page.id === PAGES.INTEGRATIONS && <Integrations profile={profile} trakt={trakt} />}
+                 {page.id === PAGES.DEVICE && <Device profile={profile} />}
+                 {page.id === PAGES.STREAMING && <Streaming profile={profile} streamingServer={streamingServer} />}
++                {page.id === PAGES.PROFILES && <ManageProfiles />}
+                 {page.id === PAGES.ACCOUNT && <Account profile={profile} dataExport={dataExport} />}
+                 {page.id === PAGES.SHORTCUTS && <Shortcuts />}
+                 {page.id === PAGES.HELP && <Help streamingServer={streamingServer} />}
+diff --git a/src/routes/Settings/components/Page/Page.tsx b/src/routes/Settings/components/Page/Page.tsx
+index 8b634d3..e99103a 100644
+--- a/src/routes/Settings/components/Page/Page.tsx
++++ b/src/routes/Settings/components/Page/Page.tsx
+@@ -4,6 +4,7 @@ import React from 'react';
+ import { useTranslation } from 'react-i18next';
+ import Icon from '@stremio/stremio-icons/react';
+ import { Button } from 'stremio/components';
++import { useProfileScope } from 'stremio/common/Profiles';
+ import styles from './Page.less';
+ 
+ type Props = {
+@@ -15,6 +16,7 @@ type Props = {
+ 
+ const Page = ({ title, scope, onBack, children }: Props) => {
+     const { t } = useTranslation();
++    const profileScope = useProfileScope(scope);
+ 
+     return (
+         <div className={styles['page']}>
+@@ -28,8 +30,8 @@ const Page = ({ title, scope, onBack, children }: Props) => {
+             <div className={styles['head']}>
+                 <h1 className={styles['title']}>{title}</h1>
+                 {
+-                    scope &&
+-                        <p className={styles['scope']}>{scope}</p>
++                    profileScope &&
++                        <p className={styles['scope']}>{profileScope}</p>
+                 }
+             </div>
+             {children}
+diff --git a/src/routes/Settings/constants.ts b/src/routes/Settings/constants.ts
+index e49a611..ef54ce4 100644
+--- a/src/routes/Settings/constants.ts
++++ b/src/routes/Settings/constants.ts
+@@ -4,6 +4,7 @@ const PAGES = {
+     INTEGRATIONS: 'integrations',
+     DEVICE: 'device',
+     STREAMING: 'streaming',
++    PROFILES: 'manage-profiles',
+     ACCOUNT: 'account',
+     SHORTCUTS: 'shortcuts',
+     HELP: 'help',
+diff --git a/src/routes/Settings/useSettingsPages.ts b/src/routes/Settings/useSettingsPages.ts
+index 1be359c..2cb7c03 100644
+--- a/src/routes/Settings/useSettingsPages.ts
++++ b/src/routes/Settings/useSettingsPages.ts
+@@ -4,6 +4,7 @@ import { useMemo } from 'react';
+ import { useTranslation } from 'react-i18next';
+ import { usePlatform } from 'stremio/common';
+ import usePWA from 'stremio/common/usePWA';
++import { useProfiles } from 'stremio/common/Profiles';
+ import { PAGES } from './constants';
+ 
+ type SettingsPage = {
+@@ -23,6 +24,8 @@ const useSettingsPages = () => {
+     const { t } = useTranslation();
+     const platform = usePlatform();
+     const [isIOSPWA, isStandalonePWA] = usePWA();
++    const { available, masterKey } = useProfiles();
++    const manageProfiles = available && masterKey !== null;
+ 
+     const installed = platform.shell.active || isIOSPWA || isStandalonePWA;
+ 
+@@ -51,6 +54,7 @@ const useSettingsPages = () => {
+                 id: 'account',
+                 label: t('ACCOUNT'),
+                 pages: [
++                    ...(manageProfiles ? [{ id: PAGES.PROFILES, icon: 'person-outline-edit', label: t('USER_PROFILES_MANAGE_PROFILES', { defaultValue: 'Manage Profiles' }), scope: t('SETTINGS_MANAGE_PROFILES_SCOPE', { defaultValue: 'Applies to this account on every device' }) }] : []),
+                     { id: PAGES.ACCOUNT, icon: 'account', label: t('ACCOUNT'), scope: null },
+                 ],
+             },
+@@ -63,7 +67,7 @@ const useSettingsPages = () => {
+                 ],
+             },
+         ];
+-    }, [t, installed, platform.shell.active, platform.isMobile]);
++    }, [t, installed, platform.shell.active, platform.isMobile, manageProfiles]);
+ 
+     const pages = useMemo(() => groups.flatMap(({ pages }) => pages), [groups]);
+ 

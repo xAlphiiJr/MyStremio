@@ -18,13 +18,9 @@
   const STYLE_ID = 'mystremio-cast-overlay-styles';
   const CONTRIBUTE_BTN_ID = 'tidb-contribute-btn';
   const OVERLAY_LOCK_CLASS = 'mystremio-cast-overlay-lock';
-  const ICON_SIZE = '2.0rem';
   /** Series Cast on TMDB uses aggregate_credits; keep a generous list for the bubble. */
   const MAX_CAST = 40;
   const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p/w185';
-  const GLASS_BG = 'rgba(42, 42, 46, 0.58)';
-  const GLASS_BORDER = 'rgba(255, 255, 255, 0.14)';
-  const GLASS_SHADOW = '0 8px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18)';
 
   let overlayOpen = false;
   let outsideHandler = null;
@@ -371,10 +367,10 @@
    */
   function buildCastIconSvg(className) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('viewBox', '-1 -1 26 26');
     svg.setAttribute('fill', 'none');
     svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '1.5');
+    svg.setAttribute('stroke-width', '1.625');
     svg.setAttribute('stroke-linecap', 'round');
     svg.setAttribute('stroke-linejoin', 'round');
     svg.setAttribute('aria-hidden', 'true');
@@ -393,20 +389,10 @@
    * @param {Element} button
    */
   function replaceButtonIcon(button) {
-    const iconWrap = button.querySelector('[class*="icon"]');
-    const refSvg = button.querySelector('svg');
-    const svgClass = refSvg?.getAttribute('class') || '';
-    const svg = buildCastIconSvg(svgClass);
-
-    if (iconWrap) {
-      iconWrap.replaceChildren(svg);
-      return;
-    }
-    if (refSvg) {
-      refSvg.replaceWith(svg);
-      return;
-    }
-    button.appendChild(svg);
+    const svg = buildCastIconSvg(button.querySelector('svg')?.getAttribute('class') || '');
+    const icon = button.querySelector('svg');
+    if (icon) icon.replaceWith(svg);
+    else button.appendChild(svg);
   }
 
   /**
@@ -427,150 +413,51 @@
     }
 
     style.textContent = `
-      #${BTN_ID} {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        flex: none !important;
-      }
-      #${BTN_ID} [class*="button-container"] {
-        display: none !important;
-      }
-      #${BTN_ID} [class*="icon"],
-      #${BTN_ID} svg {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        width: ${ICON_SIZE} !important;
-        height: ${ICON_SIZE} !important;
-        min-width: ${ICON_SIZE} !important;
-        min-height: ${ICON_SIZE} !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        line-height: 0 !important;
-      }
-      #${BTN_ID} svg {
-        flex: none !important;
-        fill: none !important;
-        stroke: currentColor !important;
-        pointer-events: none !important;
-      }
-      #${BTN_ID}.active {
-        background: rgba(255, 255, 255, 0.12) !important;
-      }
       #${OVERLAY_ID} {
-        position: fixed;
-        z-index: 2147483600;
-        display: none;
-        width: min(20.5rem, calc(100vw - 1.5rem));
-        max-height: min(72vh, 40rem);
-        /* Match native .menu-layer { right: 4rem; bottom: 7.5rem } */
-        right: 4rem;
-        left: auto;
-        bottom: 7.5rem;
-        top: auto;
-        pointer-events: none;
-        color: #fff;
-        font-family: inherit;
-      }
-      #${OVERLAY_ID}.open {
-        display: block;
-      }
-      #${OVERLAY_ID} .mystremio-cast-dialog {
-        pointer-events: auto;
-        width: 100%;
-        max-height: inherit;
-        display: flex;
-        flex-direction: column;
-        border-radius: 20px;
-        border: 1px solid ${GLASS_BORDER};
-        background: ${GLASS_BG};
-        box-shadow: ${GLASS_SHADOW};
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
+        padding: 1.25rem 0.75rem 0.75rem;
         overflow: hidden;
       }
-      #${OVERLAY_ID} .mystremio-cast-header {
+      #${OVERLAY_ID}.open {
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        padding: 0.9rem 1rem 0.7rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        flex-direction: column;
+      }
+      #${OVERLAY_ID} .mystremio-panel-header {
         flex: none;
-      }
-      #${OVERLAY_ID} .mystremio-cast-title {
-        margin: 0;
-        font-size: 1rem;
-        font-weight: 600;
-        letter-spacing: 0.01em;
-      }
-      #${OVERLAY_ID} .mystremio-cast-close {
-        border: none;
-        background: rgba(255, 255, 255, 0.08);
-        color: rgba(255, 255, 255, 0.82);
-        width: 1.85rem;
-        height: 1.85rem;
-        border-radius: 999px;
-        cursor: pointer;
-        font-size: 1.15rem;
-        line-height: 1;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
-      #${OVERLAY_ID} .mystremio-cast-close:hover {
-        background: rgba(255, 255, 255, 0.14);
-        color: #fff;
+        margin: 0 0 0.75rem;
+        padding-left: 0.5rem;
       }
       #${OVERLAY_ID} .mystremio-cast-body {
-        padding: 0.55rem 0.55rem 0.7rem;
-        overflow: auto;
         flex: 1 1 auto;
         min-height: 0;
+        overflow-y: auto;
       }
       #${OVERLAY_ID} .mystremio-cast-status {
-        padding: 1.6rem 1rem;
-        text-align: center;
+        padding: 1rem 0.5rem 1.5rem;
         color: rgba(255, 255, 255, 0.72);
-        font-size: 0.9rem;
+        font-size: 0.875rem;
       }
       #${OVERLAY_ID} .mystremio-cast-status.error {
         color: #fca5a5;
       }
-      #${OVERLAY_ID} .mystremio-cast-grid {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-      }
       #${OVERLAY_ID} .mystremio-cast-card {
         display: grid;
-        grid-template-columns: 3.1rem minmax(0, 1fr);
-        gap: 0.7rem;
+        grid-template-columns: 3rem minmax(0, 1fr);
+        gap: 0.75rem;
         align-items: center;
-        min-width: 0;
-        padding: 0.55rem 0.6rem;
+        padding: 0.5rem;
         border-radius: 12px;
-        background: transparent;
-      }
-      #${OVERLAY_ID} .mystremio-cast-card:hover {
-        background: rgba(255, 255, 255, 0.08);
       }
       #${OVERLAY_ID} .mystremio-cast-photo-wrap {
-        width: 3.1rem;
-        height: 3.1rem;
-        border-radius: 10px;
-        overflow: hidden;
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        flex: none;
+        width: 3rem;
+        height: 3rem;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.08);
       }
       #${OVERLAY_ID} .mystremio-cast-photo {
         width: 100%;
         height: 100%;
         object-fit: cover;
+        object-position: center 20%;
         display: block;
       }
       #${OVERLAY_ID} .mystremio-cast-photo-placeholder {
@@ -579,19 +466,15 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        color: rgba(255, 255, 255, 0.28);
-        font-size: 1.2rem;
+        color: rgba(255, 255, 255, 0.5);
       }
       #${OVERLAY_ID} .mystremio-cast-name {
-        font-size: 0.9rem;
+        font-size: 0.875rem;
         font-weight: 600;
-        line-height: 1.25;
       }
       #${OVERLAY_ID} .mystremio-cast-character {
-        font-size: 0.74rem;
-        line-height: 1.25;
-        color: rgba(255, 255, 255, 0.58);
-        margin-top: 0.12rem;
+        font-size: 0.875rem;
+        color: rgba(255, 255, 255, 0.72);
       }
       html.${OVERLAY_LOCK_CLASS} [class*="player-container"] {
         cursor: default !important;
@@ -714,28 +597,28 @@
    */
   function renderCastGridHtml(cast) {
     if (!cast.length) {
-      return '<div class="mystremio-cast-status">No cast information found.</div>';
+      return '<div class="mystremio-cast-status">No cast information found</div>';
     }
 
     const cards = cast
       .map((member) => {
         const photoHtml = member.photo
           ? `<img class="mystremio-cast-photo" src="${escapeHtml(member.photo)}" alt="${escapeHtml(member.name)}" loading="lazy" />`
-          : '<div class="mystremio-cast-photo-placeholder" aria-hidden="true">?</div>';
+          : '<div class="mystremio-cast-photo-placeholder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"></path></svg></div>';
 
         return `
           <article class="mystremio-cast-card">
             <div class="mystremio-cast-photo-wrap">${photoHtml}</div>
             <div class="mystremio-cast-meta">
               <div class="mystremio-cast-name">${escapeHtml(member.name)}</div>
-              <div class="mystremio-cast-character">${escapeHtml(member.character || '—')}</div>
+              ${member.character ? `<div class="mystremio-cast-character">${escapeHtml(member.character)}</div>` : ''}
             </div>
           </article>
         `;
       })
       .join('');
 
-    return `<div class="mystremio-cast-grid">${cards}</div>`;
+    return cards;
   }
 
   /**
@@ -748,18 +631,17 @@
 
     overlay = document.createElement('div');
     overlay.id = OVERLAY_ID;
+    overlay.className = 'mystremio-player-panel';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-label', 'Cast');
     overlay.innerHTML = `
-      <div class="mystremio-cast-dialog" data-mystremio-cast-dialog>
-        <header class="mystremio-cast-header">
-          <h2 class="mystremio-cast-title">Cast</h2>
-          <button type="button" class="mystremio-cast-close" data-mystremio-cast-close aria-label="Close">×</button>
-        </header>
-        <div class="mystremio-cast-body" data-mystremio-cast-body>
-          <div class="mystremio-cast-status">Loading cast…</div>
-        </div>
+      <div class="mystremio-panel-header">
+        <span class="mystremio-panel-title">Cast</span>
+        <button type="button" class="mystremio-panel-icon-btn" data-mystremio-cast-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="M6 6l12 12"></path></svg></button>
+      </div>
+      <div class="mystremio-cast-body" data-mystremio-cast-body>
+        <div class="mystremio-cast-status">Loading cast…</div>
       </div>
     `;
 
@@ -799,7 +681,7 @@
     const apiKey = await getTmdbApiKey();
     if (!apiKey) {
       setOverlayBodyHtml(
-        '<div class="mystremio-cast-status error">Add a TMDB API key in Settings → MyStremio → API Keys.</div>'
+        '<div class="mystremio-cast-status error">Add a TMDB API key in Settings → MyStremio → Plugins</div>'
       );
       return;
     }
@@ -808,13 +690,11 @@
       const cast = await fetchCastFromTmdb(imdbId, apiKey);
       if (generation !== fetchGeneration || !overlayOpen) return;
       setOverlayBodyHtml(renderCastGridHtml(cast));
-      positionCastBubble();
     } catch (error) {
       if (generation !== fetchGeneration || !overlayOpen) return;
       setOverlayBodyHtml(
         `<div class="mystremio-cast-status error">${escapeHtml(error.message || 'Failed to load cast.')}</div>`
       );
-      positionCastBubble();
     }
   }
 
@@ -824,15 +704,14 @@
     outsideHandler = (event) => {
       if (!overlayOpen) return;
       const overlay = document.getElementById(OVERLAY_ID);
-      const dialog = overlay?.querySelector('[data-mystremio-cast-dialog]');
       const button = document.getElementById(BTN_ID);
       const target = event.target;
-      if (!(target instanceof Node) || !overlay || !dialog) return;
+      if (!(target instanceof Node) || !overlay) return;
       if (button && button.contains(target)) {
         dismissGuardUntil = 0;
         return;
       }
-      if (dialog.contains(target)) return;
+      if (overlay.contains(target)) return;
       if (isDismissGuardActive()) {
         stopEvent(event);
         return;
@@ -855,20 +734,16 @@
     document.addEventListener('pointerdown', outsideHandler, true);
     document.addEventListener('mousedown', outsideHandler, true);
     document.addEventListener('click', outsideHandler, true);
-    document.addEventListener('keydown', keyHandler);
+    document.addEventListener('keydown', keyHandler, true);
 
     wheelHandler = (event) => {
       if (!overlayOpen) return;
       const overlay = document.getElementById(OVERLAY_ID);
-      const dialog = overlay?.querySelector('[data-mystremio-cast-dialog]');
       const target = event.target;
       if (!(target instanceof Node) || !overlay) return;
-      if (!overlay.contains(target) && !(dialog && dialog.contains(target))) return;
+      if (!overlay.contains(target)) return;
       event.stopPropagation();
-      const scroller =
-        overlay.querySelector('[data-mystremio-cast-body]') ||
-        overlay.querySelector('.mystremio-cast-body') ||
-        dialog;
+      const scroller = overlay.querySelector('[data-mystremio-cast-body]');
       if (!scroller) return;
       const delta = Number(event.deltaY) || 0;
       const atTop = scroller.scrollTop <= 0 && delta < 0;
@@ -887,7 +762,7 @@
       outsideHandler = null;
     }
     if (keyHandler) {
-      document.removeEventListener('keydown', keyHandler);
+      document.removeEventListener('keydown', keyHandler, true);
       keyHandler = null;
     }
     if (wheelHandler) {

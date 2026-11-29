@@ -1,0 +1,106 @@
+diff --git a/src/types/api/request.rs b/src/types/api/request.rs
+index 4a68d46..194da05 100644
+--- a/src/types/api/request.rs
++++ b/src/types/api/request.rs
+@@ -164,6 +164,9 @@ impl FetchRequestParams<APIRequest> for APIRequest {
+             APIRequest::Auth(AuthRequest::Facebook { .. }) => "authWithFacebook".to_owned(),
+             APIRequest::Auth(AuthRequest::Apple { .. }) => "authWithApple".to_owned(),
+             APIRequest::Auth(AuthRequest::Register { .. }) => "register".to_owned(),
++            APIRequest::Auth(AuthRequest::AuthenticateProfile { .. }) => {
++                "premiumPrefs/authenticateProfile".to_owned()
++            }
+             APIRequest::Logout { .. } => "logout".to_owned(),
+             APIRequest::DeleteAccount { .. } => "deleteUser".to_owned(),
+             APIRequest::AddonCollectionGet { .. } => "addonCollectionGet".to_owned(),
+@@ -216,6 +219,15 @@ pub enum AuthRequest {
+     LoginWithToken {
+         token: String,
+     },
++    /// MyStremio: switch to a profile of the account. `auth_key` is the admin session;
++    /// the API answers like a login, with the session and user of that profile.
++    #[serde(rename_all = "camelCase")]
++    AuthenticateProfile {
++        auth_key: AuthKey,
++        profile_id: String,
++        #[serde(default, skip_serializing_if = "Option::is_none")]
++        pin: Option<String>,
++    },
+ }
+ 
+ impl fmt::Debug for AuthRequest {
+@@ -261,6 +273,16 @@ impl fmt::Debug for AuthRequest {
+                 .debug_struct("LoginWithToken")
+                 .field("token", &"<SENSITIVE>")
+                 .finish(),
++            Self::AuthenticateProfile {
++                auth_key: _,
++                profile_id,
++                pin: _,
++            } => f
++                .debug_struct("AuthenticateProfile")
++                .field("auth_key", &"<SENSITIVE>")
++                .field("profile_id", profile_id)
++                .field("pin", &"<SENSITIVE>")
++                .finish(),
+         }
+     }
+ }
+diff --git a/src/unit_tests/serde/auth_request.rs b/src/unit_tests/serde/auth_request.rs
+index 34e196a..192ee40 100644
+--- a/src/unit_tests/serde/auth_request.rs
++++ b/src/unit_tests/serde/auth_request.rs
+@@ -1,4 +1,5 @@
+-use crate::types::api::AuthRequest;
++use crate::types::api::{APIRequest, AuthRequest};
++use crate::types::profile::AuthKey;
+ use crate::types::profile::GDPRConsent;
+ use crate::unit_tests::serde::default_tokens_ext::DefaultTokens;
+ use serde_test::{assert_tokens, Token};
+@@ -97,3 +98,35 @@ fn auth_request() {
+         .concat(),
+     );
+ }
++
++#[test]
++fn authenticate_profile_request() {
++    let request = AuthRequest::AuthenticateProfile {
++        auth_key: AuthKey("admin_key".to_owned()),
++        profile_id: "profile_id".to_owned(),
++        pin: Some("1234".to_owned()),
++    };
++    assert_eq!(
++        serde_json::to_value(APIRequest::Auth(request.clone())).unwrap(),
++        serde_json::json!({
++            "type": "AuthenticateProfile",
++            "authKey": "admin_key",
++            "profileId": "profile_id",
++            "pin": "1234",
++        })
++    );
++    // What the web UI dispatches as Ctx.Authenticate; a profile without PIN sends none.
++    assert_eq!(
++        serde_json::from_value::<AuthRequest>(serde_json::json!({
++            "type": "AuthenticateProfile",
++            "authKey": "admin_key",
++            "profileId": "profile_id",
++        }))
++        .unwrap(),
++        AuthRequest::AuthenticateProfile {
++            auth_key: AuthKey("admin_key".to_owned()),
++            profile_id: "profile_id".to_owned(),
++            pin: None,
++        }
++    );
++}
+diff --git a/stremio-core-web/src/env.rs b/stremio-core-web/src/env.rs
+index 855e8a0..00c4c22 100644
+--- a/stremio-core-web/src/env.rs
++++ b/stremio-core-web/src/env.rs
+@@ -169,6 +169,7 @@ impl WebEnv {
+                             AuthRequest::Apple { .. } => "authWithApple",
+                             AuthRequest::LoginWithToken { .. } => "loginWithToken",
+                             AuthRequest::Register { .. } => "register",
++                            AuthRequest::AuthenticateProfile { .. } => "authenticateProfile",
+                         },
+                     }),
+                 ),

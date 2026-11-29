@@ -431,6 +431,15 @@ impl PartialUi for WebView {
                                             window.qt.webChannelTransport.onmessage && window.qt.webChannelTransport.onmessage(ev);
                                         }
                                     });
+                                    // External player links (VLC, M3U playlist) are opened by the shell.
+                                    document.addEventListener('click', function(event) {
+                                        var link = event.target && event.target.closest && event.target.closest('a[href]');
+                                        var href = link && link.getAttribute('href');
+                                        if (href && (href.startsWith('data:application/octet-stream;charset=utf-8;base64,') || /^vlc:/i.test(href))) {
+                                            event.preventDefault();
+                                            webview.postMessage(JSON.stringify({ id: 1, args: ['play-external', href] }));
+                                        }
+                                    }, true);
                                 })();
                                 }}catch(e){}
                             window.addEventListener("load", function() {
@@ -450,31 +459,21 @@ impl PartialUi for WebView {
                                 include_str!("../../../assets/custom_dead_player_nav.js"),
                                 include_str!("../../../assets/custom_player_loading.js"),
                                 include_str!("../../../assets/custom_liquid_glass_nav.js"),
-                                include_str!("../../../assets/custom_hero_loading.js"),
                                 include_str!("../../../assets/custom_deep_link.js"),
                                 include_str!("../../../assets/custom_continue_watching_posters.js"),
                                 include_str!("../../../assets/custom_continue_watching_play.js"),
-                                include_str!("../../../assets/custom_audio_sync.js"),
-                                include_str!("../../../assets/custom_subtitle_sync.js"),
                                 include_str!("../../../assets/custom_library_folders.js"),
                                 include_str!("../../../assets/custom_addon_manager.js"),
                                 include_str!("../../../assets/custom_addon_soft_disable.js"),
                                 include_str!("../../../assets/custom_metadata_meta_gate.js"),
                                 include_str!("../../../assets/custom_discord_presence.js"),
-                                include_str!("../../../assets/custom_settings_ui.js"),
-                                include_str!("../../../assets/custom_settings_quick_nav.js"),
-                                include_str!("../../../assets/custom_ui_scale.js"),
-                                include_str!("../../../assets/custom_api_key_settings.js"),
-                                include_str!("../../../assets/custom_api_keys_hub.js"),
                                 include_str!("../../../assets/custom_playback_bootstrap.js"),
                                 include_str!("../../../assets/custom_stream_cache.js"),
                                 include_str!("../../../assets/custom_playback_api.js"),
                                 include_str!("../../../assets/custom_seek_buffer.js"),
                                 include_str!("../../../assets/custom_volume_persist.js"),
-                                include_str!("../../../assets/custom_player_disable_hold_speed.js"),
                                 include_str!("../../../assets/custom_track_label_fix.js"),
                                 include_str!("../../../assets/custom_search_suggestions.js"),
-                                include_str!("../../../assets/custom_mark_watched.js"),
                             ] {
                                 if let Err(error) = wv.execute_script(script, |_| Ok(())) {
                                     eprintln!("[MyStremio] cannot inject module: {error}");
@@ -482,7 +481,7 @@ impl PartialUi for WebView {
                             }
 
                             wv.execute_script(
-                                r#"try{if(window.self!==window.top){/* skip iframe post-inject */}else{if(document.readyState!=='loading'&&window.runBootstrapOnce)window.runBootstrapOnce();if(window.__stremioCustomPlayerGlassEnsure)window.__stremioCustomPlayerGlassEnsure();if(window.__stremioCustomPlayerLoadingEnsure)window.__stremioCustomPlayerLoadingEnsure();if(window.__stremioCustomHeroLoadingEnsure)window.__stremioCustomHeroLoadingEnsure();if(window.__stremioCustomPlayerTransparencyEnsure)window.__stremioCustomPlayerTransparencyEnsure();if(window.__stremioCustomPlaybackEnsure)window.__stremioCustomPlaybackEnsure();if(window.__stremioCustomVolumePersistEnsure)window.__stremioCustomVolumePersistEnsure();if(window.__stremioDisableHoldSpeedEnsure)window.__stremioDisableHoldSpeedEnsure();if(window.__stremioCustomAudioSyncEnsure)window.__stremioCustomAudioSyncEnsure();if(window.__stremioCustomSubtitleSyncEnsure)window.__stremioCustomSubtitleSyncEnsure();if(window.__stremioCustomLibraryFoldersEnsure)window.__stremioCustomLibraryFoldersEnsure();if(window.__stremioCustomAddonManagerEnsure)window.__stremioCustomAddonManagerEnsure();if(window.__stremioCustomAddonSoftDisableEnsure)window.__stremioCustomAddonSoftDisableEnsure();if(window.__stremioCustomMetadataMetaGateEnsure)window.__stremioCustomMetadataMetaGateEnsure();if(window.__stremioCustomSettingsQuickNavEnsure)window.__stremioCustomSettingsQuickNavEnsure();if(window.__stremioCustomApiKeySettingsEnsure)window.__stremioCustomApiKeySettingsEnsure();if(window.__stremioCustomMarkWatchedEnsure)window.__stremioCustomMarkWatchedEnsure();}}catch(e){console.error('[StremioCustom] post-inject failed',e);}"#,
+                                r#"try{if(window.self!==window.top){/* skip iframe post-inject */}else{if(document.readyState!=='loading'&&window.runBootstrapOnce)window.runBootstrapOnce();if(window.__stremioCustomPlayerGlassEnsure)window.__stremioCustomPlayerGlassEnsure();if(window.__stremioCustomPlayerLoadingEnsure)window.__stremioCustomPlayerLoadingEnsure();if(window.__stremioCustomHeroLoadingEnsure)window.__stremioCustomHeroLoadingEnsure();if(window.__stremioCustomPlayerTransparencyEnsure)window.__stremioCustomPlayerTransparencyEnsure();if(window.__stremioCustomPlaybackEnsure)window.__stremioCustomPlaybackEnsure();if(window.__stremioCustomVolumePersistEnsure)window.__stremioCustomVolumePersistEnsure();if(window.__stremioCustomLibraryFoldersEnsure)window.__stremioCustomLibraryFoldersEnsure();if(window.__stremioCustomAddonManagerEnsure)window.__stremioCustomAddonManagerEnsure();if(window.__stremioCustomAddonSoftDisableEnsure)window.__stremioCustomAddonSoftDisableEnsure();if(window.__stremioCustomMetadataMetaGateEnsure)window.__stremioCustomMetadataMetaGateEnsure();}}catch(e){console.error('[StremioCustom] post-inject failed',e);}"#,
                                 |_| Ok(()),
                             )
                             .ok();

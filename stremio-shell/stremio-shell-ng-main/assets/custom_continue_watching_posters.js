@@ -2,9 +2,9 @@
   'use strict';
 
   /**
-   * Continue Watching helpers (always on, independent of Enhanced Titlebar):
-   * - When Enhanced Covers is off: swap landscape/backdrop posters to Metahub portrait.
-   * - Always: sync stale title-labels after React remount/reuse (href drifted).
+   * Continue Watching posters: when Enhanced Covers is off, swap landscape/backdrop
+   * posters to Metahub portrait. (Stale title labels are fixed at the source now:
+   * MetaRow keys items by id since the 5.2 update.)
    */
 
   if (window.self !== window.top) return;
@@ -13,11 +13,7 @@
 
   const ATTR_GEN = 'data-mystremio-cw-poster-gen';
   const ATTR_FIXED = 'data-mystremio-cw-poster-fixed';
-  const ATTR_TITLE_ID = 'data-mystremio-cw-title-id';
-  const CINEMETA = 'https://v3-cinemeta.strem.io/meta';
   const LANDSCAPE_RATIO = 1.2;
-  /** @type {Map<string, string>} */
-  const titleCache = new Map();
   let generation = 0;
   let scheduled = false;
 
@@ -157,103 +153,9 @@
     }
   }
 
-  /**
-   * @param {string} imdbId
-   * @param {string[]} typeHints
-   * @returns {Promise<string|null>}
-   */
-  async function fetchCinemetaTitle(imdbId, typeHints) {
-    if (titleCache.has(imdbId)) return titleCache.get(imdbId) || null;
-    const types = typeHints.length ? typeHints : ['series', 'movie'];
-    for (const type of types) {
-      try {
-        const res = await fetch(`${CINEMETA}/${type}/${imdbId}.json`);
-        if (!res.ok) continue;
-        const data = await res.json();
-        const name = data?.meta?.name || data?.meta?.title;
-        if (name && String(name).trim()) {
-          const title = String(name).trim();
-          titleCache.set(imdbId, title);
-          return title;
-        }
-      } catch (_) {
-        /* try next type */
-      }
-    }
-    titleCache.set(imdbId, '');
-    return null;
-  }
-
-  /**
-   * Sync CW title-label to the current detail href (React remount often leaves stale text).
-   * Does not apply Enhanced Titlebar chrome (year/rating/genres).
-   * @param {Element} item
-   */
-  function syncCwTitleLabel(item) {
-    if (!item || !item.closest?.('[class*="continue-watching"]')) return;
-    // Enhanced Titlebar owns the rewritten title UI when active.
-    if (item.querySelector?.('.enhanced-title-bar')) return;
-
-    const link =
-      item.matches?.('a[href]')
-        ? item
-        : item.querySelector?.('a[href*="tt"], a[href*="/detail/"]');
-    const href = link?.getAttribute?.('href') || '';
-    const imdbId = extractImdbId(href);
-    if (!imdbId) return;
-
-    const label =
-      item.querySelector?.('[class*="title-label"]') ||
-      item.querySelector?.('[class*="title-bar"] [class*="label"]');
-    if (!label) return;
-
-    if (label.getAttribute(ATTR_TITLE_ID) === imdbId && label.textContent?.trim()) {
-      return;
-    }
-
-    const typeMatch = href.match(/detail\/([^/]+)\//);
-    const typeHints = [];
-    if (typeMatch?.[1]) typeHints.push(typeMatch[1]);
-    typeHints.push('series', 'movie');
-
-    const aria = link?.getAttribute?.('aria-label')?.trim();
-    const linkTitle = link?.getAttribute?.('title')?.trim();
-    const quick = aria || linkTitle;
-    if (quick && quick.length > 1 && !/^tt\d+/i.test(quick)) {
-      label.textContent = quick;
-      label.setAttribute(ATTR_TITLE_ID, imdbId);
-    }
-
-    fetchCinemetaTitle(imdbId, typeHints).then((title) => {
-      if (!title) return;
-      if (extractImdbId(link?.getAttribute?.('href') || '') !== imdbId) return;
-      if (item.querySelector?.('.enhanced-title-bar')) return;
-      label.textContent = title;
-      label.setAttribute(ATTR_TITLE_ID, imdbId);
-    });
-  }
-
-  function scanTitles() {
-    const root =
-      document.querySelector('[class*="continue-watching-row"]') ||
-      document.querySelector('[class*="continue-watching"]');
-    if (!root) return;
-    root
-      .querySelectorAll('[class*="meta-item-container"], [class*="meta-item"]')
-      .forEach((item) => {
-        try {
-          syncCwTitleLabel(item);
-        } catch (_) {
-          /* ignore */
-        }
-      });
-  }
-
   function scan() {
     scheduled = false;
     bindObserver();
-
-    scanTitles();
 
     if (isEnhancedCoversActive()) return;
     if (!/#\/(?:board)?\/?$|#\/$/.test(location.hash || '#/') && !document.querySelector('[class*="continue-watching"]')) {

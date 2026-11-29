@@ -34,8 +34,6 @@
 
 	const MAX_SKIP_SEC = 600;
 
-	const ICON_SIZE = "2.0rem";
-
 	const STYLE_ID = "stremio-seek-buttons-styles";
 
 	const GROUP_ID = "stremio-seek-buttons-group";
@@ -318,60 +316,6 @@
 
 			}
 
-			#${GROUP_ID} .${BTN_CLASS} {
-
-				margin: 0 !important;
-
-				padding: 0 !important;
-
-				flex: none !important;
-
-			}
-
-			#${GROUP_ID} .${BTN_CLASS} [class*="button-container"] {
-
-				display: none !important;
-
-			}
-
-			#${GROUP_ID} .${BTN_CLASS} [class*="icon"],
-
-			#${GROUP_ID} .${BTN_CLASS} svg {
-
-				display: flex !important;
-
-				align-items: center !important;
-
-				justify-content: center !important;
-
-				width: ${ICON_SIZE} !important;
-
-				height: ${ICON_SIZE} !important;
-
-				min-width: ${ICON_SIZE} !important;
-
-				min-height: ${ICON_SIZE} !important;
-
-				margin: 0 !important;
-
-				padding: 0 !important;
-
-				line-height: 0 !important;
-
-			}
-
-			#${GROUP_ID} .${BTN_CLASS} svg {
-
-				flex: none !important;
-
-				fill: none !important;
-
-				stroke: currentColor !important;
-
-				pointer-events: none !important;
-
-			}
-
 		`;
 
 	}
@@ -562,13 +506,13 @@
 
 		const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
 
-		svg.setAttribute("viewBox", "0 0 24 24");
+		svg.setAttribute("viewBox", "-1 -1 26 26");
 
 		svg.setAttribute("fill", "none");
 
 		svg.setAttribute("stroke", "currentColor");
 
-		svg.setAttribute("stroke-width", "1.5");
+		svg.setAttribute("stroke-width", "1.625");
 
 		svg.setAttribute("stroke-linecap", "round");
 
@@ -622,33 +566,13 @@
 
 	function replaceButtonIcon(button, paths, mirror) {
 
-		const iconWrap = button.querySelector('[class*="icon"]');
+		const icon = button.querySelector("svg");
 
-		const refSvg = button.querySelector("svg");
+		const svg = buildStrokeSvg(paths, icon?.getAttribute("class") || "", mirror);
 
-		const svgClass = refSvg?.getAttribute("class") || "";
+		if (icon) icon.replaceWith(svg);
 
-		const svg = buildStrokeSvg(paths, svgClass, mirror);
-
-
-
-		if (iconWrap) {
-
-			iconWrap.replaceChildren(svg);
-
-			return;
-
-		}
-
-		if (refSvg) {
-
-			refSvg.replaceWith(svg);
-
-			return;
-
-		}
-
-		button.appendChild(svg);
+		else button.appendChild(svg);
 
 	}
 

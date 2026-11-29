@@ -1,7 +1,7 @@
 ﻿/**
  * @name Data Enrichment
  * @description Enriches movie and TV show details with TMDB data including genres, cast, directors, similar titles, and collections.
- * @version 2.1.5
+ * @version 2.2.0
  * @category metadata
  * @author MrBlu03 edited by MyStremio
  */
@@ -10,6 +10,18 @@
     // Prevent multiple injections from Stremio's Mod Manager
     if (window.__DataEnrichmentLoaded) return;
     window.__DataEnrichmentLoaded = true;
+
+    // Stremio 5.2 Details page. CSS modules emit "<local>-<hash>", so match on the class prefix.
+    const SEL = {
+        details: '[class^="details-"]',
+        hero: '[class^="hero-"] > [class^="hero-"]',
+        facts: '[class^="hero-"] [class^="facts-"]',
+        imdb: '[class^="hero-"] [class^="facts-"] > [class*="imdb-"]',
+        streams: 'section[class^="streams-"]',
+        streamsTitle: 'section[class^="streams-"] [class^="title-row-"] > [class^="title-"]',
+        videos: '[class^="list-"]:has(> [class^="row-"])',
+        panelHeader: 'section[class*="panel-"] > [class^="header-"]',
+    };
 
 /**
      * Installs the Data Enrichment multi-ratings bar (detail + episode).
@@ -34,19 +46,6 @@
         // Path-only icons (no SVG <text> â€” that clipped to "TMDI" / "MD").
         const RATING_ICONS = {
             rt: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#fa320a"/><ellipse cx="12" cy="13.2" rx="5" ry="4" fill="#7cb342"/></svg>`,
-        };
-
-        const VALUE_COLORS = {
-            imdb: '#f5c518',
-            mal: '#2ecc71',
-            rt: '#fa320a',
-            tmdb: '#01b4e4',
-            metacritic: '#2ecc71',
-            trakt: '#ed1c24',
-            mcusers: '#b19cd9',
-            letterboxd: '#00e054',
-            tvmaze: '#3c948b',
-            tvdb: '#6cd591',
         };
 
         /**
@@ -82,15 +81,9 @@
          * @returns {string}
          */
         function extractPageTitle() {
-            const logo = document
-                .querySelector(
-                    '[class*="meta-details"] img[class*="logo"][alt], [class*="metainfo"] img[alt]'
-                )
-                ?.getAttribute('alt');
-            if (logo && logo.length > 1) return logo.trim();
-            const name = document.querySelector(
-                '[class*="meta-details"] [class*="title-name"], [class*="meta-info"] h1, [class*="name-container"] [class*="name-"]'
-            )?.textContent;
+            // Logo carries the title; without artwork it renders the name as text.
+            const logo = document.querySelector(`${SEL.hero} > [class^="logo-"]`);
+            const name = logo?.getAttribute('title') || logo?.textContent;
             return String(name || '').replace(/\s+/g, ' ').trim();
         }
 
@@ -273,18 +266,15 @@
               /* Last resort only, for when a single block is wider than a whole line:
                  wrap inside instead of overflowing sideways. */
               .${ROW_CLASS} > .${BAR_CLASS}{flex-wrap:wrap;margin-right:8px}
-              /* Applies between wrapped lines only, so the single-line case keeps
-                 Stremio's own spacing untouched. */
-              [class*="runtime-release-info"]{row-gap:8px}
               .${BAR_CLASS}{
                 display:inline-flex;flex-wrap:nowrap;align-items:center;gap:8px;
                 vertical-align:middle;flex:0 1 auto;
               }
               .${BAR_CLASS} .msb-item{
-                display:inline-flex;align-items:center;gap:7px;
+                display:inline-flex;align-items:center;gap:8px;
                 margin:0;padding:6px 10px;border:1px solid rgba(255,255,255,.12);
                 background:rgba(0,0,0,.38);color:#fff;
-                font:inherit;font-size:13px;font-weight:700;line-height:1;
+                font:inherit;font-size:13px;font-weight:600;line-height:1;
                 font-variant-numeric:tabular-nums;white-space:nowrap;
                 cursor:pointer;border-radius:999px;
                 box-shadow:0 1px 2px rgba(0,0,0,.25);
@@ -295,9 +285,6 @@
                 background:rgba(0,0,0,.5);
               }
               .${BAR_CLASS} .msb-item:focus-visible{outline:2px solid rgba(255,255,255,.35);outline-offset:2px}
-              .${BAR_CLASS} .msb-item[data-msb-rating-key="fsk"]{
-                padding:5px 9px;background:rgba(245,197,24,.16);border-color:rgba(245,197,24,.45);
-              }
               .${BAR_CLASS} .msb-brand{
                 display:inline-flex;align-items:center;justify-content:center;
                 height:17px;padding:0 6px;border-radius:4px;
@@ -315,19 +302,19 @@
               .${BAR_CLASS} .msb-brand-tvdb{background:#6cd591;color:#111;min-width:34px;border-radius:4px}
               .${BAR_CLASS} .msb-icon{width:15px;height:15px;display:inline-flex;align-items:center;flex-shrink:0}
               .${BAR_CLASS} .msb-icon svg{width:15px;height:15px;display:block}
-              .${BAR_CLASS} .msb-value{font-weight:700}
+              .${BAR_CLASS} .msb-value{font-weight:600}
               .${BAR_CLASS} .msb-age{
-                min-width:28px;padding:2px 7px;border-radius:999px;
-                background:#f5c518;color:#111;font-size:11px;font-weight:800;text-align:center;
+                min-width:28px;padding:2px 8px;border-radius:999px;
+                background:rgba(255,255,255,.14);color:#fff;font-size:11px;font-weight:600;text-align:center;
               }
-              .${BAR_CLASS}.msb-compact{gap:7px}
-              .${BAR_CLASS}.msb-compact .msb-item{padding:5px 9px;gap:6px}
+              .${BAR_CLASS}.msb-compact{gap:8px}
+              .${BAR_CLASS}.msb-compact .msb-item{padding:4px 8px;gap:6px}
               .${BAR_CLASS}.msb-compact .msb-brand{height:16px;font-size:9px;padding:0 5px}
               .${BAR_CLASS}.msb-compact .msb-value{font-size:12px}
               .${BAR_CLASS}.msb-compact .msb-icon,.${BAR_CLASS}.msb-compact .msb-icon svg{width:13px;height:13px}
               .${BAR_CLASS}.msb-compact .msb-age{font-size:10px;padding:1px 6px}
               .${BAR_CLASS}[data-msb-host="episode"] .msb-ep-label{
-                font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+                font-size:12px;font-weight:500;
                 color:rgba(255,255,255,.5);margin-right:2px;
               }
               [${HIDDEN_IMDB_ATTR}="1"]{display:none!important}
@@ -390,8 +377,7 @@
             if (rating.kind === 'age' || rating.key === 'fsk') {
                 return `<button type="button" class="msb-item" data-msb-rating-key="${key}"${urlAttr} title="${title}"><span class="msb-age">${esc(rating.value)}</span></button>`;
             }
-            const color = VALUE_COLORS[rating.key] || '#fff';
-            const valueHtml = `<span class="msb-value" style="color:${color}">${esc(rating.value)}</span>`;
+            const valueHtml = `<span class="msb-value">${esc(rating.value)}</span>`;
             return `<button type="button" class="msb-item" data-msb-rating-key="${key}"${urlAttr} title="${title}">${brandHtml(rating)}${valueHtml}</button>`;
         }
 
@@ -526,14 +512,7 @@
         }
 
         function hideNativeImdbButtons() {
-            document.querySelectorAll('[class*="imdb-button-container"]').forEach((btn) => {
-                if (
-                    btn.closest(
-                        '[class*="player-container"], [class*="control-bar-layer"], [class*="meta-preview-placeholder-container"]'
-                    )
-                ) {
-                    return;
-                }
+            document.querySelectorAll(SEL.imdb).forEach((btn) => {
                 btn.setAttribute(HIDDEN_IMDB_ATTR, '1');
             });
         }
@@ -552,19 +531,8 @@
         function findVisibleImdbAnchor() {
             let best = null;
             let bestScore = 0;
-            document.querySelectorAll('[class*="imdb-button-container"]').forEach((btn) => {
-                if (
-                    btn.closest(
-                        '[class*="player-container"], [class*="control-bar-layer"], [class*="meta-preview-placeholder-container"]'
-                    )
-                ) {
-                    return;
-                }
-                const underDetails = Boolean(
-                    btn.closest(
-                        '[class*="metadetails"], [class*="meta-details"], [class*="meta-preview"]'
-                    )
-                );
+            document.querySelectorAll(SEL.imdb).forEach((btn) => {
+                const underDetails = Boolean(btn.closest(SEL.hero));
                 const alreadyOurs = btn.getAttribute(HIDDEN_IMDB_ATTR) === '1';
                 const rect = btn.getBoundingClientRect();
                 const area = rect.width * rect.height;
@@ -584,10 +552,7 @@
          * @returns {boolean}
          */
         function isInReleaseInfoRow(el) {
-            return Boolean(
-                el?.closest?.('[class*="runtime-release-info"]') ||
-                    el?.closest?.('[class*="duration-release-info"]')
-            );
+            return Boolean(el?.closest?.(SEL.facts));
         }
 
         /**
@@ -610,22 +575,8 @@
          * @returns {Element|null}
          */
         function findReleaseInfoRow() {
-            const meta =
-                document.querySelector(
-                    '[class*="metadetails"] [class*="meta-info-container"]'
-                ) ||
-                document.querySelector(
-                    '[class*="meta-details"] [class*="meta-info-container"]'
-                ) ||
-                document.querySelector(
-                    '[class*="meta-preview"] [class*="meta-info-container"]'
-                ) ||
-                document.querySelector('[class*="meta-info-container"]');
-            if (!meta?.isConnected) return null;
-            return (
-                meta.querySelector('[class*="runtime-release-info"]') ||
-                meta.querySelector('[class*="duration-release-info"]')
-            );
+            const facts = document.querySelector(SEL.facts);
+            return facts?.isConnected ? facts : null;
         }
 
         /**
@@ -685,11 +636,7 @@
             const anchor = findVisibleImdbAnchor();
             if (anchor && row.previousElementSibling === anchor) return true;
             if (!isInReleaseInfoRow(row)) return false;
-            return Boolean(
-                row.closest(
-                    '[class*="metadetails"], [class*="meta-details"], [class*="meta-preview"]'
-                )
-            );
+            return Boolean(row.closest(SEL.hero));
         }
 
         /**
@@ -1575,10 +1522,8 @@
          */
         detailsRoot(mount = null) {
             return (
-                mount?.closest('[class*="meta-details"], [class*="meta-preview"]') ||
-                document.querySelector(
-                    '[class*="meta-details"]:not([class*="placeholder"])'
-                ) ||
+                mount?.closest(SEL.hero) ||
+                document.querySelector(SEL.hero) ||
                 null
             );
         }
@@ -1615,13 +1560,8 @@
          */
         extractTitleFromRoot(root) {
             if (!root) return '';
-            const logo = root.querySelector(
-                'img[class*="logo"][alt], [class*="logo-container"] img[alt], [class*="meta-details"] img[alt]'
-            )?.getAttribute('alt');
-            if (logo && String(logo).trim().length > 1) return String(logo).trim();
-            const name = root.querySelector(
-                '[class*="title-name"], [class*="name-container"] [class*="name-"], [class*="title-container"], h1, h2'
-            )?.textContent;
+            const logo = root.querySelector(':scope > [class^="logo-"]');
+            const name = logo?.getAttribute('title') || logo?.textContent || root.querySelector('h1')?.textContent;
             return String(name || '').replace(/\s+/g, ' ').trim();
         }
 
@@ -1822,8 +1762,8 @@
                 metaId: route?.metaId,
             });
             if (fromMeta.episode) return true;
-            if (this.isLivePanel('[class*="streams-list"], [class*="streams-container"]')) return true;
-            return Boolean(this._pendingEpisodeRef && !this.isLivePanel('[class*="videos-list"]'));
+            if (this.isLivePanel(SEL.streams)) return true;
+            return Boolean(this._pendingEpisodeRef && !this.isLivePanel(SEL.videos));
         }
 
         /**
@@ -2094,19 +2034,11 @@
         }
 
         seasonFromVideosBar() {
-            const scopes = document.querySelectorAll(
-                '[class*="videos-list"], [class*="series-content"], [class*="seasons"]'
-            );
-            for (const scope of scopes) {
-                const nodes = scope.querySelectorAll(
-                    'button, [class*="label"], [class*="selected"], [class*="select"]'
-                );
-                for (const el of nodes) {
-                    const match = String(el.textContent || '').match(/(?:season|staffel)\s*(\d+)/i);
-                    if (!match) continue;
-                    const num = Number(match[1]);
-                    if (Number.isInteger(num) && num > 0) return num;
-                }
+            for (const header of document.querySelectorAll(SEL.panelHeader)) {
+                const match = String(header.textContent || '').match(/(?:season|staffel)\s*(\d+)/i);
+                if (!match) continue;
+                const num = Number(match[1]);
+                if (Number.isInteger(num) && num > 0) return num;
             }
             return null;
         }
@@ -2114,7 +2046,7 @@
         episodeRefFromVideoRow(row) {
             if (!row?.isConnected) return null;
             const title =
-                row.querySelector('[class*="title-container"], [class*="video-title"]')?.textContent ||
+                row.querySelector('[class^="title-"]')?.textContent ||
                 '';
             const epMatch = String(title).trim().match(/^(\d{1,4})\s*[.:]/);
             if (!epMatch) return null;
@@ -2133,11 +2065,9 @@
         rememberClickedEpisode(event) {
             const target = event.target;
             if (!(target instanceof Element)) return;
-            if (target.closest('[class*="streams-list"]')) return;
-            const row = target.closest(
-                '[class*="video-container"], [class*="videos-list"] [class*="video"]'
-            );
-            if (!row || !row.closest('[class*="videos-list"]')) return;
+            if (target.closest(SEL.streams)) return;
+            const row = target.closest('[class^="row-"]');
+            if (!row || !row.closest(SEL.videos)) return;
             const ref = this.episodeRefFromVideoRow(row);
             if (!ref) return;
             this._pendingEpisodeRef = ref;
@@ -2158,8 +2088,8 @@
 
         isSeriesOverviewSurface() {
             return (
-                this.isLivePanel('[class*="videos-list"]') &&
-                !this.isLivePanel('[class*="streams-list"], [class*="streams-container"]')
+                this.isLivePanel(SEL.videos) &&
+                !this.isLivePanel(SEL.streams)
             );
         }
 
@@ -2267,9 +2197,7 @@
                 );
             }
 
-            const header = document.querySelector(
-                '[class*="streams-list"] [class*="episode-title"], [class*="streams-container"] [class*="episode-title"]'
-            );
+            const header = document.querySelector(SEL.streamsTitle);
             const headerText = String(header?.textContent || '').replace(/\s+/g, ' ').trim();
             const headerSe =
                 headerText.match(/S(?:eason)?\s*(\d+)\s*[:.\-x×]?\s*E(?:p(?:isode)?)?\s*(\d+)/i) ||
@@ -2375,51 +2303,13 @@
         }
 
         /**
-         * Meta-info mount aligned with detail-slogan.
-         * Prefers a visible meta-info under meta-details (post MetaPreview remount).
+         * Hero mount aligned with detail-slogan.
          * @returns {Element|null}
          */
         findMetaInfoContainer() {
-            const selectors = [
-                '[class*="meta-info-container"]',
-                '[class*="meta-preview-container"] [class*="meta-info"]',
-                '[class*="meta-details-container"] [class*="meta-info"]',
-            ];
-
-            /** @type {Element[]} */
-            const candidates = [];
-            for (const selector of selectors) {
-                for (const el of document.querySelectorAll(selector)) {
-                    if (
-                        el.closest(
-                            '[class*="player-container"], [class*="control-bar-layer"], [class*="subtitles-menu-container"]'
-                        )
-                    ) {
-                        continue;
-                    }
-                    if (el.closest('[class*="meta-preview-placeholder-container"]')) {
-                        continue;
-                    }
-                    if (!el.isConnected) continue;
-                    candidates.push(el);
-                }
-            }
-            if (!candidates.length) return null;
-
-            const isVisible = (el) => {
-                const rect = el.getBoundingClientRect();
-                return rect.width > 0 && rect.height > 0;
-            };
-
-            const underDetails = candidates.filter(
-                (el) => el.closest('[class*="meta-details"]') && isVisible(el)
-            );
-            if (underDetails.length) return underDetails[0];
-
-            const visible = candidates.filter(isVisible);
-            if (visible.length) return visible[0];
-
-            return candidates[0];
+            // The 5.2 Hero column (logo, facts, description, links, actions) scrolls on its own.
+            const hero = document.querySelector(SEL.hero);
+            return hero?.isConnected ? hero : null;
         }
 
         /**
@@ -2728,7 +2618,8 @@
             if (!container) {
                 container = document.createElement('div');
                 container.className = 'data-enrichment-container';
-                mount.appendChild(container);
+                // Above the spacer so the play/library actions stay at the bottom.
+                mount.insertBefore(container, mount.querySelector(':scope > [class^="spacer-"]'));
             } else {
                 container.innerHTML = '';
             }
@@ -3079,12 +2970,7 @@
                 if (!(target instanceof Element)) return;
                 const back = target.closest('[class*="back-button"]');
                 if (!back) return;
-                if (
-                    !back.closest('[class*="streams-list"]') &&
-                    !back.closest('[class*="meta-streams"]')
-                ) {
-                    return;
-                }
+                if (!back.closest(SEL.streams)) return;
 
                 window.setTimeout(() => {
                     const route = this.parseDetailRoute();
@@ -3139,8 +3025,8 @@
                 const isStreamsNode = (node) => {
                     if (!node || node.nodeType !== 1) return false;
                     return Boolean(
-                        node.matches?.('[class*="streams-list"]') ||
-                            node.querySelector?.('[class*="streams-list"]')
+                        node.matches?.(SEL.streams) ||
+                            node.querySelector?.(SEL.streams)
                     );
                 };
 
@@ -3155,13 +3041,13 @@
                         if (!node) return false;
                         if (node.nodeType === Node.TEXT_NODE) {
                             return Boolean(
-                                node.parentElement?.closest?.('[class*="imdb-button-container"]')
+                                node.parentElement?.closest?.(SEL.imdb)
                             );
                         }
                         if (node.nodeType !== Node.ELEMENT_NODE) return false;
                         return Boolean(
-                            node.closest?.('[class*="imdb-button-container"]') ||
-                                node.querySelector?.('[class*="imdb-button-container"]')
+                            node.closest?.(SEL.imdb) ||
+                                node.querySelector?.(SEL.imdb)
                         );
                     };
                     if (inImdb(mutation.target)) return true;
@@ -3293,9 +3179,7 @@
             });
 
             // Prefer meta roots when present (avoids Discover catalog churn); else body
-            const metaRoots = document.querySelectorAll(
-                '[class*="meta-details"], [class*="meta-preview"]'
-            );
+            const metaRoots = document.querySelectorAll(SEL.details);
             if (metaRoots.length > 0) {
                 metaRoots.forEach((root) => {
                     this.observer.observe(root, {
@@ -3363,8 +3247,7 @@
             const style = document.createElement('style');
             style.id = id;
             style.textContent = `
-                [class*="meta-details"].mystremio-de-active [class*="meta-links-container"]:not([class*="enhanced-"]),
-                [class*="meta-preview"].mystremio-de-active [class*="meta-links-container"]:not([class*="enhanced-"]) {
+                ${SEL.hero}.mystremio-de-active > [class^="links-"] {
                     display: none !important;
                 }
             `;
@@ -3382,13 +3265,11 @@
             if (!root) return [];
             const links = [];
             const seen = new Set();
-            root.querySelectorAll('[class*="meta-links-container"]').forEach((section) => {
-                if (section.closest('.data-enrichment-container')) return;
-                const label = String(
-                    section.querySelector('[class*="label-container"]')?.textContent || ''
-                ).trim();
+            // 5.2 Links: flat "label, pills, label, pills" pairs.
+            root.querySelectorAll('[class^="links-"] > [class^="label-"]').forEach((labelEl) => {
+                const label = String(labelEl.textContent || '').trim();
                 if (!/franchise|sequel|prequel|related/i.test(label)) return;
-                section.querySelectorAll('a').forEach((anchor) => {
+                labelEl.nextElementSibling?.querySelectorAll('a').forEach((anchor) => {
                     const name = String(anchor.textContent || '').replace(/\s+/g, ' ').trim();
                     const href = String(anchor.getAttribute('href') || '').trim();
                     if (!name || seen.has(name.toLowerCase())) return;
@@ -3416,31 +3297,14 @@
             }
             this.ensureDeHideStyles();
             this.markDeActive(mount, true);
-            const detailsRoot =
-                mount?.closest('[class*="meta-details"], [class*="meta-preview"]') || null;
-            const sections = document.querySelectorAll(
-                '[class*="meta-links-container"]'
-            );
-            sections.forEach((section) => {
-                if (section.closest('.data-enrichment-container')) return;
-                if (String(section.className || '').includes('enhanced-')) return;
-                if (detailsRoot && !detailsRoot.contains(section)) return;
-
-                const labelEl = section.querySelector('[class*="label-container"]');
-                const label = labelEl?.textContent || '';
-                if (!this.isReplacedNativeMetaLabel(label)) return;
-
-                section.style.display = 'none';
-                section.dataset.mystremioEnrichedHidden = '1';
-            });
-
-            const nativeGenres = (detailsRoot || document).querySelectorAll('[class*="genres-container"]');
-            nativeGenres.forEach((section) => {
-                if (section.closest('.data-enrichment-container')) return;
-                if (String(section.className || '').includes('enhanced-')) return;
-                if (detailsRoot && !detailsRoot.contains(section)) return;
-                section.style.display = 'none';
-                section.dataset.mystremioEnrichedHidden = '1';
+            const detailsRoot = this.detailsRoot(mount) || document;
+            detailsRoot.querySelectorAll('[class^="links-"] > [class^="label-"]').forEach((labelEl) => {
+                if (!this.isReplacedNativeMetaLabel(labelEl.textContent || '')) return;
+                [labelEl, labelEl.nextElementSibling].forEach((el) => {
+                    if (!el) return;
+                    el.style.display = 'none';
+                    el.dataset.mystremioEnrichedHidden = '1';
+                });
             });
         }
 
@@ -3470,16 +3334,9 @@
          * @returns {Element|null}
          */
         findImdbRatingLabel() {
-            const buttons = document.querySelectorAll('[class*="imdb-button-container"]');
+            const buttons = document.querySelectorAll(SEL.imdb);
             for (const btn of buttons) {
-                if (
-                    btn.closest(
-                        '[class*="player-container"], [class*="control-bar-layer"], [class*="meta-preview-placeholder-container"]'
-                    )
-                ) {
-                    continue;
-                }
-                const label = btn.querySelector('[class*="label"]');
+                const label = btn.querySelector('[class^="rating-"]');
                 if (label?.isConnected) return label;
             }
             return null;
@@ -3650,9 +3507,7 @@
                         ? bar.isLiveDetailHost(host)
                         : Boolean(
                               host?.isConnected &&
-                                  host.previousElementSibling?.matches?.(
-                                      '[class*="imdb-button-container"]'
-                                  )
+                                  host.previousElementSibling?.matches?.(SEL.imdb)
                           );
                 const seriesDone = live && host.dataset.msbRendered === token;
                 if (!this._pinInFlight) this._pinInFlight = new Map();
@@ -3722,7 +3577,7 @@
             if (current === rating) return;
 
             label.textContent = rating;
-            const link = label.closest('[class*="imdb-button-container"]');
+            const link = label.closest(SEL.imdb);
             if (link && link.getAttribute('title')) {
                 link.setAttribute('title', rating);
             }

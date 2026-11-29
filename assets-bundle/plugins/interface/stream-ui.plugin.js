@@ -1,7 +1,7 @@
 /**
  * @name StreamUI
- * @description Unified stream-list UI: AfterCredits, WatchHub, ratings, accordions.
- * @version 2.1.2
+ * @description Stream-list panels: AfterCredits, WatchHub, ratings, language flags.
+ * @version 3.0.0
  * @category interface
  * @author MyStremio
  */
@@ -14,26 +14,17 @@
   window.__stremioStreamUiReady = true;
 
   const STYLE_ID = 'stream-ui-styles-v4';
-  const SETTING_TORRENT = 'enable_torrent_accordions';
-  const SETTING_USENET = 'enable_usenet_accordions';
-  const SETTING_MERGE_DEBRID = 'enable_merge_debrid_search';
   const SETTING_RATINGS = 'enable_ratings_aggregator';
   const SETTING_IMDB = 'enable_imdb_ratings';
   const SETTING_WATCHHUB = 'enable_watchhub';
   const SETTING_AFTERCREDITS = 'enable_aftercredits';
   const PLUGIN_ID = 'stream-ui';
-  /** Shared accordion title when merge-debrid-search is enabled. */
-  const MERGE_DEBRID_SEARCH_CANONICAL = 'Debrid Search';
-
   function getSetting(key) {
     const a = api();
     return a ? a.getSetting(PLUGIN_ID, key) : Promise.resolve(null);
   }
 
   const state = {
-    torrent: true,
-    usenet: true,
-    mergeDebridSearch: true,
     ratings: true,
     imdb: true,
     watchhub: true,
@@ -41,13 +32,12 @@
     contentKey: '',
     lastBox: null,
     ready: false,
-    pauseUntil: 0,
   };
 
-  function pauseStreamUi(ms = 1200) {
-    state.pauseUntil = Date.now() + ms;
-    teardownAll(true);
-  }
+  // Stremio 5.2 Details streams panel. CSS modules emit "<local>-<hash>": match on the class prefix.
+  // Rows carry the Popup label class first, so the stream class follows a space.
+  const STREAMS_PANEL = 'section[class^="streams-"]';
+  const STREAM_ROW = '[class*=" stream-"]';
 
   // ── Stream language codes → Twemoji flags ───────────────────────────────────
 
@@ -205,19 +195,11 @@
       const roots = [];
       const box = findStreamsBox();
       if (box) roots.push(box);
-      else {
-        const list = document.querySelector('[class*="streams-list"]');
-        if (list) roots.push(list);
-      }
       if (!roots.length) return;
 
       for (const root of roots) {
         root
-          .querySelectorAll(
-            '[class*="stream-container"] [class*="description-container-"], ' +
-              '[class*="stream-container"] [class*="addon-name-"], ' +
-              '[class*="stream-container"] [class*="info-container-"]'
-          )
+          .querySelectorAll(`${STREAM_ROW} [class^="description-"], ${STREAM_ROW} [class^="name-"]`)
           .forEach((el) => decorateStreamFlagsIn(el));
       }
     } finally {
@@ -238,19 +220,6 @@
     const a = api();
     if (!a) return;
 
-    let torrent = await getSetting(SETTING_TORRENT);
-    if (torrent === null || torrent === undefined) {
-      const legacy = await Promise.all([
-        getSetting('enable_aio_streams'),
-        getSetting('enable_storerd'),
-        getSetting('enable_storetb'),
-      ]);
-      torrent = legacy.some((v) => v !== false);
-    }
-
-    state.torrent = asToggle(torrent, true);
-    state.usenet = asToggle(await getSetting(SETTING_USENET), true);
-    state.mergeDebridSearch = asToggle(await getSetting(SETTING_MERGE_DEBRID), true);
     state.ratings = asToggle(await getSetting(SETTING_RATINGS), true);
     state.imdb = asToggle(await getSetting(SETTING_IMDB), true);
     state.watchhub = asToggle(await getSetting(SETTING_WATCHHUB), true);
@@ -263,22 +232,7 @@
   }
 
   function streamsLoading() {
-    const list = document.querySelector('[class*="streams-list-"]');
-    if (!list) return false;
-    // Prefer a loading indicator node — avoid materializing the whole list textContent.
-    const hint =
-      list.querySelector('[class*="loading"], [class*="spinner"], [class*="addon-loading"]') ||
-      list.querySelector('[class*="message-container-"], [class*="info-message"]');
-    const sample = String(hint?.textContent || list.getAttribute('data-loading') || '').slice(0, 200);
-    if (/still loading|addons are loading/i.test(sample)) return true;
-    // Fallback: only check the first few direct message children, not the full tree.
-    for (const child of list.children) {
-      if (child.nodeType !== 1) continue;
-      if (child.classList?.contains?.('sui-aio-group')) continue;
-      const t = String(child.textContent || '').slice(0, 120);
-      if (/still loading|addons are loading/i.test(t)) return true;
-    }
-    return false;
+    return Boolean(document.querySelector(`${STREAMS_PANEL} [class^="loading-line-"][class*=" active-"]`));
   }
 
   /**
@@ -300,18 +254,19 @@
   }
 
   function findStreamsBox() {
-    const list = document.querySelector('[class*="streams-list-"]');
-    return list?.querySelector('[class*="streams-container-"]') || null;
+    return document.querySelector(`${STREAMS_PANEL} [class^="groups-"]`);
   }
 
   function getStreamText(el) {
-    const desc = el.querySelector('[class*="description-container-"]');
+    const desc = el.querySelector('[class^="description-"]');
     return desc ? desc.textContent.trim() : el.textContent.trim();
   }
 
+  /** Stream name, or the thumbnail title when the addon shows an image instead. */
   function getStreamLabel(el) {
-    const nameEl = el.querySelector('[class*="addon-name-"]');
-    return nameEl ? nameEl.textContent.trim().split('\n')[0].trim() : '';
+    const nameEl = el.querySelector('[class^="name-"]');
+    if (nameEl) return nameEl.textContent.trim().split('\n')[0].trim();
+    return (el.querySelector('[class^="thumbnail-container-"]')?.getAttribute('title') || '').trim();
   }
 
   function looksLikeStreamLabel(text) {
@@ -336,8 +291,7 @@
 
   function getStreamContainer(el) {
     if (!el) return null;
-    if (el.matches?.('a[class*="stream-container-"], button[class*="stream-container-"]')) return el;
-    return el.closest('a[class*="stream-container-"], button[class*="stream-container-"]') || el;
+    return el.closest(STREAM_ROW) || el;
   }
 
   function getRawStreamTitle(el) {
@@ -354,96 +308,19 @@
     return title;
   }
 
-  function getStreamTitle(el) {
-    return getRawStreamTitle(el);
-  }
-
-  function resolveTorrentAddonName(el, box) {
-    const direct = getDirectAddonTitle(el);
-    if (direct) return direct;
-    if (!box) return '';
-    const links = visibleLinks(box);
-    const node = getStreamContainer(el) || el;
-    const idx = links.findIndex((l) => (getStreamContainer(l) || l) === node || l === el);
-    if (idx < 0) return '';
-    for (let j = idx - 1; j >= 0; j--) {
-      const prev = getDirectAddonTitle(links[j]);
-      if (prev) return prev;
-    }
-    for (let j = idx + 1; j < links.length; j++) {
-      const next = getDirectAddonTitle(links[j]);
-      if (next) return next;
-    }
-    return '';
-  }
-
-  function getAccordionAddonName(el, box) {
-    return box ? resolveTorrentAddonName(el, box) : getDirectAddonTitle(el);
-  }
-
-  /**
-   * Whether this addon display name belongs to the shared Debrid Search cluster
-   * (Intelligent Debrid Search, Debrid Search, StremThru Store / Store | RD|TB|…).
-   * @param {string} name
-   * @returns {boolean}
-   */
-  function isMergeDebridSearchAddon(name) {
-    const n = String(name || '')
-      .trim()
-      .replace(/\s+/g, ' ');
-    if (!n) return false;
-    if (/^(?:intelligent\s+)?debrid\s+search$/i.test(n)) return true;
-    if (/^stremthru\s*store$/i.test(n)) return true;
-    if (/^store\s*\|?\s*(?:rd|tb|ad|pm|dl)\b/i.test(n)) return true;
-    if (/^storerd$|^storetb$/i.test(n)) return true;
-    return false;
-  }
-
-  /**
-   * Collapse configured Debrid Search addons into one accordion name when enabled.
-   * @param {string} name
-   * @returns {string}
-   */
-  function canonicalTorrentGroupName(name) {
-    const n = String(name || '').trim();
-    if (!n || !state.mergeDebridSearch) return n;
-    if (isMergeDebridSearchAddon(n)) return MERGE_DEBRID_SEARCH_CANONICAL;
-    return n;
-  }
-
   const WATCHHUB_ADDON_RE = /watch\s*hub|guidebox/i;
   const WATCHHUB_MODE_RE = /\b(sub(?:scription)?|buy|rent|free|abo|kauf(?:en)?|miete(?:n)?|kostenlos)\b/i;
   const WATCHHUB_PROVIDER_RE =
     /\b(netflix|amazon|prime|disney|hbo|max|hulu|apple|itunes|paramount|peacock|sky|youtube|google\s*play|rakuten|microsoft|videoland|viaplay|joyn|crunchyroll|wow)\b/i;
   const EXCLUDE_ADDON_RE = /after\s*credits?|ratings?\s*aggregator|aggregator|imdb\s*ratings?|cast\s*search/i;
-  const KNOWN_TORRENT_ADDON_RE = /aio\s*streams?(?:\s*nightly)?|store\s*\|?\s*(?:rd|tb)|storerd|storetb|torz|stremthru|torrentio|torrents?\s*db|torrent|comet|mediafusion|debrid|peerflix|sootio|nuvio|knaben|jackett|prowlarr/i;
-  const KNOWN_USENET_ADDON_RE =
-    /usenet|newznab|nzbhydra|nzbdav|altmount|easynews|nntp|stremio\s*nntp|stremthru\s*newz|nzb\s*addon/i;
 
   function isExcludedAddon(name) {
     return EXCLUDE_ADDON_RE.test(name || '');
   }
 
-  /** Fixed visual order: AIO Nightly → AIO → Store TB → Store RD → rest by DOM position. */
-  function addonSortRank(name) {
-    const n = (name || '').trim().toLowerCase();
-    if (/aio\s*streams?\s*nightly/i.test(n)) return 10;
-    if (/aio\s*streams?/i.test(n)) return 20;
-    if (/store\s*\|?\s*tb|storetb/i.test(n)) return 30;
-    if (/store\s*\|?\s*rd|storerd/i.test(n)) return 40;
-    return 50;
-  }
-
-  function compareAddonOrder(a, b) {
-    const rank = addonSortRank(a.name) - addonSortRank(b.name);
-    if (rank !== 0) return rank;
-    return (a.firstIdx ?? 0) - (b.firstIdx ?? 0);
-  }
-
   function isCustomUiChild(el) {
     if (!el || el.nodeType !== 1) return false;
-    if (el.id === 'sui-watchhub-root' || el.id === 'sui-ratings-bundle' || el.id === 'sui-aftercredits-root') return true;
-    return el.classList.contains('sui-aio-group');
+    return el.id === 'sui-watchhub-root' || el.id === 'sui-ratings-bundle' || el.id === 'sui-aftercredits-root';
   }
 
   function getStreamsBoxTopAnchor(box) {
@@ -501,113 +378,8 @@
     return /\b\d+(?:[.,]\d{1,2})?\s*(€|\$|£)\b/.test(text);
   }
 
-  function shouldGroupAsTorrent(el, box) {
-    if (!state.torrent) return false;
-    if (el.classList.contains('sui-hidden-stream') || isSoftDisabledStream(el)) return false;
-    const name = getDirectAddonTitle(el) || resolveTorrentAddonName(el, box);
-    if (WATCHHUB_ADDON_RE.test(name || '') || isWatchHubStream(el)) return false;
-    if (!name || isExcludedAddon(name)) return false;
-    // Usenet wins exclusively — Easynews rows often also match torrent heuristics (1080p + GB).
-    if (state.usenet && (KNOWN_USENET_ADDON_RE.test(name) || isUsenetStream(el, box))) return false;
-    if (KNOWN_TORRENT_ADDON_RE.test(name)) return true;
-    return isTorrentStream(el, box);
-  }
-
-  function shouldGroupAsUsenet(el, box) {
-    if (!state.usenet) return false;
-    if (el.classList.contains('sui-hidden-stream') || isSoftDisabledStream(el)) return false;
-    const name = getDirectAddonTitle(el) || resolveTorrentAddonName(el, box);
-    if (WATCHHUB_ADDON_RE.test(name || '') || isWatchHubStream(el)) return false;
-    if (!name || isExcludedAddon(name)) return false;
-    if (KNOWN_USENET_ADDON_RE.test(name)) return true;
-    return isUsenetStream(el, box);
-  }
-
-  function isTorrentGroup(name, streams, box) {
-    if (!name || isExcludedAddon(name)) return false;
-    if (WATCHHUB_ADDON_RE.test(name)) return false;
-    if (streams.some((el) => isWatchHubStream(el))) return false;
-    if (!streams.length) return false;
-    if (KNOWN_USENET_ADDON_RE.test(name)) return false;
-    if (state.usenet && streams.some((el) => isUsenetStream(el, box))) return false;
-    if (KNOWN_TORRENT_ADDON_RE.test(name)) return true;
-    return streams.some((el) => isTorrentStream(el, box));
-  }
-
-  function isUsenetGroup(name, streams, box) {
-    if (!name || isExcludedAddon(name)) return false;
-    if (WATCHHUB_ADDON_RE.test(name)) return false;
-    if (streams.some((el) => isWatchHubStream(el))) return false;
-    if (!streams.length) return false;
-    if (KNOWN_USENET_ADDON_RE.test(name)) return true;
-    return streams.some((el) => isUsenetStream(el, box));
-  }
-
-  function visibleLinks(box) {
-    return getTopLevelStreamLinks(box).filter((el) => !el.classList.contains('sui-hidden-stream'));
-  }
-
-  function collectTorrentGroups(box) {
-    const links = visibleLinks(box);
-    const map = new Map();
-    const order = [];
-
-    for (let i = 0; i < links.length; i++) {
-      const el = links[i];
-      if (!shouldGroupAsTorrent(el, box)) continue;
-      const rawName = getDirectAddonTitle(el) || resolveTorrentAddonName(el, box);
-      if (!rawName || isExcludedAddon(rawName)) continue;
-      const name = canonicalTorrentGroupName(rawName);
-      if (!name || isExcludedAddon(name)) continue;
-      const key = `torrent:${name}`;
-      if (!map.has(key)) {
-        map.set(key, { key, name, streams: [], firstIdx: i });
-        order.push(key);
-      }
-      const g = map.get(key);
-      g.firstIdx = Math.min(g.firstIdx, i);
-      if (!g.streams.includes(el)) g.streams.push(el);
-    }
-
-    return order
-      .map((k) => map.get(k))
-      .filter((g) => isTorrentGroup(g.name, g.streams, box));
-  }
-
-  function collectUsenetGroups(box) {
-    const links = visibleLinks(box);
-    const map = new Map();
-    const order = [];
-
-    for (let i = 0; i < links.length; i++) {
-      const el = links[i];
-      if (!shouldGroupAsUsenet(el, box)) continue;
-      const name = getDirectAddonTitle(el) || resolveTorrentAddonName(el, box);
-      if (!name || isExcludedAddon(name)) continue;
-      const key = `usenet:${name}`;
-      if (!map.has(key)) {
-        map.set(key, { key, name, streams: [], firstIdx: i });
-        order.push(key);
-      }
-      const g = map.get(key);
-      g.firstIdx = Math.min(g.firstIdx, i);
-      if (!g.streams.includes(el)) g.streams.push(el);
-    }
-
-    return order
-      .map((k) => map.get(k))
-      .filter((g) => isUsenetGroup(g.name, g.streams, box));
-  }
-
   function getTopLevelStreamLinks(box) {
-    if (!box) return [];
-    let links = Array.from(box.querySelectorAll('a[class*="stream-container-"], button[class*="stream-container-"]'));
-    if (!links.length) {
-      links = Array.from(box.querySelectorAll('a, button')).filter((a) =>
-        a.querySelector('[class*="description-container-"], [class*="addon-name-"]')
-      );
-    }
-    return links.filter((a) => !a.closest('.sui-aio-header'));
+    return box ? Array.from(box.querySelectorAll(STREAM_ROW)) : [];
   }
 
   function getStreamLinks(box) {
@@ -623,9 +395,8 @@
     }
     s.textContent = `
 /* Regional-indicator emoji need TwemojiFlags — Liquid Glass * { Inter !important } overrides inline styles */
-[class*="stream-container"] [class*="description-container-"],
-[class*="stream-container"] [class*="addon-name-"],
-[class*="stream-container"] [class*="info-container-"]{
+${STREAM_ROW} [class^="description-"],
+${STREAM_ROW} [class^="name-"]{
   font-family:"PlusJakartaSans","Arial","Helvetica","TwemojiFlags",sans-serif!important
 }
 
@@ -636,45 +407,14 @@
 }
 
 /* Hide raw native stream rows until StreamUI has built once (or pending timeout). */
-html.sui-pending [class*="streams-container-"] > a[class*="stream-container-"],
-html.sui-pending [class*="streams-container-"] > button[class*="stream-container-"]{
+html.sui-pending ${STREAMS_PANEL} [class^="groups-"] > section{
   visibility:hidden!important;height:0!important;min-height:0!important;
   margin:0!important;padding:0!important;overflow:hidden!important;
   border:none!important;pointer-events:none!important
 }
 
-.sui-aio-group{
-  display:block;margin:0 10px 10px 6px;border-radius:16px;overflow:hidden;
-  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 32px rgba(0,0,0,.22);
-  transition:border-color .2s,box-shadow .2s;animation:suiIn .35s ease-out
-}
-.sui-aio-group.open{border-color:rgba(255,255,255,.11);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 12px 36px rgba(0,0,0,.28)}
-.sui-aio-header{
-  display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;user-select:none;
-  transition:background .15s;border-bottom:1px solid transparent
-}
-.sui-aio-icon{
-  flex:none;width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;
-  font-size:13px;color:rgba(255,255,255,.72);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.08)
-}
-.sui-aio-name{font-size:12px;font-weight:700;color:rgba(255,255,255,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sui-aio-sub{margin-top:2px;font-size:10px;color:rgba(255,255,255,.38)}
-.sui-aio-group.open .sui-aio-header{border-bottom-color:rgba(255,255,255,.06)}
-.sui-aio-header:hover,.sui-aio-header:focus-visible{background:rgba(255,255,255,.06);outline:none}
-.sui-aio-meta{flex:1;min-width:0}
-.sui-aio-badge{
-  flex:none;min-width:1.6rem;padding:3px 9px;border-radius:999px;text-align:center;font-size:10px;font-weight:700;
-  color:rgba(255,255,255,.65);background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.06)
-}
-.sui-aio-caret{flex:none;font-size:10px;color:rgba(255,255,255,.35);transition:transform .25s,color .2s}
-.sui-aio-group.open .sui-aio-caret{transform:rotate(180deg);color:rgba(255,255,255,.55)}
-.sui-aio-body{display:none;pointer-events:none}
-.sui-aio-group.open .sui-aio-body{display:block;pointer-events:auto;padding:4px 8px 8px}
-.sui-aio-group.open .sui-aio-body > a,
-.sui-aio-group.open .sui-aio-body > [class*="stream-container"]{display:flex!important;visibility:visible!important;height:auto!important}
+/* An addon group whose rows are all panels/hidden collapses with its label. */
+${STREAMS_PANEL} [class^="groups-"] > section:not(:has(${STREAM_ROW}:not(.sui-hidden-stream))){display:none!important}
 
 #sui-ratings-bundle,#sui-watchhub-root,#sui-aftercredits-root{
   margin:8px 10px 12px 6px;animation:suiIn .35s ease-out
@@ -682,31 +422,27 @@ html.sui-pending [class*="streams-container-"] > button[class*="stream-container
 .sui-ratings-bundle-row{display:flex;flex-direction:row;align-items:flex-start;gap:10px;width:100%}
 .sui-ratings-bundle-row.has-both{align-items:stretch}
 .sui-ratings-bundle-row.has-both .sui-ratings-panel.sui-ratings-main{flex:2 1 0;max-width:66.666%;min-width:0}
-.sui-ratings-bundle-row.has-both .sui-ratings-panel.sui-ratings-side{flex:1 1 0;max-width:33.333%;min-width:0;width:auto}
+.sui-ratings-bundle-row.has-both .sui-ratings-panel.sui-ratings-side{flex:1 1 0;max-width:33.333%;min-width:0;width:auto;align-self:stretch}
 .sui-ratings-bundle-row.has-both .sui-ratings-main .sui-ratings-row{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px;overflow:visible
 }
 .sui-ratings-bundle-row.has-both .sui-ratings-side .sui-ratings-row{margin-top:8px;justify-content:center}
 .sui-ratings-bundle-row.has-both .sui-panel-hdr{
   display:flex;align-items:center;gap:8px;min-height:42px;
-  padding:4px 2px 10px;margin-bottom:0;box-sizing:border-box;
+  padding:4px 4px 8px;margin-bottom:0;box-sizing:border-box;
   border-bottom:1px solid rgba(255,255,255,.06);overflow:visible
 }
-.sui-ratings-bundle-row.has-both .sui-panel-icon{
-  width:30px;height:30px;font-size:14px;flex:none;flex-shrink:0;
-  display:flex;align-items:center;justify-content:center;line-height:1;overflow:visible
-}
-.sui-ratings-bundle-row.has-both .sui-panel-hdr > div:nth-child(2){
+.sui-ratings-bundle-row.has-both .sui-panel-hdr > div{
   flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;overflow:visible
 }
 .sui-ratings-bundle-row.has-both .sui-panel-title{font-size:12px;line-height:1.2}
 .sui-ratings-bundle-row.has-both .sui-panel-title-stacked{line-height:1.1;gap:0}
 .sui-ratings-bundle-row.has-both .sui-panel-title-stacked span{font-size:12px;line-height:1.15}
 .sui-ratings-bundle-row.has-both .sui-rc-card{
-  width:100%;min-width:0;min-height:64px;padding:10px 6px 8px;border-radius:11px;box-sizing:border-box;overflow:visible
+  width:100%;min-width:0;min-height:64px;padding:8px;border-radius:12px;box-sizing:border-box;overflow:visible
 }
 .sui-ratings-bundle-row.has-both .sui-rc-top{
-  min-height:24px;margin-bottom:4px;gap:5px;align-items:center;overflow:visible
+  min-height:24px;margin-bottom:4px;gap:4px;align-items:center;overflow:visible
 }
 .sui-ratings-bundle-row.has-both .sui-rc-icon{
   width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center;overflow:visible;line-height:0
@@ -714,44 +450,35 @@ html.sui-pending [class*="streams-container-"] > button[class*="stream-container
 .sui-ratings-bundle-row.has-both .sui-rc-icon svg{width:16px;height:16px;display:block;overflow:visible}
 .sui-ratings-bundle-row.has-both .sui-rc-value{font-size:1rem;line-height:1}
 .sui-ratings-bundle-row.has-both .sui-rc-label{
-  font-size:.58rem;line-height:1.2;max-width:100%;white-space:normal;
+  font-size:.7rem;line-height:1.2;max-width:100%;white-space:normal;
   overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-align:center
 }
-.sui-ratings-bundle-row.has-both .sui-rc-age-box{font-size:.95rem;padding:5px 7px;min-width:34px}
+.sui-ratings-bundle-row.has-both .sui-rc-age-box{font-size:.95rem;padding:4px 8px;min-width:36px}
 .sui-ratings-panel{
-  min-width:0;padding:10px 12px 10px;border-radius:16px;
+  min-width:0;padding:12px;border-radius:16px;
   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 32px rgba(0,0,0,.22)
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07)
 }
 .sui-ratings-panel.sui-ratings-main{flex:1 1 auto;max-width:100%;min-width:0}
 .sui-ratings-panel.sui-ratings-side{flex:0 0 auto;width:max-content;max-width:36%;min-width:0;align-self:flex-start}
 .sui-ratings-bundle-row .sui-ratings-panel:only-child{flex:1 1 100%!important;max-width:100%!important}
 #sui-watchhub-root{
-  padding:12px 12px 10px;border-radius:14px;
-  background:linear-gradient(135deg,rgba(14,165,233,.10),rgba(255,255,255,.04) 42%,rgba(255,255,255,.03));
-  border:1px solid rgba(56,189,248,.22);
-  box-shadow:inset 0 1px 0 rgba(125,211,252,.12),0 8px 24px rgba(0,0,0,.18);
+  padding:12px;border-radius:16px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07)
 }
 #sui-watchhub-root .sui-watchhub-header{
   display:flex;align-items:center;gap:10px;user-select:none;
-  padding:0 2px 10px;margin-bottom:2px;
-  border-bottom:1px solid rgba(125,211,252,.14);
+  padding:0 4px 12px;margin-bottom:4px;
+  border-bottom:1px solid rgba(255,255,255,.06);
   cursor:default;
 }
 #sui-watchhub-root .sui-watchhub-meta{flex:1;min-width:0}
-#sui-watchhub-root .sui-watchhub-badge{
-  flex:none;min-width:1.5rem;padding:3px 8px;border-radius:8px;text-align:center;
-  font-size:10px;font-weight:700;color:rgba(186,230,253,.9);
-  background:rgba(14,165,233,.16);border:1px solid rgba(56,189,248,.28);
-}
-#sui-watchhub-root .sui-panel-icon{
-  background:rgba(14,165,233,.16);border-color:rgba(56,189,248,.28);color:#7dd3fc;
-}
 #sui-watchhub-root .sui-watchhub-body{display:block;margin-top:2px}
 #sui-aftercredits-root{
-  padding:14px 14px 12px;border-radius:16px;
+  padding:12px;border-radius:16px;
   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 32px rgba(0,0,0,.22)
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07)
 }
 .sui-ac-list{display:flex;flex-direction:column;gap:6px}
 .sui-ac-message{
@@ -765,43 +492,37 @@ html.sui-pending [class*="streams-container-"] > button[class*="stream-container
 @keyframes suiIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 
 .sui-panel-hdr{display:flex;align-items:center;gap:8px;padding:0 4px 12px;margin-bottom:4px;border-bottom:1px solid rgba(255,255,255,.06)}
-.sui-panel-icon{
-  width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;
-  font-size:14px;line-height:1;flex-shrink:0;overflow:visible;
-  color:rgba(255,255,255,.75);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.08)
-}
-.sui-panel-title{font-size:12px;font-weight:700;color:rgba(255,255,255,.88);line-height:1.2}
+.sui-panel-title{font-size:12px;font-weight:600;color:rgba(255,255,255,.88);line-height:1.2}
 .sui-panel-title-stacked{display:flex;flex-direction:column;gap:1px;line-height:1.1}
-.sui-panel-title-stacked span{font-size:11px;font-weight:700;color:rgba(255,255,255,.88);letter-spacing:.01em}
-.sui-panel-sub{font-size:11px;color:rgba(255,255,255,.38);margin-top:2px}
+.sui-panel-title-stacked span{font-size:11px;font-weight:600;color:rgba(255,255,255,.88)}
+.sui-panel-sub{font-size:11px;color:rgba(255,255,255,.55);margin-top:2px}
 
 .sui-ratings-row{display:flex;flex-wrap:wrap;gap:10px}
-.sui-rc-card{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:78px;padding:14px 16px 11px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.sui-rc-card{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:78px;padding:12px 16px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
 .sui-rc-card.sui-rc-card-clickable{cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
 .sui-rc-card.sui-rc-card-clickable:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);transform:translateY(-1px)}
-.sui-rc-top{display:flex;align-items:center;justify-content:center;gap:7px;min-height:28px;margin-bottom:7px}
+.sui-rc-top{display:flex;align-items:center;justify-content:center;gap:8px;min-height:28px;margin-bottom:8px}
 .sui-rc-icon{width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center}
 .sui-rc-icon svg{width:18px;height:18px;display:block}
-.sui-rc-value{font-size:1.2rem;font-weight:700;color:#fff;line-height:1;font-variant-numeric:tabular-nums}
-.sui-rc-label{font-size:.7rem;font-weight:500;color:rgba(255,255,255,.42);text-align:center;white-space:nowrap}
-.sui-rc-age-box{min-width:38px;padding:6px 8px;border-radius:8px;background:#f5c518;color:#111;font-size:1.05rem;font-weight:800;line-height:1;text-align:center}
-.sui-rc-votes{font-size:.62rem;color:rgba(255,255,255,.32);margin-top:4px;text-align:center;white-space:nowrap}
+.sui-rc-value{font-size:1.2rem;font-weight:600;color:#fff;line-height:1;font-variant-numeric:tabular-nums}
+.sui-rc-label{font-size:.7rem;font-weight:500;color:rgba(255,255,255,.55);text-align:center;white-space:nowrap}
+.sui-rc-age-box{min-width:38px;padding:6px 8px;border-radius:8px;background:#f5c518;color:#111;font-size:1.05rem;font-weight:600;line-height:1;text-align:center}
+.sui-rc-votes{font-size:.7rem;color:rgba(255,255,255,.55);margin-top:4px;text-align:center;white-space:nowrap}
 
 .sui-wh-list{
   display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;
 }
 .sui-wh-row{
   display:flex;flex-direction:column;align-items:center;
-  gap:3px;
+  gap:4px;
   width:calc(25% - 6px);min-width:72px;max-width:110px;flex:1 1 72px;
-  padding:8px 6px 6px;border-radius:12px;cursor:pointer;box-sizing:border-box;
+  padding:8px;border-radius:12px;cursor:pointer;box-sizing:border-box;
   background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.08);
-  transition:background .18s,border-color .18s,transform .18s,box-shadow .18s;
+  transition:background .18s,border-color .18s,transform .18s;
 }
 .sui-wh-row:hover{
-  background:rgba(14,165,233,.12);border-color:rgba(56,189,248,.35);
-  transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.2);
+  background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);
+  transform:translateY(-1px);
 }
 .sui-wh-logo-wrap{
   flex:none;width:32px;height:32px;border-radius:10px;
@@ -809,18 +530,18 @@ html.sui-pending [class*="streams-container-"] > button[class*="stream-container
   background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);overflow:hidden;
 }
 .sui-wh-logo{width:18px;height:18px;object-fit:contain;display:block}
-.sui-wh-logo-fb{font-size:12px;font-weight:800;color:#fff;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.sui-wh-logo-fb{font-size:12px;font-weight:600;color:#fff;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
 .sui-wh-name{
-  width:100%;min-height:2.2em;font-size:10px;font-weight:650;color:rgba(255,255,255,.9);
+  width:100%;min-height:2.2em;font-size:11px;font-weight:500;color:rgba(255,255,255,.9);
   text-align:center;line-height:1.15;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
 }
 .sui-wh-badge{
   margin-top:auto;
-  padding:1px 6px;border-radius:5px;font-size:9px;font-weight:700;letter-spacing:.02em;
+  padding:1px 6px;border-radius:5px;font-size:11px;font-weight:500;
   line-height:1.15;box-sizing:border-box;
 }
-.sui-wh-sub{color:#7dd3fc;background:rgba(14,165,233,.16);border:1px solid rgba(56,189,248,.28)}
+.sui-wh-sub{color:rgba(255,255,255,.72);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1)}
 .sui-wh-buy{color:#fdba74;background:rgba(251,146,60,.14);border:1px solid rgba(251,146,60,.22)}
 .sui-wh-rent{color:#fde047;background:rgba(250,204,21,.12);border:1px solid rgba(250,204,21,.22)}
 .sui-wh-free{color:#86efac;background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.22)}
@@ -829,449 +550,6 @@ html.sui-pending [class*="streams-container-"] > button[class*="stream-container
 }
 `;
   }
-
-  // ── Torrent / Usenet accordions ─────────────────────────────────────────────
-
-  function isUsenetStream(el, box) {
-    const name = getDirectAddonTitle(el) || resolveTorrentAddonName(el, box);
-    if (isExcludedAddon(name)) return false;
-    if (el.classList.contains('sui-hidden-stream')) return false;
-
-    const text = getStreamText(el);
-    const full = `${name}\n${text}`;
-
-    if (/\[SN\]/i.test(full)) return true;
-    if (/\bNZB(?:s)?\b/i.test(full)) return true;
-    if (/\busenet\b/i.test(full)) return true;
-    if (/📰/.test(text)) return true;
-    if (/\[(?:NNTP|NW|EN|UNC)\]/i.test(full)) return true;
-    if (/\bnewznab\b/i.test(full)) return true;
-    if (/\bnzbhydra\b/i.test(full)) return true;
-    if (/\beasynews\b/i.test(full)) return true;
-    if (KNOWN_USENET_ADDON_RE.test(name || '')) return true;
-
-    if (isTorrentStream(el, box)) return false;
-    return false;
-  }
-
-  function isTorrentStream(el, box) {
-    const name = getDirectAddonTitle(el);
-    if (isExcludedAddon(name)) return false;
-    if (el.classList.contains('sui-hidden-stream')) return false;
-
-    const text = getStreamText(el);
-    const full = `${name}\n${text}`;
-
-    if (/👤/.test(text) && /💾/.test(text)) return true;
-    if (/⚙️/.test(text)) return true;
-    if (/🧲/.test(text)) return true;
-    if (/✏️/.test(text) && /\b(4k|2160p|1080p|720p|WEB[- ]?DL|BluRay|REMUX)\b/i.test(text)) return true;
-    if (/[🎥💿🎞️📺🎧]/.test(text) && /\b(4k|2160p|1080p|720p|480p|576p|WEB[- ]?DL|BluRay|BRRip|HDRip|REMUX)\b/i.test(text)) return true;
-    if (/\[(?:RD|AD|PM|DL|TB|ED|UB|OFF|PK|EZ)[+\]\s]/i.test(full)) return true;
-    if (/\b(4k|2160p|1080p|720p)\b/i.test(text) && /\b\d+(?:\.\d+)?\s*(?:GB|MB|TB)\b/i.test(text)) return true;
-    if (/\[[^\]]*(?:1080p|720p|2160p|4k|WEB[- ]?DL|BluRay|HDR|HEVC|x265|x264)[^\]]*\]/i.test(full)) return true;
-
-    return false;
-  }
-
-  const accordions = (() => {
-    const GROUP = 'sui-aio-group';
-    const OPEN_STATE_KEY = 'sui-open-accordions';
-    const ALL_SEL = `.${GROUP}[data-sui-acc]`;
-    let lastSig = '';
-    let timer = null;
-    let obs = null;
-    let mutTimer = null;
-    let observedBox = null;
-    let observeGen = 0;
-
-    function unpack(group) {
-      const body = group.querySelector('.sui-aio-body');
-      const parent = group.parentElement;
-      if (!body || !parent) {
-        group.remove();
-        return;
-      }
-      for (const stream of Array.from(body.children)) {
-        if (stream.nodeType === 1 && !stream.classList?.contains?.('sui-aio-group')) {
-          parent.insertBefore(stream, group);
-        }
-      }
-      group.remove();
-    }
-
-    function teardown() {
-      document.querySelectorAll(ALL_SEL).forEach(unpack);
-      lastSig = '';
-      if (obs) {
-        obs.disconnect();
-        obs = null;
-      }
-      observedBox = null;
-      if (mutTimer) {
-        clearTimeout(mutTimer);
-        mutTimer = null;
-      }
-      if (timer) {
-        clearTimeout(timer);
-        timer = null;
-      }
-    }
-
-    function collectWatchHubGroups() {
-      return [];
-    }
-
-    /**
-     * Collect torrent + usenet groups with one-stream-one-group (usenet first).
-     * @param {Element} box
-     * @returns {Array<object>}
-     */
-    function collectAllGroups(box) {
-      const claimed = new WeakSet();
-      const groups = [];
-
-      const claimStreams = (streams) => {
-        const kept = [];
-        for (const el of streams) {
-          if (!el || claimed.has(el)) continue;
-          claimed.add(el);
-          kept.push(el);
-        }
-        return kept;
-      };
-
-      if (state.usenet) {
-        for (const g of collectUsenetGroups(box)) {
-          const streams = claimStreams(g.streams);
-          if (!streams.length) continue;
-          groups.push({ ...g, streams, type: 'usenet', icon: '📰' });
-        }
-      }
-      if (state.torrent) {
-        for (const g of collectTorrentGroups(box)) {
-          const streams = claimStreams(g.streams);
-          if (!streams.length) continue;
-          groups.push({ ...g, streams, type: 'torrent', icon: '▶' });
-        }
-      }
-      groups.push(...collectWatchHubGroups(box));
-      groups.sort((a, b) => (a.firstIdx ?? 0) - (b.firstIdx ?? 0));
-      return groups;
-    }
-
-    function sig(box) {
-      return collectAllGroups(box)
-        .map((g) => `${g.type}:${g.name}:${g.streams.length}:${g.streams.map((el) => getStreamText(el).slice(0, 24)).join(';')}`)
-        .join('|');
-    }
-
-    function readOpenStateMap() {
-      try {
-        const raw = sessionStorage.getItem(OPEN_STATE_KEY);
-        const parsed = raw ? JSON.parse(raw) : {};
-        return parsed && typeof parsed === 'object' ? parsed : {};
-      } catch (_) {
-        return {};
-      }
-    }
-
-    function writeOpenStateMap(map) {
-      try {
-        sessionStorage.setItem(OPEN_STATE_KEY, JSON.stringify(map || {}));
-      } catch (_) {}
-    }
-
-    function accordionStateKey(type, name) {
-      const t = String(type || '').trim().toLowerCase();
-      const n = String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
-      if (!t || !n) return '';
-      return `${t}:${n}`;
-    }
-
-    function collectOpenKeys() {
-      const states = new Map();
-      const map = readOpenStateMap();
-      Object.entries(map).forEach(([key, value]) => {
-        if (typeof key !== 'string' || !key) return;
-        if (typeof value !== 'boolean') return;
-        states.set(key, value);
-      });
-      return states;
-    }
-
-    function setAccordionOpenState(type, name, isOpen) {
-      const stateKey = accordionStateKey(type, name);
-      if (!stateKey) return;
-      const map = readOpenStateMap();
-      map[stateKey] = Boolean(isOpen);
-      writeOpenStateMap(map);
-    }
-
-    function classifyForAccordion(el, box) {
-      const rawName = getDirectAddonTitle(el) || resolveTorrentAddonName(el, box);
-      if (!rawName) return null;
-      if (state.usenet && shouldGroupAsUsenet(el, box) && isUsenetGroup(rawName, [el], box)) {
-        return { type: 'usenet', name: rawName };
-      }
-      if (state.torrent && shouldGroupAsTorrent(el, box) && isTorrentGroup(rawName, [el], box)) {
-        return { type: 'torrent', name: canonicalTorrentGroupName(rawName) };
-      }
-      return null;
-    }
-
-    function findAccordion(type, name) {
-      return [...document.querySelectorAll(ALL_SEL)].find((acc) => {
-        return acc.getAttribute('data-sui-acc') === type && acc.querySelector('.sui-aio-name')?.textContent?.trim() === name;
-      }) || null;
-    }
-
-    function accordionSubLabel(type, count) {
-      return count === 1 ? '1 stream found' : `${count} streams found`;
-    }
-
-    function streamNodesInBody(body) {
-      if (!body) return [];
-      return Array.from(body.children).filter(
-        (n) =>
-          n.nodeType === 1 &&
-          !n.classList.contains('sui-aio-group') &&
-          n.matches?.('a[class*="stream-container-"], button[class*="stream-container-"]')
-      );
-    }
-
-    function updateAccordionCounts() {
-      document.querySelectorAll(ALL_SEL).forEach((acc) => {
-        const body = acc.querySelector('.sui-aio-body');
-        const count = streamNodesInBody(body).length;
-        const type = acc.getAttribute('data-sui-acc') || '';
-        const badge = acc.querySelector('.sui-aio-badge');
-        const sub = acc.querySelector('.sui-aio-sub');
-        if (badge) badge.textContent = String(count);
-        if (sub) sub.textContent = accordionSubLabel(type, count);
-      });
-    }
-
-    /**
-     * Remove empty / nested accordion shells left after redistribute.
-     */
-    function removeEmptyAccordions() {
-      Array.from(document.querySelectorAll(ALL_SEL)).forEach((acc) => {
-        if (!acc.isConnected) return;
-        const body = acc.querySelector('.sui-aio-body');
-        Array.from(body?.querySelectorAll(':scope > .sui-aio-group') || []).forEach((child) => {
-          unpack(child);
-        });
-        if (!acc.isConnected) return;
-        if (streamNodesInBody(acc.querySelector('.sui-aio-body')).length === 0) {
-          unpack(acc);
-        }
-      });
-      updateAccordionCounts();
-    }
-
-    function repackOrphans(box) {
-      let moved = false;
-      let missingAccordion = false;
-
-      for (const el of visibleLinks(box)) {
-        if (el.closest('.sui-aio-body')) continue;
-        if (!getDirectAddonTitle(el) && !resolveTorrentAddonName(el, box)) continue;
-        const meta = classifyForAccordion(el, box);
-        if (!meta) continue;
-        const acc = findAccordion(meta.type, meta.name);
-        if (!acc) {
-          missingAccordion = true;
-          continue;
-        }
-        const body = acc.querySelector('.sui-aio-body');
-        if (!body || !el.isConnected) continue;
-        body.appendChild(el);
-        moved = true;
-      }
-
-      if (missingAccordion) {
-        lastSig = '';
-        build(box);
-        return true;
-      }
-
-      if (moved) updateAccordionCounts();
-      return moved;
-    }
-
-    function redistribute(box) {
-      let changed = false;
-      let needsRebuild = false;
-
-      for (const acc of document.querySelectorAll(ALL_SEL)) {
-        const accName = acc.querySelector('.sui-aio-name')?.textContent?.trim() || '';
-        const body = acc.querySelector('.sui-aio-body');
-        if (!body) continue;
-
-        for (const stream of Array.from(body.children)) {
-          if (stream.nodeType !== 1) continue;
-          if (stream.classList?.contains?.('sui-aio-group')) continue;
-          const direct = getDirectAddonTitle(stream) || resolveTorrentAddonName(stream, box);
-          if (!direct) continue;
-          const accType = acc.getAttribute('data-sui-acc') || '';
-          if (direct === accName && accType) {
-            const meta = classifyForAccordion(stream, box);
-            if (meta && meta.type === accType) continue;
-          }
-
-          const meta = classifyForAccordion(stream, box);
-          if (!meta) continue;
-          if (meta.type === accType && meta.name === accName) continue;
-
-          const target = findAccordion(meta.type, meta.name);
-          if (target) {
-            target.querySelector('.sui-aio-body')?.appendChild(stream);
-            changed = true;
-          } else {
-            needsRebuild = true;
-          }
-        }
-      }
-
-      if (needsRebuild) {
-        lastSig = '';
-        build(box);
-        return true;
-      }
-
-      if (repackOrphans(box)) changed = true;
-      if (changed) {
-        removeEmptyAccordions();
-        updateAccordionCounts();
-      }
-      return changed;
-    }
-
-    function scheduleRebuild(box) {
-      if (!canRunStreamUiWork()) return;
-      if (Date.now() < state.pauseUntil) return;
-      if (timer) clearTimeout(timer);
-      const gen = runtimeGeneration;
-      const delay = streamsLoading() ? 120 : 250;
-      timer = setTimeout(() => {
-        timer = null;
-        if (gen !== runtimeGeneration || !canRunStreamUiWork()) return;
-        if (sig(box) !== lastSig) build(box);
-      }, delay);
-    }
-
-    function shell(meta, open) {
-      const { name, streams, type, icon } = meta;
-      const count = streams.length;
-      const shouldOpen = open === true;
-      const acc = document.createElement('div');
-      acc.className = GROUP + (shouldOpen ? ' open' : '');
-      acc.setAttribute('data-sui-acc', type);
-      const sub = accordionSubLabel(type, count);
-      acc.innerHTML = `
-<div class="sui-aio-header" role="button" tabindex="0" aria-expanded="${shouldOpen ? 'true' : 'false'}">
-  <div class="sui-aio-icon">${icon}</div>
-  <div class="sui-aio-meta"><div class="sui-aio-name">${esc(name)}</div><div class="sui-aio-sub">${esc(sub)}</div></div>
-  <span class="sui-aio-badge">${count}</span><span class="sui-aio-caret">▾</span>
-</div><div class="sui-aio-body"></div>`;
-      const header = acc.querySelector('.sui-aio-header');
-      const toggle = () => {
-        const isOpen = acc.classList.toggle('open');
-        header.setAttribute('aria-expanded', String(isOpen));
-        setAccordionOpenState(type, name, isOpen);
-      };
-      header.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        toggle();
-      });
-      header.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          toggle();
-        }
-      });
-      return acc;
-    }
-
-    function build(box) {
-      if (!canRunStreamUiWork()) return;
-      const groups = collectAllGroups(box);
-      const newSig = sig(box);
-
-      if (!groups.length) {
-        if (!streamsLoading() && document.querySelector(ALL_SEL)) teardown();
-        return;
-      }
-
-      // Identical content: do not redistribute on every poll (main-thread thrash).
-      if (newSig === lastSig && document.querySelector(ALL_SEL)) {
-        return;
-      }
-
-      const openKeys = collectOpenKeys();
-      teardown();
-
-      for (let i = groups.length - 1; i >= 0; i--) {
-        const meta = groups[i];
-        const anchor = meta.streams.find((el) => el.isConnected && el.parentElement);
-        if (!anchor?.parentElement) continue;
-        const stateKey = accordionStateKey(meta.type, meta.name);
-        const isOpen = stateKey ? openKeys.get(stateKey) : undefined;
-        const acc = shell(meta, isOpen);
-        // Always insert as a direct child of the streams box — never under .sui-aio-body.
-        let ref = anchor;
-        while (ref.parentElement && ref.parentElement !== box) {
-          ref = ref.parentElement;
-        }
-        if (ref.parentElement === box) {
-          box.insertBefore(acc, ref);
-        } else {
-          box.appendChild(acc);
-        }
-        const body = acc.querySelector('.sui-aio-body');
-        for (const stream of meta.streams) {
-          if (stream.isConnected) body.appendChild(stream);
-        }
-      }
-
-      redistribute(box);
-      removeEmptyAccordions();
-      lastSig = sig(box);
-      decorateStreamFlags();
-      if (!obs || observedBox !== box) {
-        if (obs) {
-          obs.disconnect();
-          obs = null;
-        }
-        if (mutTimer) {
-          clearTimeout(mutTimer);
-          mutTimer = null;
-        }
-        observedBox = box;
-        observeGen = runtimeGeneration;
-        obs = new MutationObserver(() => {
-          if (observeGen !== runtimeGeneration || !canRunStreamUiWork()) return;
-          if (Date.now() < state.pauseUntil) return;
-          if (mutTimer) clearTimeout(mutTimer);
-          const gen = runtimeGeneration;
-          mutTimer = setTimeout(() => {
-            mutTimer = null;
-            if (gen !== runtimeGeneration || !canRunStreamUiWork()) return;
-            if (redistribute(box)) {
-              lastSig = sig(box);
-              return;
-            }
-            if (sig(box) !== lastSig) scheduleRebuild(box);
-          }, 80);
-        });
-        obs.observe(box, { childList: true, subtree: true });
-      }
-    }
-
-    return { build, teardown, repackOrphans, redistribute };
-  })();
 
   // ── Ratings panel factory ───────────────────────────────────────────────────
 
@@ -1318,36 +596,10 @@ html.sui-pending [class*="streams-container-"] > button[class*="stream-container
    * @returns {string}
    */
   function extractMetaTitleFromPage() {
-    const logoAlt = document
-      .querySelector(
-        '[class*="meta-details"] img[class*="logo"][alt], [class*="metainfo"] img[class*="logo"][alt], [class*="meta-info"] img[alt]'
-      )
-      ?.getAttribute('alt');
-    if (logoAlt && logoAlt.length > 1 && !/stremio|anonymous|placeholder/i.test(logoAlt)) {
-      return cleanMetaTitle(logoAlt);
-    }
-
-    const roots = [
-      document.querySelector('[class*="meta-details-container"]'),
-      document.querySelector('[class*="meta-details"]'),
-      document.querySelector('[class*="metainfo-container"]'),
-      document.querySelector('[class*="meta-info-container"]'),
-    ].filter(Boolean);
-
-    const selectors = [
-      '[class*="title-name"]',
-      '[class*="name-container"] [class*="name-"]',
-      'h1',
-      '[class*="meta-name"]',
-    ];
-    for (const root of roots.length ? roots : [document]) {
-      for (const selector of selectors) {
-        const text = root.querySelector?.(selector)?.textContent?.trim();
-        if (!text) continue;
-        if (/^(available on|ratings?|after credits|streams?)/i.test(text)) continue;
-        return cleanMetaTitle(text);
-      }
-    }
+    // 5.2 Hero logo carries the title; without artwork it renders the name as text.
+    const logo = document.querySelector('[class^="hero-"] > [class^="hero-"] > [class^="logo-"]');
+    const text = String(logo?.getAttribute('title') || logo?.textContent || '').trim();
+    if (text && !/stremio|anonymous|placeholder/i.test(text)) return cleanMetaTitle(text);
     return '';
   }
 
@@ -1625,13 +877,12 @@ html.sui-pending [class*="streams-container-"] > button[class*="stream-container
     });
   }
 
-  function ratingPanelHTML({ title, titleStacked, iconClass, iconChar, cards, panelClass }) {
+  function ratingPanelHTML({ title, titleStacked, cards, panelClass }) {
     const titleBlock = titleStacked
       ? `<div class="sui-panel-title sui-panel-title-stacked">${titleStacked.map((line) => `<span>${esc(line)}</span>`).join('')}</div>`
       : `<div class="sui-panel-title">${esc(title)}</div>`;
-    const iconCls = iconClass ? ` sui-panel-icon-${iconClass}` : '';
     return `<div class="sui-ratings-panel ${panelClass}">
-<div class="sui-panel-hdr"><div class="sui-panel-icon${iconCls}">${iconChar}</div><div>${titleBlock}</div></div>
+<div class="sui-panel-hdr"><div>${titleBlock}</div></div>
 <div class="sui-ratings-row">${cards}</div></div>`;
   }
 
@@ -1742,8 +993,6 @@ html.sui-pending [class*="streams-container-"] > button[class*="stream-container
       if (state.ratings && aggParsed.length) {
         panels.push(ratingPanelHTML({
           title: 'Ratings',
-          iconClass: 'purple',
-          iconChar: '★',
           cards: aggParsed.map((r) => ratingCard(r, aggSource)).join(''),
           panelClass: 'sui-ratings-main',
         }));
@@ -1751,8 +1000,6 @@ html.sui-pending [class*="streams-container-"] > button[class*="stream-container
       if (state.imdb && imdbParsed.length) {
         panels.push(ratingPanelHTML({
           titleStacked: ['Episode', 'Rating'],
-          iconClass: 'gold',
-          iconChar: '★',
           cards: imdbParsed.map((r) => ratingCard(r, imdbSource)).join(''),
           panelClass: 'sui-ratings-side',
         }));
@@ -2122,7 +1369,7 @@ html.sui-pending [class*="streams-container-"] > button[class*="stream-container
             ? '1 note'
             : `${items.length} notes`;
       root.innerHTML = `
-<div class="sui-panel-hdr"><div class="sui-panel-icon">🎬</div><div><div class="sui-panel-title">After Credits</div><div class="sui-panel-sub">${esc(sub)}</div></div></div>
+<div class="sui-panel-hdr"><div><div class="sui-panel-title">After credits</div><div class="sui-panel-sub">${esc(sub)}</div></div></div>
 <div class="sui-ac-list">${items.map(messageRow).join('')}</div>`;
       box.insertBefore(root, getStreamsBoxTopAnchor(box));
       if (!obs) {
@@ -2224,8 +1471,8 @@ html.sui-pending [class*="streams-container-"] > button[class*="stream-container
     }
 
     function parseSingle(el) {
-      const nameEl = el.querySelector('[class*="addon-name-"]');
-      const descEl = el.querySelector('[class*="description-container-"]');
+      const nameEl = el.querySelector('[class^="name-"]');
+      const descEl = el.querySelector('[class^="description-"]');
       const nameLines = (nameEl?.textContent || '').trim().split('\n').map((l) => l.trim()).filter(Boolean);
       const descLines = (descEl?.textContent || '').trim().split('\n').map((l) => l.trim()).filter(Boolean);
       let service = nameLines[0] || '';
@@ -2267,7 +1514,7 @@ html.sui-pending [class*="streams-container-"] > button[class*="stream-container
     }
 
     function parseStream(el) {
-      const desc = el.querySelector('[class*="description-container-"]')?.textContent.trim() || '';
+      const desc = el.querySelector('[class^="description-"]')?.textContent.trim() || '';
       const multi = parseMulti(desc, el);
       if (multi.length > 1) return multi;
       const single = parseSingle(el);
@@ -2352,12 +1599,10 @@ html.sui-pending [class*="streams-container-"] > button[class*="stream-container
       root.id = ROOT;
       root.innerHTML = `
 <div class="sui-watchhub-header">
-  <div class="sui-panel-icon" aria-hidden="true">▶</div>
   <div class="sui-watchhub-meta">
     <div class="sui-panel-title">Available on</div>
     <div class="sui-panel-sub">${providers.length} streaming service${providers.length === 1 ? '' : 's'}</div>
   </div>
-  <span class="sui-watchhub-badge">${providers.length}</span>
 </div>
 <div class="sui-watchhub-body"><div class="sui-wh-list">${providers.map(row).join('')}</div></div>`;
       box.insertBefore(root, getUiInsertAfterAfterCredits(box));
@@ -2393,7 +1638,6 @@ html.sui-pending [class*="streams-container-"] > button[class*="stream-container
   // ── Orchestrator ───────────────────────────────────────────────────────────
 
   function teardownAll(reset) {
-    accordions.teardown();
     ratingsBundle.teardown(reset);
     watchhub.teardown(reset);
     afterCredits.teardown(reset);
@@ -2451,7 +1695,7 @@ html.sui-pending [class*="streams-container-"] > button[class*="stream-container
   function bindStreamsObserver() {
     if (!canRunStreamUiWork()) return;
     const box = findStreamsBox();
-    const target = box || document.querySelector('[class*="streams-list-"]');
+    const target = box || document.querySelector(STREAMS_PANEL);
     if (!target) return;
     if (streamsObserver && streamsObserverTarget === target) return;
     unbindStreamsObserver();
@@ -2494,7 +1738,6 @@ html.sui-pending [class*="streams-container-"] > button[class*="stream-container
 
   function tick() {
     if (!canRunStreamUiWork()) return;
-    if (Date.now() < state.pauseUntil) return;
 
     const contentKey = getContentKey();
     if (contentKey !== state.contentKey) {
@@ -2514,7 +1757,6 @@ html.sui-pending [class*="streams-container-"] > button[class*="stream-container
     hideSoftDisabledStreams(box);
 
     if (box !== state.lastBox) {
-      accordions.teardown();
       state.lastBox = box;
       bindStreamsObserver();
     }
@@ -2527,16 +1769,12 @@ html.sui-pending [class*="streams-container-"] > button[class*="stream-container
 
     ratingsBundle.build(box);
 
-    if (state.torrent || state.usenet) accordions.build(box);
-    else accordions.teardown();
-
     hideSoftDisabledStreams(box);
     decorateStreamFlags();
 
     if (!firstBuildDone && isStreamUiRoute()) {
       const hasCustomUi = Boolean(
-        box.querySelector('.sui-aio-group') ||
-          document.getElementById('sui-ratings-bundle') ||
+        document.getElementById('sui-ratings-bundle') ||
           document.getElementById('sui-watchhub-root') ||
           document.getElementById('sui-aftercredits-root')
       );
@@ -2603,25 +1841,9 @@ html.sui-pending [class*="streams-container-"] > button[class*="stream-container
     injectCSS();
     await loadSettings();
 
-    document.addEventListener(
-      'stremio-streams-addon-filter-changed',
-      () => pauseStreamUi(1200),
-      true
-    );
-
-    document.addEventListener(
-      'click',
-      (event) => {
-        const option = event.target?.closest?.('[class*="select-choices-wrapper"] [class*="option-"]');
-        if (!option || option.closest('[class*="back-button-"]')) return;
-        pauseStreamUi(1200);
-      },
-      true
-    );
-
     const a = api();
     if (a?.onSettingsSaved) {
-      a.onSettingsSaved(async () => {
+      a.onSettingsSaved(PLUGIN_ID, async () => {
         await loadSettings();
         teardownAll(true);
         firstBuildDone = false;

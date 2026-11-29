@@ -23,7 +23,6 @@
 	const CONTRIBUTE_PANEL_ID = "tidb-contribute-panel";
 	const CONTRIBUTE_STYLE_ID = "tidb-contribute-styles";
 	const CONTRIBUTE_BTN_CLASS = "tidb-contribute-control-btn";
-	const CONTRIBUTE_ICON_SIZE = "2.0rem";
 	const CONTRIBUTE_OVERLAY_LOCK_CLASS = "tidb-contribute-overlay-lock";
 	const MAX_RETRIES = 3;
 	const RETRY_DELAY = 2000;
@@ -50,26 +49,18 @@
 
 	const THEMES = {
 		default: {
-            background: "#0f0d20",
-            hover: "#1b192b",
-            border: "none",
-            backdropFilter: "none",
-            borderRadius: "6px",
-            fontSize: "24px",
-            padding: "16px",
-			iconSize: "24"
-        },
-        glass: {
-            background: "rgba(70, 70, 70, 0.22)",
-            hover: "rgba(90, 90, 90, 0.32)",
-            border: "1px solid rgba(255, 255, 255, 0.04)",
-            backdropFilter: "none",
-            boxShadow: "0 8px 32px rgba(0, 0, 0, 0.2), 0 4px 16px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.15), inset 0 -1px 0 rgba(0, 0, 0, 0.1)",
-            borderRadius: "50px",
-            fontSize: "15px",
-            padding: "8px 16px",
-			iconSize: "20"
-        }
+			background: "#19191b",
+			hover: "#232325",
+			border: "none",
+			backdropFilter: "none"
+		},
+		glass: {
+			background: "rgba(70, 70, 70, 0.22)",
+			hover: "rgba(90, 90, 90, 0.32)",
+			border: "1px solid rgba(255, 255, 255, 0.04)",
+			backdropFilter: "none",
+			boxShadow: "0 8px 32px rgba(0, 0, 0, 0.2), 0 4px 16px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.15), inset 0 -1px 0 rgba(0, 0, 0, 0.1)"
+		}
 	};
 
 	const SEGMENT_BUTTON_SETTINGS = {
@@ -118,10 +109,10 @@
 		}
 	}
 	const SEGMENT_LABELS = Object.freeze({
-		intro: "Skip Intro",
-		recap: "Skip Recap",
-		credits: "Skip Credits",
-		preview: "Skip Preview"
+		intro: "Skip intro",
+		recap: "Skip recap",
+		credits: "Skip credits",
+		preview: "Skip preview"
 	});
 	const SEGMENT_SUBMIT_LABELS = Object.freeze({
 		intro: "Intro",
@@ -1187,10 +1178,10 @@
 
 	function buildContributeIconSvg(className) {
 		const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-		svg.setAttribute("viewBox", "0 0 24 24");
+		svg.setAttribute("viewBox", "-1 -1 26 26");
 		svg.setAttribute("fill", "none");
 		svg.setAttribute("stroke", "currentColor");
-		svg.setAttribute("stroke-width", "1.5");
+		svg.setAttribute("stroke-width", "1.625");
 		svg.setAttribute("stroke-linecap", "round");
 		svg.setAttribute("stroke-linejoin", "round");
 		svg.setAttribute("aria-hidden", "true");
@@ -1198,42 +1189,21 @@
 			svg.setAttribute("class", className);
 		}
 
-		const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-		circle.setAttribute("cx", "12");
-		circle.setAttribute("cy", "12");
-		circle.setAttribute("r", "9");
-		svg.appendChild(circle);
-
-		const handPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
-		handPath.setAttribute("d", "M12 7v5l3 2");
-		svg.appendChild(handPath);
-
-		const sparkPath1 = document.createElementNS("http://www.w3.org/2000/svg", "path");
-		sparkPath1.setAttribute("d", "M16 3l2 2");
-		svg.appendChild(sparkPath1);
-
-		const sparkPath2 = document.createElementNS("http://www.w3.org/2000/svg", "path");
-		sparkPath2.setAttribute("d", "M18 5l-2 2");
-		svg.appendChild(sparkPath2);
+		// Clock with an upward arrow: submit a timestamp.
+		for (const d of ["M12 7v5l1.5 1", "M12.5 21a9 9 0 1 1 8.2-8", "m15 18 3-3 3 3", "M18 15v6"]) {
+			const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+			path.setAttribute("d", d);
+			svg.appendChild(path);
+		}
 
 		return svg;
 	}
 
 	function replaceContributeIcon(button) {
-		const iconWrap = button.querySelector('[class*="icon"]');
-		const refSvg = button.querySelector("svg");
-		const svgClass = refSvg?.getAttribute("class") || "";
-		const svg = buildContributeIconSvg(svgClass);
-
-		if (iconWrap) {
-			iconWrap.replaceChildren(svg);
-			return;
-		}
-		if (refSvg) {
-			refSvg.replaceWith(svg);
-			return;
-		}
-		button.appendChild(svg);
+		const icon = button.querySelector("svg");
+		const svg = buildContributeIconSvg(icon?.getAttribute("class") || "");
+		if (icon) icon.replaceWith(svg);
+		else button.appendChild(svg);
 	}
 
 	function isStaleContributeButton(button) {
@@ -1249,227 +1219,36 @@
 			(document.head || document.documentElement).appendChild(style);
 		}
 		style.textContent = `
-			#${CONTRIBUTE_BTN_ID} {
-				display: flex !important;
-				align-items: center !important;
-				justify-content: center !important;
-				margin: 0 !important;
-				padding: 0 !important;
-				flex: none !important;
-			}
-			#${CONTRIBUTE_BTN_ID} [class*="button-container"] {
-				display: none !important;
-			}
-			#${CONTRIBUTE_BTN_ID} [class*="icon"],
-			#${CONTRIBUTE_BTN_ID} svg {
-				display: flex !important;
-				align-items: center !important;
-				justify-content: center !important;
-				width: ${CONTRIBUTE_ICON_SIZE} !important;
-				height: ${CONTRIBUTE_ICON_SIZE} !important;
-				min-width: ${CONTRIBUTE_ICON_SIZE} !important;
-				min-height: ${CONTRIBUTE_ICON_SIZE} !important;
-				margin: 0 !important;
-				padding: 0 !important;
-				line-height: 0 !important;
-			}
-			#${CONTRIBUTE_BTN_ID} svg {
-				flex: none !important;
-				fill: none !important;
-				stroke: currentColor !important;
-				pointer-events: none !important;
-			}
-			#${CONTRIBUTE_PANEL_ID} {
-				position: fixed;
-				z-index: 2147483000;
-				width: min(22rem, calc(100vw - 2rem));
-				padding: 0.85rem 0.95rem 0.95rem;
-				border-radius: 16px;
-				border: 1px solid rgba(255, 255, 255, 0.14);
-				background: rgba(42, 42, 46, 0.58);
-				backdrop-filter: none;
-				-webkit-backdrop-filter: none;
-				box-shadow: 0 8px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-				color: #fff;
-				font-family: inherit;
-				font-size: 0.82rem;
-				line-height: 1.35;
-				display: none;
-			}
-			#${CONTRIBUTE_PANEL_ID}.open {
-				display: block;
-			}
-			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-header {
-				display: flex;
-				align-items: center;
-				justify-content: space-between;
-				gap: 0.5rem;
-				margin-bottom: 0.65rem;
-			}
-			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-title {
-				font-size: 0.9rem;
-				font-weight: 600;
-			}
-			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-close {
-				border: none;
-				background: transparent;
-				color: rgba(255, 255, 255, 0.75);
-				font-size: 1.2rem;
-				line-height: 1;
-				cursor: pointer;
-				padding: 0.15rem 0.35rem;
-				border-radius: 8px;
-			}
-			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-close:hover {
-				background: rgba(255, 255, 255, 0.1);
-				color: #fff;
-			}
-			#${CONTRIBUTE_PANEL_ID} label {
-				display: block;
-				font-size: 0.72rem;
-				font-weight: 600;
-				color: rgba(255, 255, 255, 0.72);
-				margin-bottom: 0.3rem;
-				text-transform: uppercase;
-				letter-spacing: 0.04em;
-			}
-			#${CONTRIBUTE_PANEL_ID} select,
+			#${CONTRIBUTE_PANEL_ID} .mystremio-panel-stepper { margin-bottom: 0.5rem; }
 			#${CONTRIBUTE_PANEL_ID} input[type="text"] {
 				width: 100%;
-				box-sizing: border-box;
-				border: 1px solid rgba(255, 255, 255, 0.14);
-				border-radius: 10px;
-				background: rgba(0, 0, 0, 0.28);
-				color: #fff;
-				padding: 0.45rem 0.55rem;
-				font-size: 0.84rem;
-				margin-bottom: 0.55rem;
-				line-height: 1.2;
-			}
-			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-segment-row {
-				display: flex;
-				flex-wrap: wrap;
-				gap: 0.4rem;
-				margin-bottom: 0.65rem;
-			}
-			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-segment-row .tidb-contribute-chip {
-				flex: 1 1 calc(50% - 0.25rem);
-				min-width: 6.5rem;
-				text-align: center;
-				font-size: 0.82rem;
-				font-weight: 600;
-				color: #fff;
-				background: rgba(255, 255, 255, 0.08);
-				border: 1px solid rgba(255, 255, 255, 0.16);
-			}
-			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-segment-row .tidb-contribute-chip.active {
-				background: rgba(255, 255, 255, 0.22);
-				border-color: rgba(255, 255, 255, 0.42);
-				box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-			}
-			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-time-block {
-				display: grid;
-				gap: 0.55rem;
-				margin-bottom: 0.55rem;
-			}
-			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-time-input-row {
-				display: flex;
-				align-items: stretch;
-				gap: 0.35rem;
-				margin-bottom: 0.55rem;
-			}
-			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-time-input-row input[type="text"] {
-				flex: 1 1 auto;
-				min-width: 0;
-				width: auto;
-				height: 2.2rem;
-				margin-bottom: 0 !important;
-				padding: 0 0.55rem;
-			}
-			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-pm {
-				flex: none;
-				align-self: stretch;
-				width: 2.2rem;
-				height: 2.2rem;
-				min-height: 2.2rem;
-				padding: 0;
-				margin: 0;
-				border-radius: 10px;
-				border: 1px solid rgba(255, 255, 255, 0.14);
-				background: rgba(0, 0, 0, 0.28);
-				color: rgba(255, 255, 255, 0.88);
-				font-size: 1.05rem;
-				font-weight: 600;
-				line-height: 1;
-				cursor: pointer;
-				display: inline-flex;
-				align-items: center;
-				justify-content: center;
-				box-sizing: border-box;
-			}
-			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-pm:hover {
-				background: rgba(255, 255, 255, 0.12);
-				border-color: rgba(255, 255, 255, 0.2);
-			}
-			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-chip-row {
-				display: flex;
-				flex-wrap: wrap;
-				gap: 0.35rem;
-				margin-bottom: 0.15rem;
-			}
-			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-chip {
-				border: 1px solid rgba(255, 255, 255, 0.14);
-				background: rgba(255, 255, 255, 0.06);
-				color: #fff;
+				height: 2.25rem;
+				padding: 0 0.75rem;
 				border-radius: 999px;
-				padding: 0.28rem 0.62rem;
-				font-size: 0.74rem;
-				cursor: pointer;
-				transition: background 0.15s ease, border-color 0.15s ease;
+				border: 1px solid rgba(255, 255, 255, 0.14);
+				background: rgba(0, 0, 0, 0.28);
+				color: #fff;
+				font-size: 0.875rem;
+				font-variant-numeric: tabular-nums;
+				text-align: center;
+				user-select: text;
 			}
-			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-chip:hover {
-				background: rgba(255, 255, 255, 0.14);
+			#${CONTRIBUTE_PANEL_ID} input[type="text"]::placeholder {
+				color: rgba(255, 255, 255, 0.55);
 			}
-			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-chip.active {
-				border-color: rgba(255, 255, 255, 0.45);
-				background: rgba(255, 255, 255, 0.2);
+			#${CONTRIBUTE_PANEL_ID} :is(.tidb-contribute-mark-hint, .tidb-contribute-status) {
+				margin-top: 1rem;
+				font-size: 0.875rem;
+				color: rgba(255, 255, 255, 0.72);
 			}
-			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-mark-hint {
-				font-size: 0.72rem;
-				color: rgba(255, 217, 0, 0.9);
-				margin: -0.2rem 0 0.35rem;
-			}
-			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-status {
-				font-size: 0.76rem;
-				color: rgba(255, 255, 255, 0.78);
-				margin-bottom: 0.55rem;
-				min-height: 1rem;
+			#${CONTRIBUTE_PANEL_ID} :is(.tidb-contribute-mark-hint, .tidb-contribute-status):empty {
+				display: none;
 			}
 			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-status.error {
 				color: #ff8f8f;
 			}
 			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-status.success {
 				color: #9be49b;
-			}
-			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-submit {
-				width: 100%;
-				border: none;
-				border-radius: 12px;
-				padding: 0.55rem 0.75rem;
-				font-size: 0.84rem;
-				font-weight: 600;
-				cursor: pointer;
-				color: #fff;
-				background: rgba(255, 255, 255, 0.18);
-				border: 1px solid rgba(255, 255, 255, 0.2);
-				transition: background 0.15s ease;
-			}
-			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-submit:hover:not(:disabled) {
-				background: rgba(255, 255, 255, 0.28);
-			}
-			#${CONTRIBUTE_PANEL_ID} .tidb-contribute-submit:disabled {
-				opacity: 0.55;
-				cursor: not-allowed;
 			}
 			html.${CONTRIBUTE_OVERLAY_LOCK_CLASS} [class*="player-container"] {
 				cursor: default !important;
@@ -1490,14 +1269,15 @@
 				transform: translateX(-50%);
 				z-index: 2147483646;
 				max-width: min(28rem, calc(100vw - 2rem));
-				padding: 0.7rem 1rem;
+				padding: 0.75rem 1rem;
 				border-radius: 12px;
 				border: 1px solid rgba(255, 255, 255, 0.14);
-				background: rgba(28, 28, 32, 0.95);
+				background: rgba(42, 42, 46, 0.88);
 				color: #fff;
-				font-size: 0.82rem;
+				font-size: 0.875rem;
 				line-height: 1.4;
-				box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+				text-align: center;
+				box-shadow: 0 8px 32px rgba(0, 0, 0, 0.38);
 				display: none;
 				pointer-events: none;
 			}
@@ -3366,7 +3146,7 @@
 
 		getSkippingLabel(segment) {
 			const name = SEGMENT_SUBMIT_LABELS[segment?.type] || capitalize(segment?.type || "segment");
-			return `Skipping ${name}`;
+			return `Skipping ${name.toLowerCase()}`;
 		}
 
 		cancelPendingAutoSkip(segment) {
@@ -3377,7 +3157,7 @@
 			const btn = document.getElementById(ACTIVE_BTN_ID);
 			btn?.querySelector(".tidb-skip-cancel")?.remove();
 			const label = btn?.querySelector(".tidb-skip-label");
-			if (label) label.textContent = SEGMENT_LABELS[segment.type] || "Skip Segment";
+			if (label) label.textContent = SEGMENT_LABELS[segment.type] || "Skip segment";
 			btn?.classList.remove("tidb-skip-grace");
 			this.syncSkipButtonChromeVisibility();
 		}
@@ -3434,9 +3214,30 @@
 			}
 			style.textContent = `
 				.tidb-skip-btn {
-					position: relative;
+					position: fixed;
+					left: max(24px, 8vw);
+					bottom: 140px;
+					/* Below the player panels. */
+					z-index: 2147482999;
+					display: flex;
+					align-items: center;
+					gap: 0.5rem;
+					height: 2.75rem;
+					padding: 0 1.25rem 0 1rem;
+					border-radius: 999px;
+					color: #fff;
+					cursor: pointer;
 					overflow: hidden;
 					isolation: isolate;
+					transition: background-color 150ms ease;
+				}
+				.tidb-skip-btn:has(.tidb-skip-cancel) {
+					padding-right: 0.5rem;
+				}
+				.tidb-skip-label {
+					font-size: 1rem;
+					font-weight: 500;
+					white-space: nowrap;
 				}
 				/* Elevated opacity sweep L→R over the AutoSkip / grace window. */
 				.tidb-skip-btn.tidb-skip-grace::after {
@@ -3462,20 +3263,20 @@
 					pointer-events: none !important;
 				}
 				.tidb-skip-cancel {
-					margin-left: 2px;
-					width: 1.35rem;
-					height: 1.35rem;
-					border: 0;
+					display: flex;
+					align-items: center;
+					justify-content: center;
+					width: 1.75rem;
+					height: 1.75rem;
 					border-radius: 999px;
 					background: rgba(255, 255, 255, 0.14);
 					color: #fff;
 					cursor: pointer;
-					font-size: 0.85rem;
-					line-height: 1;
-					display: inline-flex;
-					align-items: center;
-					justify-content: center;
-					padding: 0;
+					transition: background-color 150ms ease;
+				}
+				.tidb-skip-cancel svg {
+					width: 1rem;
+					height: 1rem;
 				}
 				.tidb-skip-cancel:hover {
 					background: rgba(255, 255, 255, 0.28);
@@ -3543,7 +3344,6 @@
 			});
 
 			const skipBtn = document.createElement("button");
-			const icon = document.createElement("img");
 
 			skipBtn.id = ACTIVE_BTN_ID;
 			skipBtn.setAttribute("data-segment-type", segmentType);
@@ -3564,47 +3364,24 @@
 			labelEl.className = "tidb-skip-label";
 			labelEl.textContent = autoSkip
 				? this.getSkippingLabel(segment)
-				: (SEGMENT_LABELS[segmentType] || "Skip Segment");
-
-			icon.src = "https://www.svgrepo.com/show/471906/skip-forward.svg";
-			icon.alt = "Skip icon";
-			icon.width = theme.iconSize;
-			icon.height = theme.iconSize;
-			icon.style.filter = "brightness(0) invert(1)";
-			icon.style.pointerEvents = "none";
+				: (SEGMENT_LABELS[segmentType] || "Skip segment");
 
 			Object.assign(skipBtn.style, {
-				position: "fixed",
-				bottom: "140px",
-				left: "max(24px, 8vw)",
-				padding: theme.padding,
 				background: theme.background,
-				color: "#fff",
 				border: theme.border,
-				borderRadius: theme.borderRadius,
-				cursor: "pointer",
-				fontSize: theme.fontSize,
-				zIndex: "2147483647",
-				display: "flex",
-				alignItems: "center",
-				gap: "8px",
-				opacity: "1",
-				visibility: "visible",
-				pointerEvents: "auto",
-				transition: "background 0.2s ease, box-shadow 0.2s ease",
 				backdropFilter: theme.backdropFilter,
 				WebkitBackdropFilter: theme.backdropFilter,
 				boxShadow: theme.boxShadow || "none"
 			});
 
-			skipBtn.prepend(icon);
+			skipBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l10-7z"></path><path d="M19 5v14"></path></svg>';
 			skipBtn.appendChild(labelEl);
 			if (autoSkip) {
 				const cancelBtn = document.createElement("button");
 				cancelBtn.type = "button";
 				cancelBtn.className = "tidb-skip-cancel";
 				cancelBtn.setAttribute("aria-label", "Keep watching");
-				cancelBtn.textContent = "✕";
+				cancelBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="M6 6l12 12"></path></svg>';
 				cancelBtn.addEventListener("click", (event) => {
 					event.preventDefault();
 					event.stopPropagation();
@@ -3843,7 +3620,6 @@
 				this.showContributeToast(message, kind);
 			} else if (kind === "error") {
 				this.ensureContributePanelOpen();
-				this.showContributeToast(message, kind);
 			}
 			const panel = document.getElementById(CONTRIBUTE_PANEL_ID);
 			if (!panel) return;
@@ -3852,6 +3628,7 @@
 			status.textContent = message || "";
 			status.classList.remove("error", "success");
 			if (kind) status.classList.add(kind);
+			this.positionContributePanel();
 		}
 
 		/**
@@ -4105,7 +3882,8 @@
 				fields.markHint.textContent = "";
 				return;
 			}
-			fields.markHint.textContent = `Start marked at ${formatClockTime(this.contributeMarkedStartSec)} — keep watching, then press "Set as end".`;
+			fields.markHint.textContent = `Start marked at ${formatClockTime(this.contributeMarkedStartSec)}. Keep watching, then press "Set as end".`;
+			this.positionContributePanel();
 		}
 
 		applyContributeDefaults(segmentType, options = {}) {
@@ -4138,59 +3916,56 @@
 			if (!panel) {
 				panel = document.createElement("div");
 				panel.id = CONTRIBUTE_PANEL_ID;
+				panel.className = "mystremio-player-panel";
+				panel.setAttribute("role", "dialog");
+				panel.setAttribute("aria-label", "Submit timestamp");
 				panel.innerHTML = `
-					<div class="tidb-contribute-header">
-						<div class="tidb-contribute-title">Submit timestamp</div>
-						<button type="button" class="tidb-contribute-close" data-tidb-close aria-label="Close">×</button>
+					<div class="mystremio-panel-header">
+						<span class="mystremio-panel-title">Submit timestamp</span>
+						<button type="button" class="mystremio-panel-icon-btn" data-tidb-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="M6 6l12 12"></path></svg></button>
 					</div>
-					<div class="tidb-contribute-target-row" data-tidb-target-row hidden>
-						<label>Submit to</label>
-						<div class="tidb-contribute-segment-row" role="tablist" aria-label="Submit target">
-							<button type="button" class="tidb-contribute-chip active" data-tidb-target-value="theintrodb">TheIntroDB</button>
-							<button type="button" class="tidb-contribute-chip" data-tidb-target-value="introdb">IntroDB</button>
-							<button type="button" class="tidb-contribute-chip" data-tidb-target-value="both">Both</button>
+					<div data-tidb-target-row hidden>
+						<span class="mystremio-panel-label">Submit to</span>
+						<div class="mystremio-panel-row" role="group" aria-label="Submit target">
+							<button type="button" class="mystremio-panel-chip active" data-tidb-target-value="theintrodb">TheIntroDB</button>
+							<button type="button" class="mystremio-panel-chip" data-tidb-target-value="introdb">IntroDB</button>
+							<button type="button" class="mystremio-panel-chip" data-tidb-target-value="both">Both</button>
 						</div>
 						<input type="hidden" data-tidb-target value="theintrodb" />
 					</div>
-					<label>Segment</label>
-					<div class="tidb-contribute-segment-row" data-tidb-segment-row role="tablist" aria-label="Segment">
-						<button type="button" class="tidb-contribute-chip active" data-tidb-segment-value="intro">Intro</button>
-						<button type="button" class="tidb-contribute-chip" data-tidb-segment-value="recap">Recap</button>
-						<button type="button" class="tidb-contribute-chip" data-tidb-segment-value="credits">Credits</button>
-						<button type="button" class="tidb-contribute-chip" data-tidb-segment-value="preview">Preview</button>
+					<span class="mystremio-panel-label">Segment</span>
+					<div class="mystremio-panel-row" data-tidb-segment-row role="group" aria-label="Segment">
+						<button type="button" class="mystremio-panel-chip active" data-tidb-segment-value="intro">Intro</button>
+						<button type="button" class="mystremio-panel-chip" data-tidb-segment-value="recap">Recap</button>
+						<button type="button" class="mystremio-panel-chip" data-tidb-segment-value="credits">Credits</button>
+						<button type="button" class="mystremio-panel-chip" data-tidb-segment-value="preview">Preview</button>
 					</div>
 					<input type="hidden" id="tidb-contribute-segment" data-tidb-segment value="intro" />
-					<div class="tidb-contribute-time-block">
-						<div>
-							<label for="tidb-contribute-start">Start time</label>
-							<div class="tidb-contribute-time-input-row">
-								<button type="button" class="tidb-contribute-pm" data-tidb-start-minus aria-label="Decrease start by 1 second">−</button>
-								<input id="tidb-contribute-start" data-tidb-start type="text" placeholder="e.g. 0:00 or 90" />
-								<button type="button" class="tidb-contribute-pm" data-tidb-start-plus aria-label="Increase start by 1 second">+</button>
-							</div>
-							<div class="tidb-contribute-chip-row">
-								<button type="button" class="tidb-contribute-chip" data-tidb-start-current>Current position</button>
-								<button type="button" class="tidb-contribute-chip" data-tidb-start-begin>Episode start</button>
-								<button type="button" class="tidb-contribute-chip" data-tidb-mark-start>Mark start</button>
-							</div>
-						</div>
-						<div>
-							<label for="tidb-contribute-end">End time</label>
-							<div class="tidb-contribute-time-input-row">
-								<button type="button" class="tidb-contribute-pm" data-tidb-end-minus aria-label="Decrease end by 1 second">−</button>
-								<input id="tidb-contribute-end" data-tidb-end type="text" placeholder="empty = until episode end" />
-								<button type="button" class="tidb-contribute-pm" data-tidb-end-plus aria-label="Increase end by 1 second">+</button>
-							</div>
-							<div class="tidb-contribute-chip-row">
-								<button type="button" class="tidb-contribute-chip" data-tidb-end-current>Current position</button>
-								<button type="button" class="tidb-contribute-chip" data-tidb-end-finish>Episode end</button>
-								<button type="button" class="tidb-contribute-chip" data-tidb-end-marked>Set as end</button>
-							</div>
-						</div>
+					<label class="mystremio-panel-label" for="tidb-contribute-start">Start time</label>
+					<div class="mystremio-panel-stepper">
+						<button type="button" class="mystremio-panel-chip" data-tidb-start-minus aria-label="Decrease start by 1 second"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+						<input id="tidb-contribute-start" data-tidb-start type="text" placeholder="0:00 or 90" />
+						<button type="button" class="mystremio-panel-chip" data-tidb-start-plus aria-label="Increase start by 1 second"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
+					</div>
+					<div class="mystremio-panel-row">
+						<button type="button" class="mystremio-panel-chip" data-tidb-start-current>Current position</button>
+						<button type="button" class="mystremio-panel-chip" data-tidb-start-begin>Episode start</button>
+						<button type="button" class="mystremio-panel-chip" data-tidb-mark-start>Mark start</button>
+					</div>
+					<label class="mystremio-panel-label" for="tidb-contribute-end">End time</label>
+					<div class="mystremio-panel-stepper">
+						<button type="button" class="mystremio-panel-chip" data-tidb-end-minus aria-label="Decrease end by 1 second"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+						<input id="tidb-contribute-end" data-tidb-end type="text" placeholder="Empty = until episode end" />
+						<button type="button" class="mystremio-panel-chip" data-tidb-end-plus aria-label="Increase end by 1 second"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
+					</div>
+					<div class="mystremio-panel-row">
+						<button type="button" class="mystremio-panel-chip" data-tidb-end-current>Current position</button>
+						<button type="button" class="mystremio-panel-chip" data-tidb-end-finish>Episode end</button>
+						<button type="button" class="mystremio-panel-chip" data-tidb-end-marked>Set as end</button>
 					</div>
 					<div class="tidb-contribute-mark-hint"></div>
 					<div class="tidb-contribute-status"></div>
-					<button type="button" class="tidb-contribute-submit" data-tidb-submit>Submit</button>
+					<button type="button" class="mystremio-panel-primary" data-tidb-submit>Submit</button>
 				`;
 				document.body.appendChild(panel);
 
@@ -4311,9 +4086,12 @@
 			}
 			if (!this.contributeKeyHandler) {
 				this.contributeKeyHandler = (event) => {
-					if (event.key === "Escape") this.closeContributePanel();
+					if (event.key !== "Escape" || !this.contributePanelOpen) return;
+					event.preventDefault();
+					event.stopImmediatePropagation();
+					this.closeContributePanel();
 				};
-				document.addEventListener("keydown", this.contributeKeyHandler);
+				document.addEventListener("keydown", this.contributeKeyHandler, true);
 			}
 		}
 
@@ -4354,7 +4132,7 @@
 				this.contributeOutsideHandler = null;
 			}
 			if (this.contributeKeyHandler) {
-				document.removeEventListener("keydown", this.contributeKeyHandler);
+				document.removeEventListener("keydown", this.contributeKeyHandler, true);
 				this.contributeKeyHandler = null;
 			}
 			this.contributeFormDraft = null;
@@ -4428,7 +4206,7 @@
 						? "Could not resolve season/episode for this title. Pause playback briefly and try again."
 						: hasTmdbKey
 							? "Could not resolve TMDB ID for this episode (required for TheIntroDB submit). Wait a moment and try again."
-							: "Could not resolve TMDB ID. Add a TMDB API key in Settings > MyStremio > API Keys or use a Cinemeta/IMDB source."
+							: "Could not resolve TMDB ID. Add a TMDB API key in Settings > MyStremio > Plugins or use a Cinemeta/IMDB source."
 				};
 			}
 

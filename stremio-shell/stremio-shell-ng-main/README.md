@@ -24,7 +24,6 @@ Plugins are copied into the app and toggled in Settings. Scripts below are compi
 - `custom_dead_player_nav.js` — Back and history must not land on a dead player
 - `custom_player_loading.js` — player load state and when MPV is shown
 - `custom_liquid_glass_nav.js` — the nav bar stays put across tabs
-- `custom_hero_loading.js` — board hero while the poster is still loading
 - `custom_deep_link.js` — opens `stremio://` links in this window
 - `custom_continue_watching_posters.js` — poster and title fixes on Continue Watching
 - `custom_continue_watching_play.js` — play on Continue Watching opens the player
@@ -35,11 +34,6 @@ Plugins are copied into the app and toggled in Settings. Scripts below are compi
 - `custom_addon_soft_disable.js` — an addon can be off without uninstalling
 - `custom_metadata_meta_gate.js` — only the chosen addons supply metadata
 - `custom_discord_presence.js` — sends playback to Discord
-- `custom_settings_ui.js` — MyStremio settings page and plugin categories
-- `custom_settings_quick_nav.js` — reload button and quick-settings layout
-- `custom_ui_scale.js` — UI scale control
-- `custom_api_key_settings.js` — plugin forms show key status instead of a key field
-- `custom_api_keys_hub.js` — the one API Keys page
 - `custom_playback_bootstrap.js` — fullscreen and the first player hookup
 - `custom_stream_cache.js` — how much of the stream is cached
 - `custom_playback_api.js` — the player bridge the page uses instead of a `<video>` element

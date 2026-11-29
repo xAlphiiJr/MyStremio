@@ -1,6 +1,7 @@
 # MyStremio
 
 **MyStremio** is a personalized Windows desktop client built on the Stremio shell stack.
+Since 3.0.0 it is built from the Stremio Web 5.2.0 source code with MyStremio's changes applied on top.
 It combines UI upgrades, player improvements, plugins/themes and library tools in one installer.
 
 [![GitHub release](https://img.shields.io/github/v/release/xAlphiiJr/MyStremio)](https://github.com/xAlphiiJr/MyStremio/releases/latest)
@@ -19,7 +20,7 @@ It combines UI upgrades, player improvements, plugins/themes and library tools i
   - [🪄 UI](#-ui)
   - [⚙️ Settings](#-settings)
   - [📺 Player](#-player)
-  - [🎞️ Addon Manager](#-addon-manager)
+  - [🗂️ Content and Addons](#️-content-and-addons)
 - [🛠️ Patch Notes](#-patch-notes)
 - [💾 Installation](#-installation)
   - [📂 Install paths](#-install-paths)
@@ -39,13 +40,15 @@ It combines UI upgrades, player improvements, plugins/themes and library tools i
 
 -MyStremio uses MPV as the native video player
 
--Improved player tooling (hover timestamp, TheIntroDB/IntroDB with auto-skip options, controllable preload behavior, brightness control)
+-Improved player tooling (TheIntroDB/IntroDB with auto-skip options, controllable preload behavior, brightness control, volume up to 200%)
 
--Better stream organization and metadata presentation (enrichment panels and cleaner stream UI behavior)
+-Better stream organization and metadata presentation (enrichment panels and collapsible stream groups)
 
--Integrated addon manager (manage addons, disable Cinemeta)
+-Content page to reorder and hide catalogs and stream addons for Board, Discover, Search and Streams
 
--Custom library groups with JSON import/export
+-Custom library collections with CSV import/export
+
+-Profiles: switch between the profiles of your Stremio account from the account menu and manage them in the settings
 
 -Additional user tools such as addon/plugin toggles, search suggestions and Discord Rich Presence
 
@@ -73,7 +76,7 @@ MyStremio offers its own UI enhancements and combines it with already existing p
 
 #### 🏠 Board hero home view
 
-The board includes a hero section with rotating titles. The Theme is made by [Fxy6969/Stremio-Glass-Theme](https://github.com/Fxy6969/Stremio-Glass-Theme) and just adapted for MyStremio. NEW for 2.5.0: Click "Watch now" to instantly play a stream matching the quick play settings and your set language (using your set favorite languages as fallback).
+The board opens with a hero banner that rotates through 10 titles, with a timer showing when the next one comes up. Since 3.0.0 it is Stremio's own Spotlight, restyled for MyStremio. Click "Watch now" to instantly play a stream matching the quick play settings and your set language (using your set favorite languages as fallback). The stream loads on its own fullscreen loading screen.
 
 ![Board Hero Home](./images/01-board-hero.png)
 
@@ -85,8 +88,8 @@ While browsing catalogs, hover cards show key information (ratings, plot, genres
 
 #### 📖 Detail view with metadata and stream sidebar
 
-The Data Enrichment Plugin by MrBlu03 (if a TMDB and MDBList API key is set under **Settings → MyStremio → API Keys**) offers an enhanced detail page with ratings, cast and similar titles.
-The StreamUI plugin offers a clean and modern sidebar with folders to pick streams from. (The plugin works for the follwing addons: Most torrent addons, most usenet addons, [WatchHub](https://stremio-addons.net/addons/watchhub), [Ratings Aggregator](https://stremio-addons.net/addons/ratings-aggregator), [IMDb Ratings](https://stremio-addons.net/addons/imdb-ratings), [AfterCredits](https://aftercredits.almosteffective.com/configure.html)).
+The Data Enrichment Plugin by MrBlu03 (if a TMDB and MDBList API key is set under **Settings → MyStremio → Plugins → API Keys**) offers an enhanced detail page with ratings, cast and similar titles. The action buttons keep a fixed place so the layout doesn't jump while the page loads.
+The StreamUI plugin offers a clean and modern sidebar with folders to pick streams from. Stream groups can be collapsed and expanded. (The plugin works for the follwing addons: Most torrent addons, most usenet addons, [WatchHub](https://stremio-addons.net/addons/watchhub), [Ratings Aggregator](https://stremio-addons.net/addons/ratings-aggregator), [IMDb Ratings](https://stremio-addons.net/addons/imdb-ratings), [AfterCredits](https://aftercredits.almosteffective.com/configure.html)).
 
 ![Metadata and Stream UI](./images/03-detail-metadata-stream-sidebar.png)
 
@@ -99,26 +102,36 @@ This plugin allows you to scroll through catalogues right from the board without
 
 ### ⚙️ Settings
 
-MyStremio comes with a few custom settings including Favorite Languages, Plugins and Buffering.
+MyStremio comes with a few custom settings including Favorite Languages, Plugins and Buffering. Since 3.0.0 they are native pages in Stremio's new settings, grouped under **MyStremio** at the top of the settings menu: Quick Settings, Content, Plugins and Extras. All of them can be found with the settings search.
 
 #### ⚡ Quick Settings
 
-At the top of the settings page you'll find the quick settings. Quick Select reads your favorite languages and exposes them as one-click subtitle/audio buttons. How to define favorites is explained in the section below. Next is Quick Play resolution/quality, which you can adjust to your preferences to always play the correct file when using watch now/quick play. Additionally you can enable autoskip for individual segment types.
+The first page of the MyStremio group. Quick Select reads your favorite languages and exposes them as one-click subtitle/audio buttons. How to define favorites is explained in the section below. Next is Quick Play resolution/quality, which you can adjust to your preferences to always play the correct file when using watch now/quick play. Additionally you can enable autoskip for individual segment types.
 
 #### 🌐 Favorite subtitle and audio languages
 
-Inside **player** settings, you can define favorite subtitle and audio languages that act as your preferred language pool.
-This preference layer is used by the quick language actions shown in the previous section.
+Inside the **Quick Settings**, you can define up to five favorite subtitle and audio languages that act as your preferred language pool.
+This preference layer is used by the quick language actions shown in the previous section. Stremio itself now remembers the audio and subtitle language you picked for a series, your favorites are used as the fallback.
 
 #### 🛠️ MyStremio
 
-In the Stremio settings you will find the **MyStremio** section. These include settings for API Keys, plugins, buffering, library and discord.
+In the Stremio settings you will find the **MyStremio** group. Besides the Quick Settings it includes pages for content, plugins and extras.
 
-- **API Keys** are managed centrally under Settings → MyStremio → API Keys (one key for all installed plugins that need it).
-- **Plugins** can be managed directly from settings, including quick access to the plugins folder. There are MyStremio exclusive plugins and communtiy made plugins built into to installer. The following plugins from [REVENGE977's/stremio-enhanced](https://github.com/REVENGE977/stremio-enhanced) are tested and work with MyStremio: Enhanced Title Bar by Fxy, EnhancedCovers by Fxy, SlashtoSearch by REVENGE977. A few of other plugins are slightly tuned to fit into MyStremio including: Dynamic Hero by Fxy, Context Menu Fix by MrBlu03 and Data Enrichment by MrBlu03.
-- **Preload** settings determine how much of the video gets buffered ahead. You can chose from buffering only the next 10 seconds or the entire fiole. 
-- **Library** CSV can be importet or exportet to keep your custom library entries safe or import them on another device. Updating the app won't remove your library entries, but if you decide to uninstall MyStremio and reinstall it in the future you will need the CSV to get your custom library back. Since 2.5.0 you can also import/export your whole library as CSV.
-- **Discord** Rich Presence by [REVENGE977](https://github.com/REVENGE977/) enhances the native Discord integration and shows additional info including the poster of the title you are currently watching
+- **Content** lets you reorder and hide catalogs and stream addons, see [Content and Addons](#️-content-and-addons).
+- **Plugins** can be managed directly from settings, each with its own settings, including quick access to the plugins folder. There are MyStremio exclusive plugins and communtiy made plugins built into to installer. The following plugins from [REVENGE977's/stremio-enhanced](https://github.com/REVENGE977/stremio-enhanced) are tested and work with MyStremio: Enhanced Title Bar by Fxy, EnhancedCovers by Fxy, SlashtoSearch by REVENGE977. Data Enrichment by MrBlu03 is slightly tuned to fit into MyStremio.
+- **API Keys** are managed centrally at the top of the Plugins page (one key for all installed plugins that need it).
+- **Preload** settings (Extras) determine how much of the video gets buffered ahead. You can chose from buffering only the next 10 seconds, the entire file or a custom duration in seconds.
+- **Library** CSV (Extras) can be imported or exported to keep your library safe or import it on another device, for movies, series or both. Your library collections have their own CSV export and import. Updating the app won't remove your collections, but if you decide to uninstall MyStremio and reinstall it in the future you will need the CSV to get them back.
+- **Discord** Rich Presence (Extras) by [REVENGE977](https://github.com/REVENGE977/) shows additional info including the poster of the title you are currently watching. You can choose whether the paused and browsing states are shown.
+- **MyStremio on GitHub** and **Update now** are found on the **Help** page. Update now updates immediately without the update pop-up.
+
+#### 🔍 Interface Size
+
+Stremio's Interface Size setting scales the whole app and goes up to 250% in MyStremio, which is useful for 4K TVs. The size is saved per monitor: the slider and Ctrl +/- always apply to the monitor the window is on.
+
+#### 👥 Profiles
+
+MyStremio supports the profiles of your Stremio account. At startup a "Who's watching?" screen lets you pick a profile, protected with a 4-digit PIN if you like, and you can switch profiles from the account menu at any time. The admin profile can add, edit and delete profiles under **Settings → Manage Profiles**. Every profile has its own addons, and addons can be installed or uninstalled on all profiles at once. Settings saved on this device are kept per profile.
 
 ---
 
@@ -126,6 +139,7 @@ In the Stremio settings you will find the **MyStremio** section. These include s
 ### 📺 Player
 
 MyStremio offers some quality of life changes available as plugins so you can enable/disable them to further customize your experience.
+Built in: the mouse wheel raises the volume up to 200%, hovering the seek bar shows the time, and the Stremio player settings for audio passthrough, your own mpv config file and an external player (for example VLC) work in MyStremio.
 
 #### ⏱️ Skip Intro Plugin
 
@@ -138,10 +152,6 @@ This plugin adds configurable skip-back and skip-forward controls to the player 
 #### 🖼️ Picture Settings Plugin
 
 This plugin adds a Master Dim slider plus Contrast, Brightness, Gamma, and Saturation controls.
-
-#### ⏳ Hover Timestamps Plugin
-
-This plugin adds timestamps when hovering the seek bar in the player.
 
 #### 👤 Cast Overlay Plugin
 
@@ -165,15 +175,17 @@ This plugin allows to open the stream in a small resizable always on top window 
 
 #### 🪟 Screensaver
 
-Enable and set a custom idle time after which a screensaver appears while you're away. The slides show the same titles as the dynamic hero banner.
+Enable and set a custom idle time after which a screensaver appears while you're away, also in the paused player. The slides show the same titles as the hero banner and cross-fade into each other. The text changes its position with every slide to prevent burn-in.
 
 ---
 
 
 
-### 🎞️ Addon Manager
+### 🗂️ Content and Addons
 
-A self made addon manager is integrated so you can reorder, rename or dis/enable catalogues inside Stremio. Those edits are stored in the addon manifest on your Stremio account when you sync, the same way the community addon managers do.
+Under **Settings → MyStremio → Content** you can drag catalogs and stream addons into your preferred order and show or hide them, separately for Board, Discover, Search and Streams. Discover opens with your first visible catalog. These choices are saved on this device.
+
+The addons page still has MyStremio's addon manager: you can rename catalogs and restore an addon's original catalogs. Those edits are stored in the addon manifest on your Stremio account when you sync, the same way the community addon managers do.
 Additionally you can pick which addons can contribute metadata for your streams. This can help to avoid having duplicate titles in the library. That choice is stored in the same manifest: addons you did not pick lose their metadata resource until you turn them back on.
 MyStremio also adds **On/Off toggles** on the Addons page: Disabled addons stay installed but stop contributing catalogs/streams in this desktop client. This only works locally!
 
@@ -190,6 +202,22 @@ MyStremio also adds **On/Off toggles** on the Addons page: Disabled addons stay 
 
 
 ## 🛠️ Patch Notes
+
+### 3.0.0
+- **Stremio 5.2.0** — MyStremio is now built from the Stremio Web 5.2.0 source code (core 0.67.3) instead of patching the finished app. You get all new Stremio features, including the redesigned settings and details page, and future Stremio updates can be brought in much faster
+- **Hero Banner** — Now based on Stremio's Spotlight and restyled for MyStremio. Shows 10 titles and keeps rotating, with a timer until the next title
+- **Screensaver** — Uses the hero titles, cross-fades between slides and moves the text with every slide to prevent burn-in
+- **Settings** — NEW MyStremio group with native pages: Quick Settings, Content, Plugins (incl. API Keys) and Extras. "MyStremio on GitHub" and "Update now" moved to the Help page
+- **Content** — NEW page to reorder and hide catalogs and stream addons for Board, Discover, Search and Streams. Replaces the catalog order and visibility controls of the addon manager
+- **Profiles** — NEW: switch profiles from the account menu (PIN supported), manage them under Settings → Manage Profiles, and install or uninstall addons on all profiles at once
+- **Extras** — Custom preload duration, stream cache reset, CSV export/import for the library and for collections, more Discord Rich Presence options
+- **Details page** — New Stremio layout with fixed action buttons, stream groups can be collapsed
+- **Interface Size** — Replaces MyStremio's UI scale, now up to 250% and saved per monitor
+- **Player** — Volume up to 200% with the mouse wheel. Hover time on the seek bar and remembering audio/subtitle languages per series are now native Stremio features, so the Hover Timestamps plugin and MyStremio's own language memory were removed
+- **Player** — Audio passthrough, your own mpv config file and external players (for example VLC) now work in MyStremio
+- **Streaming** — The cache folder can be chosen in the settings
+- **UI** — Faster startup
+- **Context Menu Fix** — Removed, Stremio now has its own context menu
 
 ### 2.5.5
 - **Settings** — Settings → General now has "MyStremio on GitHub" and "Update now", which updates immediately without the update pop-up
@@ -283,7 +311,7 @@ MyStremio also adds **On/Off toggles** on the Addons page: Disabled addons stay 
 
 - Windows 10/11 (64-bit)
 - Internet connection (addons, metadata sources, streaming)
-- Optional API keys for plugins (for example TMDB, TheIntroDB) under **Settings → MyStremio → API Keys**
+- Optional API keys for plugins (for example TMDB, TheIntroDB) under **Settings → MyStremio → Plugins → API Keys**
 
 
 
@@ -303,7 +331,7 @@ cd stremio-shell\stremio-shell-ng-main
 
 Output: `release\MyStremioSetup-v<version>_x64.exe`
 
-The repo includes a prebuilt `stremio-shell/stremio-shell-ng-main/webui/` bundle (patched output). To rebuild from a clean [stremio-web](https://github.com/Stremio/stremio-web) tree, from `stremio-shell/stremio-shell-ng-main` run `.\scripts\fetch-stremio-web.ps1` then `.\scripts\build-webui.ps1`. See `stremio-shell/stremio-shell-ng-main/webui/UPSTREAM.md`.
+The repo includes a prebuilt `stremio-shell/stremio-shell-ng-main/webui/` bundle. It is built from [stremio-web](https://github.com/Stremio/stremio-web) 5.2.0 (commit pinned in `patches/stremio-web/UPSTREAM_REF`) plus MyStremio's source changes in `patches/stremio-web/` (new files in `overlay/`, edits to Stremio files as `*.patch`) and a patched stremio-core-web in `patches/stremio-core-web/`. To rebuild it, from `stremio-shell/stremio-shell-ng-main` run `.\scripts\fetch-stremio-web.ps1` then `.\scripts\build-webui.ps1`. See `stremio-shell/stremio-shell-ng-main/webui/UPSTREAM.md`.
 
 ---
 

@@ -1,0 +1,117 @@
+diff --git a/src/components/MetaRow/MetaRow.js b/src/components/MetaRow/MetaRow.js
+index 2d2bad11b..faa2b484e 100644
+--- a/src/components/MetaRow/MetaRow.js
++++ b/src/components/MetaRow/MetaRow.js
+@@ -11,8 +11,19 @@ const useTranslate = require('stremio/common/useTranslate');
+ const MetaRowPlaceholder = require('./MetaRowPlaceholder');
+ const styles = require('./styles');
+ 
+-const MetaRow = ({ className, title, catalog, message, itemComponent, notifications }) => {
++// MyStremio horizontal navigation grows a row's preview by raising
++// window.__mystremioBoardReveal[catalogIndex] and firing this event.
++const REVEAL_EVENT = 'mystremio-board-reveal';
++const subscribeReveal = (callback) => {
++    window.addEventListener(REVEAL_EVENT, callback);
++    return () => window.removeEventListener(REVEAL_EVENT, callback);
++};
++
++const MetaRow = ({ className, title, catalog, message, itemComponent, notifications, mystremioCatalogIndex }) => {
+     const t = useTranslate();
++    const previewSize = React.useSyncExternalStore(subscribeReveal, () => {
++        return window.__mystremioBoardReveal?.[mystremioCatalogIndex] || CONSTANTS.CATALOG_PREVIEW_SIZE;
++    });
+ 
+     const catalogTitle = React.useMemo(() => {
+         return title ?? t.catalogTitle(catalog);
+@@ -27,7 +38,7 @@ const MetaRow = ({ className, title, catalog, message, itemComponent, notificati
+     }, [catalog]);
+ 
+     return (
+-        <div className={classnames(className, styles['meta-row-container'])} data-board-row={catalogTitle ?? ''}>
++        <div className={classnames(className, styles['meta-row-container'])} data-board-row={catalogTitle ?? ''} data-mystremio-catalog-index={typeof mystremioCatalogIndex === 'number' ? mystremioCatalogIndex : undefined}>
+             <div className={styles['header-container']}>
+                 {
+                     typeof catalogTitle === 'string' && catalogTitle.length > 0 ?
+@@ -52,10 +63,10 @@ const MetaRow = ({ className, title, catalog, message, itemComponent, notificati
+                     <div className={styles['meta-items-container']}>
+                         {
+                             ReactIs.isValidElementType(itemComponent) ?
+-                                items.slice(0, CONSTANTS.CATALOG_PREVIEW_SIZE).map((item, index) => {
++                                items.slice(0, previewSize).map((item, index) => {
+                                     return React.createElement(itemComponent, {
+                                         ...item,
+-                                        key: index,
++                                        key: item._id ?? item.id ?? index,
+                                         className: classnames(styles['meta-item'], styles['poster-shape-poster'], styles[`poster-shape-${item.posterShape}`]),
+                                         notifications,
+                                         'data-board-tile': item.id ?? item._id,
+@@ -64,7 +75,8 @@ const MetaRow = ({ className, title, catalog, message, itemComponent, notificati
+                                 :
+                                 null
+                         }
+-                        {Array(Math.max(0, CONSTANTS.CATALOG_PREVIEW_SIZE - items.length)).fill(null).map((_, index) => (
++                        {/* MyStremio: no filler tiles in a scrolling row, only while it is empty */}
++                        {Array(items.length > 0 ? 0 : 8).fill(null).map((_, index) => (
+                             <div key={index} className={classnames(styles['meta-item'], styles['poster-shape-poster'])} />
+                         ))}
+                     </div>
+@@ -109,6 +121,7 @@ MetaRow.propTypes = {
+     }),
+     itemComponent: PropTypes.elementType,
+     notifications: PropTypes.object,
++    mystremioCatalogIndex: PropTypes.number,
+ };
+ 
+ module.exports = MemoMetaRow;
+diff --git a/src/routes/Board/useBoard.js b/src/routes/Board/useBoard.js
+index c0bb248b0..b564137ff 100644
+--- a/src/routes/Board/useBoard.js
++++ b/src/routes/Board/useBoard.js
+@@ -2,7 +2,8 @@
+ 
+ const React = require('react');
+ const { useCore } = require('stremio/core');
+-const { useModelState } = require('stremio/common');
++const { useModelState, useProfile } = require('stremio/common');
++const { importLegacyBoardHides, useArrangedCatalogs } = require('stremio/common/mystremioContent');
+ 
+ const useBoard = () => {
+     const core = useCore();
+@@ -22,8 +23,35 @@ const useBoard = () => {
+             }
+         }, 'board');
+     }, []);
+-    const board = useModelState({ model: 'board', action });
+-    return [board, loadRange];
++    const profile = useProfile();
++    React.useEffect(() => importLegacyBoardHides(profile.addons), [profile.addons]);
++    // MyStremio: board rows in the order and visibility chosen on Settings > Content.
++    const boardState = useModelState({ model: 'board', action });
++    const { model: board, loadRange: loadBoardRange, coreIndex } = useArrangedCatalogs('board', boardState, loadRange);
++    // MyStremio bridge for custom_board_row_nav.js (horizontal row navigation).
++    React.useEffect(() => {
++        const bridge = {
++            __mystremioBoardLoadNextPage: (index) => {
++                core.transport.dispatch({
++                    action: 'CatalogsWithExtra',
++                    args: { action: 'LoadNextPage', args: coreIndex(index) }
++                }, 'board');
++            },
++            __mystremioBoardLoadVisibleRange: (range) => loadBoardRange(range || { start: 0, end: 1 }),
++            __mystremioBoardGetCatalogItemCount: (index) => {
++                return core.transport.getState('board').then((state) => {
++                    const content = state?.catalogs?.[coreIndex(index)]?.content;
++                    return content?.type === 'Ready' && Array.isArray(content.content) ? content.content.length : 0;
++                });
++            },
++            __mystremioBoardRequestRender: () => window.dispatchEvent(new Event('mystremio-board-reveal')),
++        };
++        Object.assign(window, bridge);
++        return () => {
++            Object.keys(bridge).forEach((key) => delete window[key]);
++        };
++    }, [core, loadBoardRange, coreIndex]);
++    return [board, loadBoardRange];
+ };
+ 
+ module.exports = useBoard;

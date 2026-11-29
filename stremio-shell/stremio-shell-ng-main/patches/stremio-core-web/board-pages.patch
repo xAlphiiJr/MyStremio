@@ -1,0 +1,100 @@
+diff --git a/src/models/common/board.rs b/src/models/common/board.rs
+index 23b0825d..416d2507 100644
+--- a/src/models/common/board.rs
++++ b/src/models/common/board.rs
+@@ -16,7 +16,8 @@ use crate::{
+     },
+ };
+ 
+-pub const SPOTLIGHT_ITEMS_COUNT: usize = 6;
++// MyStremio: the board hero rotates 10 titles, like the old Dynamic Hero.
++pub const SPOTLIGHT_ITEMS_COUNT: usize = 10;
+ pub const SPOTLIGHT_CATALOGS_COUNT: usize = 3;
+ const SPOTLIGHT_DEFAULT_TYPES: [&str; 2] = ["movie", "series"];
+ 
+diff --git a/stremio-core-web/src/model/serialize_catalogs_with_extra.rs b/stremio-core-web/src/model/serialize_catalogs_with_extra.rs
+index 1257e54b..45dcdf13 100644
+--- a/stremio-core-web/src/model/serialize_catalogs_with_extra.rs
++++ b/stremio-core-web/src/model/serialize_catalogs_with_extra.rs
+@@ -17,8 +17,6 @@ pub use stremio_core::{
+     types::{addon::ResourceRequest, resource::PosterShape},
+ };
+ 
+-const CATALOG_ITEMS_COUNT: usize = 10;
+-
+ #[derive(Serialize)]
+ #[serde(rename_all = "camelCase")]
+ pub struct ManifestPreview<'a> {
+@@ -68,13 +66,21 @@ pub struct CatalogsWithExtra<'a> {
+     pub spotlight: Option<Loadable<Vec<MetaItemPreview<'a>>, String>>,
+ }
+ 
++/// MyStremio: merge every loaded page (deduped by id, no 10-item cap) so
++/// `CatalogsWithExtra::LoadNextPage` results reach the board rows.
+ fn catalog_items(
+-    meta_items: &[stremio_core::types::resource::MetaItemPreview],
+-) -> Vec<&stremio_core::types::resource::MetaItemPreview> {
+-    meta_items
++    pages: &[CatalogPage<stremio_core::types::resource::MetaItemPreview>],
++) -> Vec<(&ResourceRequest, &stremio_core::types::resource::MetaItemPreview)> {
++    pages
+         .iter()
+-        .unique_by(|meta_item| &meta_item.id)
+-        .take(CATALOG_ITEMS_COUNT)
++        .filter_map(|page| match &page.content {
++            Some(Loadable::Ready(meta_items)) => {
++                Some(meta_items.iter().map(move |meta_item| (&page.request, meta_item)))
++            }
++            _ => None,
++        })
++        .flatten()
++        .unique_by(|(_, meta_item)| &meta_item.id)
+         .collect()
+ }
+ 
+@@ -119,10 +125,11 @@ fn serialize_item<'a>(
+ }
+ 
+ fn serialize_page<'a>(
+-    catalog: &'a CatalogPage<stremio_core::types::resource::MetaItemPreview>,
++    pages: &'a [CatalogPage<stremio_core::types::resource::MetaItemPreview>],
+     ctx: &'a Ctx,
+     streaming_server: &StreamingServer,
+ ) -> Option<ResourceLoadable<'a>> {
++    let catalog = pages.first()?;
+     ctx.profile
+         .addons
+         .iter()
+@@ -153,16 +160,17 @@ fn serialize_page<'a>(
+                 },
+             },
+             content: match &catalog.content {
+-                Some(Loadable::Ready(meta_items)) => {
+-                    let poster_shape = meta_items.first().map(|meta_item| &meta_item.poster_shape);
++                Some(Loadable::Ready(_)) => {
++                    let items = catalog_items(pages);
++                    let poster_shape = items.first().map(|&(_, meta_item)| &meta_item.poster_shape);
+                     Some(Loadable::Ready(
+-                        catalog_items(meta_items)
++                        items
+                             .into_iter()
+-                            .map(|meta_item| {
++                            .map(|(request, meta_item)| {
+                                 serialize_item(
+                                     meta_item,
+                                     poster_shape.unwrap_or(&meta_item.poster_shape),
+-                                    &catalog.request,
++                                    request,
+                                     ctx,
+                                     streaming_server,
+                                 )
+@@ -219,8 +227,7 @@ impl<'a> CatalogsWithExtra<'a> {
+             catalogs: catalogs_with_extra
+                 .catalogs
+                 .iter()
+-                .filter_map(|catalog| catalog.first())
+-                .filter_map(|catalog| serialize_page(catalog, ctx, streaming_server))
++                .filter_map(|pages| serialize_page(pages, ctx, streaming_server))
+                 .collect::<Vec<_>>(),
+             spotlight: serialize_spotlight(&catalogs_with_extra.spotlight, ctx, streaming_server),
+         }

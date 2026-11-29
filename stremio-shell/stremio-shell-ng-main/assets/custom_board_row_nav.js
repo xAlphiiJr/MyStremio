@@ -144,8 +144,8 @@
       : '';
     const css = `
       /* Never overflow-x on board-content (clips hero → grey stripe).
-         Contain row ancestors only — exclude hero-row so hero can stay full-bleed. */
-      #app [class*="board-container"] [class*="board-content"] > :not([class*="hero-row"]),
+         Contain row ancestors only — exclude the Spotlight hero so it can stay full-bleed. */
+      #app [class*="board-container"] [class*="board-content"] > :not([class*="spotlight"]),
       #app [class*="board-container"] [class*="board-row"],
       #app [class*="board-container"] [class*="continue-watching-row"] {
         max-width: 100%;

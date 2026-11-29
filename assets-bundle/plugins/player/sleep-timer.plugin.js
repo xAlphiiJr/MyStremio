@@ -27,8 +27,7 @@
   const ANIME4K_BTN_ID = 'mystremio-anime4k-btn';
   const CONTRIBUTE_BTN_ID = 'tidb-contribute-btn';
   const CAST_BTN_ID = 'mystremio-cast-overlay-btn';
-  const ICON_SIZE = '2.0rem';
-  const PANEL_VERSION = '4';
+  const PANEL_VERSION = '5';
   const SETTING_RUNNING = 'running';
   const SETTING_REMAINING = 'remaining';
   const SETTING_ACTION = 'action';
@@ -911,10 +910,10 @@
    */
   function buildMoonIcon(svgClass) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('viewBox', '-1 -1 26 26');
     svg.setAttribute('fill', 'none');
     svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-width', '1.625');
     svg.setAttribute('stroke-linecap', 'round');
     svg.setAttribute('stroke-linejoin', 'round');
     if (svgClass) svg.setAttribute('class', svgClass);
@@ -931,17 +930,10 @@
    * @param {Element} button
    */
   function replaceButtonIcon(button) {
-    const iconWrap = button.querySelector('[class*="icon"]');
-    const refSvg = button.querySelector('svg');
-    const svgClass = refSvg?.getAttribute('class') || '';
-    const svg = buildMoonIcon(svgClass);
-    if (iconWrap) {
-      iconWrap.replaceChildren(svg);
-    } else if (refSvg) {
-      refSvg.replaceWith(svg);
-    } else {
-      button.appendChild(svg);
-    }
+    const svg = buildMoonIcon(button.querySelector('svg')?.getAttribute('class') || '');
+    const icon = button.querySelector('svg');
+    if (icon) icon.replaceWith(svg);
+    else button.appendChild(svg);
   }
 
   function getButtonTemplate() {
@@ -1045,201 +1037,50 @@
       (document.head || document.documentElement).appendChild(style);
     }
     style.textContent = `
-      #${BTN_ID} {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        flex: none !important;
-        position: relative !important;
-        z-index: 2 !important;
-        overflow: visible !important;
-        pointer-events: auto !important;
-      }
-      #${BTN_ID} [class*="button-container"] { display: none !important; }
-      #${BTN_ID} [class*="icon"],
-      #${BTN_ID} svg {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        width: ${ICON_SIZE} !important;
-        height: ${ICON_SIZE} !important;
-        min-width: ${ICON_SIZE} !important;
-        min-height: ${ICON_SIZE} !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        line-height: 0 !important;
-      }
-      #${BTN_ID} svg {
-        flex: none !important;
-        fill: none !important;
-        stroke: currentColor !important;
-        pointer-events: none !important;
-      }
-      #${BTN_ID}.active,
-      #${BTN_ID}.is-armed {
-        background: rgba(255, 255, 255, 0.12) !important;
-      }
       #${BADGE_ID} {
         position: fixed;
         z-index: 2147483000;
         display: inline-flex;
         align-items: center;
-        gap: 0.35rem;
-        padding: 0.28rem 0.55rem;
+        gap: 0.5rem;
+        height: 2rem;
+        padding: 0 0.75rem;
         border-radius: 999px;
         border: 1px solid rgba(255, 255, 255, 0.14);
-        background: rgba(42, 42, 46, 0.58);
+        background: rgba(42, 42, 46, 0.88);
         box-shadow: 0 8px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-        font-size: 0.75rem;
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
-        letter-spacing: 0.02em;
-        line-height: 1.2;
         white-space: nowrap;
         color: #fff;
         pointer-events: none;
       }
       #${BADGE_ID} .mystremio-sleep-badge-moon {
-        width: 0.9rem;
-        height: 0.9rem;
+        width: 1rem;
+        height: 1rem;
         flex: none;
-        fill: none;
-        stroke: currentColor;
+      }
+      #${BADGE_ID} .mystremio-sleep-badge-time {
+        font-size: 0.875rem;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
       }
       #${BADGE_ID}[hidden] {
         display: none !important;
       }
-      #${PANEL_ID} {
-        position: fixed;
-        z-index: 2147483000;
-        width: min(18rem, calc(100vw - 2rem));
-        padding: 0.65rem 0.75rem 0.75rem;
-        border-radius: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        background: rgba(42, 42, 46, 0.58);
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-        color: #fff;
-        font-family: inherit;
-        font-size: 0.78rem;
-        line-height: 1.2;
-        display: none;
-        pointer-events: auto;
-      }
-      #${PANEL_ID}.open { display: block; }
-      #${PANEL_ID} .mystremio-sleep-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.5rem;
-        margin-bottom: 0.55rem;
-      }
-      #${PANEL_ID} .mystremio-sleep-title {
-        font-size: 0.82rem;
-        font-weight: 600;
-      }
-      #${PANEL_ID} .mystremio-sleep-close {
-        border: none;
-        background: transparent;
-        color: rgba(255, 255, 255, 0.55);
-        font-size: 1rem;
-        line-height: 1;
-        cursor: pointer;
-        width: 1.2rem;
-        height: 1.2rem;
-        border-radius: 6px;
-      }
-      #${PANEL_ID} .mystremio-sleep-close:hover {
-        background: rgba(255, 255, 255, 0.08);
-        color: rgba(255, 255, 255, 0.9);
-      }
-      #${PANEL_ID} .mystremio-sleep-label {
-        display: block;
-        margin: 0.45rem 0 0.3rem;
-        color: rgba(255, 255, 255, 0.62);
-        font-size: 0.68rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-      }
-      #${PANEL_ID} .mystremio-sleep-chips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.35rem;
-      }
-      #${PANEL_ID} .mystremio-sleep-chips button {
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 999px;
-        padding: 0.32rem 0.62rem;
-        color: rgba(255, 255, 255, 0.88);
-        background: rgba(255, 255, 255, 0.08);
-        cursor: pointer;
-        font-size: 0.72rem;
-        font-weight: 600;
-      }
-      #${PANEL_ID} .mystremio-sleep-chips button.is-active {
-        background: rgba(255, 255, 255, 0.28);
-        border-color: rgba(255, 255, 255, 0.4);
-      }
-      #${PANEL_ID}.is-armed .mystremio-sleep-chips button,
-      #${PANEL_ID}.is-armed .mystremio-sleep-stepper button {
-        opacity: 0.4;
-        pointer-events: none;
-        cursor: default;
-      }
       #${PANEL_ID} [data-sleep-time] {
-        display: flex;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
         align-items: center;
-        justify-content: center;
-        gap: 0.45rem;
-        margin: 0.7rem 0 0.35rem;
+        gap: 1rem;
+        margin-top: 1rem;
       }
-      #${PANEL_ID} [data-sleep-time][hidden] { display: none !important; }
-      #${PANEL_ID} .mystremio-sleep-stepper {
-        display: flex;
-        align-items: center;
-        gap: 0.25rem;
-      }
-      #${PANEL_ID} .mystremio-sleep-stepper button {
-        width: 1.55rem;
-        height: 1.55rem;
-        border-radius: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        background: rgba(255, 255, 255, 0.08);
-        color: #fff;
-        cursor: pointer;
-        font-size: 0.95rem;
-        line-height: 1;
-      }
-      #${PANEL_ID} .mystremio-sleep-stepper button:hover {
-        background: rgba(255, 255, 255, 0.18);
-      }
-      #${PANEL_ID} .mystremio-sleep-stepper span {
-        min-width: 1.6rem;
+      #${PANEL_ID} [data-sleep-time][hidden] { display: none; }
+      #${PANEL_ID} [data-sleep-time] span {
         text-align: center;
+        font-size: 1rem;
+        font-weight: 600;
         font-variant-numeric: tabular-nums;
-        font-weight: 700;
-        font-size: 0.95rem;
       }
-      #${PANEL_ID} .mystremio-sleep-colon {
-        font-weight: 700;
-        opacity: 0.7;
-      }
-      #${PANEL_ID} [data-sleep-start] {
-        width: 100%;
-        margin-top: 0.65rem;
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        border-radius: 10px;
-        padding: 0.45rem 0.7rem;
-        background: rgba(255, 255, 255, 0.14);
-        color: #fff;
-        font-weight: 700;
-        cursor: pointer;
-      }
-      #${PANEL_ID} [data-sleep-start]:hover {
-        background: rgba(255, 255, 255, 0.22);
-      }
+      #${PANEL_ID}.is-armed [data-sleep-time] span { opacity: 0.8; }
       html.${OVERLAY_LOCK_CLASS} [class*="player-container"] { cursor: default !important; }
       html.${OVERLAY_LOCK_CLASS} [class*="player-container"] [class*="nav-bar-layer"],
       html.${OVERLAY_LOCK_CLASS} [class*="player-container"] [class*="control-bar-layer"],
@@ -1275,38 +1116,40 @@
 
     panel = document.createElement('div');
     panel.id = PANEL_ID;
+    panel.className = 'mystremio-player-panel';
     panel.dataset.mystremioSleepVersion = PANEL_VERSION;
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', 'Sleep Timer');
     panel.innerHTML = `
-      <div class="mystremio-sleep-header">
-        <span class="mystremio-sleep-title">Sleep Timer</span>
-        <button type="button" class="mystremio-sleep-close" data-sleep-close aria-label="Close">×</button>
+      <div class="mystremio-panel-header">
+        <span class="mystremio-panel-title">Sleep timer</span>
+        <button type="button" class="mystremio-panel-icon-btn" data-sleep-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="M6 6l12 12"></path></svg></button>
       </div>
-      <span class="mystremio-sleep-label">Actions</span>
-      <div class="mystremio-sleep-chips" data-sleep-actions role="group" aria-label="Actions"></div>
-      <span class="mystremio-sleep-label">When</span>
-      <div class="mystremio-sleep-chips" data-sleep-triggers role="group" aria-label="Trigger"></div>
+      <span class="mystremio-panel-label">Actions</span>
+      <div class="mystremio-panel-row" data-sleep-actions role="group" aria-label="Actions"></div>
+      <span class="mystremio-panel-label">When</span>
+      <div class="mystremio-panel-row" data-sleep-triggers role="group" aria-label="Trigger"></div>
       <div data-sleep-time>
-        <div class="mystremio-sleep-stepper">
-          <button type="button" data-h-minus aria-label="Decrease hours">−</button>
+        <div class="mystremio-panel-stepper">
+          <button type="button" class="mystremio-panel-chip" data-h-minus aria-label="Decrease hours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
           <span data-sleep-hours>00</span>
-          <button type="button" data-h-plus aria-label="Increase hours">+</button>
+          <button type="button" class="mystremio-panel-chip" data-h-plus aria-label="Increase hours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
         </div>
-        <span class="mystremio-sleep-colon">:</span>
-        <div class="mystremio-sleep-stepper">
-          <button type="button" data-m-minus aria-label="Decrease minutes">−</button>
+        <span>:</span>
+        <div class="mystremio-panel-stepper">
+          <button type="button" class="mystremio-panel-chip" data-m-minus aria-label="Decrease minutes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
           <span data-sleep-minutes>30</span>
-          <button type="button" data-m-plus aria-label="Increase minutes">+</button>
+          <button type="button" class="mystremio-panel-chip" data-m-plus aria-label="Increase minutes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
         </div>
       </div>
-      <button type="button" data-sleep-start>Start</button>
+      <button type="button" class="mystremio-panel-primary" data-sleep-start>Start</button>
     `;
 
     const actions = panel.querySelector('[data-sleep-actions]');
     for (const option of ACTIONS) {
       const btn = document.createElement('button');
       btn.type = 'button';
+      btn.className = 'mystremio-panel-chip';
       btn.textContent = option.label;
       btn.setAttribute('data-value', option.value);
       btn.addEventListener('click', (event) => {
@@ -1323,6 +1166,7 @@
     for (const option of TRIGGERS) {
       const btn = document.createElement('button');
       btn.type = 'button';
+      btn.className = 'mystremio-panel-chip';
       btn.textContent = option.label;
       btn.setAttribute('data-value', option.value);
       btn.addEventListener('click', (event) => {
@@ -1496,7 +1340,7 @@
         closePanel();
       }
     };
-    document.addEventListener('keydown', keyHandler);
+    document.addEventListener('keydown', keyHandler, true);
   }
 
   function unbindPanelHandlers() {
@@ -1507,7 +1351,7 @@
       outsideHandler = null;
     }
     if (keyHandler) {
-      document.removeEventListener('keydown', keyHandler);
+      document.removeEventListener('keydown', keyHandler, true);
       keyHandler = null;
     }
   }

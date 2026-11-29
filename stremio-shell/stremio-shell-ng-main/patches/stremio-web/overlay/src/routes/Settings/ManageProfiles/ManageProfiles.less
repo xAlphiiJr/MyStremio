@@ -1,0 +1,257 @@
+// MyStremio: Settings > Manage Profiles. Rows, groups and buttons come from the shared settings components.
+
+@import (reference) '~stremio/common/screen-sizes.less';
+
+.strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+
+    .card {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.2rem;
+        width: 8.75rem;
+        padding: 1rem 0.5rem 0.9rem;
+        border-radius: 1.25rem;
+
+        .avatar, .add {
+            flex: none;
+            width: 5rem;
+            height: 5rem;
+            margin-bottom: 0.6rem;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            background-color: var(--overlay-color);
+        }
+
+        .avatar {
+            object-fit: cover;
+        }
+
+        .add {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary-foreground-color);
+
+            .icon {
+                width: 1.6rem;
+                height: 1.6rem;
+            }
+        }
+
+        .name {
+            max-width: 100%;
+            font-weight: 600;
+            text-align: center;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            color: var(--primary-foreground-color);
+        }
+
+        .role {
+            min-height: 1.2rem;
+            font-size: 0.85rem;
+            color: var(--primary-foreground-color);
+            opacity: 0.6;
+        }
+
+        &.selected {
+            background-color: var(--overlay-color);
+
+            .avatar, .add {
+                border-color: var(--primary-accent-color);
+            }
+        }
+
+        &:hover, &:focus {
+            outline: var(--focus-outline-size) solid var(--primary-foreground-color);
+        }
+    }
+}
+
+.limit {
+    margin: 1rem 0 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--primary-foreground-color);
+    opacity: 0.6;
+}
+
+.label {
+    font-size: 0.9rem;
+    color: var(--primary-foreground-color);
+    opacity: 0.7;
+}
+
+.name-field {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+
+    .avatar {
+        flex: none;
+        width: 5.5rem;
+        height: 5.5rem;
+        border-radius: 50%;
+        border: 2px solid var(--primary-accent-color);
+        object-fit: cover;
+        background-color: var(--overlay-color);
+    }
+
+    .field {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .input {
+        width: 100%;
+        height: 3rem;
+        padding: 0 1.25rem;
+        border-radius: 3rem;
+        border: 1px solid transparent;
+        font-size: 1rem;
+        color: var(--primary-foreground-color);
+        background-color: var(--overlay-color);
+
+        &:focus {
+            border-color: var(--primary-foreground-color);
+        }
+    }
+}
+
+.avatars {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+    gap: 0.75rem;
+    margin-top: 0.9rem;
+
+    .avatar-option {
+        aspect-ratio: 1;
+        padding: 3px;
+        border-radius: 50%;
+        border: 2px solid transparent;
+        opacity: 0.6;
+        transition: opacity 0.15s, border-color 0.15s;
+
+        .image {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            background-color: var(--overlay-color);
+        }
+
+        &.selected {
+            opacity: 1;
+            border-color: var(--primary-accent-color);
+        }
+
+        &:hover, &:focus {
+            opacity: 1;
+        }
+
+        &:focus {
+            outline: var(--focus-outline-size) solid var(--primary-foreground-color);
+        }
+    }
+}
+
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.pin-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 1.25rem 2rem;
+    padding: 0.25rem 1.25rem 1.25rem;
+
+    .pin-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .buttons {
+        flex: 1;
+    }
+}
+
+.addon .uninstall {
+    flex: none;
+    display: flex;
+    align-items: center;
+    height: 2.25rem;
+    padding: 0 1rem;
+    border-radius: 2.25rem;
+    font-size: 0.9rem;
+    color: var(--primary-foreground-color);
+    opacity: 0.7;
+
+    &:hover, &:focus {
+        opacity: 1;
+        background-color: var(--overlay-color);
+    }
+}
+
+.submit {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 1.5rem;
+}
+
+.delete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 3rem;
+
+    .message {
+        flex: 1 1 20rem;
+        margin: 0;
+        font-size: 0.9rem;
+        line-height: 1.5;
+        color: var(--primary-foreground-color);
+        opacity: 0.8;
+    }
+}
+
+@media only screen and (max-width: @minimum) {
+    .strip .card {
+        width: 7rem;
+
+        .avatar, .add {
+            width: 4rem;
+            height: 4rem;
+        }
+    }
+
+    .name-field {
+        gap: 1rem;
+
+        .avatar {
+            width: 4.5rem;
+            height: 4.5rem;
+        }
+    }
+
+    .delete {
+        margin-top: 1.5rem;
+    }
+}
