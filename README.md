@@ -76,7 +76,7 @@ MyStremio offers its own UI enhancements and combines it with already existing p
 
 #### 🏠 Board hero home view
 
-The board opens with a hero banner that rotates through 10 titles, with a timer showing when the next one comes up. Since 3.0.0 it is Stremio's own Spotlight, restyled for MyStremio. Click "Watch now" to instantly play a stream matching the quick play settings and your set language (using your set favorite languages as fallback). The stream loads on its own fullscreen loading screen.
+The board opens with a hero banner that rotates through 10 titles, with a timer showing when the next one comes up. Since 3.0.0 it is Stremio's own Spotlight, restyled for MyStremio, and you can pick up to 3 catalogs for it under **Settings → Interface**. Click "Watch now" to instantly play a stream matching the quick play settings and your set language (using your set favorite languages as fallback). The stream loads on its own fullscreen loading screen.
 
 ![Board Hero Home](./images/01-board-hero.png)
 
@@ -120,7 +120,7 @@ In the Stremio settings you will find the **MyStremio** group. Besides the Quick
 - **Content** lets you reorder and hide catalogs and stream addons, see [Content and Addons](#️-content-and-addons).
 - **Plugins** can be managed directly from settings, each with its own settings, including quick access to the plugins folder. There are MyStremio exclusive plugins and communtiy made plugins built into to installer. The following plugins from [REVENGE977's/stremio-enhanced](https://github.com/REVENGE977/stremio-enhanced) are tested and work with MyStremio: Enhanced Title Bar by Fxy, EnhancedCovers by Fxy, SlashtoSearch by REVENGE977. Data Enrichment by MrBlu03 is slightly tuned to fit into MyStremio.
 - **API Keys** are managed centrally at the top of the Plugins page (one key for all installed plugins that need it).
-- **Preload** settings (Extras) determine how much of the video gets buffered ahead. You can chose from buffering only the next 10 seconds, the entire file or a custom duration in seconds.
+- **Preload** settings (Extras) determine how much of the video gets buffered ahead. You can chose from buffering only the next 10 seconds, the entire file or a custom duration (10 to 600 seconds).
 - **Library** CSV (Extras) can be imported or exported to keep your library safe or import it on another device, for movies, series or both. Your library collections have their own CSV export and import. Updating the app won't remove your collections, but if you decide to uninstall MyStremio and reinstall it in the future you will need the CSV to get them back.
 - **Discord** Rich Presence (Extras) by [REVENGE977](https://github.com/REVENGE977/) shows additional info including the poster of the title you are currently watching. You can choose whether the paused and browsing states are shown.
 - **MyStremio on GitHub** and **Update now** are found on the **Help** page. Update now updates immediately without the update pop-up.
@@ -139,7 +139,7 @@ MyStremio supports the profiles of your Stremio account. At startup a "Who's wat
 ### 📺 Player
 
 MyStremio offers some quality of life changes available as plugins so you can enable/disable them to further customize your experience.
-Built in: the mouse wheel raises the volume up to 200%, hovering the seek bar shows the time, and the Stremio player settings for audio passthrough, your own mpv config file and an external player (for example VLC) work in MyStremio.
+Built in: the mouse wheel raises the volume up to 200%, hovering the seek bar shows the time, and the Stremio player settings for audio passthrough, your own mpv config file and an external player (for example VLC) work in MyStremio. Since 3.0.0 all plugin panels and Stremio's own player menus share the same look.
 
 #### ⏱️ Skip Intro Plugin
 
@@ -205,17 +205,24 @@ MyStremio also adds **On/Off toggles** on the Addons page: Disabled addons stay 
 
 ### 3.0.0
 - **Stremio 5.2.0** — MyStremio is now built from the Stremio Web 5.2.0 source code (core 0.67.3) instead of patching the finished app. You get all new Stremio features, including the redesigned settings and details page, and future Stremio updates can be brought in much faster
-- **Hero Banner** — Now based on Stremio's Spotlight and restyled for MyStremio. Shows 10 titles and keeps rotating, with a timer until the next title
-- **Screensaver** — Uses the hero titles, cross-fades between slides and moves the text with every slide to prevent burn-in
+- **Hero Banner** — Now based on Stremio's Spotlight and restyled for MyStremio. NEW: pick up to 3 catalogs for the banner under Settings → Interface
+- **Screensaver** — Now cross-fades between slides and moves the text with every slide to prevent burn-in
 - **Settings** — NEW MyStremio group with native pages: Quick Settings, Content, Plugins (incl. API Keys) and Extras. "MyStremio on GitHub" and "Update now" moved to the Help page
 - **Content** — NEW page to reorder and hide catalogs and stream addons for Board, Discover, Search and Streams. Replaces the catalog order and visibility controls of the addon manager
 - **Profiles** — NEW: switch profiles from the account menu (PIN supported), manage them under Settings → Manage Profiles, and install or uninstall addons on all profiles at once
-- **Extras** — Custom preload duration, stream cache reset, CSV export/import for the library and for collections, more Discord Rich Presence options
-- **Details page** — New Stremio layout with fixed action buttons, stream groups can be collapsed
-- **Interface Size** — Replaces MyStremio's UI scale, now up to 250% and saved per monitor
-- **Player** — Volume up to 200% with the mouse wheel. Hover time on the seek bar and remembering audio/subtitle languages per series are now native Stremio features, so the Hover Timestamps plugin and MyStremio's own language memory were removed
+- **Extras** — NEW custom preload duration from 10 to 600 seconds. The preload options are now simply named after their length, for example "1 minute" or "Entire stream"
+- **Addon Manager** — Cleaner addon page with roomier addon details
+- **Details page** — New Stremio layout with fixed action buttons. Streams are grouped in one collapsible group per addon, so the grouping options of the StreamUI plugin were removed. Ratings, After credits and Available on now share one calmer look
+- **Discover** — NEW program guide for live TV catalogs of addons that support it
+- **Interface Size** — Replaces MyStremio's UI scale. Now a native setting that also works with Ctrl +/-, goes up to 250% and is still saved per monitor
+- **Player** — All player panels have been redesigned with one shared look: same sizes, spacing, buttons and icons that match Stremio's control bar, including a new Anime4K icon
+- **Player** — Plugin panels, Stremio's own player menus and the episode list now share the same, less transparent background (88%), so they stay readable over bright scenes
+- **Player** — Hover time on the seek bar and remembering audio/subtitle languages per series are now native Stremio features, so the Hover Timestamps plugin and MyStremio's own language memory were removed
 - **Player** — Audio passthrough, your own mpv config file and external players (for example VLC) now work in MyStremio
+- **Subtitles** — NEW Stremio setting for bold subtitles
+- **Picture Settings** — The sliders now fill from the center and the reset buttons only show up for changed values
 - **Streaming** — The cache folder can be chosen in the settings
+- **UI** — Polished look across the whole app: calmer colors and shadows, and more consistent text sizes and spacing on the board, library, details page, settings and addon page. Keyboard focus is now visible in the navigation bar, the addon page and the player panels
 - **UI** — Faster startup
 - **Context Menu Fix** — Removed, Stremio now has its own context menu
 
