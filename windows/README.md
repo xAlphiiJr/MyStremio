@@ -67,8 +67,6 @@ MyStremio offers its own UI enhancements and combines it with already existing p
 
 The board opens with a hero banner that rotates through 10 titles, with a timer showing when the next one comes up. Since 3.0.0 it is Stremio's own Spotlight, restyled for MyStremio, and you can pick up to 3 catalogs for it under **Settings → Interface**. Click "Watch now" to instantly play a stream matching the quick play settings and your set language (using your set favorite languages as fallback). The stream loads on its own fullscreen loading screen.
 
-![Board tour: hero banner, rows and hover panel](../docs/media/windows-board-tour.gif)
-
 #### Hover metadata in catalogs
 
 While browsing catalogs, hover cards show key information (ratings, plot, genres, cast) without forcing a page change. NEW for 2.5.0: Now features a play button to instantly play a file matching the preferences set in the quick settings.

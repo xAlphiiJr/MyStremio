@@ -18,7 +18,7 @@ quick play, skip intro, profiles, stream groups, content ordering and more.
 
 </div>
 
-![MyStremio on Windows: Spotlight hero, catalog rows and the hover panel](docs/media/windows-board-tour.gif)
+![MyStremio on Windows, Android and LG webOS](docs/media/mystremio-platforms.jpg)
 
 > MyStremio is an independent community project and is not affiliated with official Stremio.
 
@@ -30,11 +30,10 @@ The same ideas run on every screen. Pick your languages and quality once and **W
 
 ## Pick your platform
 
-| | | |
+| [Windows](windows/README.md) | [Android](android/README.md) | [LG webOS](webos/README.md) |
 |---|---|---|
-| **[Windows](windows/README.md)**<br>The full desktop app with mpv, every plugin, themes and the in-app updater.<br><br>[Download the installer](https://github.com/xAlphiiJr/MyStremio/releases/latest) | **[Android](android/README.md)**<br>One APK for phones, tablets and Android TV, with downloads for offline watching.<br><br>[Download the APK](https://github.com/xAlphiiJr/MyStremio/releases?q=android-v&expanded=true) | **[LG webOS](webos/README.md)**<br>A TV interface built for the remote, with HDR, Dolby Vision and Atmos via the TV's own player.<br><br>[Download the .ipk](https://github.com/xAlphiiJr/MyStremio/releases?q=webos-v&expanded=true) |
-| <img src="docs/media/windows-details.jpg" alt="Title page on Windows" width="300"> | <img src="docs/media/android-board.jpg" alt="Board on Android" width="150"> | <img src="docs/media/webos-rows.jpg" alt="Board rows on webOS" width="300"> |
-
+| The full desktop app with mpv, every plugin, themes and the in-app updater. | One APK for phones, tablets and Android TV, with downloads for offline watching. | A TV interface built for the remote, with HDR, Dolby Vision and Atmos via the TV's own player. |
+| [Download the installer](https://github.com/xAlphiiJr/MyStremio/releases/latest) | [Download the APK](https://github.com/xAlphiiJr/MyStremio/releases?q=android-v&expanded=true) | [Download the .ipk](https://github.com/xAlphiiJr/MyStremio/releases?q=webos-v&expanded=true) |
 ## Highlights
 
 **Home and discovery**
