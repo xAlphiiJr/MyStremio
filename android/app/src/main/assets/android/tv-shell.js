@@ -1,0 +1,139 @@
+// Android TV: connects the TV interface (the pages of MyStremio for webOS) to the Android app.
+// Its player then plays through mpv, like on the phone, instead of the TV browser's own video element.
+(function () {
+  'use strict';
+  function send(event, args) {
+    // The pages paint the player black (the webOS video sits inside the page); mpv draws behind the page, so
+    // from the moment a video is asked for the page has to be see-through there (the style is added below).
+    if (event === 'mpv-command' && args[0] === 'loadfile') { asked = true; document.documentElement.classList.add('mpv'); }
+    // mpv only draws a box behind subtitles in this style; the colour ("#AARRGGBB") alone changes nothing.
+    if (event === 'mpv-set-prop' && args[0] === 'sub-back-color') send('mpv-set-prop', ['sub-border-style', /^#00/.test(args[1]) ? 'outline-and-shadow' : 'background-box']);
+    MyStremioNative.postMessage(JSON.stringify({ id: 1, args: [event, args] }));
+  }
+
+  // What stremio-video's ShellVideo expects of a shell. It never removes a listener, so a new video replaces the old one's.
+  var listeners = {}, seen = {}, errors = [], asked = false, answers = 0;
+  window.__mystremioShell = { send: send, on: function (event, fn) { listeners[event] = fn; } };
+  // Called from Kotlin with each message of the app.
+  window.__mystremioShellDeliver = function (data) {
+    var msg, args;
+    try { msg = JSON.parse(data); } catch (e) { return; }
+    if (msg.stremioCustom && replies[msg.id]) {
+      var done = replies[msg.id];
+      delete replies[msg.id];
+      return done(msg.result);
+    }
+    args = msg.args;
+    if (!args) return;
+    if (args[0] === 'mpv-prop-change') { seen[args[1].name] = args[1].data; answers++; }
+    if (args[0] === 'mpv-log') { errors = errors.concat(args[1]).slice(-12); diagnose(); }
+    if (listeners[args[0]]) listeners[args[0]](args[1]);
+  };
+
+  // A TV has no log to look at. If a video has not started after 15 s, the player says what mpv has and has
+  // not delivered and shows mpv's last messages, so a photo of the screen is enough to find the cause.
+  var waitTimer = 0, waited = false;
+  function diagnose() {
+    var box = document.getElementById('pdiag');
+    if (!box) return;
+    var started = seen.duration > 0 && seen['video-params'] && seen['paused-for-cache'] === false;
+    box.textContent = !waited || started ? '' : ['Still loading. Asked mpv to play: ' + (asked ? 'yes' : 'no') + ' · answers from mpv: ' + answers +
+      ' (version ' + (seen['mpv-version'] || 'none') + ') · file opened: ' + (seen.duration > 0 ? 'yes' : 'no') + ' · picture: ' + (seen['video-params'] ? 'yes' : 'no') +
+      ' · waiting for data: ' + (seen['paused-for-cache'] === false ? 'no' : 'yes')].concat(errors).join('\n');
+  }
+  function playerOpened(open) {
+    clearTimeout(waitTimer);
+    waited = false;
+    // Not cleared on opening: the video is created, and mpv starts answering, before the player is shown.
+    if (!open) { seen = {}; errors = []; asked = false; answers = 0; document.documentElement.classList.remove('mpv'); }
+    if (open) waitTimer = setTimeout(function () { waited = true; diagnose(); }, 15000);
+    diagnose();
+  }
+
+  // Android's Back button is not a key the page sees, and its media keys arrive with other codes than on an LG
+  // remote. The app (MainActivity) hands them over with the codes the pages listen for (nav.js); Escape is Back.
+  window.__mystremioKey = function (code, repeat) {
+    var e = new Event('keydown', { bubbles: true, cancelable: true });
+    e.keyCode = code;
+    e.repeat = !!repeat;
+    (document.activeElement || document.body).dispatchEvent(e);
+  };
+  window.__mystremioBack = function () { window.__mystremioKey(27); };
+  // Back on the start page: the pages ask the TV to leave the app.
+  window.webOSSystem = { platformBack: function () { send('tv-leave'); } };
+
+  // The webOS system calls of the pages (nav.js, data.js), answered by Android. Without them the pages take the
+  // device for a desktop browser: no skip times from services that refuse browsers (IntroDB), no opening of
+  // web pages, and an empty "This TV" in Settings > Help.
+  var replies = {}, nextId = 0;
+  function native(method, params, done) {
+    replies[++nextId] = done;
+    MyStremioNative.postMessage(JSON.stringify({ stremioCustom: true, id: nextId, method: method, params: params }));
+  }
+  window.PalmServiceBridge = function () {};
+  window.PalmServiceBridge.prototype.cancel = function () { this.onservicecallback = null; };
+  window.PalmServiceBridge.prototype.call = function (uri, json) {
+    var bridge = this, params = JSON.parse(json);
+    // "Mozilla/5.0 (Linux; Android 9; MiTV-MSSP3 Build/PI; wv) ..."
+    var device = /Android ([^;)]+); ([^;)]+?)(?: Build\/|[;)])/.exec(navigator.userAgent) || [];
+    var answer = function (result) {
+      setTimeout(function () { if (bridge.onservicecallback) bridge.onservicecallback(JSON.stringify(result)); }, 0);
+    };
+    if (/systemproperty\/getSystemInfo$/.test(uri)) answer({ returnValue: true, modelName: device[2] || '', sdkVersion: device[1] ? 'Android ' + device[1] : '' });
+    // The formats the TV decodes itself: mpv decodes DTS and TrueHD in software, so no stream is ranked down for them.
+    else if (/config\/getConfigs$/.test(uri)) answer({ returnValue: true, configs: { 'tv.model.edidType': 'dts truehd' } });
+    else if (/applicationManager\/launch$/.test(uri)) native('open-external-url', { url: params.params && params.params.target }, function (ok) { answer({ returnValue: ok === true }); });
+    // The webOS app's own service (service/proxy.js); MainActivity.tvFetch does the same.
+    else if (/mystremio\.service\/fetch$/.test(uri)) native('tv-fetch', params, answer);
+    else answer({ returnValue: false, errorCode: -1, errorText: 'not on Android' });
+  };
+
+  // The stream names of the list in Android TV's "Watch next" row.
+  var sentWatchNext = '', watchNextTimer = 0;
+  function syncWatchNext() {
+    if (!window.Core) return;
+    window.Core.getState('continue_watching_preview').then(function (state) {
+      var items = ((state && state.items) || []).map(function (item) {
+        var links = item.deepLinks || {};
+        return { id: item._id, name: item.name, type: item.type, poster: item.poster, progress: item.progress || 0,
+          route: links.metaDetailsStreams || links.metaDetailsVideos || '' };
+      });
+      var json = JSON.stringify(items);
+      // An empty list right after the start only means the library has not loaded yet.
+      if (json === sentWatchNext || (!items.length && !sentWatchNext)) return;
+      sentWatchNext = json;
+      MyStremioNative.postMessage(JSON.stringify({ stremioCustom: true, id: 0, method: 'watch-next', params: { items: items } }));
+    }).catch(function () {});
+  }
+  // The list changes when a video was watched, i.e. after leaving the player; the two timers cover the start.
+  window.addEventListener('hashchange', function () { clearTimeout(watchNextTimer); watchNextTimer = setTimeout(syncWatchNext, 3000); });
+  setTimeout(syncWatchNext, 8000);
+  setTimeout(syncWatchNext, 30000);
+
+  document.addEventListener('DOMContentLoaded', function () {
+    // stremio-core needs a WebView from 2021 or later; older ones stop with an error nobody can read on a TV.
+    var chrome = /Chrome\/(\d+)/.exec(navigator.userAgent);
+    if (chrome && +chrome[1] < 96) {
+      document.body.innerHTML = '<p style="margin:200px;font-size:40px">This TV\'s "Android System WebView" is too old (version ' + chrome[1] +
+        ', needed: 96). Update it in the Play Store, or install a newer one from a USB stick, and start MyStremio again.</p>';
+      return;
+    }
+    // The video is drawn behind the page: the app makes the page see-through while the player is open.
+    // Dim: the TV interface darkens with a black veil over the video. On this kind of TV the page cannot
+    // darken the video layer under it, so the veil is dropped and mpv darkens the picture (contrast -100..0).
+    var pvideo = document.getElementById('pvideo'), dim = 0;
+    document.head.insertAdjacentHTML('beforeend', '<style>#pvideo::after{display:none}html.mpv,html.mpv body,html.mpv #player{background:none}</style>');
+    new MutationObserver(function () {
+      var now = parseFloat(pvideo.style.getPropertyValue('--dim')) || 0;
+      if (now !== dim) send('mpv-set-prop', ['contrast', String(Math.round(-(dim = now) * 100))]);
+    }).observe(pvideo, { attributes: true, attributeFilter: ['style'] });
+    var player = document.getElementById('player'), open = false;
+    player.insertAdjacentHTML('beforeend', '<pre id="pdiag" style="position:absolute;top:40px;left:80px;right:80px;margin:0;white-space:pre-wrap;font:20px/1.3 inherit;color:#ddd;text-shadow:0 0 6px #000"></pre>');
+    new MutationObserver(function () {
+      if (open === !player.hidden) return;
+      send('webview-set-background', { transparent: open = !player.hidden });
+      playerOpened(open);
+    }).observe(player, { attributes: true, attributeFilter: ['hidden'] });
+    send('mystremio-ui-ready');
+  });
+})();

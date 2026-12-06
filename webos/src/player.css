@@ -1,0 +1,71 @@
+/* The player screen: everything shown over video uses --panel-video. Tokens are in app.css. */
+#player { position: absolute; z-index: 5; top: 0; left: 0; right: 0; bottom: 0; background: #000; }
+#pvideo { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
+/* Dim: over the video, under the subtitles (which the player puts on z-index 1). */
+#pvideo::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #000; opacity: var(--dim, 0); pointer-events: none; }
+/* Bold subtitles: stremio-video 0.0.105 has no prop for it. Its HTML renderer (addon subtitles) draws into a div
+   it appends here; ::cue covers tracks of the file a browser draws. Tracks the TV draws itself stay as they are. */
+#pvideo.bold > div { font-weight: 700; }
+#pvideo.bold video::cue { font-weight: 700; }
+#pstatus { position: absolute; top: 45%; left: 96px; right: 96px; text-align: center; font-size: 36px; font-weight: 500; text-shadow: 0 0 8px #000; }
+
+/* The display (a TV OSD): the title top left under a light scrim, and at the bottom the seek bar and right under it one
+   row of round icon buttons in the order of the Windows player: play / pause, next episode, dim, back, forward on the
+   left; submit timestamp, cast, subtitles, audio on the right. The icons speak for themselves: no tips.
+   The scrims are light (the picture stays the picture); text carries its own shadow so it reads on a bright frame. */
+#osd { position: absolute; top: 0; left: 0; right: 0; bottom: 0; transition: opacity .2s; }
+#osd.hide { opacity: 0; pointer-events: none; }
+/* OLED: paused for a while, the display steps back (player.js) */
+#osd.rest { opacity: .4; }
+#ptop { position: absolute; top: 0; left: 0; right: 0; padding: 56px 96px 72px; background: linear-gradient(180deg, rgba(0, 0, 0, .5) 0, rgba(0, 0, 0, .3) 55%, rgba(0, 0, 0, 0) 100%); }
+#pbot { position: absolute; bottom: 0; left: 0; right: 0; padding: 136px 96px 56px; background: linear-gradient(0deg, rgba(0, 0, 0, .35) 0, rgba(0, 0, 0, .35) 60%, rgba(0, 0, 0, .2) 78%, rgba(0, 0, 0, .07) 92%, rgba(0, 0, 0, 0) 100%); }
+#ptop h2 { height: 48px; font-size: 36px; line-height: 48px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, .8), 0 0 12px rgba(0, 0, 0, .6); }
+#psub { height: 32px; margin-top: 4px; font-size: 24px; line-height: 32px; font-weight: 500; color: rgba(255, 255, 255, .8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, .8), 0 0 12px rgba(0, 0, 0, .6); }
+#psub:empty { display: none; }
+#osd .bar { display: flex; align-items: center; margin-bottom: 16px; }
+#osd .bar > span { width: 128px; font-size: 24px; line-height: 32px; font-weight: 600; text-shadow: 0 1px 2px rgba(0, 0, 0, .8), 0 0 12px rgba(0, 0, 0, .6); }
+#pdur { text-align: right; }
+#osd .btns { margin: 0 -8px; display: flex; justify-content: space-between; align-items: center; }
+#osd .btns > div { display: flex; align-items: center; }
+#player #osd .btns button { flex: none; display: flex; align-items: center; justify-content: center; width: 80px; height: 80px; margin: 0 8px; padding: 0; border-radius: 50%; background-color: var(--panel-video); color: #fff; cursor: pointer; }
+#player #osd .btns button:focus, #player #osd .btns button:hover { background-image: linear-gradient(var(--focus), var(--focus)); }
+/* The icons of the Windows player, at its proportion (2.2 of a 4 rem button): Stremio's set for play, pause, next,
+   subtitles and audio; the plugins' line drawings for seek, timestamp and dim. Each carries its own fill and stroke. */
+#osd .btns svg { flex: none; width: 44px; height: 44px; }
+#ppause .play, #ppause.paused .pause { display: none; }
+#ppause.paused .play { display: block; }
+#seek { flex: 1; position: relative; height: 32px; background: none; padding: 0; cursor: pointer; }
+#seek::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .28); }
+#seek i { position: absolute; left: 0; top: 8px; height: 8px; border-radius: 4px; }
+#pbuf { background: rgba(255, 255, 255, .45); }
+#ppos { background: #fff; }
+/* Skip segments on the bar, in the colours of the desktop plugin. */
+#seek .seg { border-radius: 0; }
+#seek .seg.intro { background: rgba(255, 217, 0, .6); }
+#seek .seg.recap { background: rgba(255, 165, 0, .6); }
+#seek .seg.credits { background: rgba(100, 149, 237, .6); }
+#seek .seg.preview { background: rgba(144, 238, 144, .6); }
+/* Focus: no frame, a knob at the playhead. */
+#seek:focus { border-color: transparent; }
+#seek:focus #ppos::after { content: ""; position: absolute; right: -12px; top: -8px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px rgba(0, 0, 0, .5); }
+
+/* Skip Intro plugin: above the right end of the display */
+#pskip { position: absolute; right: 96px; bottom: 216px; height: 72px; padding: 0 28px; border-radius: 999px; background: var(--panel-video); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); font-size: 28px; line-height: 40px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+#pskip:focus { background: linear-gradient(var(--focus), var(--focus)), var(--panel-video); background-clip: padding-box; color: #fff; }
+
+/* While the player is open, the side panel is the Windows player panel: a glass bubble above the right end of the
+   controls (they stay in view), as tall as its content. Its rows are the pills of the rest of the app; a value sits
+   right in the muted colour, as on the settings lines; a row of choices shares the width evenly. */
+#player:not([hidden]) ~ #menu { top: auto; bottom: 192px; max-height: 832px; padding: 24px; background: var(--panel-video); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 8px 32px rgba(0, 0, 0, .38); }
+#player:not([hidden]) ~ #menu h3 { margin: 0 4px 16px 20px; font-size: 32px; line-height: 40px; }
+#player:not([hidden]) ~ #menu p { margin: 20px 4px 8px 20px; color: var(--text-2); }
+#player:not([hidden]) ~ #menu h3 + p { margin-top: 0; }
+#player:not([hidden]) ~ #menu button { height: 64px; padding: 0 24px; border-radius: 999px; background-color: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+#player:not([hidden]) ~ #menu button.on { background-color: rgba(255, 255, 255, .24); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5); }
+#player:not([hidden]) ~ #menu button:focus { background-image: linear-gradient(var(--focus), var(--focus)); }
+#player:not([hidden]) ~ #menu button > em { flex: none; margin-left: auto; padding-left: 24px; font-style: normal; font-weight: 500; color: var(--text-3); }
+#player:not([hidden]) ~ #menu .mrow { gap: 8px; margin-bottom: 8px; }
+#player:not([hidden]) ~ #menu .mrow button { flex: 1 1 0; min-width: max-content; justify-content: center; margin: 0; padding: 0 16px; }
+#player:not([hidden]) ~ #menu .mslider { height: 128px; padding: 16px 32px; border-radius: 32px; }
+#player:not([hidden]) ~ #menu .person { height: 88px; padding: 0 24px 0 8px; text-align: left; }
+#player:not([hidden]) ~ #toast { left: 96px; right: 96px; bottom: 312px; width: fit-content; max-width: none; margin: 0 auto; transform: none; background: var(--panel-video); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }

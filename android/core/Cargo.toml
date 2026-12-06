@@ -1,0 +1,26 @@
+[package]
+name = "mystremio_core"
+version = "0.1.0"
+edition = "2018"
+publish = false
+
+# Compiles the Windows shell's custom_api (ratings, intro skip, plugins, settings,
+# API keys) from the upstream submodule over JNI.
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+flume = "0.11"
+jni = "0.21"
+# rustls: Android has no system OpenSSL for native-tls.
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "blocking", "json", "stream"] }
+# Upstream calls `open::that`; on Android the Kotlin shell opens URLs instead.
+open = { package = "mystremio-open-stub", path = "open-stub" }
+
+[profile.release]
+lto = true
+opt-level = "z"
+strip = true

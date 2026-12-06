@@ -1,0 +1,7 @@
+{
+  "id": "com.xalphiijr.mystremio.service",
+  "description": "MyStremio: requests the TV's browser engine refuses",
+  "services": [
+    { "name": "com.xalphiijr.mystremio.service", "description": "MyStremio: requests the TV's browser engine refuses" }
+  ]
+}

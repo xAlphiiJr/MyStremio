@@ -1,0 +1,23 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+core/target/
+
+# Generated at build time from upstream/ and core/
+app/src/main/assets/upstream/
+app/src/main/jniLibs/
+
+# Release signing: never commit
+keystore.properties
+*.jks
+*.keystore
+
+# APKs to hand out (build-apk.bat)
+/apk/
+
+# Android Studio's signed-build output folders
+app/debug/
+app/release/

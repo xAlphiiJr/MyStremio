@@ -1,0 +1,75 @@
+// Gives the web UI the WebView2 API the Windows shell provides (window.chrome.webview),
+// backed by the Android JavascriptInterface. Everything above this speaks the same IPC.
+(function () {
+  // Android WebView has no Media Session API. The player calls it unguarded when it unmounts,
+  // and that throw tears down the player before it ever sends loadfile.
+  if (!navigator.mediaSession) {
+    var noop = function () {};
+    try {
+      Object.defineProperty(navigator, 'mediaSession', {
+        configurable: true,
+        value: { metadata: null, playbackState: 'none', setActionHandler: noop, setPositionState: noop },
+      });
+    } catch (e) {}
+  }
+  if (typeof window.MediaMetadata !== 'function') {
+    window.MediaMetadata = function (init) { Object.assign(this, init || {}); };
+  }
+
+  // TMDB hands out two credentials. The plugins send whatever is stored as ?api_key=, which only works
+  // for the short "API Key"; the long "API Read Access Token" (starts with eyJ) must go in a header.
+  var plainFetch = window.fetch;
+  window.fetch = function (input, init) {
+    var token = typeof input === 'string' && /^https:\/\/api\.themoviedb\.org\/.*[?&]api_key=(eyJ[^&]+)/.exec(input);
+    if (!token) return plainFetch.apply(this, arguments);
+    var headers = new Headers((init && init.headers) || {});
+    headers.set('Authorization', 'Bearer ' + decodeURIComponent(token[1]));
+    return plainFetch.call(this, input.replace(/([?&])api_key=[^&]+&?/, '$1'), Object.assign({}, init, { headers: headers }));
+  };
+
+  // Leaving the player must always end opaque, even when the stream died before the web UI
+  // reached its own cleanup; otherwise the whole app stays see-through (black).
+  var wasPlayer = /^#\/player/.test(location.hash);
+  window.addEventListener('hashchange', function () {
+    var isPlayer = /^#\/player/.test(location.hash);
+    if (wasPlayer && !isPlayer) {
+      setTimeout(function () {
+        if (/^#\/player/.test(location.hash)) return;
+        try { window.__stremioCustomSealPlayerLeave && window.__stremioCustomSealPlayerLeave(); } catch (e) {}
+        try { MyStremioNative.postMessage(JSON.stringify({ id: 1, args: ['webview-set-background', { transparent: false }] })); } catch (e) {}
+      }, 300);
+    }
+    wasPlayer = isPlayer;
+  });
+
+  // Sleep timer: "Do not disturb" needs a one-time permission. Ask when the option is picked,
+  // not when the timer fires and nobody is looking.
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!(t instanceof Element) || !t.closest('[data-sleep-actions] [data-value="shutdown"]')) return;
+    try { MyStremioNative.postMessage(JSON.stringify({ stremioCustom: true, id: 0, method: 'power-action', params: { action: 'dnd-access' } })); } catch (err) {}
+  }, true);
+
+  if (window.chrome && window.chrome.webview) return;
+  var listeners = [];
+  window.chrome = window.chrome || {};
+  window.chrome.webview = {
+    postMessage: function (message) {
+      MyStremioNative.postMessage(typeof message === 'string' ? message : JSON.stringify(message));
+    },
+    addEventListener: function (type, fn) {
+      if (type === 'message' && listeners.indexOf(fn) < 0) listeners.push(fn);
+    },
+    removeEventListener: function (type, fn) {
+      var i = listeners.indexOf(fn);
+      if (i >= 0) listeners.splice(i, 1);
+    },
+  };
+  // Called from Kotlin with each shell message, like WebView2's PostWebMessageAsString.
+  window.__mystremioShellDeliver = function (data) {
+    var ev = { type: 'message', data: data };
+    listeners.slice().forEach(function (fn) {
+      try { fn(ev); } catch (e) { console.error('[MyStremio] shell listener failed', e); }
+    });
+  };
+})();

@@ -1,0 +1,14 @@
+{
+  "id": "com.xalphiijr.mystremio",
+  "version": "1.1.8",
+  "vendor": "xAlphiiJr",
+  "type": "web",
+  "main": "index.html",
+  "title": "MyStremio",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "iconColor": "#141414",
+  "splashBackground": "splash.png"
+}

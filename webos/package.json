@@ -1,0 +1,11 @@
+{
+  "name": "mystremio-webos",
+  "private": true,
+  "description": "MyStremio for LG webOS TVs",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test",
+    "simulator": "node build.js && ares-launch -s 26 build/app",
+    "package": "node build.js && ares-package --no-minify build/app build/service -o build"
+  }
+}

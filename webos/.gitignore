@@ -1,0 +1,4 @@
+build/
+node_modules/
+*.ipk
+test/ui/__pycache__/

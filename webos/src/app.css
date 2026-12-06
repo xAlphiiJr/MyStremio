@@ -1,0 +1,393 @@
+/* MyStremio's Liquid Glass look, for a TV: 1920x1080, read from the sofa, driven by a remote.
+   One table of values, shared in spirit with the phone and Windows: spacing on a 4 px grid; radii 12 (posters,
+   rows), 20 (panels), 24 (the title page's panel), 4 (brand marks) and the pill for controls; sizes 24, 28 (body), 36, 48, 64; weights 500 and
+   600; text in three roles (white, --text-2, --text-3). Content starts on the line x = 96 (the safe area):
+   what can take the focus sits in a box at 92, because its 4 px focus frame takes the rest.
+   Same colours, font and shapes as the Windows theme (neutral dark, white accent, glass pills and panels).
+   What is left out on purpose is the blur behind the glass: TV chips cannot afford backdrop-filter, so
+   glass here is a translucent fill with a light edge. Only opacity and transform ever animate. */
+/* The font's own ascent (1038/1000) leaves room for accents above the capitals, so text sat ~3 px low in every pill,
+   chip and button. These overrides centre the middle of capitals and x-height on the line instead; the line stays 1.26em. */
+@font-face { font-family: "PlusJakartaSans"; src: url(PlusJakartaSans.ttf); font-weight: 200 800; ascent-override: 95%; descent-override: 31%; line-gap-override: 0%; }
+:root {
+  --bg: rgb(20, 20, 20);
+  --text-2: rgba(255, 255, 255, .78);
+  --text-3: rgba(255, 255, 255, .64);
+  --dim: var(--text-3);
+  --pill: rgba(70, 70, 70, .45);
+  --pill-on: rgba(70, 70, 70, .55);
+  --card: rgba(70, 70, 70, .22);
+  --panel: rgba(30, 30, 30, .92);
+  --panel-video: rgba(42, 42, 46, .88);
+  --line: rgba(255, 255, 255, .12);
+  --hair: rgba(255, 255, 255, .08);
+  --focus: rgba(255, 255, 255, .16);
+  --on: rgb(34, 179, 101);
+  --r-row: 12px;
+  --r-panel: 20px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --edge: inset 0 0 0 1px var(--line), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+* { box-sizing: border-box; margin: 0; }
+/* One 1920x1080 stage; nav.js scales it to the window (fit). */
+html { width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; background: var(--bg); }
+body { position: relative; height: 100%; overflow: hidden; background: var(--bg); color: #fff; font: 500 28px/40px "PlusJakartaSans", "LG Smart UI", "Segoe UI", sans-serif; }
+a { color: inherit; text-decoration: none; }
+button, input { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.dim { color: var(--dim); }
+.scroll { overflow-y: auto; }
+.scroll::-webkit-scrollbar, .strip::-webkit-scrollbar, .chips::-webkit-scrollbar { display: none; }
+
+/* Focus is the cursor of a TV app: it has to be visible from three metres. The accent is white, as in the theme. */
+a, button, input, [tabindex] { outline: none; border: 4px solid transparent; border-radius: var(--r-row); background-clip: padding-box; }
+a:focus, button:focus, input:focus, [tabindex]:focus { border-color: #fff; }
+
+/* Glass pills: menu tabs, chips, buttons. A tab rests at 70% white; the page that is open is white and a step lighter. */
+#nav a { flex: none; margin: 0 8px 0 0; padding: 4px 24px; border-radius: 999px; background-color: var(--pill); box-shadow: var(--edge); color: rgba(255, 255, 255, .7); font-weight: 600; white-space: nowrap; cursor: pointer; }
+#nav a.on { background-color: var(--pill-on); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5); color: #fff; }
+#nav a:focus { color: #fff; }
+/* Chips and buttons, 56 px high. Focus is the white frame plus a light veil over the fill (a gradient, so the fill stays). */
+/* Flex, so an icon and the text beside it share one centre line (vertical-align only guessed it). */
+.chip, .btn { flex: none; display: inline-flex; align-items: center; justify-content: center; margin: 0 8px 8px 0; padding: 4px 24px; border-radius: 999px; background-color: var(--pill); box-shadow: var(--edge); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.chip.on { background-color: var(--pill-on); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5); }
+.chip .dim { margin-right: 12px; color: var(--text-3); }
+.chip.quiet { background-color: transparent; box-shadow: none; color: var(--text-3); }
+.chip.quiet:focus { color: #fff; }
+#nav a:focus, #nav .icon:focus, .chip:focus, .btn:focus, .line:focus, .gear:focus, .fold:focus, .card.all:focus .img, .keys button:focus, #menu button:focus { background-image: linear-gradient(var(--focus), var(--focus)); }
+/* The main action is the one solid white thing; its focus is a dark gap inside the white frame. */
+.btn.main { background-color: #fff; color: var(--bg); box-shadow: none; }
+.btn.main:focus { background-image: none; box-shadow: inset 0 0 0 4px var(--bg); }
+
+/* The bar keeps the safe area: pills from y = 56, in a box at 52 for their focus frame. It has no shade of its own:
+   on the board the hero's top scrim lies behind it, and a page scrolls in the box under it (#page), not behind it. */
+#nav { position: absolute; z-index: 3; top: 52px; left: 0; right: 0; height: 56px; padding: 0 92px; display: flex; align-items: center; }
+#nav .logo { width: 56px; height: 56px; margin: 0 24px 0 4px; flex: none; }
+#nav .gap { flex: 1; }
+/* Round icon buttons: search and the account, together on the right as on the desktop. */
+#nav .icon { margin: 0 0 0 8px; width: 56px; height: 56px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; background-color: var(--pill); box-shadow: var(--edge); color: rgba(255, 255, 255, .7); cursor: pointer; }
+#nav .icon svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#nav .icon.on { background-color: var(--pill-on); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5); color: #fff; }
+#nav .icon:focus { color: #fff; }
+
+#home, #page { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
+/* A page scrolls in the box under the bar; its first row stands on y = 152 (its focus frame on 148): 48 under the bar. */
+#page { top: 120px; padding: 28px 92px 56px; }
+#page.bare { top: 0; padding: 0; } /* the title page: no bar, its backdrop fills the screen */
+
+/* Board: one surface (#board) with the Spotlight hero on top and the rows under it. It never scrolls: it slides
+   with a transform, so the focused row always stands on the same line (app.js placeBoard). The backdrop of the
+   title under the focus lies fixed behind it. */
+#home { overflow: hidden; }
+/* Backdrops as on Windows' Spotlight: each picture is its own layer; the new one fades in over the old (.9 s) and
+   settles from 106% to 100% over 14 s, the old one fades out underneath and is removed (app.js showBackdrop). */
+#hart, #hart img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+#hart { transition: opacity .6s ease; }
+#hart img { object-fit: cover; object-position: center 20%; opacity: 0; transform: scale(1.06); transition: opacity .9s ease, transform 0s linear .9s; }
+#hart img.on { opacity: 1; transform: scale(1); transition: opacity .9s ease, transform 14s ease-out; }
+#home .shade, #home .veil { position: absolute; top: 0; left: 0; right: 0; bottom: 0; transition: opacity .3s; }
+/* The scrims of 3.0: soft from the left behind the text, light from the top behind the menu; the bottom fades into the page. */
+#home .shade { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(90deg, rgba(0, 0, 0, .62), rgba(0, 0, 0, .36) 22%, rgba(0, 0, 0, .1) 44%, rgba(0, 0, 0, 0) 60%), linear-gradient(rgba(0, 0, 0, .42), rgba(0, 0, 0, .2) 16%, rgba(0, 0, 0, .06) 30%, rgba(0, 0, 0, 0) 40%), linear-gradient(0deg, var(--bg) 4%, rgba(20, 20, 20, .7) 16%, rgba(20, 20, 20, .3) 28%, rgba(20, 20, 20, 0) 40%); }
+/* In the rows the backdrop keeps to the top of the screen, behind the facts, and is page colour from the focused row down. */
+#home .veil { opacity: 0; background: linear-gradient(90deg, rgba(20, 20, 20, .86), rgba(20, 20, 20, .5) 32%, rgba(20, 20, 20, 0) 60%), linear-gradient(0deg, var(--bg) 60%, rgba(20, 20, 20, .7) 70%, rgba(20, 20, 20, 0) 88%); }
+#home.browse .veil { opacity: 1; }
+#home.browse.nopanel #hart { opacity: 0; }
+#board { position: absolute; top: 0; left: 0; right: 0; transition: transform .3s var(--ease); will-change: transform; }
+/* The hero is the first 880 px; the first row's title peeks in under it. Its text stands on the bottom, so a logo
+   or a longer plot grows it upwards and the buttons keep their place. */
+#hero { position: relative; height: 880px; }
+#home.nohero #hero { display: none; }
+#home.nohero #rows { padding-top: 136px; } /* no hero: the rows start under the bar */
+#hero .info { position: absolute; left: 96px; bottom: 120px; width: 860px; transition: opacity .3s; }
+#hbtns { margin: 24px 0 0 -4px; }
+/* Until the first featured title is in, the buttons have nothing to act on: no flash of bare buttons at startup. */
+#hslides:empty + #hbtns { opacity: 0; }
+/* The text of the featured title, as Windows' slides: the old one fades and drops 16 px (.45 s / .6 s); the new one
+   rises from 16 px below as it fades in, .18 s later. The buttons stay where they are and keep the focus. */
+#hslides { position: relative; }
+#hslides .slide { transition: opacity .45s ease .18s, transform .6s var(--ease) .18s; }
+#hslides .slide.enter { opacity: 0; transform: translateY(16px); transition: none; }
+#hslides .slide.out { position: absolute; left: 0; right: 0; bottom: 0; opacity: 0; transform: translateY(16px); transition: opacity .45s ease, transform .6s var(--ease); pointer-events: none; }
+/* The dots sit centred between the buttons and the first row. */
+#hdots { position: absolute; left: 0; right: 0; top: 808px; display: flex; justify-content: center; transition: opacity .3s; }
+/* Leaving the hero, it slides up and fades; so do the rows above the focused one, under the facts. */
+#home.browse #hero .info, #home.browse #hdots, #rows section.past { opacity: 0; }
+#rows { padding-bottom: 56px; }
+#rows section { margin-bottom: 24px; transition: opacity .3s; }
+/* The top bar belongs to the hero: it goes with it when the focus enters the rows and comes back with it. */
+#nav { transition: opacity .3s, transform .3s var(--ease); }
+#nav.away { opacity: 0; transform: translateY(-24px); pointer-events: none; }
+/* Meta Hover Panel, the TV way: no box, the facts of the focused title stand over its backdrop above the row,
+   once the focus rests (app.js showPanel). 56 to 388: logo 120, facts 44, plot 80, tags 40, 16 between;
+   the focused row's title follows on 420. */
+#hpanel { position: absolute; z-index: 1; top: 56px; left: 96px; width: 1100px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+#home.browse #hpanel.show { opacity: 1; }
+#home.nopanel #hpanel { display: none; }
+#hpanel .logo { display: block; max-width: 480px; height: 120px; object-fit: contain; object-position: left bottom; }
+#hpanel h2 { height: 120px; padding-top: 48px; font-size: 64px; line-height: 72px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hpanel .facts { display: flex; align-items: center; height: 44px; margin-top: 16px; white-space: nowrap; overflow: hidden; color: var(--text-2); }
+#hpanel .facts span { margin-right: 24px; }
+#hpanel .facts .badge { margin: 0 8px 0 0; }
+#hpanel .desc { -webkit-line-clamp: 2; height: 80px; margin-top: 16px; }
+#hpanel .pills { flex-wrap: nowrap; align-items: center; height: 40px; overflow: hidden; }
+#hpanel .pills span { flex: none; margin-bottom: 0; }
+#hpanel .pills small { width: auto; margin: 0 0 0 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); }
+/* Ratings: a pill per source; the colour lives in the source's mark only (the brand colours of 3.0), the score is white. */
+.badges { margin: 0 0 12px; }
+/* The label before an episode's own scores (Windows' "Episode" chips). */
+.badges small { display: inline-block; margin-right: 12px; color: var(--text-3); font-size: 24px; line-height: 44px; font-weight: 500; vertical-align: top; }
+.badge { display: inline-flex; align-items: center; height: 44px; margin: 0 8px 4px 0; padding: 0 16px 0 8px; border-radius: 999px; background: rgba(0, 0, 0, .42); box-shadow: inset 0 0 0 1px var(--line); font-size: 24px; line-height: 32px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; vertical-align: top; }
+.badge b { height: 32px; margin-right: 8px; padding: 0 8px; border-radius: 4px; background: var(--pill-on); font-size: 24px; line-height: 32px; font-weight: 600; }
+.badge.imdb b { background: #f5c518; color: #111; }
+.badge.tomatoes b { background: #fa320a; color: #fff; }
+.badge.tmdb b { background: #032541; color: #01b4e4; }
+.badge.metacritic b { background: #ffcc33; color: #111; }
+.badge.trakt b { background: #ed1c24; color: #fff; }
+.badge.letterboxd b { background: #14181c; color: #00e054; }
+/* The dot of the shown title is a bar that fills during its 8 seconds (app.js heroCountdown restarts it). */
+#hdots i { width: 12px; height: 12px; margin: 0 4px; border-radius: 999px; background: rgba(255, 255, 255, .35); overflow: hidden; transition: width .35s cubic-bezier(.4, 0, .2, 1); }
+#hdots i.on { width: 48px; }
+#hdots u { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: 0 50%; }
+#hdots u.run { transform: scaleX(1); transition: transform 8s linear; }
+#hslides .logo, .detail .logo { display: block; max-width: 560px; max-height: 168px; margin-bottom: 24px; object-fit: contain; object-position: left center; }
+h1 { font-size: 64px; line-height: 72px; font-weight: 500; margin-bottom: 16px; max-height: 144px; overflow: hidden; }
+.meta { margin-bottom: 12px; color: var(--text-2); }
+.meta span { margin-right: 24px; }
+.meta b { color: #f5c518; font-weight: 600; } /* IMDb's yellow: rating marks are the one place with brand colour */
+.desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: var(--text-2); }
+section h2 { font-size: 36px; line-height: 48px; font-weight: 500; margin: 0 0 4px 96px; }
+.strip { position: relative; display: flex; overflow-x: auto; padding: 8px 88px 20px; }
+/* --cw: the box of a card; its picture is 16 px narrower (focus frame and gap). 8 medium posters fill the safe area:
+   8 x 188 + 7 x 32 = 1728. */
+body { --cw: 204px; }
+body.posters-s { --cw: 160px; }
+body.posters-l { --cw: 240px; }
+/* The picture's height follows its width: 1.464 for a poster, .5625 (16:9) for a wide one, 1 for a square. */
+.card { --w: var(--cw); --ar: 1.464; flex: none; width: var(--w); margin-right: 16px; padding: 4px; position: relative; transition: transform .1s ease-out; }
+.card.landscape { --w: calc(var(--cw) * 1.75); --ar: .5625; }
+.card.square { --ar: 1; }
+.card .img { position: relative; height: calc((var(--w) - 16px) * var(--ar)); border-radius: var(--r-row); background: var(--pill); box-shadow: var(--edge); overflow: hidden; }
+/* Enhanced Covers: Continue watching as wide backdrops with the title logo. */
+.card.cover { --w: calc(var(--cw) * 2 + 16px); --ar: .5625; } /* as wide as two posters and the gap between them */
+.card.cover .img::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(0deg, rgba(0, 0, 0, .7), rgba(0, 0, 0, 0) 60%); }
+.card.cover .logo { position: absolute; z-index: 1; left: 15%; top: 22%; width: 70%; height: 56%; object-fit: contain; object-position: center; }
+.card.cover i { z-index: 1; }
+.card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.card span { display: block; margin-top: 8px; font-size: 24px; line-height: 32px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); }
+/* Focus: the white ring is on the picture, not around picture and title, and the card grows a little. */
+.card:focus { border-color: transparent; transform: scale(1.06); z-index: 1; }
+.card:focus .img { box-shadow: 0 0 0 4px #fff; }
+.card:focus span { color: #fff; }
+.card i { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 8px; border-radius: 4px; background: rgba(0, 0, 0, .6); }
+.card i u { display: block; height: 100%; border-radius: 4px; background: rgba(255, 255, 255, .9); }
+/* Continue watching: the pointer's × removes a title (the remote holds OK instead). */
+.card .x { display: none; position: absolute; z-index: 2; top: 8px; right: 8px; width: 56px; height: 56px; border-radius: 50%; align-items: center; justify-content: center; background: rgba(0, 0, 0, .6); color: #fff; cursor: pointer; }
+.card:hover .x { display: flex; }
+.card .x:hover { background: rgba(0, 0, 0, .9); }
+.card .x .ico { margin: 0; }
+.card.all .img { display: flex; align-items: center; justify-content: center; font-size: 24px; line-height: 32px; font-weight: 600; color: var(--text-2); }
+.card.all:focus .img { color: #fff; }
+.grid { display: flex; flex-wrap: wrap; margin: 0 -20px 0 -4px; } /* -20: the last card's own gap */
+.grid .card { margin-bottom: 16px; }
+.note { padding: 32px 4px; color: var(--text-3); }
+/* An empty page: title, one line and maybe one button, centred in the space under the filters. */
+.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 560px; text-align: center; }
+.empty h2 { font-size: 36px; line-height: 48px; font-weight: 500; }
+.empty p { max-width: 720px; margin-top: 8px; color: var(--text-3); }
+.empty .btns { margin: 32px 0 0; overflow: visible; }
+#rows .note { padding-left: 96px; }
+
+/* Line icons: one size and stroke, in the colour of the text next to them. */
+.ico { width: 28px; height: 28px; margin: 0 8px 0 -4px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ico.end { margin: 0 -4px 0 8px; }
+.gear .ico, .disc .ico, .tick .ico, .keys .ico { margin: 0; }
+
+.chips, .btns { position: relative; display: flex; overflow-x: auto; margin: 0 0 16px; }
+.chips .chip, .btns .btn { margin-bottom: 0; }
+h3 { font-size: 36px; line-height: 48px; font-weight: 500; margin: 24px 0 12px; }
+/* A row of a list: one thing to focus, its state on the right (a value pill, or a switch that is green when on). */
+.line { display: flex; align-items: center; width: 100%; min-height: 88px; margin-bottom: 8px; padding: 4px 20px; border-radius: var(--r-row); text-align: left; background-color: var(--card); cursor: pointer; }
+div.line { border: 4px solid transparent; cursor: default; } /* a row that only tells something keeps the lines of the ones with a focus frame */
+.line > span { flex: 1; min-width: 0; font-weight: 600; }
+.line small { display: block; color: var(--text-3); font-size: 24px; line-height: 32px; font-weight: 500; }
+.line em { flex: none; max-width: 520px; margin-left: 24px; padding: 4px 20px; border-radius: 999px; background: var(--pill); font-style: normal; font-size: 24px; line-height: 32px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.line[data-off] > span { color: var(--text-3); }
+.toggle { flex: none; position: relative; width: 64px; height: 36px; margin-left: 24px; border-radius: 999px; background: var(--pill-on); box-shadow: var(--edge); }
+.toggle::after { content: ""; position: absolute; top: 4px; left: 4px; width: 28px; height: 28px; border-radius: 50%; background: #fff; transition: transform .15s var(--ease); }
+.toggle.on { background: var(--on); }
+.toggle.on::after { transform: translateX(28px); }
+
+/* Addons: the addon's logo in a 56 px slot left of its name; the slot stays when there is no logo, so the names keep one line. */
+.line[data-act="addon"] > span { position: relative; min-height: 64px; padding-left: 80px; }
+.line[data-act="addon"] > span::before, .alogo { position: absolute; left: 0; top: 50%; width: 56px; height: 56px; margin-top: -28px; border-radius: var(--r-row); }
+.line[data-act="addon"] > span::before { content: ""; background: var(--pill); }
+.alogo { object-fit: contain; }
+b.alogo { display: block; font-size: 28px; line-height: 56px; font-weight: 600; text-align: center; color: var(--text-3); }
+.line[data-act="addon"] small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.btns + .line, .btns + .group { margin-top: 24px; }
+
+/* Settings: the pages in their groups left, the page right. Both scroll by themselves. */
+.panes { position: absolute; top: 28px; left: 92px; right: 96px; bottom: 0; display: flex; }
+.cats { width: 420px; margin-right: 48px; flex: none; padding-bottom: 56px; }
+/* As on Windows: a group's name is a small spaced-out caps label with room above it; its pages are rows with an icon. */
+.cats p { margin: 40px 0 8px 24px; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.cats p:first-child { margin-top: 0; }
+.cats .chip { display: flex; justify-content: flex-start; width: 100%; height: 64px; margin: 0 0 4px; padding: 12px 24px; line-height: 40px; font-weight: 500; color: var(--text-2); background-color: transparent; box-shadow: none; }
+.cats .chip .ico { margin: 0 20px 0 0; }
+.cats .chip.on, .cats .chip:focus { color: #fff; font-weight: 600; }
+.cats .chip.on { background-color: var(--pill-on); }
+.options { flex: 1; min-width: 0; padding-bottom: 56px; }
+.options h1 { margin: 0 0 8px; font-size: 48px; line-height: 56px; }
+.options h3 { margin: 24px 0 8px 32px; font-size: 28px; line-height: 40px; }
+.options .chips { margin: 8px 0 16px; }
+.hint { margin: 8px 32px 16px; font-size: 24px; line-height: 32px; color: var(--text-3); }
+/* A group: one card; its rows are divided by hairlines and keep the card's 8 px so their focus frame nests in its corners. */
+.group { margin-bottom: 8px; padding: 8px; border-radius: var(--r-panel); background: var(--card); }
+.group .line, .group .gear { margin: 0; background-color: transparent; }
+.group > * + * { box-shadow: 0 -1px 0 var(--hair); }
+.withgear { display: flex; align-items: stretch; }
+.withgear > :first-child { flex: 1; min-width: 0; }
+.gear { flex: none; display: flex; align-items: center; justify-content: center; width: 88px; margin: 0 0 8px 8px; border-radius: var(--r-row); background-color: var(--card); cursor: pointer; }
+
+/* Search: an on-screen keyboard left, results right. */
+.search { display: flex; position: absolute; top: 28px; left: 92px; right: 0; bottom: 0; }
+/* Recent searches: a row of chips above the keyboard. */
+/* Six keys of 80 x 64, each with 8 after it: 528, between the panel's 24 and 16; the panel stands 4 in, on the line of the chips' fill. */
+.kb { width: 572px; margin-right: 36px; flex: none; }
+#recent { margin: 0 0 8px; }
+#recent .chip { max-width: 264px; overflow: hidden; text-overflow: ellipsis; }
+.keys { margin: 4px 0 0 4px; padding: 24px 16px 16px 24px; border-radius: var(--r-panel); background: var(--panel); box-shadow: var(--edge); }
+.qfield { display: flex; align-items: center; margin: 0 8px 16px 0; padding: 0 24px; height: 56px; border-radius: 999px; background: var(--pill); box-shadow: var(--edge); cursor: text; }
+.qfield input { flex: 1; min-width: 0; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; }
+.qfield input::placeholder { color: var(--text-3); }
+.qfield:focus, .qfield:focus-within { border-color: #fff; background-image: linear-gradient(var(--focus), var(--focus)); }
+.keys button { display: inline-flex; align-items: center; justify-content: center; vertical-align: top; width: 80px; height: 64px; margin: 0 8px 8px 0; padding: 0; background-color: var(--pill); box-shadow: var(--edge); font-weight: 600; text-transform: uppercase; cursor: pointer; }
+.keys button.wide { width: 168px; text-transform: none; }
+#results { flex: 1; min-width: 0; padding-bottom: 300px; }
+#results section h2 { margin-left: 8px; }
+#results .strip { padding-left: 0; }
+#results .note { padding-left: 8px; }
+
+/* Dialog: text entry. The field's holder takes the focus; OK on it starts typing. */
+#dialog { position: absolute; z-index: 8; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .6); }
+/* 40 all round; buttons and fields carry a 4 px focus frame, so their rows hang 4 px out to stand on the text's line. */
+#dialog .box { width: 896px; padding: 40px; border-radius: var(--r-panel); background: rgb(30, 30, 30); box-shadow: var(--edge), 0 8px 28px rgba(0, 0, 0, .45); }
+#dialog h3 { margin: 0 0 16px; }
+#dialog p { margin-bottom: 16px; }
+#dialog p.dim { font-size: 24px; line-height: 32px; }
+#dialog p b { font-weight: 600; white-space: nowrap; }
+#dialog .btns { margin: 24px -4px -4px; overflow: visible; }
+#dialog .btns .btn { margin-bottom: 0; }
+.field { display: flex; align-items: center; margin: 0 -4px 8px; padding: 8px 24px; background: var(--pill); box-shadow: var(--edge); cursor: text; }
+.field small { width: 168px; flex: none; color: var(--text-3); font-size: 24px; line-height: 32px; }
+.field input { flex: 1; min-width: 0; padding: 4px 0; border: 0; outline: none; background: none; }
+.field:focus-within { border-color: #fff; }
+/* The code has to be white to scan; it is on screen only while logging in. */
+.qr { float: right; width: 240px; height: 240px; margin: 0 0 16px 32px; border-radius: var(--r-row); background: #fff; }
+#dialog .code { margin: 24px 0; font-size: 64px; line-height: 72px; font-weight: 600; letter-spacing: 12px; }
+
+/* Title page: backdrop over the whole screen, the facts left, a glass panel with episodes or streams right. */
+#page .bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: .62; }
+/* From the page colour behind the text to the open picture, and up from the page colour at the bottom. */
+#page .bgshade { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(90deg, var(--bg), rgba(20, 20, 20, .86) 20%, rgba(20, 20, 20, .62) 40%, rgba(20, 20, 20, .3) 58%, rgba(20, 20, 20, 0) 76%), linear-gradient(0deg, var(--bg), rgba(20, 20, 20, .7) 8%, rgba(20, 20, 20, .3) 18%, rgba(20, 20, 20, 0) 28%); }
+.detail { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
+/* The facts are one column in the safe area, in the order of the desktop's meta panel: logo, year and length,
+   ratings, plot; then the buttons, the genres and the people. The main button is always on screen when the page
+   opens; the column scrolls (with the focus) only when a long plot or a tall logo needs the room. It ends 56 before
+   the panel, and its rows of pills scroll sideways inside that width. */
+.detail .left { position: absolute; top: 0; left: 0; bottom: 0; width: 1144px; padding: 56px 0 56px 92px; }
+/* Text stands on the line x = 96; rows of things to focus stand at 92, their 4 px focus frame takes the rest. */
+.detail .left > p, .detail .left > h1, .detail .left > h3, .detail .left > .logo { margin-left: 4px; }
+.detail .meta { margin-bottom: 16px; }
+.detail .badges { margin-bottom: 12px; }
+.detail .desc { -webkit-line-clamp: 4; }
+.pills { display: flex; flex-wrap: wrap; margin-top: 16px; }
+.pills span { margin: 0 8px 8px 0; padding: 4px 20px; border-radius: 999px; background: var(--pill); box-shadow: var(--edge); font-size: 24px; line-height: 32px; }
+.actions { margin: 32px 0 0; overflow: visible; }
+.actions .btn { margin: 0 16px 0 0; padding: 12px 32px; }
+/* A section name over its row, quiet: the icons and photos say most of it. */
+.detail h3.label { margin: 32px 0 8px 4px; font-size: 24px; line-height: 32px; font-weight: 600; color: var(--text-3); }
+.detail .facts { position: relative; display: flex; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 64px), transparent); } /* app.js scrolls it with the focus; the cut end fades instead of a hard edge */
+/* Genres and people as on Windows: a glass pill, a 64 px circle (icon, photo or initials), the name and the role. */
+/* More like this: posters in the row; the padding leaves room for a focused poster's growth. */
+.detail .facts.posters { padding: 12px 0 8px; margin: -12px 0 0 -4px; } /* -4: the picture on the text line, x = 96 */
+.detail .facts.posters .card { --w: var(--cw); }
+.person { flex: none; display: flex; align-items: center; height: 80px; margin-right: 8px; padding: 0 28px 0 0; border-radius: 999px; background-color: var(--pill); box-shadow: var(--edge); cursor: pointer; }
+.person:focus { background-image: linear-gradient(var(--focus), var(--focus)); }
+.person i { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; margin: 0 16px 0 4px; border-radius: 50%; overflow: hidden; background: var(--pill-on); font-style: normal; font-size: 24px; font-weight: 600; color: var(--text-2); }
+.person i img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+.person svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: #fff; }
+.person b { display: block; font-size: 24px; line-height: 32px; font-weight: 600; white-space: nowrap; }
+.person small { display: block; max-width: 280px; font-size: 24px; line-height: 32px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 3.0's scrim colour; 88% because there is no blur behind it. The right padding is the safe area. */
+.detail .panel { position: absolute; top: 56px; right: 0; bottom: 0; width: 720px; padding: 24px 92px 56px 20px; border-radius: 24px 0 0 24px; background: rgba(12, 11, 17, .88); box-shadow: var(--edge); }
+.panel h2 { font-size: 36px; line-height: 48px; font-weight: 500; margin: 0 0 12px 4px; }
+.panel p { margin: 16px 4px 8px; font-size: 24px; line-height: 32px; }
+.panel .chips, .panel .btns { margin-bottom: 8px; }
+/* An addon's streams: a pill with its name, how many, and a chevron that turns when the group is open. */
+.fold { display: flex; align-items: center; max-width: 100%; margin: 16px 0 8px; padding: 4px 16px 4px 24px; border-radius: 999px; background-color: var(--pill); box-shadow: var(--edge); font-weight: 600; cursor: pointer; }
+.fold:first-child { margin-top: 0; }
+.fold b { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fold em { flex: none; min-width: 40px; margin-left: 12px; padding: 0 12px; border-radius: 999px; background: var(--pill-on); font-style: normal; font-size: 24px; line-height: 32px; text-align: center; color: var(--text-2); }
+.fold .ico { flex: none; transition: transform .2s var(--ease); }
+.fold.open .ico { transform: rotate(90deg); }
+/* Stream UI plugin off: a plain list under each addon's name. */
+.addon { margin: 24px 0 8px 4px; font-size: 24px; line-height: 32px; font-weight: 600; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.addon:first-child { margin-top: 0; }
+/* Streams and episodes are plain rows; only the focus fills them. */
+.stream, .ep { display: flex; align-items: center; margin-bottom: 4px; padding: 8px 12px 8px 16px; border-radius: var(--r-row); }
+.stream:focus, .ep:focus { background-color: var(--focus); }
+.stream > span, .ep > span { flex: 1; min-width: 0; }
+/* A stream shows all its addon wrote: the user set that text up in the addon's formatter. */
+.stream b, .ep b { display: block; font-weight: 600; word-wrap: break-word; } /* break-word: the last resort; app.js offers breaks at . _ - */
+.ep b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stream small, .ep small { display: block; font-size: 24px; line-height: 32px; font-weight: 500; color: var(--text-3); white-space: pre-line; word-wrap: break-word; overflow: hidden; }
+/* What the release can do (4K, DV, Atmos ...), read from its name. */
+.tags { display: block; }
+.tags em, .ep em { display: inline-block; margin: 8px 8px 0 0; padding: 0 12px; border-radius: 999px; background: var(--pill); font-style: normal; font-size: 24px; line-height: 32px; font-weight: 600; color: var(--text-2); }
+.ep em { flex: none; margin: 0 0 0 16px; }
+.ep > .ico { flex: none; color: var(--text-2); }
+.disc { flex: none; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; margin-left: 16px; border-radius: 50%; background: var(--pill); box-shadow: var(--edge); }
+.stream.last .disc { background: var(--on); } /* the stream this title was last played with */
+.stream.off { opacity: .5; }
+.ep.watched b { color: var(--text-3); }
+/* An episode's still: 16:9, left of its name. */
+.ep .still { flex: none; position: relative; width: 160px; height: 90px; margin-right: 20px; border-radius: var(--r-row); background: var(--pill); overflow: hidden; }
+.ep .still img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ep.watched .still { opacity: .6; }
+
+/* Menu: a panel to pick from, over everything. Solid, so the page's text does not show through it. */
+#menu { position: absolute; z-index: 8; top: 56px; right: 96px; bottom: 56px; width: 640px; padding: 32px 28px; border-radius: var(--r-panel); background: rgb(30, 30, 30); box-shadow: var(--edge), 0 8px 28px rgba(0, 0, 0, .45); overflow-y: auto; }
+#menu h3 { margin: 0 4px 16px; }
+#menu p { margin: 16px 4px 8px; font-size: 24px; line-height: 32px; }
+#menu h3 + p { margin-top: 0; }
+/* Rows of 64: plain until they have the focus (ring + veil); the current choice is the lighter pill with its thin ring. */
+#menu button { display: flex; align-items: center; width: 100%; height: 64px; padding: 8px 20px; margin-bottom: 8px; background-color: var(--pill); box-shadow: var(--edge); font-weight: 600; white-space: nowrap; }
+#menu button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#menu .tick { flex: none; width: 28px; height: 28px; margin-right: 12px; }
+#menu .tick .ico { display: block; }
+#menu .mrow { display: flex; }
+#menu .mrow button { flex: none; width: auto; margin-right: 4px; }
+/* Cast Overlay: a person as on the title page (photo, name, role), one per line. */
+#menu .person { height: 88px; margin-right: 0; padding: 0 20px 0 4px; }
+#menu .person b, #menu .person small { max-width: none; overflow: hidden; text-overflow: ellipsis; }
+/* A slider row: name and value on top, under them a track drawn like the player's seek bar (knob while focused). */
+/* The info window (OK held on a title): the Meta Hover Panel's facts, wrapped to the panel's width, more of the plot. */
+#menu.info { width: 880px; }
+#menu .info { margin: 0 4px 24px; }
+#menu .info .logo { display: block; max-width: 100%; height: 120px; object-fit: contain; object-position: left bottom; }
+#menu .info h2 { font-size: 48px; line-height: 56px; font-weight: 500; }
+#menu .info .facts { display: flex; flex-wrap: wrap; align-items: center; margin-top: 16px; color: var(--text-2); }
+#menu .info .facts span { margin: 0 24px 8px 0; }
+#menu .info .facts .badge { margin: 0 8px 8px 0; }
+#menu .info .desc { -webkit-line-clamp: 8; margin: 16px 0 0; font-size: 28px; line-height: 40px; }
+#menu .info .pills { margin-top: 24px; align-items: center; }
+#menu .info .pills small { display: block; width: 100%; margin-top: 8px; color: var(--text-2); }
+#menu .mslider { flex-wrap: wrap; align-content: center; text-align: left; height: 128px; padding: 16px 24px; }
+#menu .mslider > span { flex: 1; }
+#menu .mslider > em { flex: none; font-style: normal; font-weight: 500; color: var(--text-3); }
+#menu .mslider > i { position: relative; flex: none; width: 100%; height: 8px; margin-top: 20px; border-radius: 4px; background: rgba(255, 255, 255, .28); }
+#menu .mslider > i > b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #fff; }
+#menu .mslider:focus > i > b::after { content: ""; position: absolute; right: -12px; top: -8px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px rgba(0, 0, 0, .5); }
+#menu button.on { background-color: var(--pill-on); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5); }
+#toast { position: absolute; z-index: 9; left: 50%; bottom: 56px; transform: translateX(-50%); max-width: 1400px; padding: 16px 32px; border-radius: var(--r-panel); background: var(--panel); box-shadow: var(--edge), 0 8px 28px rgba(0, 0, 0, .45); font-size: 24px; line-height: 32px; font-weight: 600; }

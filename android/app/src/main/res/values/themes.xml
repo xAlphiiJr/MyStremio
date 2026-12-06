@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Liquid Glass background rgb(20,20,20), same as the Windows splash. -->
+    <style name="Theme.MyStremio" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF141414</item>
+        <item name="android:statusBarColor">#FF141414</item>
+        <item name="android:navigationBarColor">#FF141414</item>
+    </style>
+</resources>

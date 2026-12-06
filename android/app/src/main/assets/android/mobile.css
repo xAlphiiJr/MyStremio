@@ -1,0 +1,3545 @@
+/*
+ * MyStremio on a phone. Same Liquid Glass colours as Windows, laid out like phone streaming
+ * apps. Everything below uses the same few sizes (tokens), so every screen lines up the same.
+ * Applies only under html.mystremio-phone (MainActivity). Every rule carries :not(#mp):not(#mp) so theme rules never win. TV keeps the desktop layout.
+ * Behaviour (search screen, settings screens, hero swipe) is in mobile.js.
+ * --mp-safe-* come from MainActivity: the app draws under the status and navigation bars.
+ */
+
+/* =========================== Tokens =========================== */
+
+html.mystremio-phone:not(#mp):not(#mp) {
+  --mp-icon-bg: rgba(0, 0, 0, 0.35);                       /* round icon buttons in the top bar */
+  --mp-head: 56px;                                         /* top app bar */
+  --mp-top: calc(var(--mp-safe-top, 0px) + var(--mp-head)); /* where page content starts */
+  --mp-pad: 16px;                                          /* page side margin */
+  --mp-gap: 12px;                                          /* between cards */
+  --mp-section: 24px;                                      /* between sections */
+  --mp-row: 56px;                                          /* list row */
+  --mp-ctl: 40px;                                          /* buttons, chips, pills */
+  --mp-radius: 16px;
+  --mp-radius-sm: 8px;
+  --mp-tabbar: 60px;
+  --mp-tabbar-bottom: calc(var(--mp-safe-bottom, 0px) + 8px);
+  --mp-clear: calc(var(--mp-tabbar) + var(--mp-tabbar-bottom) + 16px); /* scroll end above the tab bar */
+
+  --mp-fs-title: 24px;
+  --mp-fs-h: 18px;
+  --mp-fs-body: 15px;
+  --mp-fs-small: 13px;
+
+  --mp-bg: rgb(20, 20, 20);
+  --mp-surface: rgba(255, 255, 255, 0.06);
+  --mp-surface-2: rgba(255, 255, 255, 0.12);
+  --mp-line: rgba(255, 255, 255, 0.1);
+  --mp-dim: rgba(255, 255, 255, 0.6);
+  --mp-glass: rgba(30, 30, 30, 0.72);
+
+  --horizontal-nav-bar-size: var(--mp-top) !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* No desktop scrollbars: they take width and shift layouts. */
+html.mystremio-phone:not(#mp):not(#mp) * { scrollbar-width: none !important; }
+html.mystremio-phone:not(#mp):not(#mp) ::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+
+html.mystremio-phone:not(#mp):not(#mp) a,
+html.mystremio-phone:not(#mp):not(#mp) button,
+html.mystremio-phone:not(#mp):not(#mp) [class*="button-container"] {
+  touch-action: manipulation;
+}
+
+/* Shared bits drawn by mobile.js */
+.mp-icon-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #fff;
+}
+.mp-icon-btn svg { width: 24px; height: 24px; fill: currentColor; }
+.mp-icon-btn:active { background: var(--mp-surface-2); }
+
+/* Phone and TV: Discord Rich Presence talks to a Discord program on the same PC. Android has no such
+   connection, so the switches would do nothing. */
+html.mystremio-android [class*="sections-container"] [class*="discord-container"],
+html.mystremio-android [class*="sections-container"] [class*="category-"]:has(+ [class*="discord-container"]) {
+  display: none !important;
+}
+
+/* =========================== Top app bar =========================== */
+/* Logo left, search and profile right, under the status bar. Content scrolls beneath it. */
+
+html.mystremio-phone:not(#mp):not(#mp) [class*="horizontal-nav-bar-container"] {
+  position: fixed !important;
+  z-index: 40 !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: auto !important;
+  height: var(--mp-top) !important;
+  padding: var(--mp-safe-top, 0px) 4px 0 !important;
+  box-sizing: border-box !important;
+  /* No bar: logo and buttons float over the artwork, also while scrolling. Only the status bar
+     keeps a soft shade so the clock stays readable on bright posters. */
+  background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0) calc(var(--mp-safe-top, 0px) + 10px)) !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Pages without artwork on top get a solid bar, so text never runs under the logo; artwork pages keep the art behind it. */
+html.mystremio-phone:not(#mp):not(#mp):not([data-mp-route="board"]):not([data-mp-route="detail"]):not([data-mp-route="player"]) [class*="horizontal-nav-bar-container"] {
+  background-image: none !important;
+  background-color: var(--mp-bg) !important;
+  --mp-icon-bg: var(--mp-surface);
+}
+
+/* The theme pads the logo 28 px on the left inside a 52 px box, which cut the mark in half. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="horizontal-nav-bar-container"] [class*="logo-container"] {
+  flex: none !important;
+  width: auto !important;
+  height: var(--mp-head) !important;
+  padding: 0 0 0 calc(var(--mp-pad) - 4px) !important;
+  overflow: visible !important;
+}
+
+html.mystremio-phone:not(#mp):not(#mp) [class*="horizontal-nav-bar-container"] [class*="search-bar"] {
+  position: absolute !important;
+  top: calc(var(--mp-safe-top, 0px) + 8px) !important;
+  right: calc(var(--mp-pad) + var(--mp-ctl) + 8px) !important;
+  left: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: var(--mp-ctl) !important;
+  min-width: 0 !important;
+  max-width: var(--mp-ctl) !important;
+  height: var(--mp-ctl) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
+  border-radius: 50% !important;
+  background: var(--mp-icon-bg) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="horizontal-nav-bar-container"] [class*="search-bar"] [class*="submit-button"] {
+  display: grid !important;
+  place-items: center !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="horizontal-nav-bar-container"] [class*="search-bar"] [class*="search-input"],
+html.mystremio-phone:not(#mp):not(#mp) [class*="horizontal-nav-bar-container"] [class*="search-bar"] input {
+  display: none !important;
+}
+
+html.mystremio-phone:not(#mp):not(#mp) [class*="horizontal-nav-bar-container"] [class*="buttons-container"] {
+  position: absolute !important;
+  top: calc(var(--mp-safe-top, 0px) + 8px) !important;
+  right: var(--mp-pad) !important;
+  display: flex !important;
+  gap: 0 !important;
+  width: auto !important;
+  height: var(--mp-ctl) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="horizontal-nav-bar-container"] [class*="buttons-container"] > [class*="menu"] {
+  transform: none !important;
+  zoom: 1 !important;
+  width: var(--mp-ctl) !important;
+  height: var(--mp-ctl) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background: var(--mp-icon-bg) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="horizontal-nav-bar-container"] :is([class*="search-bar"], [class*="buttons-container"], [class*="back-button"]) svg {
+  width: 20px !important;
+  height: 20px !important;
+  color: #fff !important;
+  fill: currentColor !important;
+}
+/* Back button: the same round style as the icons on the right. */
+html.mystremio-phone:not(#mp):not(#mp)[data-mp-route="detail"] [class*="horizontal-nav-bar-container"] [class*="back-button"] {
+  position: absolute !important;
+  top: calc(var(--mp-safe-top, 0px) + 8px) !important;
+  left: var(--mp-pad) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="horizontal-nav-bar-container"] [class*="back-button"] {
+  flex: none !important;
+  width: var(--mp-ctl) !important;
+  height: var(--mp-ctl) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  border-radius: 50% !important;
+  background: var(--mp-icon-bg) !important;
+  border: 0 !important;
+  /* The theme shrank it to 80 % and gave it glass: a shadow below only and a light edge on top. */
+  transform: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Window controls (fullscreen) belong to the desktop. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="horizontal-nav-bar-container"] [class*="buttons-container"] > [class*="button-container"]:not([class*="menu"]) {
+  display: none !important;
+}
+
+/* Discover and Library: the page's own filter ("Search Discover" / "Search Library") sits in the top bar,
+   as on Windows. The search icon (all movies & series) is for the other pages. */
+html.mystremio-phone:not(#mp):not(#mp) #mystremio-page-search {
+  z-index: 41 !important;
+  top: calc(var(--mp-safe-top, 0px) + 8px) !important;
+  left: 60px !important;
+  right: calc(var(--mp-pad) + var(--mp-ctl) + 8px) !important;
+  width: auto !important;
+  max-width: none !important;
+  height: var(--mp-ctl) !important;
+  padding: 0 12px !important;
+  transform: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: var(--mp-surface) !important;
+  font-size: 15px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) #mystremio-page-search span {
+  order: -1 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) #mystremio-page-search svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp):is([data-mp-route="discover"], [data-mp-route="library"]) [class*="horizontal-nav-bar-container"] [class*="search-bar"] {
+  display: none !important;
+}
+
+/* Every tab page starts its content right under the bar. Desktop offsets from the theme are reset. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="discover-content"],
+html.mystremio-phone:not(#mp):not(#mp) [class*="library-content"],
+html.mystremio-phone:not(#mp):not(#mp) [class*="addons-content"],
+html.mystremio-phone:not(#mp):not(#mp) [class*="calendar-"] > [class*="content-"] {
+  padding-top: var(--mp-top) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="selectable-inputs-container"][class*="selectable-inputs-container"][class*="selectable-inputs-container"],
+html.mystremio-phone:not(#mp):not(#mp) [class*="search-content"] > :first-child,
+html.mystremio-phone:not(#mp):not(#mp) [class*="calendar-"] [class*="selector-"] {
+  margin-top: 0 !important;
+}
+
+/* =========================== Bottom tab bar =========================== */
+
+html.mystremio-phone:not(#mp):not(#mp) #stremio-custom-nav-transition-host {
+  top: auto !important;
+  left: 10px !important;
+  right: 10px !important;
+  bottom: var(--mp-tabbar-bottom) !important;
+  width: auto !important;
+  height: var(--mp-tabbar) !important;
+  padding: 0 !important;
+  z-index: 50 !important;
+  border-radius: 30px;
+  background: var(--mp-glass);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
+  overflow: hidden !important;
+}
+
+html.mystremio-phone:not(#mp):not(#mp) #stremio-custom-nav-transition-host > nav {
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 4px !important;
+  margin: 0 !important;
+  gap: 0 !important;
+  justify-content: space-around !important;
+  align-items: stretch !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html.mystremio-phone:not(#mp):not(#mp) #stremio-custom-nav-transition-host a[class*="nav-tab-button"] {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 6px 1px !important;
+  padding: 0 !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  border-radius: 22px !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  opacity: 0.62;
+  transform: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) #stremio-custom-nav-transition-host a[class*="nav-tab-button"].selected {
+  opacity: 1;
+  background: var(--mp-surface-2) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) #stremio-custom-nav-transition-host a[class*="nav-tab-button"]::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  flex: none;
+  background: #fff;
+  -webkit-mask: var(--mp-icon) center / contain no-repeat;
+  mask: var(--mp-icon) center / contain no-repeat;
+}
+html.mystremio-phone:not(#mp):not(#mp) #stremio-custom-nav-transition-host .nav-label {
+  font-size: 10px !important;
+  line-height: 1.1 !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  padding: 0 !important;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html.mystremio-phone:not(#mp):not(#mp) a[href="#/"] { --mp-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>'); }
+html.mystremio-phone:not(#mp):not(#mp) a[href^="#/discover"] { --mp-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.5 5.5l-2.6 6.4-6.4 2.6 2.6-6.4z"/></svg>'); }
+html.mystremio-phone:not(#mp):not(#mp) a[href^="#/library"] { --mp-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>'); }
+html.mystremio-phone:not(#mp):not(#mp) a[href^="#/calendar"] { --mp-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 2v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zm-2 8h14v9H5z"/></svg>'); }
+html.mystremio-phone:not(#mp):not(#mp) a[href^="#/addons"] { --mp-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm12 0h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/></svg>'); }
+html.mystremio-phone:not(#mp):not(#mp) a[href^="#/settings"] { --mp-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h10v2H3zm14 0h4v2h-4zm-4-2h2v6h-2zM3 16h4v2H3zm8 0h10v2H11zm-4-2h2v6H7z"/></svg>'); }
+
+/* Tabs only on top-level screens. */
+html.mystremio-phone:not(#mp):not(#mp):has([class*="intro-container"]) #stremio-custom-nav-transition-host,
+html.mystremio-phone:not(#mp):not(#mp):has(input:focus, textarea:focus) #stremio-custom-nav-transition-host,
+html.mystremio-phone:not(#mp):not(#mp):has(div[class^="dropdown-"][class*=" open-"], [class*="selectable-inputs-modal"]) #stremio-custom-nav-transition-host,
+html.mystremio-phone:not(#mp):not(#mp).mp-settings-open #stremio-custom-nav-transition-host,
+html.mystremio-phone:not(#mp):not(#mp)[data-mp-route="detail"] #stremio-custom-nav-transition-host,
+html.mystremio-phone:not(#mp):not(#mp)[data-mp-route="player"] #stremio-custom-nav-transition-host {
+  display: none !important;
+}
+
+html.mystremio-phone:not(#mp):not(#mp) [class*="nav-content-container"] {
+  top: 0 !important;
+  bottom: 0 !important;
+}
+
+/* Every scroll area ends clear of the tab bar. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-content"],
+html.mystremio-phone:not(#mp):not(#mp) [class*="search-content"],
+html.mystremio-phone:not(#mp):not(#mp) [class*="discover-container"] [class*="meta-items-container"],
+html.mystremio-phone:not(#mp):not(#mp) [class*="library-container"] [class*="meta-items-container"],
+html.mystremio-phone:not(#mp):not(#mp) [class*="calendar-"] > [class*="content-"] {
+  padding-bottom: var(--mp-clear) !important;
+}
+
+/* =========================== Shared controls =========================== */
+
+/* Chips: filter rows on Discover, Library, Addons. One line, swipe sideways. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="selectable-inputs-container"] {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  overflow-x: auto !important;
+  width: auto !important;
+  padding: 8px var(--mp-pad) 12px !important;
+  margin: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="selectable-inputs-container"] > * {
+  flex: none !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 70vw !important;
+  margin: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="selectable-inputs-container"] [class*="button-container"],
+html.mystremio-phone:not(#mp):not(#mp) [class*="selectable-inputs-container"] input {
+  height: var(--mp-ctl) !important;
+  min-height: var(--mp-ctl) !important;
+  border-radius: calc(var(--mp-ctl) / 2) !important;
+  font-size: 14px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+/* Every dropdown button in the app: the same pill. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="multiselect-button"] {
+  height: var(--mp-ctl) !important;
+  min-height: var(--mp-ctl) !important;
+  padding: 0 12px 0 16px !important;
+  gap: 8px !important;
+  border-radius: calc(var(--mp-ctl) / 2) !important;
+  background: var(--mp-surface-2) !important;
+  border: 0 !important;
+  font-size: 14px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="multiselect-button"] [class*="label"] {
+  font-size: 14px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="multiselect-button"] svg {
+  width: 12px !important;
+  height: 12px !important;
+}
+
+/* Native selects and text fields inside settings and plugin options. */
+html.mystremio-phone:not(#mp):not(#mp) select,
+html.mystremio-phone:not(#mp):not(#mp) [class*="plugin-setting-input"],
+html.mystremio-phone:not(#mp):not(#mp) .stremio-api-key-input-wrap {
+  min-height: 44px !important;
+  height: 44px !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 14px !important;
+  border-radius: var(--mp-radius-sm) !important;
+  background: var(--mp-surface) !important;
+  border: 1px solid var(--mp-line) !important;
+  font-size: var(--mp-fs-body) !important;
+  color: #fff !important;
+  box-sizing: border-box !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .stremio-api-key-input-wrap {
+  display: flex !important;
+  align-items: center !important;
+  padding: 0 4px 0 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .stremio-api-key-input-wrap input {
+  flex: 1 1 auto !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  border: 0 !important;
+  background: none !important;
+}
+
+/* =========================== Bottom sheets =========================== */
+/* Every dropdown (settings, filters, plugins) opens from the bottom edge, full width. */
+
+html.mystremio-phone:not(#mp):not(#mp) div[class^="dropdown-"][class*=" open-"] {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: auto !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  max-height: 75vh !important;
+  overflow-y: auto !important;
+  margin: 0 !important;
+  padding: 8px 0 calc(var(--mp-safe-bottom, 0px) + 16px) !important;
+  z-index: 1000 !important;
+  border-radius: 24px 24px 0 0 !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: rgb(28, 28, 28) !important;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6) !important;
+  transform: none !important;
+  animation: mp-sheet-in 0.22s ease-out;
+}
+html.mystremio-phone:not(#mp):not(#mp) div[class^="dropdown-"][class*=" open-"]::before {
+  content: "";
+  display: block;
+  width: 36px;
+  height: 4px;
+  margin: 4px auto 12px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.25);
+}
+/* A sheet covers the whole screen, bars included. Three things above it would trap it: the catalog's containment
+   and the filter dialog's blur each turn "fixed" into "fixed inside this box", and the page content is stacked
+   under the bars. All three are lifted only while a sheet is open. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="catalog-container"]:has(div[class^="dropdown-"][class*=" open-"]) {
+  contain: size style !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="nav-content-container"]:has(div[class^="dropdown-"][class*=" open-"]) {
+  z-index: 60 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="modal-container"], [class*="modal-dialog-container"], [class*="modal-dialog-content"]):has(div[class^="dropdown-"][class*=" open-"]) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  /* Seen on a phone: the sheet of a select in the Discover filter dialog was laid out inside the dialog. */
+  transform: none !important;
+  filter: none !important;
+  contain: none !important;
+  will-change: auto !important;
+  animation: none !important;
+}
+/* Discover's filter dialog is a sheet like the lists it opens, not a glass window in the middle of the screen. */
+html.mystremio-phone:not(#mp):not(#mp):not(#mp) [class*="selectable-inputs-modal"] > [class*="modal-dialog-container"] {
+  position: fixed !important;
+  inset: auto 0 0 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 8px 0 calc(var(--mp-safe-bottom, 0px) + 16px) !important;
+  box-sizing: border-box !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 24px 24px 0 0 !important;
+  background: rgb(28, 28, 28) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transform: none !important;
+  animation: mp-sheet-in 0.22s ease-out;
+}
+html.mystremio-phone:not(#mp):not(#mp):not(#mp) [class*="selectable-inputs-modal"] [class*="modal-dialog-content"] {
+  padding: 0 var(--mp-pad) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="selectable-inputs-modal"] [class*="modal-dialog-background"],
+/* The dialog's X stood above the list that a select opens. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="selectable-inputs-modal"]:has(div[class^="dropdown-"][class*=" open-"]) [class*="close-button-container"] {
+  display: none !important;
+}
+@keyframes mp-sheet-in {
+  from { transform: translateY(40px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* Sheet rows: options, toggle rows. All 56px, 20px in from the edge. */
+html.mystremio-phone:not(#mp):not(#mp) div[class^="dropdown-"][class*=" open-"] > [class*="option-"],
+html.mystremio-phone:not(#mp):not(#mp) div[class^="dropdown-"][class*=" open-"] [class*="panel-toggle-row"],
+html.mystremio-phone:not(#mp):not(#mp) div[class^="dropdown-"][class*=" open-"] [class*="checklist-row"] {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  min-height: var(--mp-row) !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 20px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--mp-line) !important;
+  border-radius: 0 !important;
+  background: none !important;
+  font-size: 16px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) div[class^="dropdown-"][class*=" open-"] > [class*="option-"] [class*="label"],
+html.mystremio-phone:not(#mp):not(#mp) div[class^="dropdown-"][class*=" open-"] [class*="panel-toggle-label"] {
+  font-size: 16px !important;
+  white-space: normal !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) div[class^="dropdown-"][class*=" open-"] > [class*="option-"][aria-selected="true"] {
+  background: var(--mp-surface) !important;
+}
+
+/* Plugin list inside its sheet. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="plugin-block"] {
+  padding: 0 20px !important;
+  border-bottom: 1px solid var(--mp-line) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="plugin-row"] {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  min-height: 64px !important;
+  padding: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="plugin-title"] {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="plugin-name"] {
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  white-space: normal !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="plugin-meta"] {
+  font-size: var(--mp-fs-small) !important;
+  color: var(--mp-dim) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="plugin-actions"] {
+  flex: none !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="gear-button"] {
+  width: var(--mp-ctl) !important;
+  height: var(--mp-ctl) !important;
+  font-size: 18px !important;
+  background: var(--mp-surface-2) !important;
+}
+
+/* A plugin's own settings, unfolded under it. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="plugin-settings"] {
+  margin: 0 0 12px !important;
+  padding: 4px 14px !important;
+  border-radius: var(--mp-radius) !important;
+  background: var(--mp-surface) !important;
+  border: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="plugin-setting-row"] {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px 12px !important;
+  min-height: 52px !important;
+  padding: 6px 0 !important;
+  margin: 0 !important;
+  width: 100% !important;
+  border-bottom: 1px solid var(--mp-line) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="plugin-setting-row"]:last-child { border-bottom: 0 !important; }
+html.mystremio-phone:not(#mp):not(#mp) [class*="plugin-setting-row-stacked"] {
+  flex-direction: column !important;
+  align-items: stretch !important;
+  padding: 12px 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="plugin-setting-label"] {
+  font-size: var(--mp-fs-body) !important;
+  margin: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="plugin-setting-row"]:not([class*="stacked"]) > [class*="plugin-setting-label"] {
+  flex: 1 1 140px !important;
+}
+
+/* =========================== Board =========================== */
+
+/* Hero: full-bleed artwork under the status bar, title centered, two buttons, swipe to change. */
+/* The hero takes what is left after one Continue Watching row and the tab bar, so that row is
+   fully visible on the first screen and never overlaps the hero. */
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="hero-row"], [class*="hero-slot"]) {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .hero-container {
+  height: max(340px, calc(100vh - var(--mp-clear) - 176px)) !important;
+  min-height: 0 !important;
+  margin: 0 0 12px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-content"] > [class*="board-row"] {
+  position: relative !important;
+  top: auto !important;
+  transform: none !important;
+  margin-top: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .hero-container .hero-image {
+  object-fit: cover !important;
+  object-position: center 20% !important;
+  -webkit-mask-image: linear-gradient(to bottom, #000 50%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 50%, transparent 100%);
+}
+html.mystremio-phone:not(#mp):not(#mp) .hero-container .hero-overlay {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  /* 16 px above the dots: the same step as between title, details and buttons (gap below). */
+  bottom: 41px !important;
+  top: auto !important;
+  height: auto !important;
+  padding: 0 var(--mp-pad) !important;
+  background: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .hero-container [class*="hero-copy"] {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+  width: 100% !important;
+  max-width: none !important;
+  padding: 0 !important;
+  gap: 16px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .hero-container .hero-overlay-image {
+  max-width: 75% !important;
+  max-height: 96px !important;
+  width: auto !important;
+  margin: 0 auto !important;
+  object-fit: contain !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .hero-container .hero-overlay-description {
+  display: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .hero-container .hero-overlay-info {
+  justify-content: center !important;
+  flex-wrap: wrap !important;
+  gap: 4px 0 !important;
+  width: 100% !important;
+  /* The theme leaves 30 px here for the description, which the phone does not show. */
+  margin: 0 !important;
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .hero-container .hero-overlay-info > * {
+  margin: 0 !important;
+  font-size: var(--mp-fs-small) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .hero-container .hero-overlay-info > * + *::before {
+  content: "•";
+  margin: 0 8px;
+  opacity: 0.5;
+}
+html.mystremio-phone:not(#mp):not(#mp) .hero-container .hero-overlay-actions {
+  display: flex !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+/* Colours, pill shape and glass edge are the MyStremio theme's own; the phone only sets the size. */
+html.mystremio-phone:not(#mp):not(#mp) .hero-container .hero-overlay-actions button {
+  flex: 0 1 auto !important;
+  height: 38px !important;
+  padding: 0 18px !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+/* One design language with Windows and the TV: the main action is white, and the characters "▶" and "ⓘ"
+   are line icons. (The Windows theme carries the same rules; they are repeated here until `upstream` has them.) */
+html.mystremio-phone:not(#mp):not(#mp) .hero-container .hero-overlay-actions .hero-overlay-button-watch {
+  background: #fff !important;
+  color: rgb(20, 20, 20) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="install-button-container"],
+html.mystremio-phone:not(#mp):not(#mp) [class*="install-button-container"] :is([class*="label"], [class*="icon"]) {
+  background-color: #fff !important;
+  color: rgb(20, 20, 20) !important;
+  fill: rgb(20, 20, 20) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .detail-slogan {
+  font-style: normal !important;
+  font-weight: 500 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .hero-container .hero-overlay-actions :is(.play-icon, .info-icon) {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  font-size: 0 !important;
+  background: currentColor;
+  -webkit-mask: center / contain no-repeat;
+  mask: center / contain no-repeat;
+}
+html.mystremio-phone:not(#mp):not(#mp) .hero-container .hero-overlay-actions .play-icon {
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M8 5v14l11-7z'/></svg>");
+  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M8 5v14l11-7z'/></svg>");
+}
+html.mystremio-phone:not(#mp):not(#mp) .hero-container .hero-overlay-actions .info-icon {
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><circle cx='12' cy='12' r='9'/><path d='M12 11v6M12 7.5v.5'/></svg>");
+  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><circle cx='12' cy='12' r='9'/><path d='M12 11v6M12 7.5v.5'/></svg>");
+}
+html.mystremio-phone:not(#mp):not(#mp) .hero-container .hero-overlay-actions button svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .hero-container .hero-controls {
+  display: none !important;
+}
+/* Only the dots: the desktop "scroll down" arrow has nothing to do on touch. */
+html.mystremio-phone:not(#mp):not(#mp) .hero-container .hero-indicators > :not(.hero-indicator) {
+  display: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .hero-container .hero-indicators {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 6px !important;
+  top: auto !important;
+  justify-content: center !important;
+  gap: 5px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .hero-container .hero-indicator {
+  width: 6px !important;
+  height: 6px !important;
+  margin: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .hero-container .hero-indicator.active {
+  width: 18px !important;
+}
+
+/* No bundled server on Android yet; the banner would nag on every start. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-warning-container"] {
+  display: none !important;
+}
+
+/* Rows: same header and card sizes on Board and Search. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="meta-row-container"] {
+  margin: 0 0 var(--mp-section) !important;
+  padding: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="meta-row-container"] [class*="header-container"] {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 0 10px !important;
+  padding: 0 var(--mp-pad) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="meta-row-container"] [class*="title-container"] {
+  font-size: var(--mp-fs-h) !important;
+  font-weight: 600 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="meta-row-container"] [class*="see-all-container"] {
+  height: auto !important;
+  padding: 4px 0 4px 8px !important;
+  margin: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="meta-row-container"] [class*="see-all-container"] [class*="label"] {
+  font-size: var(--mp-fs-small) !important;
+}
+
+html.mystremio-android.mystremio-phone #app [class*="meta-row-container"] [class*="meta-items-container"] {
+  margin: 0 !important;
+  padding: 0 calc(var(--mp-pad) - 4px) !important;
+  gap: 0 !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scroll-snap-type: x proximity;
+  scroll-padding: 0 var(--mp-pad);
+  width: auto !important;
+  max-width: none !important;
+}
+html.mystremio-android.mystremio-phone #app [class*="meta-row-container"] [class*="meta-items-container"] > [class*="meta-item"] {
+  --mp-card: 30vw;
+  display: revert !important;
+  flex: 0 0 var(--mp-card) !important;
+  width: var(--mp-card) !important;
+  min-width: var(--mp-card) !important;
+  max-width: var(--mp-card) !important;
+  padding: 0 4px !important;
+  margin: 0 !important;
+  scroll-snap-align: start;
+}
+html.mystremio-android.mystremio-phone #app [class*="meta-row-container"] [class*="meta-items-container"] > [class*="poster-shape-landscape"] {
+  --mp-card: 58vw;
+}
+html.mystremio-android.mystremio-phone #app [class*="meta-row-container"] [class*="meta-items-container"] > [class*="poster-shape-square"] {
+  --mp-card: 36vw;
+}
+/* Enhanced Covers makes Continue Watching 16:9 artwork: a portrait card turned on its side, so the
+   artwork is as wide as a portrait poster is tall (4 px padding each side). */
+html.mystremio-android.mystremio-phone:has(#enhanced-covers-styles) #app [class*="continue-watching-row"] [class*="meta-items-container"] > [class*="meta-item"] {
+  --mp-card: calc((30vw - 8px) * 1.5 + 8px);
+}
+
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-board-row-nav-overlay,
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-board-row-chevron {
+  display: none !important;
+}
+
+/* Poster cards everywhere: artwork, then one line of title. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="meta-item-container"] [class*="poster-container"] {
+  border-radius: var(--mp-radius-sm) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="meta-item-container"] [class*="title-bar-container"] {
+  display: block !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 6px 2px 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .enhanced-title-bar .enhanced-title,
+html.mystremio-phone:not(#mp):not(#mp) [class*="meta-item-container"] [class*="title-label"] {
+  display: block !important;
+  font-size: 12px !important;
+  line-height: 1.25 !important;
+  font-weight: 500 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+  padding: 0 !important;
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+/* Enhanced Title Bar plugin: rating and genres as a second, small line; cut off, never wrapped. */
+html.mystremio-phone:not(#mp):not(#mp) .enhanced-title-bar .enhanced-metadata {
+  display: block !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 11px !important;
+  line-height: 1.3 !important;
+  color: var(--mp-dim) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .enhanced-title-bar .enhanced-metadata * {
+  display: inline !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: inherit !important;
+  color: inherit !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .enhanced-title-bar .enhanced-metadata .enhanced-separator {
+  margin: 0 4px !important;
+}
+
+/* =========================== Discover, Library =========================== */
+
+html.mystremio-phone:not(#mp):not(#mp) [class*="discover-container"] [class*="meta-items-container"],
+html.mystremio-phone:not(#mp):not(#mp) [class*="library-container"] [class*="meta-items-container"] {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 16px 8px !important;
+  padding-top: 0 !important;
+  padding-left: var(--mp-pad) !important;
+  padding-right: var(--mp-pad) !important;
+  margin: 0 !important;
+  align-content: start !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="discover-container"] [class*="meta-items-container"] > *,
+html.mystremio-phone:not(#mp):not(#mp) [class*="library-container"] [class*="meta-items-container"] > * {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  flex: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* Sort chips (Last watched, A-Z, ...): one swipeable line of pills next to the type filter. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="selectable-inputs-container"] > [class*="chips"] {
+  flex: 1 1 0 !important;
+  max-width: none !important;
+  display: flex !important;
+  gap: 8px !important;
+  overflow-x: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+  mask-image: linear-gradient(to right, #000 85%, transparent);
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="selectable-inputs-container"] [class*="chips"] > [class*="chip"] {
+  flex: none !important;
+  height: var(--mp-ctl) !important;
+  padding: 0 16px !important;
+  margin: 0 !important;
+  border-radius: calc(var(--mp-ctl) / 2) !important;
+  background: var(--mp-surface-2) !important;
+  border: 0 !important;
+  color: #fff !important;
+  font-size: 14px !important;
+  text-transform: capitalize !important;
+  white-space: nowrap !important;
+  display: inline-flex !important;
+  align-items: center !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="selectable-inputs-container"] [class*="chips"] > [class*="chip"][class*="active"] {
+  background: #fff !important;
+  color: #000 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="selectable-inputs-container"] > :last-child:has(> button) button {
+  width: var(--mp-ctl) !important;
+  height: var(--mp-ctl) !important;
+  border-radius: 50% !important;
+  background: var(--mp-surface-2) !important;
+  border: 0 !important;
+  padding: 0 !important;
+}
+/* Watched: a small tick badge in the corner instead of a big label across the poster. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="meta-item-container"] [class*="watched-icon-layer"] {
+  inset: 6px 6px auto auto !important;
+  width: 22px !important;
+  height: 22px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  font-size: 0 !important;
+  /* one blur layer per poster made scrolling rows expensive */
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: rgba(0, 0, 0, 0.7) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg>') center / 14px no-repeat !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="meta-item-container"] [class*="watched-icon-layer"] > *,
+html.mystremio-phone:not(#mp):not(#mp) [class*="meta-item-container"] [class*="watched-icon-layer"]::before,
+html.mystremio-phone:not(#mp):not(#mp) [class*="meta-item-container"] [class*="watched-icon-layer"]::after {
+  display: none !important;
+}
+/* No dimming over watched posters: the badge says it. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="meta-item-container"]:has([class*="watched-icon-layer"]) [class*="poster-image-layer"] {
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+/* Discover's side panel with the selected title is a desktop split view. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="discover-content"] [class*="meta-preview-container"] {
+  display: none !important;
+}
+
+/* =========================== Search screen (field drawn by mobile.js) =========================== */
+
+.mp-search-bar { display: none; }
+html.mystremio-phone:not(#mp):not(#mp).mp-search-route .mp-search-bar {
+  position: fixed;
+  z-index: 400;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--mp-top);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: var(--mp-safe-top, 0px) 12px 0 4px;
+  box-sizing: border-box;
+  background: rgba(20, 20, 20, 0.95);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.mp-search-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--mp-ctl);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px 0 14px;
+  border-radius: calc(var(--mp-ctl) / 2);
+  background: var(--mp-surface-2);
+  color: var(--mp-dim);
+}
+.mp-search-field > svg { width: 20px; height: 20px; flex: none; fill: currentColor; }
+.mp-search-field input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+}
+.mp-search-field input::-webkit-search-cancel-button { display: none; }
+.mp-search-field .mp-icon-btn { width: 36px; height: 36px; }
+.mp-search-field .mp-icon-btn svg { width: 18px; height: 18px; }
+
+html.mystremio-phone:not(#mp):not(#mp).mp-search-route [class*="horizontal-nav-bar-container"] {
+  display: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="search-content"] {
+  padding-top: calc(var(--mp-top) + 8px) !important;
+}
+
+/* =========================== Detail =========================== */
+
+/* Artwork on top under the status bar, fading out; logo, facts, actions and lists below. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="metadetails-container"] > [class*="background"] {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 58vh !important;
+  bottom: auto !important;
+  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 40%, transparent 100%);
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="metadetails-container"] > [class*="background"] img {
+  object-fit: cover !important;
+  object-position: center 20% !important;
+  filter: none !important;
+  opacity: 1 !important;
+}
+
+html.mystremio-phone:not(#mp):not(#mp) [class*="metadetails-content"] {
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  height: 100% !important;
+  top: 0 !important;
+  /* The theme pulls this box up under the desktop menu (margin-top: -73px). Full-height as it is here,
+     that left a dead strip of the same height at the bottom of the screen. */
+  margin: 0 !important;
+  /* scrolls with the content: once past the artwork, text always sits on the solid page colour */
+  background: linear-gradient(to bottom, transparent 0, transparent calc(40vh - 73px), var(--mp-bg) calc(56vh - 73px)) local !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="meta-preview-container"] {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: calc(36vh - 73px) var(--mp-pad) 0 !important;
+  overflow: visible !important;
+  background: none !important;
+}
+
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="meta-info-container"] {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+  width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  gap: 14px !important;
+  overflow: visible !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="meta-info-container"] > * {
+  margin: 0 !important;
+  max-width: 100% !important;
+}
+
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="meta-info-container"] > img[class*="logo"] {
+  max-width: 75% !important;
+  max-height: 96px !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 auto !important;
+  object-fit: contain !important;
+}
+
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="runtime-release-info-container"] {
+  justify-content: center !important;
+  gap: 14px !important;
+  margin: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="runtime-release-info-container"] * {
+  font-size: var(--mp-fs-small) !important;
+  margin: 0 !important;
+}
+
+/* Section labels (GENRES, CAST, ...) all look the same. */
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="meta-container"] > [class*="label"],
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) .enhanced-section-header {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--mp-dim) !important;
+  margin: 0 0 8px !important;
+  padding: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="meta-container"] {
+  width: 100% !important;
+  margin: 0 !important;
+}
+
+/* Genre and cast pills: one swipeable line each, never stacked. */
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) :is([class*="meta-links-container"] > [class*="links-container"], .enhanced-genres-container) {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  justify-content: safe center !important;
+  gap: 8px !important;
+  overflow-x: auto !important;
+  width: auto !important;
+  margin: 0 calc(var(--mp-pad) * -1) !important;
+  padding: 0 var(--mp-pad) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) :is([class*="link-container"], .enhanced-genre-pill, .msb-item) {
+  flex: none !important;
+  height: 32px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border-radius: 16px !important;
+  font-size: var(--mp-fs-small) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) .msb-item * {
+  font-size: var(--mp-fs-small) !important;
+}
+
+/* Cast, similar titles, collections: plain sideways scrolling, no desktop arrow buttons. */
+html.mystremio-phone:not(#mp):not(#mp) .enhanced-scroll-btn,
+html.mystremio-phone:not(#mp):not(#mp) .enhanced-scroll-left,
+html.mystremio-phone:not(#mp):not(#mp) .enhanced-scroll-right {
+  display: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .enhanced-scroll-container {
+  overflow-x: auto !important;
+  scroll-snap-type: x proximity;
+  gap: 10px !important;
+  padding: 0 var(--mp-pad) !important;
+  margin: 0 calc(var(--mp-pad) * -1) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .enhanced-carousel-wrapper {
+  width: auto !important;
+  margin: 0 !important;
+  text-align: left !important;
+}
+
+/* Genres: Data Enrichment's chips with their symbols when it has them; the addon's text chips (or the
+   ones mobile.js reads from the addon) only while it has none. */
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]):has(.enhanced-genres-section:not(.enhanced-franchise-section)) :is([class*="meta-links-container"]:has(a[href*="genre="]), .mp-genres) {
+  display: none !important;
+}
+/* Data Enrichment's genre chips start on the left like its director and cast chips under them (a few of them
+   were centred, which is how the addon's plain text chips sit under the centred title). */
+html.mystremio-phone:not(#mp):not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) .enhanced-genres-container {
+  justify-content: flex-start !important;
+}
+/* Genre, director and cast chips: one size and shape (44 px pill, 13 px name). */
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) .enhanced-genre-pill {
+  height: 44px !important;
+  padding: 0 16px 0 12px !important;
+  gap: 8px !important;
+  border-radius: 22px !important;
+}
+/* The symbol sits in what is a round photo frame for people; round and clipping, it cut the symbols' corners. */
+html.mystremio-phone:not(#mp):not(#mp) .enhanced-genre-pill .enhanced-genre-icon-circle {
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .enhanced-genre-pill .enhanced-genre-icon {
+  width: 22px !important;
+  height: 22px !important;
+  overflow: visible !important;
+}
+/* Nothing below the last section: its own bottom margins left a hole above the action buttons. */
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) .data-enrichment-container {
+  padding-bottom: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) .data-enrichment-container > :last-child {
+  margin-bottom: 0 !important;
+}
+/* Cast and directors: a small photo and two short lines; the desktop size showed one and a half per screen. */
+html.mystremio-phone:not(#mp):not(#mp) .enhanced-cast-item:not(.enhanced-genre-pill) {
+  flex: none !important;
+  height: 44px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 14px 0 6px !important;
+  gap: 8px !important;
+  border-radius: 22px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .enhanced-cast-item:not(.enhanced-genre-pill) .enhanced-cast-image-container {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  margin: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .enhanced-cast-item .enhanced-cast-name {
+  font-size: 13px !important;
+  line-height: 1.2 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .enhanced-cast-item .enhanced-cast-character {
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+  margin: 0 !important;
+}
+/* More like this / collection: closed until its title is tapped (mobile.js), and small posters when open. */
+html.mystremio-phone:not(#mp):not(#mp) :is(.enhanced-similar-section, .enhanced-collection-section) > .enhanced-section-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is(.enhanced-similar-section, .enhanced-collection-section) > .enhanced-section-header::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.2s ease;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is(.enhanced-similar-section, .enhanced-collection-section).mp-open > .enhanced-section-header::after {
+  transform: rotate(-135deg);
+}
+html.mystremio-phone:not(#mp):not(#mp) :is(.enhanced-similar-section, .enhanced-collection-section):not(.mp-open) > .enhanced-carousel-wrapper {
+  display: none !important;
+}
+/* Open, the poster titles would sit right on the action buttons. */
+html.mystremio-phone:not(#mp):not(#mp) :is(.enhanced-similar-section, .enhanced-collection-section).mp-open > .enhanced-carousel-wrapper {
+  margin-bottom: 14px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .enhanced-poster-item {
+  flex: none !important;
+  width: 104px !important;
+  min-width: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .enhanced-poster-item :is(img, [class*="placeholder"]) {
+  width: 104px !important;
+  height: 156px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .enhanced-poster-item .enhanced-poster-title {
+  font-size: 12px !important;
+}
+/* Genres read from the addon by mobile.js: same look as the addon's own link sections. */
+.mp-genres {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 8px;
+  text-align: left;
+}
+.mp-genres-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--mp-dim);
+}
+.mp-genres-list {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 calc(var(--mp-pad) * -1);
+  padding: 0 var(--mp-pad);
+}
+.mp-genres-list a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--mp-surface);
+  color: #fff;
+  font-size: var(--mp-fs-small);
+  text-decoration: none;
+}
+/* Data Enrichment's sections use the full width like everything else on the page. */
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) .data-enrichment-container {
+  align-self: stretch !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  text-align: left !important;
+}
+/* Cast and directors: the addon's text chips make way only when Data Enrichment really shows its own
+   (with photos); it marks the sections it replaces. */
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]):has(.enhanced-cast-section, .enhanced-directors-section) [class*="meta-links-container"][data-mystremio-enriched-hidden]:not(:has(a[href*="genre="])) {
+  display: none !important;
+}
+/* Genres / cast / directors: small label above, chips in one swipeable line. */
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="meta-links-container"] {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  align-self: stretch !important;
+  gap: 8px !important;
+  width: 100% !important;
+  text-align: left !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="meta-links-container"] > [class*="label-container"] {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  white-space: nowrap !important;
+  color: var(--mp-dim) !important;
+  width: auto !important;
+  margin: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="meta-links-container"] [class*="links-container"] {
+  justify-content: flex-start !important;
+}
+/* Rating badges (age, IMDb, TMDb ...): series ratings, then the episode's on their own lines.
+   They wrap instead of being squeezed or cut off at the screen edge. */
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) .msb-ratings-row {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  width: 100% !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) .mystremio-ratings-bar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 6px !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: auto !important;
+  margin: 0 !important;
+  overflow: visible !important;
+}
+/* "Episode" heads its own line above the episode's ratings. */
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) .mystremio-ratings-bar > .msb-ep-label {
+  flex: 0 0 100% !important;
+  justify-content: center !important;
+  height: auto !important;
+  padding: 0 !important;
+  color: var(--mp-dim) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) .mystremio-ratings-bar * {
+  font-size: 12px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) .mystremio-ratings-bar > * {
+  flex: none !important;
+  height: 26px !important;
+  min-height: 0 !important;
+  padding: 0 8px !important;
+  margin: 0 !important;
+  border-radius: 13px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) .mystremio-ratings-bar img {
+  height: 14px !important;
+  width: auto !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="description-container"] {
+  align-self: stretch !important;
+  text-align: left !important;
+  font-size: var(--mp-fs-body) !important;
+  line-height: 1.5 !important;
+  color: rgba(255, 255, 255, 0.8) !important;
+  max-height: none !important;
+  margin: 0 !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden !important;
+}
+
+/* Actions (trailer, library, watched, rate, share): one row of equal round buttons. */
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="action-buttons-container"] {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 0 !important;
+  width: 100% !important;
+  max-width: 360px !important;
+  height: auto !important;
+  margin: 4px auto 0 !important;
+  padding: 0 !important;
+  position: static !important;
+  transform: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="action-buttons-container"] [class*="group-container"] {
+  display: contents !important;
+}
+/* The round button: stock buttons (trailer, share) and the icons inside the two groups. */
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="action-buttons-container"] :is([class*="action-button-container"], [class*="group-container"] > [class*="icon-container"]) {
+  position: relative !important;
+  flex: none !important;
+  box-sizing: border-box !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  border-radius: 50% !important;
+  background: var(--mp-surface-2) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  filter: none !important;
+  transition: transform 0.12s, background-color 0.12s !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="action-buttons-container"] :is([class*="action-button-container"], [class*="group-container"] > [class*="icon-container"]):active {
+  transform: scale(0.88) !important;
+  background: rgba(255, 255, 255, 0.32) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="action-buttons-container"] [class*="action-button-container"] > [class*="icon-container"] {
+  width: auto !important;
+  height: auto !important;
+  padding: 0 !important;
+  background: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="action-buttons-container"] [class*="label-container"] {
+  display: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="action-buttons-container"] svg {
+  width: 22px !important;
+  height: 22px !important;
+  opacity: 1 !important;
+}
+/* Hover tooltips: without their button as anchor they covered the page and swallowed taps. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="tooltip-placeholder"] {
+  display: none !important;
+}
+/* "Show" (back to the series from an episode) keeps its label. */
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="action-buttons-container"] [class*="show-button"] {
+  width: auto !important;
+  padding: 0 16px !important;
+  border-radius: 22px !important;
+  display: flex !important;
+  gap: 6px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="action-buttons-container"] [class*="show-button"] [class*="label-container"] {
+  display: block !important;
+}
+
+/* Episode and stream lists below the facts, full width. */
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) :is([class*="streams-list-container"], [class*="videos-list-container"]) {
+  position: relative !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: var(--mp-section) 0 0 !important;
+  padding: 0 0 calc(var(--mp-safe-bottom, 0px) + 24px) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="streams-container"],
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="metadetails-content"], [class^="details-"]) [class*="videos-list-container"] [class*="videos-container"] {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  margin: 0 !important;
+  padding: 0 var(--mp-pad) !important;
+}
+
+/* Header above streams: back, episode title, addon filter. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="streams-list-container"] [class*="select-choices-wrapper"] {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 0 12px !important;
+  padding: 0 var(--mp-pad) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="streams-list-container"] [class*="back-button-container"] {
+  width: var(--mp-ctl) !important;
+  height: var(--mp-ctl) !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background: var(--mp-surface-2) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="streams-list-container"] [class*="episode-title"] {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  font-size: var(--mp-fs-body) !important;
+  font-weight: 600 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="streams-list-container"] [class*="select-input-container"] {
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+  max-width: 45% !important;
+  height: var(--mp-ctl) !important;
+  border-radius: calc(var(--mp-ctl) / 2) !important;
+  background: var(--mp-surface-2) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-size: 14px !important;
+}
+
+/* Seasons and episode search. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="videos-list-container"] [class*="seasons-bar"],
+html.mystremio-phone:not(#mp):not(#mp) [class*="videos-list-container"] [class*="search-bar"] {
+  margin: 0 var(--mp-pad) 12px !important;
+}
+
+/* Episodes: thumbnail left, text right. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="videos-container"] [class*="video-container"] {
+  min-height: 76px !important;
+  height: auto !important;
+  padding: 8px !important;
+  margin: 0 0 8px !important;
+  border-radius: var(--mp-radius) !important;
+  gap: 12px !important;
+  background: var(--mp-surface) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="videos-container"] [class*="video-container"] [class*="thumbnail-container"] {
+  flex: 0 0 120px !important;
+  width: 120px !important;
+  height: 68px !important;
+  border-radius: var(--mp-radius-sm) !important;
+  overflow: hidden !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="videos-container"] [class*="video-container"] [class*="title-container"] {
+  font-size: 14px !important;
+  line-height: 1.3 !important;
+}
+
+/* Streams: the same card for every addon. Source and quality on top, file details below. */
+html.mystremio-phone:not(#mp):not(#mp) a[class*="stream-container"]:not(.sui-hidden-stream) {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 4px !important;
+  width: auto !important;
+  min-height: 0 !important;
+  height: auto !important;
+  margin: 0 0 8px !important;
+  padding: 12px 14px !important;
+  border-radius: var(--mp-radius) !important;
+  background: var(--mp-surface) !important;
+  border: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) a[class*="stream-container"] [class*="info-container"] {
+  flex: none !important;
+  width: auto !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) a[class*="stream-container"] [class*="addon-name"] {
+  font-size: var(--mp-fs-body) !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  white-space: pre-line !important;
+  max-height: none !important;
+  text-align: left !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) a[class*="stream-container"] [class*="description-container"] {
+  flex: none !important;
+  width: auto !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: var(--mp-fs-small) !important;
+  line-height: 1.4 !important;
+  color: var(--mp-dim) !important;
+  /* All of it: what stands here is what the user set up in the addon's formatter. */
+  white-space: pre-line !important;
+  display: block !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) a[class*="stream-container"] > svg {
+  display: none !important;
+}
+/* Stream rows inside an addon group sit flush in the group card. */
+html.mystremio-phone:not(#mp):not(#mp) .sui-aio-group.open .sui-aio-body {
+  padding: 0 0 6px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .sui-aio-body > a[class*="stream-container"] {
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  border-top: 1px solid var(--mp-line) !important;
+}
+
+/* Addon groups (StreamUI): one card style, 60px header. */
+html.mystremio-phone:not(#mp):not(#mp) .sui-aio-group,
+html.mystremio-phone:not(#mp):not(#mp) #sui-watchhub-root,
+html.mystremio-phone:not(#mp):not(#mp) .sui-aftercredits-root {
+  width: auto !important;
+  max-width: none !important;
+  margin: 0 0 var(--mp-gap) !important;
+  border-radius: var(--mp-radius) !important;
+  background: var(--mp-surface) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  overflow: hidden !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .sui-aio-header,
+html.mystremio-phone:not(#mp):not(#mp) .sui-panel-hdr,
+html.mystremio-phone:not(#mp):not(#mp) .sui-watchhub-header {
+  min-height: 60px !important;
+  padding: 10px 14px !important;
+  gap: 12px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .sui-aio-name,
+html.mystremio-phone:not(#mp):not(#mp) .sui-panel-title {
+  font-size: var(--mp-fs-body) !important;
+  font-weight: 600 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .sui-aio-sub,
+html.mystremio-phone:not(#mp):not(#mp) .sui-panel-sub {
+  font-size: 12px !important;
+  color: var(--mp-dim) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .sui-aio-icon,
+html.mystremio-phone:not(#mp):not(#mp) .sui-panel-icon {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: var(--mp-radius-sm) !important;
+}
+
+/* "Available on": the services as one swipeable line of chips. */
+html.mystremio-phone:not(#mp):not(#mp) .sui-wh-list {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
+  overflow-x: auto !important;
+  padding: 0 14px 14px !important;
+  grid-template-columns: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .sui-wh-row {
+  flex: none !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: 44px !important;
+  padding: 0 12px 0 6px !important;
+  border-radius: 22px !important;
+  background: var(--mp-surface-2) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .sui-wh-logo-wrap,
+html.mystremio-phone:not(#mp):not(#mp) .sui-wh-logo {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 50% !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .sui-wh-name {
+  white-space: nowrap !important;
+  font-size: var(--mp-fs-small) !important;
+  writing-mode: horizontal-tb !important;
+  display: block !important;
+  width: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .sui-wh-badge {
+  writing-mode: horizontal-tb !important;
+  flex: none !important;
+  white-space: nowrap !important;
+  font-size: 11px !important;
+  margin: 0 !important;
+  padding: 2px 6px !important;
+  height: auto !important;
+  width: auto !important;
+}
+
+/* Ratings repeat what the header already shows; on a phone they only push the streams down. */
+html.mystremio-phone:not(#mp):not(#mp) .sui-ratings-bundle,
+html.mystremio-phone:not(#mp):not(#mp) .sui-ratings-bundle-row {
+  display: none !important;
+}
+
+/* =========================== Settings =========================== */
+/* mobile.js shows a category list first, then one category per screen. */
+
+.mp-settings-nav,
+.mp-page-head { display: none; }
+
+html.mystremio-phone:not(#mp):not(#mp).mp-settings-home .mp-settings-nav {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: block;
+  overflow-y: auto;
+  padding: calc(var(--mp-top) + 8px) 0 var(--mp-clear);
+  background: var(--mp-bg);
+}
+.mp-settings-heading {
+  font-size: var(--mp-fs-title);
+  font-weight: 600;
+  padding: 0 var(--mp-pad) 16px;
+}
+.mp-settings-list {
+  margin: 0 var(--mp-pad);
+  border-radius: var(--mp-radius);
+  overflow: hidden;
+  background: var(--mp-surface);
+}
+.mp-settings-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--mp-line);
+  background: none;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+}
+.mp-settings-row:last-child { border-bottom: 0; }
+.mp-settings-row:active { background: var(--mp-surface-2); }
+.mp-settings-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--mp-radius-sm);
+  background: var(--mp-surface-2);
+}
+.mp-settings-icon svg { width: 20px; height: 20px; fill: #fff; }
+.mp-settings-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 16px;
+  font-weight: 500;
+}
+.mp-settings-label small {
+  font-size: var(--mp-fs-small);
+  font-weight: 400;
+  color: var(--mp-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-settings-chevron svg { width: 20px; height: 20px; fill: rgba(255, 255, 255, 0.4); }
+
+html.mystremio-phone:not(#mp):not(#mp).mp-settings-open .mp-page-head {
+  position: fixed;
+  z-index: 400;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--mp-top);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: var(--mp-safe-top, 0px) 12px 0 4px;
+  box-sizing: border-box;
+  background: rgba(20, 20, 20, 0.95);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.mp-page-title {
+  font-size: var(--mp-fs-h);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html.mystremio-phone:not(#mp):not(#mp).mp-settings-open [class*="settings-container"] [class*="horizontal-nav-bar-container"] {
+  display: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="side-menu-container"] {
+  display: none !important;
+}
+
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="sections-container"] {
+  padding: calc(var(--mp-top) + 8px) 0 calc(var(--mp-safe-bottom, 0px) + 32px) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="sections-container"] > [class*="section"] {
+  width: auto !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 var(--mp-pad) !important;
+  border: 0 !important;
+  gap: 0 !important;
+}
+
+/* Category title is in the screen header; buttons in it (Quick Settings "Reload") stay. */
+html.mystremio-phone:not(#mp):not(#mp).mp-settings-open [class*="sections-container"] > [class*="section"] > [class*="label-"]:first-child {
+  font-size: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  justify-content: flex-end !important;
+}
+html.mystremio-phone:not(#mp):not(#mp).mp-settings-open [class*="sections-container"] > [class*="section"] > [class*="label-"]:first-child > * {
+  font-size: 14px !important;
+  margin: 0 0 8px !important;
+}
+
+/* Groups inside a category (Subtitles, Audio, API Keys, Plugins, Library):
+   a small caps label above its rows. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="category-"] {
+  margin: 0 0 var(--mp-section) !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="category-"] > [class*="heading-"] {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  margin: 0 0 4px !important;
+  padding: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="category-"] > [class*="heading-"] [class*="label-"] {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--mp-dim) !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="category-"] > [class*="heading-"] > svg {
+  width: 14px !important;
+  height: 14px !important;
+  opacity: 0.6 !important;
+  margin: 0 !important;
+}
+/* Folding groups (API Keys, Plugins) read as a tappable row. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="category-"] > [class*="heading-"][tabindex] {
+  min-height: var(--mp-row) !important;
+  margin: 0 !important;
+  padding: 0 14px !important;
+  border-radius: var(--mp-radius) !important;
+  background: var(--mp-surface) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="category-"] > [class*="heading-"][tabindex] [class*="label-"] {
+  font-size: 16px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: #fff !important;
+}
+
+/* One row per setting: label left, control right. Wide controls get their own line. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="option-"]:has(> [class*="heading-"], > [class*="content-"]) {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px 12px !important;
+  width: 100% !important;
+  min-height: var(--mp-row) !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 8px 0 !important;
+  border-bottom: 1px solid var(--mp-line) !important;
+  box-sizing: border-box !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="option-"] > [class*="heading-"] {
+  flex: 1 1 140px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="option-"] > [class*="heading-"] [class*="label"] {
+  font-size: var(--mp-fs-body) !important;
+  line-height: 1.3 !important;
+  white-space: normal !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="option-"] > [class*="content-"] {
+  flex: 0 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 60% !important;
+  margin: 0 !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+}
+/* Rows whose control is a field, a list or several buttons: control on its own full-width line. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="option-"]:has(select, input[type="text"], textarea, [class*="stacked"], [class*="library-actions"], [class*="quick-row"]) > [class*="content-"],
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="option-"]:has(> [class*="content-"] > :nth-child(2)) > [class*="content-"] {
+  flex: 1 1 100% !important;
+  max-width: none !important;
+  justify-content: stretch !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="option-"]:has(> [class*="content-"] > :nth-child(2)) > [class*="content-"] > *,
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="library-actions"] > * {
+  flex: 1 1 calc(50% - 4px) !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+/* Quick select languages: under the name and from the left, whether there is one or six. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="quick-row"] {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="library-actions"] {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+
+/* Every plain button in settings: one pill size. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="sections-container"] :is(button, [class*="button-container"]):not([class*="toggle"]):not([class*="multiselect"]):not([class*="link"]):not([class*="heading"]):not([class*="checkbox"]):not(.stremio-api-key-eye):not([class*="gear"]) {
+  min-height: var(--mp-ctl) !important;
+  height: auto !important;
+  padding: 8px 16px !important;
+  border-radius: calc(var(--mp-ctl) / 2) !important;
+  font-size: 14px !important;
+  line-height: 1.2 !important;
+  white-space: normal !important;
+  text-align: center !important;
+  justify-content: center !important;
+}
+
+/* API key entries: field first, then link, clear and status on one line. */
+html.mystremio-phone:not(#mp):not(#mp) [data-api-key-service] [class*="plugin-setting-row-stacked"] {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [data-api-key-service] .stremio-api-key-input-wrap {
+  flex: 1 1 100% !important;
+  order: -1;
+}
+html.mystremio-phone:not(#mp):not(#mp) [data-mystremio-api-keys-hub] > [class*="heading"] {
+  width: 100% !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [data-api-key-service] {
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  padding: 14px 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [data-api-key-service] > :is([class*="heading"], [class*="content"]) {
+  flex: 1 1 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [data-api-key-service] .stremio-api-key-clear {
+  min-height: 32px !important;
+  height: 32px !important;
+  padding: 0 14px !important;
+  background: var(--mp-surface-2) !important;
+  color: #fff !important;
+  font-size: 13px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [data-api-key-service] [class*="api-key-link"] { font-size: 13px !important; }
+html.mystremio-phone:not(#mp):not(#mp) [data-api-key-service] [class*="api-keys-status"] { margin-left: auto !important; }
+html.mystremio-phone:not(#mp):not(#mp) [data-api-key-service] .mystremio-api-keys-option-meta {
+  flex: 1 1 100% !important;
+  font-size: 12px !important;
+  color: var(--mp-dim) !important;
+}
+
+/* Links section (support, terms, Trakt): one row each. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="sections-container"] > [class*="section"] > a[class*="link"] {
+  display: flex !important;
+  align-items: center !important;
+  min-height: 48px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: var(--mp-fs-body) !important;
+  border-bottom: 1px solid var(--mp-line) !important;
+}
+
+/* Desktop-only rows. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="option-"]:has([title="Open plugins folder"]),
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="discord-container"],
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="shortcuts-container"] {
+  display: none !important;
+}
+
+/* =========================== Addons =========================== */
+
+html.mystremio-phone:not(#mp):not(#mp) :has(> .mystremio-am-list) {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-list {
+  padding-left: var(--mp-pad) !important;
+  padding-right: var(--mp-pad) !important;
+  padding-bottom: calc(var(--mp-clear) + 64px) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-card {
+  width: auto !important;
+  max-width: none !important;
+  margin: 0 0 var(--mp-gap) !important;
+  padding: 14px !important;
+  border-radius: var(--mp-radius) !important;
+  background: var(--mp-surface) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  height: auto !important;
+}
+/* The drag handle needs a mouse; it only takes width here. */
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-handle {
+  display: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-logo-slot,
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-logo-slot > * {
+  flex: none !important;
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: var(--mp-radius-sm) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-copy {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-name {
+  width: 100% !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  padding: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-desc {
+  font-size: var(--mp-fs-small) !important;
+  color: var(--mp-dim) !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-actions {
+  flex: 1 0 100% !important;
+  display: flex !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-actions > button:not(.mystremio-addon-soft-toggle) {
+  box-sizing: border-box !important;
+  min-height: 0 !important;
+  max-height: 36px !important;
+  line-height: 1 !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  padding: 0 14px !important;
+  margin: 0 !important;
+  border-radius: 18px !important;
+  background: var(--mp-surface-2) !important;
+  border: 0 !important;
+  font-size: 14px !important;
+  white-space: nowrap !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-actions > .mystremio-am-icon,
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-actions > .mystremio-am-share {
+  width: 36px !important;
+  padding: 0 !important;
+  justify-content: center !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-share-label {
+  display: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-actions > .mystremio-addon-soft-toggle {
+  flex: none !important;
+  margin: 0 0 0 4px !important;
+}
+
+/* Catalog editor: name on the first line, its controls on the second. */
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-panel {
+  margin: 12px 0 0 !important;
+  padding: 0 !important;
+  border-top: 1px solid var(--mp-line) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-patches {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  padding: 12px 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-patches > button {
+  flex: 1 1 calc(50% - 4px) !important;
+  min-height: 36px !important;
+  padding: 6px 10px !important;
+  border-radius: 18px !important;
+  font-size: 13px !important;
+  white-space: normal !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-catalog-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 10px 0 !important;
+  margin: 0 !important;
+  border-bottom: 1px solid var(--mp-line) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-catalog-row:last-child { border-bottom: 0 !important; }
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-catalog-kind {
+  order: 0;
+  flex: 0 0 auto !important;
+  font-size: 11px !important;
+  letter-spacing: 0 !important;
+  color: var(--mp-dim) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-catalog-name {
+  order: 1;
+  flex: 1 1 60% !important;
+  min-width: 0 !important;
+  height: 36px !important;
+  font-size: 14px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-catalog-row > button {
+  order: 2;
+  flex: none !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+}
+/* Move up / move down stacked on the right edge; name above, its type toggles and remove below. */
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-catalog-name { flex: 1 1 calc(100% - 120px) !important; }
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-catalog-row > button:nth-child(1) { order: 2; }
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-catalog-row > .mystremio-catalog-toggle { order: 3; }
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-catalog-row > button:last-child { order: 4; }
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-catalog-row > button:nth-child(2) { order: 5; margin-left: auto !important; }
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-catalog-row > :is(button, .mystremio-catalog-toggle) {
+  box-sizing: border-box !important;
+  min-height: 0 !important;
+  max-height: 36px !important;
+  width: 36px !important;
+  height: 36px !important;
+  line-height: 1 !important;
+  display: grid !important;
+  place-items: center !important;
+}
+/* A switched-on toggle keeps the addon manager's green: it shows where a catalog appears. */
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-catalog-row > :is(button, .mystremio-catalog-toggle):not([aria-pressed="true"]) {
+  background: var(--mp-surface-2) !important;
+  border: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-catalog-row > .mystremio-catalog-toggle { font-size: 13px !important; font-weight: 600 !important; }
+
+/* Add addon: a solid floating button above the tab bar. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="addons-content"] [class*="add-button-container"] {
+  position: fixed !important;
+  right: var(--mp-pad) !important;
+  bottom: calc(var(--mp-tabbar) + var(--mp-tabbar-bottom) + 12px) !important;
+  z-index: 45 !important;
+  height: 48px !important;
+  padding: 0 20px !important;
+  border-radius: 24px !important;
+  background: #fff !important;
+  color: #000 !important;
+  border: 0 !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="addons-content"] [class*="add-button-container"] * {
+  background: transparent !important;
+  text-decoration: none !important;
+  color: #000 !important;
+  fill: #000 !important;
+}
+
+/* =========================== Calendar =========================== */
+
+html.mystremio-phone:not(#mp):not(#mp) [class*="calendar-"] [class*="content-"] > [class*="main-"] {
+  margin: 0 !important;
+  padding: 8px 0 var(--mp-clear) !important;
+  width: 100% !important;
+  height: auto !important;
+  overflow-y: auto !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="calendar-"] [class*="selector-"] {
+  margin: 0 !important;
+  height: auto !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 0 var(--mp-pad) 12px !important;
+}
+/* Prev / next as plain arrow buttons; the month name gets the room. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="calendar-"] [class*="selector-"] :is([class*="prev-"], [class*="next-"]) {
+  width: var(--mp-ctl) !important;
+  height: var(--mp-ctl) !important;
+  padding: 0 !important;
+  justify-content: center !important;
+  border-radius: 50% !important;
+  background: var(--mp-surface-2) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="calendar-"] [class*="selector-"] :is([class*="prev-"], [class*="next-"]) [class*="label-"] {
+  display: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="calendar-"] [class*="selector-"] [class*="selected-"] {
+  flex: 1 1 auto !important;
+  width: auto !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="calendar-"] [class*="selector-"] [class*="month-"] {
+  font-size: 20px !important;
+  font-weight: 600 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="calendar-"] [class*="selector-"] [class*="year-"] {
+  font-size: var(--mp-fs-small) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="calendar-"] [class*="table-"] {
+  margin: 0 var(--mp-pad) !important;
+  width: auto !important;
+  height: auto !important;
+  flex: none !important;
+}
+/* Rows only as tall as their content: day number, then the posters airing that day. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="calendar-"] [class*="grid-"] {
+  grid-auto-rows: auto !important;
+  grid-template-rows: none !important;
+  height: auto !important;
+  gap: 2px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="calendar-"] [class*="week-"] [class*="day-"] {
+  font-size: 12px !important;
+  text-align: center !important;
+  padding: 4px 0 !important;
+  color: var(--mp-dim) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="calendar-"] [class*="cell-"] {
+  height: auto !important;
+  min-height: 56px !important;
+  padding: 4px !important;
+  gap: 2px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: var(--mp-surface) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="calendar-"] [class*="cell-"] > [class*="heading-"] {
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="calendar-"] [class*="cell-"] > [class*="items-"] {
+  height: auto !important;
+  gap: 2px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="calendar-"] [class*="cell-"] > [class*="items-"] > * {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 2 / 3;
+  border-radius: 4px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="calendar-"] [class*="cell-"] [class*="day-"] {
+  font-size: 13px !important;
+  width: 24px !important;
+  height: 24px !important;
+}
+
+/* =========================== Login =========================== */
+
+/* Sign in with Apple needs a browser popup the app cannot host. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="intro-container"] [class*="apple-button"] {
+  display: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="intro-container"] {
+  padding-top: var(--mp-safe-top, 0px) !important;
+  padding-bottom: var(--mp-safe-bottom, 0px) !important;
+}
+
+/* =========================== Player =========================== */
+
+/* Video is edge to edge; controls keep clear of the camera cutout. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="control-bar-container"],
+html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="nav-bar-layer"] {
+  padding-left: max(16px, var(--mp-safe-left, 0px)) !important;
+  padding-right: max(16px, var(--mp-safe-right, 0px)) !important;
+}
+/* Volume is on the device buttons and on the swipe gesture; mute stays as a button. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"]  [class*="volume-slider"] {
+  display: none !important;
+}
+/* Room in the bar. The episode list has its own handle on the right screen edge, so its button goes.
+   The web UI gives the buttons no name; the episodes icon is found by the start of its path. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="control-bar-button-"]:has(path[d^="M498.9 158.06"]) {
+  display: none !important;
+}
+/* That handle: a tab on the right screen edge, half a circle wide. The web UI pushed it 2rem past the edge,
+   which on a phone left only a sliver. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="side-drawer-button-layer"] {
+  right: var(--mp-safe-right, 0px) !important;
+  left: auto !important;
+  width: auto !important;
+  height: auto !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="side-drawer-button-layer"] [class*="side-drawer-button"] {
+  width: 32px !important;
+  height: 72px !important;
+  padding: 0 0 0 4px !important;
+  justify-content: center !important;
+  border-radius: 36px 0 0 36px !important;
+  background: rgba(255, 255, 255, 0.18) !important;
+  box-shadow: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="side-drawer-button-layer"] svg {
+  width: 20px !important;
+  height: 20px !important;
+  color: #fff !important;
+  opacity: 1 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="control-bar-buttons-container"] {
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="control-bar-buttons-container"] [class*="control-bar-button-"] {
+  flex: none !important;
+  width: 46px !important;
+  margin: 0 !important;
+}
+/* A finger leaves "hover" behind on the last button it touched; only a pressed or open button is lit. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="control-bar-button-"]:hover:not(:active):not([class*="active"]) {
+  background: transparent !important;
+}
+
+html.mystremio-phone:not(#mp):not(#mp):not(#mp) [class*="player-container"] [class*="back-button"] {
+  margin-left: var(--mp-pad) !important;
+  /* Over a dark picture the dark disc of the other pages cannot be seen. */
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+/* Play/pause sits in the middle of the picture, as in other phone players; that also frees a place in the bar. */
+html.mystremio-phone:not(#mp):not(#mp):not(#mp) [class*="player-container"] [class*="control-bar-buttons-container"] > [class*="control-bar-button-"]:first-child {
+  position: fixed !important;
+  left: 50% !important;
+  top: 50% !important;
+  width: 64px !important;
+  height: 64px !important;
+  margin: -32px 0 0 -32px !important;
+  /* Only the symbol; its shadow keeps it readable on a bright picture. */
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.7));
+}
+html.mystremio-phone:not(#mp):not(#mp):not(#mp) [class*="player-container"] [class*="control-bar-buttons-container"] > [class*="control-bar-button-"]:first-child svg {
+  width: 52px !important;
+  height: 52px !important;
+}
+
+/* One shape for every menu in the player (speed, subtitles, audio, more, cast, Anime4K, sleep timer, Submit timestamp): a
+   sheet on the right edge, full height, scrolling inside. The desktop popovers were sized for a mouse and
+   cut their lists off. */
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="player-container"] [class*="menu-layer"], #mystremio-cast-overlay.open, #mystremio-anime4k-panel.open, #mystremio-sleep-timer-panel.open, #tidb-contribute-panel.open) {
+  position: fixed !important;
+  inset: 0 0 0 auto !important;
+  width: min(340px, 62vw) !important;
+  max-width: none !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 8px max(8px, var(--mp-safe-right, 0px)) 8px 8px !important;
+  box-sizing: border-box !important;
+  transform: none !important;
+  border: 0 !important;
+  border-left: 1px solid var(--mp-line) !important;
+  border-radius: 20px 0 0 20px !important;
+  background: rgba(20, 20, 20, 0.94) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.45) !important;
+  overflow-y: auto !important;
+  z-index: 2147483600 !important;
+}
+/* Subtitles: three columns side by side, each scrolling on its own. */
+html.mystremio-phone:not(#mp):not(#mp):not(#mp) [class*="player-container"] [class*="menu-layer"][class*="subtitles-menu"] {
+  width: min(640px, 88vw) !important;
+  display: flex !important;
+  overflow: hidden !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="menu-layer"][class*="subtitles-menu"] > * {
+  flex: 1 1 0 !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  max-height: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="menu-layer"][class*="subtitles-menu"] > * > :last-child {
+  flex: 1 1 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="menu-layer"] [class*="options-container"] {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+/* Cast: the sheet is the panel, the plugin's own box inside it is just content. */
+html.mystremio-phone:not(#mp):not(#mp) #mystremio-cast-overlay .mystremio-cast-dialog {
+  height: 100% !important;
+  max-height: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) #mystremio-cast-overlay .mystremio-cast-body {
+  max-height: none !important;
+}
+/* Anime4K, sleep timer and Submit timestamp are drawn at mouse size (10 px text, 23 px buttons); enlarged as a whole. */
+html.mystremio-phone:not(#mp):not(#mp) :is(#mystremio-anime4k-panel, #mystremio-sleep-timer-panel, #tidb-contribute-panel).open {
+  zoom: 1.5;
+  width: calc(min(340px, 62vw) / 1.5) !important;
+  padding: 10px !important;
+}
+/* The "..." button and its menu (copy stream link, download in the browser): downloads have their own button
+   at the top right. The button has no name; its icon (more-horizontal) is how it is found. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="control-bar-button-"]:has(> svg > path[d^="M293.6 256c0-7.435"]),
+html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="options-menu-container"] {
+  display: none !important;
+}
+/* Buttons that can never work here (network stats and Chromecast need the desktop streaming server). */
+html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="control-bar-buttons-menu-container"] > [class*="disabled"] {
+  display: none !important;
+}
+/* Picture-in-picture icon: the small window is filled. */
+html.mystremio-phone:not(#mp):not(#mp) #mystremio-pip-btn svg svg path:last-child {
+  fill: currentColor !important;
+}
+/* Skip intro / recap / credits: bottom left. Right above the seek bar while the controls are up, down in
+   the corner while they are hidden; it travels with them. */
+html.mystremio-phone:not(#mp):not(#mp) :is(.tidb-skip-btn, #tidb-active-btn) {
+  left: max(27px, calc(var(--mp-safe-left, 0px) + 11px)) !important;
+  right: auto !important;
+  bottom: 118px !important;
+  top: auto !important;
+  transform: none !important;
+  transition: bottom 0.25s ease !important;
+}
+html.mystremio-phone:not(#mp):not(#mp):has([class*="player-container"][class*="overlayHidden"]) :is(.tidb-skip-btn, #tidb-active-btn) {
+  bottom: calc(var(--mp-safe-bottom, 0px) + 44px) !important;
+}
+/* Dragging the seek bar: the browser must not take the gesture for scrolling. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="seek-bar-container"] [class*="slider-container"] {
+  touch-action: none !important;
+}
+/* Double-tap seek feedback. */
+.mp-seek-flash {
+  position: fixed;
+  z-index: 60;
+  top: 50%;
+  display: flex;
+  padding: 14px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  transform: translateY(-50%);
+  pointer-events: none;
+  animation: mp-seek-flash 0.45s ease-out forwards;
+}
+.mp-seek-flash svg { width: 22px; height: 22px; fill: #fff; margin: 0 -5px; }
+.mp-seek-back { left: 18%; }
+.mp-seek-forward { right: 18%; }
+@keyframes mp-seek-flash { from { opacity: 1; } to { opacity: 0; } }
+
+/* Brightness / volume while swiping on the picture. */
+.mp-level {
+  position: fixed;
+  z-index: 60;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+.mp-level[hidden] { display: none; }
+.mp-level svg { width: 20px; height: 20px; fill: #fff; }
+.mp-level i { width: 140px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.25); overflow: hidden; }
+.mp-level b { display: block; height: 100%; background: #fff; }
+
+/* =========================== Toasts =========================== */
+
+html.mystremio-phone:not(#mp):not(#mp) .stremio-custom-native-toast {
+  left: var(--mp-pad) !important;
+  right: var(--mp-pad) !important;
+  top: calc(var(--mp-top) + 8px) !important;
+  width: auto !important;
+  max-width: none !important;
+  transform: none;
+}
+
+/* Addons: the search gets its own full-width line instead of being cut off at the edge. */
+/* MyStremio's own source picker + "Synced" chip: one full-width line, nothing clipped. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="addons-content"] [class*="selectable-inputs-container"] > div:not([class*="-"]) {
+  flex: 1 1 100% !important;
+  max-width: none !important;
+  overflow: visible !important;
+  display: flex !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="addons-content"] [class*="selectable-inputs-container"] {
+  flex-wrap: wrap !important;
+  overflow: visible !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="addons-content"] [class*="selectable-inputs-container"] > :has(input) {
+  flex: 1 1 0 !important;
+  min-width: 60% !important;
+  max-width: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="addons-content"] [class*="selectable-inputs-container"] > :has(input) input {
+  width: 100% !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="selectable-inputs-container"] > * {
+  min-width: var(--mp-ctl) !important;
+}
+
+/* Player: title and back button float over the video; no bar. */
+html.mystremio-phone:not(#mp):not(#mp)[data-mp-route="player"] [class*="horizontal-nav-bar-container"] {
+  background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0)) !important;
+  background-color: transparent !important;
+  padding-left: var(--mp-safe-left, 0px) !important;
+  padding-right: var(--mp-safe-right, 0px) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp)[data-mp-route="player"] [class*="horizontal-nav-bar-container"] [class*="title"] {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8) !important;
+}
+
+/* =========================== Library: folders =========================== */
+/* Own folders get their own line under type and sort; the + stays at its end. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="library-"] [class*="selectable-inputs-container"] {
+  flex-wrap: wrap !important;
+  overflow: visible !important;
+  row-gap: 8px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) #stremio-custom-library-folders-row {
+  order: 9;
+  flex: 1 1 100% !important;
+  max-width: none !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  justify-content: flex-start !important;
+  overflow-x: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) #stremio-custom-library-folders-row > * {
+  flex: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .sc-custom-library-chip {
+  height: var(--mp-ctl) !important;
+  padding: 0 16px !important;
+  margin: 0 !important;
+  border-radius: calc(var(--mp-ctl) / 2) !important;
+  background: var(--mp-surface-2) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .sc-custom-library-chip-label {
+  background: none !important;
+  border: 0 !important;
+  padding: 0 !important;
+  color: #fff !important;
+  font-size: 14px !important;
+  white-space: nowrap !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .sc-custom-library-chip-active { background: #fff !important; }
+html.mystremio-phone:not(#mp):not(#mp) .sc-custom-library-chip-active .sc-custom-library-chip-label { color: #000 !important; }
+html.mystremio-phone:not(#mp):not(#mp) #stremio-custom-library-folder-plus {
+  width: var(--mp-ctl) !important;
+  height: var(--mp-ctl) !important;
+  border-radius: 50% !important;
+  background: var(--mp-surface-2) !important;
+  border: 0 !important;
+  color: #fff !important;
+  font-size: 18px !important;
+}
+
+/* =========================== Touch: no desktop hover / focus frames =========================== */
+/* A long press left the desktop focus ring on a poster, clipped by its row. Touch has no keyboard focus. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="meta-item-container"],
+html.mystremio-phone:not(#mp):not(#mp) [class*="meta-item-container"] [class*="poster-container"] {
+  outline: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+  transform: none !important;
+}
+
+/* =========================== Search: hints and suggestions =========================== */
+/* Hints start under the field and keep their size when the keyboard opens. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="search-hints-wrapper"] {
+  height: auto !important;
+  min-height: 0 !important;
+  justify-content: flex-start !important;
+  margin: 0 !important;
+  padding: calc(var(--mp-top) + 24px) var(--mp-pad) 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="search-hints-wrapper"] > * {
+  flex: none !important;
+  height: auto !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="search-hints-title"] {
+  font-size: var(--mp-fs-h) !important;
+  margin-bottom: 16px !important;
+}
+.mp-search-suggest { display: none; }
+html.mystremio-phone:not(#mp):not(#mp).mp-search-route:has(.mp-search-field input:focus) .mp-search-suggest:not(:empty) {
+  display: block;
+  position: fixed;
+  z-index: 60;
+  top: var(--mp-top);
+  left: 0;
+  right: 0;
+  padding: 4px 0 8px;
+  background: var(--mp-bg);
+  border-bottom: 1px solid var(--mp-line);
+}
+.mp-suggest-row { display: flex; align-items: center; }
+.mp-suggest-row > button {
+  background: none;
+  border: 0;
+  color: #fff;
+  font: inherit;
+}
+.mp-suggest-pick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 48px;
+  padding: 0 0 0 20px;
+  font-size: 15px;
+  text-align: left;
+}
+.mp-suggest-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-suggest-pick:active { background: var(--mp-surface); }
+.mp-suggest-pick svg { width: 20px; height: 20px; flex: none; fill: rgba(255, 255, 255, 0.5); }
+.mp-suggest-remove { flex: none; width: 48px; height: 48px; display: grid; place-items: center; padding: 0; margin-right: 6px; }
+.mp-suggest-remove svg { width: 16px; height: 16px; fill: rgba(255, 255, 255, 0.5); }
+
+/* =========================== Meta Hover Panel (long press) =========================== */
+/* The desktop side panel becomes a bottom sheet. */
+html.mystremio-phone:not(#mp):not(#mp) .meta-hover-panel {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: auto !important;
+  bottom: 0 !important;
+  width: auto !important;
+  max-width: none !important;
+  max-height: 70vh !important;
+  overflow-y: auto !important;
+  margin: 0 !important;
+  padding-bottom: calc(var(--mp-safe-bottom, 0px) + 12px) !important;
+  /* Its translucent side and bottom border let the page show through as a thin gap at the screen edges. */
+  border-width: 1px 0 0 !important;
+  border-radius: 20px 20px 0 0 !important;
+  transform: none !important;
+  z-index: 70 !important;
+  box-sizing: border-box !important;
+}
+
+/* =========================== Stream list: "addons are still loading" =========================== */
+
+/* Pinned to the bottom edge of the screen. Sticky inside the list, it sat mid-page and moved with the scroll. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="streams-list-container"] [class*="addons-loading-container"] {
+  position: fixed !important;
+  z-index: 30 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  margin: 0 !important;
+  padding: 12px var(--mp-pad) calc(var(--mp-safe-bottom, 0px) + 12px) !important;
+  gap: 8px !important;
+  border-radius: 16px 16px 0 0 !important;
+  /* Opaque: the stream list scrolls behind it. */
+  background: linear-gradient(var(--mp-surface-2), var(--mp-surface-2)), var(--mp-bg) !important;
+  font-size: var(--mp-fs-small) !important;
+}
+/* Room for it under the last stream. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="streams-list-container"]:has([class*="addons-loading-container"]) {
+  padding-bottom: calc(var(--mp-safe-bottom, 0px) + 96px) !important;
+}
+
+/* No Details / Dismiss menu on posters (its dots and the long-press popup): a tap opens the title, the X
+   removes it, and a long press shows the Meta Hover Panel. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="meta-item-container"] [class*="menu-label-container"] {
+  display: none !important;
+}
+
+/* =========================== Continue watching: remove a title =========================== */
+
+/* The desktop shows this X on hover; a finger has no hover, so it is always there.
+   Top right: the title logo in the middle of the card stays readable. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="meta-item-container"] [class*="poster-container"] [class*="dismiss-icon-layer"] {
+  z-index: 3 !important;
+  top: 4px !important;
+  right: 4px !important;
+  left: auto !important;
+  width: 24px !important;
+  height: 24px !important;
+  opacity: 1 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="meta-item-container"] [class*="dismiss-icon-layer"] [class*="dismiss-icon-backdrop"] {
+  border-radius: 50% !important;
+  background-color: #000 !important;
+  opacity: 0.6 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="meta-item-container"] [class*="dismiss-icon-layer"] svg {
+  width: 14px !important;
+  height: 14px !important;
+  opacity: 1 !important;
+}
+
+/* =========================== Web UI 3.0 =========================== */
+
+/* 3.0 has its own settings pages, so mobile.js finds no sections and its category list stays empty;
+   shown empty, it covered the whole Settings screen. */
+html.mystremio-phone:not(#mp):not(#mp) .mp-settings-nav:empty {
+  display: none;
+}
+/* Without the Spotlight the first row starts under the floating logo, not behind it. With it, the
+   Spotlight's artwork starts at the very top, behind the logo, like the hero did. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-content"]:not(:has(.hero-container, [class*="board-spotlight"])) {
+  padding-top: var(--mp-top) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-content"]:has([class*="board-spotlight"]) {
+  padding-top: 0 !important;
+}
+/* Stremio fades a page-coloured strip in behind the top bar once the Spotlight scrolls away. The logo
+   and buttons float over the content instead, on every page. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-content-container"]::after {
+  display: none !important;
+}
+/* Full width, edge to edge: the desktop margins pulled it 14 px past both screen edges. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-content"] > [class*="board-spotlight"] {
+  width: auto !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+/* 3.0 pads Board and Search 14 px at the sides, which moved their rows off the line every other
+   page starts on (--mp-pad). */
+html.mystremio-phone:not(#mp):not(#mp) :is([class*="board-content"], [class*="search-content"]) {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* =========================== Detail page (3.0) =========================== */
+
+/* No bar fades in behind the back button while scrolling: Stremio's title strip over the collapsed
+   artwork and the backdrop of the stuck streams header. The header scrolls with the list instead. */
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] > [class^="content-"] > [class^="bar-"] {
+  display: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] section[class*="panel-"] > [class^="header-"] {
+  position: relative !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] section[class*="panel-"] > [class^="header-"]::before {
+  display: none !important;
+}
+
+/* Episode page (html.mp-episode, set by mobile.js). The episode still is 780 px wide: stretched over the
+   tall series hero it was cropped to a third and blown up ~3x. Here it keeps its own 16:9 frame at full
+   width (about 1.5x), scrolls away with the page, and the title sits below it instead of over it. */
+html.mystremio-phone.mp-episode:not(#mp):not(#mp) [class^="hero-art-"] {
+  --mp-still-h: min(calc(56.25vw + var(--mp-safe-top, 0px)), 60vh);
+  height: var(--mp-still-h) !important;
+}
+html.mystremio-phone.mp-episode:not(#mp):not(#mp) [class^="hero-art-"] > [class^="pin-"] {
+  position: relative !important;
+  height: 100% !important;
+}
+html.mystremio-phone.mp-episode:not(#mp):not(#mp) [class^="hero-art-"] [class^="art-"] {
+  height: 100% !important;
+  opacity: 1 !important;
+  mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%) !important;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%) !important;
+}
+/* Only the still: the series backdrop behind it showed through its fade. */
+html.mystremio-phone.mp-episode:not(#mp):not(#mp) [class^="hero-art-"] [class^="art-"]:has(> img[class*=" still-"]) > img:not([class*=" still-"]) {
+  display: none !important;
+}
+html.mystremio-phone.mp-episode:not(#mp):not(#mp) [class^="hero-art-"] [class^="art-"]::after {
+  background: none !important;
+}
+html.mystremio-phone.mp-episode:not(#mp):not(#mp) [class^="hero-art-"] img[class*=" still-"] {
+  object-position: 50% 50% !important;
+}
+html.mystremio-phone.mp-episode:not(#mp):not(#mp) [class^="hero-art-"] + [class^="copy-"] {
+  height: auto !important;
+  margin-top: -20px !important;
+  padding: 0 var(--mp-pad) 4px !important;
+  transform: none !important;
+  opacity: 1 !important;
+  gap: 6px;
+}
+html.mystremio-phone.mp-episode:not(#mp):not(#mp) [class^="hero-art-"] + [class^="copy-"] > [class^="label-"] {
+  font-size: var(--mp-fs-small) !important;
+  line-height: 18px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--mp-dim) !important;
+}
+html.mystremio-phone.mp-episode:not(#mp):not(#mp) [class^="hero-art-"] + [class^="copy-"] > [class^="title-"] {
+  margin-top: 0 !important;
+  font-size: var(--mp-fs-title) !important;
+  line-height: 1.25 !important;
+}
+
+/* Ratings: the series scores stay on the series page; the episode page shows only the episode's,
+   without the "Episode" label (the page already says which episode). */
+html.mystremio-phone.mp-episode:not(#mp):not(#mp) .mystremio-ratings-bar[data-msb-host="detail"],
+html.mystremio-phone.mp-episode:not(#mp):not(#mp) .mystremio-ratings-bar .msb-ep-label {
+  display: none !important;
+}
+
+/* 3.0 settings pages end clear of the tab bar like every other page. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] > [class^="pane-"] {
+  padding-bottom: var(--mp-clear) !important;
+}
+
+/* Profile picker ("Who's watching?"): it covers the whole app, so nothing of the app sits on top of it,
+   the Downloads page included (it hid the picker until a download was played). */
+html.mystremio-phone:not(#mp):not(#mp):has([role="dialog"][class^="picker-"]) :is(#stremio-custom-nav-transition-host, .mdl-open, .mdl-page, .mdl-offline-bar) {
+  display: none !important;
+}
+
+/* Segmented controls (stream addons, seasons): the selected option is a white pill, so its text is dark,
+   like the white main buttons. 3.0 left it white on white. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="segmented-control-"] [class*="option-"] {
+  height: var(--mp-ctl) !important;
+  padding: 0 14px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="segmented-control-"] [class*="option-"][class*="selected-"] {
+  color: rgb(20, 20, 20) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="segmented-control-"] [class*="option-"][class*="selected-"] [class*="count-"] {
+  color: rgba(20, 20, 20, 0.6) !important;
+}
+
+/* ---- Board: the Spotlight (3.0's hero) at the size and layout of the hero before 3.0 ---- */
+
+/* It takes what is left after one row and the tab bar, so that row is fully visible on the first screen
+   and never overlaps it. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-spotlight"] {
+  height: max(340px, calc(100vh - var(--mp-clear) - 176px)) !important;
+  width: 100% !important;
+  margin: 0 0 12px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-spotlight"] + [class*="board-row"] {
+  margin-top: 0 !important;
+}
+/* No bar fading in at the top while scrolling: logo and buttons stay free over the posters. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-content-container"][class*="with-spotlight"]::after {
+  display: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-spotlight"] [class^="slide-"] {
+  left: var(--mp-pad) !important;
+  right: var(--mp-pad) !important;
+  /* 16 px above the dots: the same step as between title, facts and buttons. */
+  bottom: 41px !important;
+  gap: 16px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-spotlight"] [class^="slide-"] :is([class*="description-"], [class*="genres-"]) {
+  display: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-spotlight"] [class^="slide-"] [class*="facts-"] {
+  justify-content: center !important;
+  gap: 4px 0 !important;
+  font-size: var(--mp-fs-small) !important;
+  color: rgba(255, 255, 255, 0.85) !important;
+  --imdb-height: 20px;
+  --imdb-size: 26px;
+  --imdb-gap: 4px;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-spotlight"] [class^="slide-"] [class*="facts-"] > * {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: var(--mp-fs-small) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-spotlight"] [class^="slide-"] [class*="facts-"] > * + *::before {
+  content: "•";
+  margin: 0 8px;
+  opacity: 0.5;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-spotlight"] [class^="slide-"] [class^="actions-"] {
+  gap: 10px !important;
+  margin: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-spotlight"] [class^="slide-"] [class^="actions-"] [class^="watch-"] {
+  height: 38px !important;
+  padding: 0 18px 0 14px !important;
+  gap: 6px !important;
+  font-size: 14px !important;
+  background: #fff !important;
+  color: rgb(20, 20, 20) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-spotlight"] [class^="slide-"] [class^="actions-"] [class^="watch-"] svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-spotlight"] [class^="slide-"] [class^="actions-"] :is([class^="round-"], [class^="toggle-"]) {
+  width: 38px !important;
+  height: 38px !important;
+  --glyph: 18px;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-spotlight"] [class^="slide-"] [class^="actions-"] [class^="round-"] svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+/* Only the dots, small and at the bottom edge. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-spotlight"] [class^="pager-"] {
+  bottom: 6px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-spotlight"] [class^="pager-"] [class^="segments-"] {
+  gap: 5px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-spotlight"] [class^="pager-"] [class^="segment-"] {
+  width: auto !important;
+  height: 16px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-spotlight"] [class^="pager-"] [class^="segment-"] [class^="bar-"] {
+  width: 6px !important;
+  height: 6px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="board-spotlight"] [class^="pager-"] [class^="segment-"][class*=" on-"] [class^="bar-"] {
+  width: 18px !important;
+}
+
+/* ---- Detail page (3.0) in the layout tuned before 3.0 ---- */
+
+/* No bar appears at the top while scrolling; the back and profile buttons stay free over the artwork. */
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] > [class^="content-"] > [class^="bar-"] {
+  display: none !important;
+}
+/* One column (the web UI's own layout up to 800 px): logo, facts, text and buttons centred, as before 3.0.
+   Wider, the detail page is the web UI's two columns and only gets the gutters. */
+@media (max-width: 800px) {
+  /* Library, watched and rating are in the row of round buttons (mobile.js) instead of floating over the lists. */
+  html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] > [class^="toolbar-"] {
+    display: none !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] > [class^="content-"] {
+    --panel-bottom-gap: calc(var(--mp-safe-bottom, 0px) + 24px) !important;
+    padding-bottom: var(--panel-bottom-gap) !important;
+  }
+
+  /* Logo, facts, text and buttons: centred under the artwork, one 14 px step between them. */
+  html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] > [class^="content-"] > div[class^="hero-"] {
+    padding: 14px var(--mp-pad) 0 !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] div[class^="hero-"] > [class^="hero-"] {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 14px !important;
+    width: 100% !important;
+    text-align: center !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] div[class^="hero-"] > [class^="hero-"] > * {
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] div[class^="hero-"] > [class^="hero-"] > [class*="spacer-"] {
+    display: none !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] div[class^="hero-"] > [class^="hero-"] > [class*="facts-"] {
+    justify-content: center !important;
+    gap: 4px 14px !important;
+    padding: 0 !important;
+    font-size: var(--mp-fs-small) !important;
+    --imdb-height: 20px;
+    --imdb-size: 26px;
+    --imdb-gap: 4px;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] div[class^="hero-"] > [class^="hero-"] > [class*="facts-"] > * {
+    margin: 0 !important;
+    font-size: var(--mp-fs-small) !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] div[class^="hero-"] > [class^="hero-"] > [class*="description-"] {
+    align-self: stretch !important;
+    text-align: left !important;
+    font-size: var(--mp-fs-body) !important;
+    line-height: 1.5 !important;
+    color: rgba(255, 255, 255, 0.8) !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] div[class^="hero-"] > [class^="hero-"] > [class*="more-"] {
+    align-self: flex-start !important;
+    margin-top: -8px !important;
+    font-size: var(--mp-fs-small) !important;
+    font-weight: 600 !important;
+  }
+
+  /* Actions: the main button white and full width, then one row of equal round buttons
+     (trailer, library, watched, rating, share). */
+  html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] div[class^="hero-"] [class^="actions-"] {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 14px !important;
+    width: 100% !important;
+    margin: 4px 0 0 !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] div[class^="hero-"] [class^="actions-"] > [class*="primary-"] {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 360px !important;
+    height: 48px !important;
+    margin: 0 !important;
+    padding: 0 20px !important;
+    justify-content: center !important;
+    gap: 10px !important;
+    border-radius: 24px !important;
+    background: #fff !important;
+    color: rgb(20, 20, 20) !important;
+    font-size: var(--mp-fs-body) !important;
+    font-weight: 600 !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] div[class^="hero-"] [class^="actions-"] > [class*="primary-"] [class*="separator-"] {
+    background: rgba(20, 20, 20, 0.25) !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] div[class^="hero-"] [class^="actions-"] > [class*="primary-"] [class*="sublabel-"] {
+    color: rgba(20, 20, 20, 0.7) !important;
+    font-weight: 500 !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] div[class^="hero-"] [class^="actions-"] > [class*="secondary-"] {
+    display: none !important;
+  }
+  html.mystremio-phone .mp-actions-row {
+    display: flex;
+    justify-content: space-evenly;
+    align-items: center;
+    width: 100%;
+    max-width: 360px;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) .mp-actions-row > * {
+    position: relative !important;
+    flex: none !important;
+    box-sizing: border-box !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: grid !important;
+    place-items: center !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: var(--mp-surface-2) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    color: #fff !important;
+    transition: transform 0.12s, background-color 0.12s !important;
+    --glyph: 22px;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) .mp-actions-row > :active {
+    transform: scale(0.88) !important;
+    background: rgba(255, 255, 255, 0.32) !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) .mp-actions-row > * > [class^="label-"] {
+    display: none !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) .mp-actions-row > * > svg {
+    width: 22px !important;
+    height: 22px !important;
+    opacity: 1 !important;
+  }
+}
+
+/* Wider than 800 px the web UI shows library and watched in its own row of buttons. */
+@media (min-width: 801px) {
+  html.mystremio-phone:not(#mp):not(#mp) .mp-actions-row {
+    display: none !important;
+  }
+}
+
+/* Streams and episodes below the facts, full width; their header scrolls away with them. */
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] section[class*="panel-"] > [class^="header-"] {
+  position: relative !important;
+  margin-top: 0 !important;
+  padding: var(--mp-section) var(--mp-pad) 12px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] section[class*="panel-"] > [class^="header-"]::before {
+  display: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] section[class*="panel-"] > [class^="body-"] {
+  padding: 0 var(--mp-pad) !important;
+}
+
+/* Addon groups: one card each, header 52 px, streams inside it divided by lines. */
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] [class^="groups-"] {
+  gap: var(--mp-gap) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] [class^="groups-"] > section[class^="group-"] {
+  gap: 0 !important;
+  border-radius: var(--mp-radius) !important;
+  background: var(--mp-surface) !important;
+  overflow: hidden !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] [class^="groups-"] [class^="group-label-"] {
+  min-height: 52px !important;
+  padding: 0 14px !important;
+  border-radius: 0 !important;
+  font-size: var(--mp-fs-body) !important;
+  color: #fff !important;
+  background: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] [class^="groups-"] [class^="group-label-"] [class^="group-count-"] {
+  font-size: 12px !important;
+  color: var(--mp-dim) !important;
+}
+/* Streams: source and quality on top, the addon's file details below; the whole row plays. */
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] [class^="groups-"] a[class*="stream-"] {
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  gap: 12px !important;
+  padding: 12px 14px !important;
+  border-radius: 0 !important;
+  border-top: 1px solid var(--mp-line) !important;
+  background: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] [class^="groups-"] a[class*="stream-"][class*="last-used-"] {
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] [class^="groups-"] a[class*="stream-"] > [class^="play-"] {
+  display: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] [class^="groups-"] a[class*="stream-"] [class^="name-"] {
+  font-size: var(--mp-fs-body) !important;
+  line-height: 1.3 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] [class^="groups-"] a[class*="stream-"] [class^="description-"] {
+  font-size: var(--mp-fs-small) !important;
+  line-height: 1.4 !important;
+  color: var(--mp-dim) !important;
+}
+
+
+/* Episodes: a card each, thumbnail left, text right; the search field on the same line as the cards. */
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] section[class*="panel-"] > [class^="body-"] > label[class^="search-"] {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: var(--mp-ctl) !important;
+  margin: 0 0 12px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] section[class*="panel-"] [class^="list-"] > [class^="row-"] {
+  margin: 0 0 8px !important;
+  padding: 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] section[class*="panel-"] [class^="list-"] [class*=" video-"] {
+  min-height: 76px !important;
+  height: auto !important;
+  padding: 8px !important;
+  gap: 12px !important;
+  border-radius: var(--mp-radius) !important;
+  background: var(--mp-surface) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] section[class*="panel-"] [class^="list-"] [class*=" video-"] > [class^="thumbnail-"] {
+  flex: 0 0 120px !important;
+  width: 120px !important;
+  height: 68px !important;
+  margin: 0 !important;
+  border-radius: var(--mp-radius-sm) !important;
+  overflow: hidden !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] section[class*="panel-"] [class^="list-"] [class*=" video-"] [class^="title-"] {
+  font-size: 14px !important;
+  line-height: 1.3 !important;
+}
+
+
+/* A stream's long-press menu (Play, Download, copy links): a bottom sheet like every other list. 3.0 lays it
+   out as a small popup by the finger, and the theme takes the background of every popup away. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="portal-menu-"]:has(> [class^="menu-"] > [class^="menu-option-"]) {
+  position: fixed !important;
+  inset: auto 0 0 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  max-height: 75vh !important;
+  margin: 0 !important;
+  padding: 8px 0 calc(var(--mp-safe-bottom, 0px) + 16px) !important;
+  box-sizing: border-box !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 24px 24px 0 0 !important;
+  background: rgb(28, 28, 28) !important;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6) !important;
+  transform: none !important;
+  visibility: visible !important;
+  animation: mp-sheet-in 0.22s ease-out;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="portal-menu-"]:has(> [class^="menu-"] > [class^="menu-option-"])::before {
+  content: "";
+  display: block;
+  width: 36px;
+  height: 4px;
+  margin: 4px auto 8px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.25);
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="portal-menu-"] > [class^="menu-"]:has(> [class^="menu-option-"]) {
+  max-width: none !important;
+  min-width: 0 !important;
+}
+/* The stream's whole description as a heading: clipped to two lines it read as a second sheet under the
+   options, and the row it repeats stays visible behind the sheet. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="portal-menu-"] > [class^="menu-"] > [class^="menu-title-"] {
+  display: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="portal-menu-"] > [class^="menu-"] > [class^="menu-option-"] {
+  min-height: var(--mp-row) !important;
+  padding: 0 var(--mp-pad) !important;
+  gap: 14px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="portal-menu-"] > [class^="menu-"] > [class^="menu-option-"] [class^="menu-label-"] {
+  font-size: var(--mp-fs-body) !important;
+}
+
+/* =========================== Wide screens: phone landscape, tablets, foldables =========================== */
+/*
+ * Layout system. Everything below needs a window at least 600 px wide, so a portrait phone matches
+ * none of it and keeps everything above unchanged (width, not orientation, decides: with the keyboard
+ * open a small portrait phone's window is wider than tall). The sizes are CSS px of the window, so split
+ * screen and an unfolded foldable pick their class like any other window; rotating re-lays out by
+ * itself (no JS).
+ *
+ *   class            query                               nav          --mp-pad  --mp-poster  sheets
+ *   compact          width < 600                         bottom bar   16        (30vw rows, 3 columns)  full width
+ *   phone landscape  width >= 600, landscape, height <= 500  left rail    24        120          centred, <= 480
+ *   medium           width 600-1023, not phone landsc.   bar or rail  24        128          centred, <= 480
+ *   expanded         width >= 1024, height > 500         bar or rail  32        168          centred, <= 480
+ *
+ * - Nav: landscape gets a rail on the left (the same glass pill, upright, under the logo), portrait
+ *   keeps the bottom bar, at most 560 px wide. Nothing is added at the top.
+ * - Posters: --mp-poster is the one poster width. Row cards are exactly that wide (landscape and square
+ *   cards a multiple of it, so a row keeps one height); grids fill the width with as many columns of
+ *   at least that width as fit.
+ * - Gutters: content starts --mp-pad in from --mp-inset-l / --mp-inset-r, which are the display cutout
+ *   or side navigation bar (--mp-safe-left/right) plus the rail. Artwork still runs edge to edge.
+ * - Spacing scale stays the one from the tokens: 8 (inside controls), --mp-gap 12 (between cards),
+ *   --mp-pad (gutter), --mp-section 24 (between sections); controls --mp-ctl 40, rows --mp-row 56.
+ * - Detail and Settings are the web UI's own responsive pages (two columns when wide); here they
+ *   only get the gutters.
+ */
+
+@media (min-width: 600px) {
+  html.mystremio-phone:not(#mp):not(#mp) {
+    --mp-pad: 24px;
+    --mp-poster: 128px;
+    --mp-rail: 0px;                                                    /* room the rail takes */
+    --mp-inset-l: calc(var(--mp-safe-left, 0px) + var(--mp-rail));
+    --mp-inset-r: var(--mp-safe-right, 0px);
+    --mp-sheet: 480px;                                                 /* widest sheet, toast, search field */
+    --mp-sheet-side: max(0px, calc(50% - var(--mp-sheet) / 2));
+  }
+
+  /* Gutters: pages keep clear of the cutout and the rail; the bars above them do too. */
+  html.mystremio-phone:not(#mp):not(#mp) [class*="nav-content-container"] {
+    left: var(--mp-inset-l) !important;
+    right: var(--mp-inset-r) !important;
+    width: auto !important;
+  }
+  /* (Not the player: its bar spans the picture and pads itself, see Player.) */
+  html.mystremio-phone:not(#mp):not(#mp):not([data-mp-route="player"]) [class*="horizontal-nav-bar-container"] {
+    left: var(--mp-safe-left, 0px) !important;
+    right: var(--mp-safe-right, 0px) !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) #mystremio-page-search {
+    left: calc(var(--mp-inset-l) + max(var(--mp-pad), 60px - var(--mp-rail))) !important;
+    right: auto !important;
+    width: min(var(--mp-sheet), calc(100vw - var(--mp-inset-l) - var(--mp-inset-r) - 2 * var(--mp-pad) - var(--mp-ctl) - 52px)) !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp).mp-search-route .mp-search-bar {
+    padding-left: calc(var(--mp-safe-left, 0px) + 4px);
+    padding-right: calc(var(--mp-inset-r) + var(--mp-pad));
+  }
+  html.mystremio-phone:not(#mp):not(#mp) .mp-search-field {
+    flex: 0 1 var(--mp-sheet);
+  }
+  html.mystremio-phone:not(#mp):not(#mp).mp-search-route:has(.mp-search-field input:focus) .mp-search-suggest:not(:empty) {
+    left: calc(var(--mp-safe-left, 0px) + 52px);
+    right: auto;
+    width: min(var(--mp-sheet), calc(100vw - var(--mp-safe-left, 0px) - var(--mp-inset-r) - 52px - var(--mp-pad)));
+    border: 1px solid var(--mp-line);
+    border-top: 0;
+    border-radius: 0 0 var(--mp-radius) var(--mp-radius);
+  }
+  html.mystremio-phone:not(#mp):not(#mp).mp-settings-home .mp-settings-nav {
+    left: var(--mp-inset-l);
+    right: var(--mp-inset-r);
+  }
+
+  /* Detail: artwork edge to edge, text and lists clear of the cutout. */
+  html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] > [class^="content-"] {
+    left: var(--mp-safe-left, 0px) !important;
+    right: var(--mp-safe-right, 0px) !important;
+    width: auto !important;
+  }
+  /* Settings: the web UI's 28 px gutter plus 10 px margin, brought to --mp-pad. */
+  html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] > [class^="pane-"] {
+    padding-left: calc(var(--mp-pad) - 10px) !important;
+    padding-right: calc(var(--mp-pad) - 10px) !important;
+  }
+
+  /* Posters: one width for row cards and grid columns. */
+  html.mystremio-android.mystremio-phone #app [class*="meta-row-container"] [class*="meta-items-container"] > [class*="meta-item"] {
+    --mp-card: var(--mp-poster);
+  }
+  html.mystremio-android.mystremio-phone #app [class*="meta-row-container"] [class*="meta-items-container"] > [class*="poster-shape-landscape"] {
+    --mp-card: calc(var(--mp-poster) * 2.6667); /* 16:9 at the height of a 2:3 poster */
+  }
+  html.mystremio-android.mystremio-phone #app [class*="meta-row-container"] [class*="meta-items-container"] > [class*="poster-shape-square"] {
+    --mp-card: calc(var(--mp-poster) * 1.5);
+  }
+  html.mystremio-android.mystremio-phone:has(#enhanced-covers-styles) #app [class*="continue-watching-row"] [class*="meta-items-container"] > [class*="meta-item"] {
+    --mp-card: calc((var(--mp-poster) - 8px) * 1.5 + 8px);
+  }
+  html.mystremio-phone:not(#mp):not(#mp) [class*="discover-container"] [class*="meta-items-container"],
+  html.mystremio-phone:not(#mp):not(#mp) [class*="library-container"] [class*="meta-items-container"] {
+    grid-template-columns: repeat(auto-fill, minmax(var(--mp-poster), 1fr)) !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) [class*="selectable-inputs-container"] > * {
+    max-width: 320px !important;
+  }
+
+  /* Sheets, dialogs and toasts keep a phone's width instead of stretching across the screen. */
+  html.mystremio-phone:not(#mp):not(#mp) div[class^="dropdown-"][class*=" open-"],
+  html.mystremio-phone:not(#mp):not(#mp):not(#mp) [class*="selectable-inputs-modal"] > [class*="modal-dialog-container"],
+  html.mystremio-phone:not(#mp):not(#mp) .meta-hover-panel,
+  html.mystremio-phone:not(#mp):not(#mp) [class*="streams-list-container"] [class*="addons-loading-container"] {
+    left: var(--mp-sheet-side) !important;
+    right: var(--mp-sheet-side) !important;
+    width: auto !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) .stremio-custom-native-toast {
+    left: auto !important;
+    right: calc(var(--mp-inset-r) + var(--mp-pad)) !important;
+    max-width: min(var(--mp-sheet), calc(100vw - var(--mp-inset-l) - var(--mp-inset-r) - 2 * var(--mp-pad))) !important;
+  }
+
+  /* Bottom bar (portrait tablets): the phone's bar, not a strip across the whole screen. */
+  html.mystremio-phone:not(#mp):not(#mp) #stremio-custom-nav-transition-host {
+    left: max(10px, calc(50% - 280px)) !important;
+    right: max(10px, calc(50% - 280px)) !important;
+  }
+
+  /* Addons: cards side by side where two fit. */
+  html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-list {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)) !important;
+    gap: var(--mp-gap) !important;
+    align-items: start !important;
+    align-content: start !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-card {
+    margin: 0 !important;
+  }
+  /* Filters, source and search share one line when there is room, instead of three stacked lines. */
+  html.mystremio-phone:not(#mp):not(#mp) [class*="addons-content"] [class*="selectable-inputs-container"] > div:not([class*="-"]) {
+    flex: 0 0 auto !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) [class*="addons-content"] [class*="selectable-inputs-container"] > :has(input) {
+    flex: 1 1 120px !important;
+    min-width: 120px !important;
+    max-width: var(--mp-sheet) !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) [class*="addons-content"] [class*="add-button-container"] {
+    right: calc(var(--mp-inset-r) + var(--mp-pad)) !important;
+  }
+}
+
+/* Phone landscape: short screen, so smaller posters. */
+@media (min-width: 600px) and (orientation: landscape) and (max-height: 500px) {
+  html.mystremio-phone:not(#mp):not(#mp) {
+    --mp-poster: 120px;
+  }
+}
+
+/* Expanded: large tablets and unfolded foldables. */
+@media (min-width: 1024px) and (min-height: 501px) {
+  html.mystremio-phone:not(#mp):not(#mp) {
+    --mp-pad: 32px;
+    --mp-poster: 168px;
+  }
+}
+
+/* Landscape: the tab bar becomes a rail on the left, under the logo; the bottom edge is free. */
+@media (orientation: landscape) and (min-width: 600px) {
+  html.mystremio-phone:not(#mp):not(#mp) {
+    --mp-rail: 80px;
+    --mp-tabbar: 0px;
+    --mp-tabbar-bottom: var(--mp-safe-bottom, 0px);
+  }
+  /* Screens without tabs have no rail either. */
+  html.mystremio-phone:not(#mp):not(#mp):is([data-mp-route="detail"], [data-mp-route="player"], .mp-settings-open),
+  html.mystremio-phone:not(#mp):not(#mp):has([class*="intro-container"]) {
+    --mp-rail: 0px;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) #stremio-custom-nav-transition-host {
+    top: var(--mp-top) !important;
+    bottom: auto !important;
+    left: calc(var(--mp-safe-left, 0px) + 8px) !important;
+    right: auto !important;
+    width: 64px !important;
+    height: min(408px, calc(100vh - var(--mp-top) - var(--mp-safe-bottom, 0px) - 8px)) !important;
+    border-radius: 32px;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) #stremio-custom-nav-transition-host > nav {
+    flex-direction: column !important;
+    padding: 4px 0 !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) #stremio-custom-nav-transition-host a[class*="nav-tab-button"] {
+    margin: 1px 6px !important;
+    border-radius: 26px !important;
+  }
+  /* Logo and back button sit on the rail's centre line. */
+  html.mystremio-phone:not(#mp):not(#mp):not([data-mp-route="player"]) [class*="horizontal-nav-bar-container"] {
+    padding-left: 14px !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp).mp-search-route .mp-search-bar {
+    padding-left: calc(var(--mp-safe-left, 0px) + 18px);
+    gap: calc(var(--mp-rail) + var(--mp-pad) - 62px);
+  }
+  html.mystremio-phone:not(#mp):not(#mp).mp-search-route:has(.mp-search-field input:focus) .mp-search-suggest:not(:empty) {
+    left: calc(var(--mp-inset-l) + var(--mp-pad));
+    width: min(var(--mp-sheet), calc(100vw - var(--mp-inset-l) - var(--mp-inset-r) - 2 * var(--mp-pad)));
+  }
+}
+
+/* Detail in two columns (the web UI's own breakpoints): the back button stands on the title's left edge. */
+@media (min-width: 801px) {
+  html.mystremio-phone:not(#mp):not(#mp)[data-mp-route="detail"] [class*="horizontal-nav-bar-container"] [class*="back-button"] {
+    left: 2rem !important;
+  }
+}
+@media (min-width: 1001px) {
+  html.mystremio-phone:not(#mp):not(#mp)[data-mp-route="detail"] [class*="horizontal-nav-bar-container"] [class*="back-button"] {
+    left: 3.5rem !important;
+  }
+}

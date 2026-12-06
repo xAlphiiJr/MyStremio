@@ -1,0 +1,6 @@
+{
+  "name": "com.xalphiijr.mystremio.service",
+  "version": "1.0.0",
+  "description": "MyStremio: requests the TV's browser engine refuses",
+  "main": "service.js"
+}

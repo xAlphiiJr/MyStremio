@@ -1,0 +1,1965 @@
+// The TV app: routes, pages and what the remote does on them. State comes from stremio-core (transport.js);
+// the routes are the core's own deep links (#/detail/..., #/player/..., #/discover/...), so Back is history.
+//
+// One system for the whole app:
+//   - the top bar switches pages,
+//   - a page shows content and at most a few buttons,
+//   - every choice (a filter, a setting, what to do with an addon) opens the side panel (openMenu),
+//   - every text entry happens in a dialog (openDialog), where OK on a field starts typing.
+(function () {
+  'use strict';
+  var L = window.Logic, C = window.Core, N = window.Nav, P = window.Player, D = window.Data, Profiles = window.Profiles, Screensaver = window.Screensaver, Loader = window.Loader;
+  var $ = function (id) { return document.getElementById(id); };
+  var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return ESC[c]; }); }
+  function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+  // Line icons, one set at one size and stroke (see .ico), in place of characters like ▶ or ⚙.
+  var ICONS = {
+    play: '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.5"/>',
+    del: '<path d="M9 5h11v14H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/>',
+    close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    down: '<path d="m6 9 6 6 6-6"/>',
+    right: '<path d="m9 6 6 6-6 6"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+    // The settings pages, beside their names in the menu (as on Windows).
+    sliders: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+    list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+    puzzle: '<path d="M10 4a2 2 0 0 1 4 0v2h4v4h-2a2 2 0 0 0 0 4h2v4h-4v-2a2 2 0 0 0-4 0v2H6v-4h2a2 2 0 0 0 0-4H6V6h4z"/>',
+    sparkle: '<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/>',
+    layout: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/>',
+    film: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z"/>',
+    server: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.5v.01"/>'
+  };
+  function ico(name, cls) { return '<svg class="ico' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>'; }
+
+  var S = {};            // latest core state per model
+  var route = L.parseRoute(location.hash), view = null;
+  var memo = {};         // hash -> data-k of the element that had the focus when that page was left
+  var items = {};        // data-k -> title shown on a card, for the hero
+  var want = { board: 5, search: 5 }; // how many catalog rows are loaded so far
+  var asked = {};        // catalog rows already requested from the core
+  var paged = {};        // guards "load next page" requests
+  var homeLoaded = false, detailSeason = null, autoPlay = null, autoWatch = null;
+  var featured = [], featuredSig = '', featuredAt = 0, searchQuery = '', searchTimer = 0, settingsCat = 'quick', addonPending = false;
+  var lastKeyAt = 0, lastContent = null; // when the remote was last used; the page element that last had the focus
+
+  // ---------------- what the user set up on this TV ----------------
+
+  var PREFS = {
+    posters: 'm', favAudio: [], favSubs: [],
+    // Quick play, as on the desktop: resolutions and release qualities the user ticked (ids of Logic.RESOLUTIONS / QUALITIES).
+    qpResolution: ['1080p'], qpQuality: [],
+    autoskip: { intro: false, recap: false, credits: false, preview: false },
+    keys: {}, // API keys: tmdb, mdblist, theintrodb, introdb
+    // The plugins of the other platforms, as far as a TV has a use for them.
+    metaPanel: true, covers: true, skipIntro: true, seekButtons: true, picture: true, castOverlay: true, streamUi: true,
+    // What the plugins' own settings say (Settings > Plugins): skip sources, stream grouping, Debrid Search merge. Unset counts as on.
+    options: { introdb: true, theintrodb: true, aniskip: true, groupByAddon: true, mergeDebrid: true },
+    autoskipDelay: 10, // seconds AutoSkip counts down before it skips; 0 = at once
+    dim: 0, // Dim: how much the player darkens the picture, in percent
+    screensaver: 5, // minutes without input until the screensaver starts; 0 = off
+  };
+  // Kept per profile: the admin and an account without profiles use 'mystremio.tv', a member 'mystremio.tv.<profileId>'.
+  function pref(key) {
+    try { var saved = JSON.parse(localStorage.getItem(Profiles.prefsKey())) || {}; return key in saved ? saved[key] : PREFS[key]; } catch (e) { return PREFS[key]; }
+  }
+  function setPref(key, value) {
+    var saved;
+    try { saved = JSON.parse(localStorage.getItem(Profiles.prefsKey())) || {}; } catch (e) { saved = {}; }
+    saved[key] = value;
+    localStorage.setItem(Profiles.prefsKey(), JSON.stringify(saved));
+    applyPrefs();
+    pageHtml = null;
+    schedule();
+  }
+  function applyPrefs() {
+    document.body.className = 'posters-' + pref('posters');
+    $('home').classList.toggle('nohero', !heroOn());
+    $('home').classList.toggle('nopanel', !pref('metaPanel'));
+  }
+
+  // What Settings > Content arranged (order and hidden catalogs / stream addons), in the format and under the key of Windows.
+  var contentSaved = null;
+  function content() { return contentSaved || (contentSaved = L.contentPrefs(localStorage.getItem('mystremio-content-v1'))); }
+  function saveContent(prefs) {
+    if (prefs === contentSaved) return;
+    contentSaved = prefs;
+    localStorage.setItem('mystremio-content-v1', JSON.stringify(prefs));
+    pageHtml = null;
+    schedule();
+  }
+  /** The Content key of a board, search or Discover catalog; its addon's address is only in the Discover link (Windows catalogKeyOf). */
+  function catalogKeyOf(c) {
+    var p = c.deepLinks.discover.split('?')[0].split('/').slice(2).map(decodeURIComponent);
+    return L.catalogKey(p[0] || '', p[1] || c.type, p[2] || c.id);
+  }
+  /** What quick play has to know about this TV: audio it cannot decode, and how old its browser engine is. */
+  function tvCaps() { return { undecodable: L.audioCaps(N.tv.edidType).undecodable, chrome: N.tv.chrome }; }
+
+  function settings() { return (S.ctx && S.ctx.profile.settings) || {}; }
+  // The Spotlight hero is an account setting (Settings > Interface), as on Windows.
+  function heroOn() { return !!(settings().boardSpotlight || {}).enabled; }
+  function updateSpotlight(change) { homeLoaded = false; updateSettings({ boardSpotlight: Object.assign({}, settings().boardSpotlight, change) }); }
+  /**
+   * The core delivers Spotlight titles only when the setting is on, and a new account starts with it off. The TV
+   * switches it on once per account, unless the hero was switched off on this TV before it became an account setting.
+   */
+  function askSpotlight() {
+    // The core resets the settings whenever the user changes, so only an "off" chosen on this TV (pref hero) keeps it off.
+    if (S.ctx && settings().boardSpotlight && pref('hero') !== false && !heroOn()) updateSpotlight({ enabled: true });
+  }
+  function auth() { return S.ctx && S.ctx.profile.auth; }
+  function hasServer() { var s = S.streaming_server; return !!(s && s.settings && s.settings.type === 'Ready'); }
+
+  // ---------------- layers: toast, side panel, dialog ----------------
+
+  var toastTimer;
+  function toast(text) {
+    $('toast').textContent = text;
+    $('toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { $('toast').hidden = true; }, 4500);
+  }
+
+  var menuItems = [], menuPick = null, menuBack = null, menuClosed = null;
+  /**
+   * The side panel: a list to pick from. items: [{ label, value, on, tick }] or { heading }; tick (true / false) makes
+   * the entry a switch with a check mark. pick(value) returns true
+   * to keep it open. focusValue: the entry that gets the focus (default: the current choice, else the first).
+   * { row: [items] } puts several entries side by side. closed() runs when the panel goes away.
+   */
+  function openMenu(title, list, pick, focusValue, closed) {
+    if ($('menu').hidden) menuBack = document.activeElement;
+    $('menu').classList.remove('info');
+    // One flat list; an entry of a row keeps its row's number for the layout.
+    menuItems = [];
+    list.forEach(function (it, n) { (it.row || [it]).forEach(function (x) { menuItems.push(it.row ? Object.assign({ inRow: n }, x) : x); }); });
+    menuPick = pick;
+    menuClosed = closed || null;
+    var button = function (it, i) {
+      if (it.slider) return '<button data-i="' + i + '" class="mslider" role="slider" aria-label="' + esc(it.label) + '" aria-valuemin="' + it.slider.min + '" aria-valuemax="' + it.slider.max + '" aria-valuenow="' + it.slider.value + '">' + sliderInner(it) + '</button>';
+      var p = it.person;
+      if (p) return '<button data-i="' + i + '" class="person"><i>' + esc(Facts.initials(p.name)) + (p.photo ? '<img alt="" src="' + esc(p.photo) + '" onerror="this.remove()">' : '') +
+        '</i><span><b>' + esc(p.name) + '</b>' + (p.role ? '<small>' + esc(p.role) + '</small>' : '') + '</span></button>';
+      return '<button data-i="' + i + '"' + (it.on ? ' class="on"' : '') + '>' + (it.tick === undefined ? '' : '<i class="tick">' + (it.tick ? ico('check') : '') + '</i>') + '<span>' + esc(it.label) + '</span>' + (it.note ? '<em>' + esc(it.note) + '</em>' : '') + '</button>';
+    };
+    $('menu').innerHTML = '<h3>' + esc(title) + '</h3>' + menuItems.map(function (it, i) {
+      var before = menuItems[i - 1], after = menuItems[i + 1];
+      if (it.inRow === undefined) return it.heading ? '<p class="dim">' + esc(it.heading) + '</p>' : button(it, i);
+      return (before && before.inRow === it.inRow ? '' : '<div class="mrow" data-row>') + button(it, i) + (after && after.inRow === it.inRow ? '' : '</div>');
+    }).join('');
+    $('menu').hidden = false;
+    var at = menuItems.map(function (it) { return it.value; }).indexOf(focusValue);
+    if (!(focusValue !== undefined && N.focus($('menu').querySelector('[data-i="' + at + '"]'))) && !N.focus($('menu').querySelector('button.on'))) N.first($('menu'));
+  }
+  /** A slider in the side panel: { label, slider: { value, min, max, step, text(value) } }; pick(value) gets each new value. */
+  function sliderInner(it) {
+    var s = it.slider, pct = (s.value - s.min) / (s.max - s.min) * 100;
+    return '<span>' + esc(it.label) + '</span><em>' + esc(s.text(s.value)) + '</em><i><b style="width:' + pct + '%"></b></i>';
+  }
+  function setSlider(el, value) {
+    var it = menuItems[el.getAttribute('data-i')], s = it.slider;
+    value = Math.max(s.min, Math.min(s.max, Math.round(value / s.step) * s.step));
+    if (value === s.value) return;
+    s.value = value;
+    el.innerHTML = sliderInner(it);
+    el.setAttribute('aria-valuenow', value);
+    menuPick(value);
+  }
+  /** Left/right and the Magic Remote's wheel move a focused slider one step; true when the key was used. */
+  function sliderKey(key, e) {
+    var el = document.activeElement, wheel = e && e.type === 'wheel';
+    if (!el || !el.classList.contains('mslider') || $('menu').hidden) return false;
+    var dir = key === 'Right' || (wheel && key === 'Up') ? 1 : key === 'Left' || (wheel && key === 'Down') ? -1 : 0;
+    if (!dir) return false;
+    setSlider(el, menuItems[el.getAttribute('data-i')].slider.value + dir * menuItems[el.getAttribute('data-i')].slider.step);
+    return true;
+  }
+  function closeMenu() {
+    if ($('menu').hidden) return false;
+    $('menu').hidden = true;
+    focusBack(menuBack);
+    if (menuClosed) { var closed = menuClosed; menuClosed = null; closed(); }
+    return true;
+  }
+  /** Back to the element a panel or dialog was opened from; the page may have been redrawn meanwhile. */
+  function focusBack(el) {
+    var k = el && el.getAttribute && el.getAttribute('data-k');
+    if (!N.focus(el && el.isConnected ? el : null) && !(k && N.focus(byKey(document, k)))) ensureFocus();
+  }
+  $('menu').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    // A slider: a pointer click sets the value where it hit the track; OK closes the panel.
+    if (b && b.classList.contains('mslider') && e.detail) {
+      var it = menuItems[b.getAttribute('data-i')].slider, r = b.querySelector('i').getBoundingClientRect();
+      return setSlider(b, it.min + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (it.max - it.min));
+    }
+    if (b && b.classList.contains('mslider')) return closeMenu();
+    if (b && !menuPick(menuItems[b.getAttribute('data-i')].value)) closeMenu();
+  });
+
+  var dialogAct = null, dialogClosed = null, dialogBack = null;
+  /** A dialog for text entry. act(name) gets the data-act of a pressed button; closed() runs when it goes away. */
+  function openDialog(html, act, closed) {
+    closeMenu();
+    if ($('dialog').hidden) dialogBack = document.activeElement;
+    dialogAct = act;
+    dialogClosed = closed;
+    $('dialog').innerHTML = '<div class="box">' + html + '</div>';
+    $('dialog').hidden = false;
+    N.first($('dialog'));
+  }
+  function closeDialog() {
+    if ($('dialog').hidden) return false;
+    $('dialog').hidden = true;
+    $('dialog').innerHTML = '';
+    if (dialogClosed) dialogClosed();
+    dialogClosed = null;
+    focusBack(dialogBack);
+    return true;
+  }
+  /** A text field: the holder takes the focus, OK on it starts typing (nav.js ends it). */
+  function field(k, label, value, type) {
+    return '<div class="field" tabindex="0"><small>' + esc(label) + '</small><input tabindex="-1" data-k="' + k + '" type="' + (type || 'text') + '" value="' + esc(value || '') + '"></div>';
+  }
+  function fieldValue(k) { var i = byKey($('dialog'), k); return i ? i.value.trim() : ''; }
+  $('dialog').addEventListener('click', function (e) {
+    var holder = e.target.closest('.field'), b = e.target.closest('[data-act]');
+    if (holder) holder.querySelector('input').focus();
+    else if (b && dialogAct) dialogAct(b.getAttribute('data-act'));
+  });
+
+  function byKey(root, k) {
+    var all = root.querySelectorAll('[data-k]');
+    for (var i = 0; i < all.length; i++) if (all[i].getAttribute('data-k') === k) return all[i];
+    return null;
+  }
+  function hashKey() { return location.hash.replace(/^#?\/?$/, '#/'); }
+  /**
+   * Something must always have the focus, or the remote does nothing. While a page is still loading the
+   * focus waits on the top bar ("parked") and moves into the page once there is something to focus.
+   */
+  var parked = false, enteredAt = 0, fromTitle = false;
+  function ensureFocus() {
+    var a = document.activeElement;
+    if (!$('dialog').hidden || !$('menu').hidden || Profiles.isOpen() || Loader.active()) return;
+    // The loader's button keeps the focus while that screen fades out; it counts as no focus.
+    if (a && a !== document.body && a.getClientRects().length && !parked && !a.closest('#loader')) return;
+    var root = P.active() ? $('player') : route.name === 'home' ? $('home') : $('page');
+    var k = memo[hashKey()];
+    // Coming back to a page, the focus returns to where it was; that element gets a moment to load.
+    var waitForIt = k && !byKey(root, k) && Date.now() - enteredAt < 2000;
+    // A title page starts on its main button, not on the first genre.
+    if ((k && N.focus(byKey(root, k))) || (!waitForIt && (N.focus(byKey(root, 'watch')) || N.first(root)))) parked = false;
+    else parked = N.first($('nav'));
+  }
+
+  // ---------------- account ----------------
+
+  function loginWithPhone() {
+    var timer = 0, shown = false, sent = false;
+    C.dispatch({ action: 'Load', args: { model: 'Link' } }, 'auth_link');
+    openDialog('<h3>Log in with your phone</h3><div id="link"><p class="dim">Getting a code…</p></div><div class="btns" data-row><button class="btn" data-act="cancel">Cancel</button></div>',
+      closeDialog, function () { clearInterval(timer); C.dispatch({ action: 'Unload' }, 'auth_link'); });
+    // The core creates a code at link.stremio.com; once the account is confirmed there, it hands out the login.
+    timer = setInterval(function () {
+      C.getState('auth_link').then(function (st) {
+        var box = $('link');
+        if (!box || !st || !st.code) return;
+        if (st.code.type === 'Err') { box.innerHTML = '<p class="dim">No code could be created. Check the network, or log in with e-mail.</p>'; return; }
+        if (st.code.type !== 'Ready') return;
+        var c = st.code.content;
+        if (!shown) {
+          shown = true;
+          box.innerHTML = (/^(https?:|data:image)/.test(c.qrcode) ? '<img class="qr" alt="" src="' + esc(c.qrcode) + '" onerror="this.remove()">' : '') +
+            '<p>Scan the code, or open <b>' + esc(String(c.link).replace(/^https?:\/\//, '').replace(/[/?].*$/, '')) + '</b> on a phone or computer and enter this code</p><p class="code">' + esc(c.code) + '</p><p class="dim">This TV logs in by itself as soon as you have confirmed.</p>';
+        }
+        if (st.data && st.data.type === 'Ready' && st.data.content.authKey && !sent) {
+          sent = true;
+          C.dispatch({ action: 'Ctx', args: { action: 'Authenticate', args: { type: 'LoginWithToken', token: st.data.content.authKey } } });
+        } else if (!sent) C.dispatch({ action: 'Link', args: { action: 'ReadData' } }, 'auth_link');
+      });
+    }, 3000);
+  }
+  function loginWithEmail() {
+    openDialog('<h3>Log in with e-mail</h3>' + field('email', 'E-mail', '', 'email') + field('password', 'Password', '', 'password') +
+      '<div class="btns" data-row><button class="btn main" data-act="login">Log in</button><button class="btn" data-act="cancel">Cancel</button></div>', function (act) {
+      if (act === 'cancel') return closeDialog();
+      if (!fieldValue('email') || !byKey($('dialog'), 'password').value) return toast('Enter e-mail and password');
+      C.dispatch({ action: 'Ctx', args: { action: 'Authenticate', args: { type: 'Login', email: fieldValue('email'), password: byKey($('dialog'), 'password').value, facebook: false } } });
+      toast('Logging in…');
+    });
+  }
+  function accountMenu() {
+    var a = auth(), many = Profiles.list(a).length > 1;
+    openMenu(a ? (many ? Profiles.current().name : a.user.email) : 'Stremio account', a
+      ? [{ heading: 'Addons, library and watch progress are synced with this account.' }].concat(many ? [{ label: 'Switch profile', value: 'switch' }] : [], [{ label: 'Log out', value: 'logout' }])
+      : [{ heading: 'Log in to bring your addons, library and watch progress to this TV.' }, { label: 'Log in with your phone', value: 'phone' }, { label: 'Log in with e-mail and password', value: 'email' }],
+      function (v) {
+        if (v === 'logout') Profiles.logout();
+        // After the panel has closed, so the next layer returns the focus to the account button.
+        else setTimeout(v === 'switch' ? switchProfile : v === 'phone' ? loginWithPhone : loginWithEmail, 0);
+      });
+  }
+  $('account').addEventListener('click', accountMenu);
+
+  // ---------------- profiles (profiles.js): who is watching ----------------
+
+  function switchProfile() { Profiles.open({ dismissable: true, auth: auth() }); }
+
+  // ---------------- manage profiles (Settings > Account), as Windows' Settings > Manage Profiles ----------------
+
+  /** Sends one change to the account; the settings are drawn again from the list read back. false when it failed. */
+  function saveProfile(change) {
+    return change(auth().key).then(function () {
+      $('nav').querySelector('a[href="#/addons"]').hidden = addonsLocked();
+      schedule();
+      return true;
+    }, function (e) { toast('Could not save profile: ' + e.message); return false; });
+  }
+  function pinFields() {
+    return field('pin', 'PIN', '', 'password') + field('repeat', 'Repeat PIN', '', 'password');
+  }
+  /** The PIN pair of the open dialog, or undefined (and a toast) when it is not usable. */
+  function pinTyped() {
+    var pin = fieldValue('pin'), problem = Profiles.pinProblem(pin, fieldValue('repeat'));
+    if (problem) return void toast(problem);
+    return pin;
+  }
+  function addProfile() {
+    var clone = true;
+    openDialog('<h3>Add profile</h3><p class="dim">The PIN is optional: 4 digits that lock the profile.</p>' + field('name', 'Name', '') + pinFields() +
+      '<div class="btns" data-row><button class="btn" data-act="clone">Copy my addons: On</button></div>' +
+      '<div class="btns" data-row><button class="btn main" data-act="add">Add profile</button><button class="btn" data-act="cancel">Cancel</button></div>', function (act) {
+      if (act === 'cancel') return closeDialog();
+      if (act === 'clone') { clone = !clone; $('dialog').querySelector('[data-act="clone"]').textContent = 'Copy my addons: ' + (clone ? 'On' : 'Off'); return; }
+      var name = fieldValue('name'), pin = pinTyped();
+      if (!name) return toast('Enter a name');
+      if (pin === undefined) return;
+      var fields = { name: name.slice(0, 40), cloneAddons: clone, canManageAddons: true };
+      if (pin) fields.pin = pin;
+      saveProfile(function (key) { return Profiles.createProfile(fields, key); }).then(function (ok) { if (ok) { closeDialog(); toast('Added ' + fields.name); } });
+    });
+  }
+  /** The side panel of one profile: what Windows' profile form offers. */
+  function profileMenu(id, focusValue) {
+    var p = Profiles.list().filter(function (x) { return x.id === id; })[0];
+    if (!p) return;
+    var update = function (fields, done) { return saveProfile(function (key) { return Profiles.updateProfile(id, fields, key); }).then(function (ok) { if (ok && done) done(); }); };
+    var list = [{ label: 'Name: ' + p.name, value: 'name' }, { label: 'Avatar', value: 'avatar' }, { label: p.hasPin ? 'Change the PIN' : 'Set a PIN', value: 'pin' }]
+      .concat(p.hasPin ? [{ label: 'Remove PIN', value: 'pin-off' }] : [])
+      .concat(p.isAdmin ? [] : [{ label: 'Allow profile to manage addons', value: 'addons', tick: p.canManageAddons }, { label: 'Delete profile', value: 'delete' }]);
+    openMenu(p.name, list, function (v) {
+      if (v === 'addons') { update({ canManageAddons: !p.canManageAddons }, function () { if (!$('menu').hidden) profileMenu(id, 'addons'); }); return true; }
+      if (v === 'pin-off') return void update({ pin: '' }, function () { toast('PIN removed'); });
+      // After the panel has closed, so the dialog returns the focus to the profile's row.
+      setTimeout(function () {
+        if (v === 'name') {
+          openDialog('<h3>Name</h3>' + field('name', 'Name', p.name) + '<div class="btns" data-row><button class="btn main" data-act="save">Save</button><button class="btn" data-act="cancel">Cancel</button></div>', function (act) {
+            var name = fieldValue('name');
+            if (act === 'cancel') return closeDialog();
+            if (!name) return toast('Enter a name');
+            update({ name: name.slice(0, 40) }, closeDialog);
+          });
+        } else if (v === 'pin') {
+          openDialog('<h3>' + (p.hasPin ? 'Change the PIN' : 'Set a PIN') + '</h3><p class="dim">4 digits that lock ' + esc(p.name) + '.</p>' + pinFields() +
+            '<div class="btns" data-row><button class="btn main" data-act="save">Save PIN</button><button class="btn" data-act="cancel">Cancel</button></div>', function (act) {
+            if (act === 'cancel') return closeDialog();
+            var pin = pinTyped();
+            if (pin === '') return toast('Enter 4 digits');
+            if (pin !== undefined) update({ pin: pin }, function () { closeDialog(); toast('PIN saved'); });
+          });
+        } else if (v === 'avatar') {
+          var tiles = '';
+          for (var i = 0; i < Profiles.AVATAR_COUNT; i++) {
+            var url = Profiles.avatarUrl({ avatar: i });
+            tiles += (i % 6 ? '' : (i ? '</div>' : '') + '<div class="avatars" data-row>') +
+              '<button class="av' + (url === p.avatarUrl ? ' on' : '') + '" data-act="av' + i + '" aria-label="Avatar ' + (i + 1) + '"><img alt="" src="' + url + '"></button>';
+          }
+          openDialog('<h3>Avatar of ' + esc(p.name) + '</h3>' + tiles + '</div><div class="btns" data-row><button class="btn" data-act="cancel">Cancel</button></div>', function (act) {
+            if (act === 'cancel') return closeDialog();
+            var fields = { avatar: Number(act.slice(2)) };
+            // A Gravatar set in the official app would otherwise keep winning over the picked avatar.
+            if (p.avatarUrl && p.avatarUrl.indexOf('stremio.com/images/avatars/') < 0) fields.gravatarHash = '';
+            update(fields, closeDialog);
+          });
+          N.focus($('dialog').querySelector('.av.on'));
+        } else if (v === 'delete') {
+          if (p.selected) return toast('Switch to another profile before deleting this one');
+          openMenu('Delete ' + p.name + '?', [{ heading: p.name + '\'s addons and preferences are removed, and its library and history can no longer be reached.' },
+            { label: 'Delete profile', value: 'yes' }, { label: 'Cancel', value: 'no' }], function (yes) {
+            if (yes === 'yes') saveProfile(function (key) { return Profiles.deleteProfile(id, key); }).then(function (ok) { if (ok) toast('Deleted ' + p.name); });
+          }, 'no');
+        }
+      }, 0);
+    }, focusValue);
+  }
+  /** "Who's watching?" when the lock asks for it: at the start, and after the time set under Settings > Account. */
+  function askWho() {
+    if (!P.active() && !Loader.active() && !Profiles.isOpen() && !(document.activeElement && document.activeElement.tagName === 'INPUT') && Profiles.shouldAsk(Date.now())) Profiles.open({ auth: auth() });
+  }
+  /** A profile that may not manage addons has no Addons tab. */
+  function addonsLocked() { var me = Profiles.current(auth()); return !!me && me.canManageAddons === false; }
+  /** The account's profiles have arrived (start, login): what depends on them is drawn again. */
+  function profilesLoaded() {
+    $('nav').querySelector('a[href="#/addons"]').hidden = addonsLocked();
+    askWho();
+    schedule();
+  }
+
+  // ---------------- cards and rows ----------------
+
+  function link(item) {
+    var d = item.deepLinks || {};
+    return d.metaDetailsStreams || d.metaDetailsVideos || '#/';
+  }
+  /** cover: the Enhanced Covers look, a wide backdrop with the title logo (Metahub has them for IMDb ids; else the poster, cropped). */
+  function card(item, k, href, progress, cover) {
+    var imdb = cover && /tt\d{7,8}/.exec(item._id + ' ' + href), art = 'https://images.metahub.space/';
+    items[k] = item;
+    return '<a class="card ' + (cover ? 'cover' : esc(item.posterShape || 'poster')) + '" href="' + esc(href) + '" data-k="' + esc(k) + '"><div class="img">' +
+      (imdb ? '<img loading="lazy" alt="" src="' + art + 'background/medium/' + imdb[0] + '/img" data-poster="' + esc(item.poster || '') + '" onerror="this.onerror=function(){this.remove()};this.src=this.getAttribute(\'data-poster\')">' +
+        '<img class="logo" loading="lazy" alt="" src="' + art + 'logo/medium/' + imdb[0] + '/img" onerror="this.remove()">'
+        : item.poster ? '<img loading="lazy" alt="" src="' + esc(item.poster) + '" onerror="this.remove()">' : '') +
+      (progress ? '<i><u style="width:' + Math.round(progress) + '%"></u></i>' : '') +
+      (/^cw:/.test(k) ? '<b class="x" title="Remove from Continue watching">' + ico('close') + '</b>' : '') + '</div><span>' + esc(item.name) + '</span></a>';
+  }
+  function metaLine(m, withoutGenres, withoutRating) {
+    var links = m.links || [], parts = [];
+    var imdb = links.filter(function (l) { return l.category === 'imdb'; })[0];
+    var genres = links.filter(function (l) { return l.category === 'Genres'; }).slice(0, 3).map(function (l) { return esc(l.name); });
+    if (m.releaseInfo) parts.push(esc(m.releaseInfo));
+    if (m.runtime) parts.push(esc(m.runtime));
+    if (m.type) parts.push(esc(cap(m.type)));
+    if (genres.length && !withoutGenres) parts.push(genres.join(', '));
+    var score = imdb && L.imdbScore(imdb.name);
+    if (score && !withoutRating) parts.push('<b>IMDb</b> ' + esc(score));
+    return parts.map(function (p) { return '<span>' + p + '</span>'; }).join('');
+  }
+  /** The rows of the board or the search as Settings > Content arranged them; i stays the core's index of the row. */
+  function shownRows(model) {
+    return L.arrange((S[model] && S[model].catalogs) || [], catalogKeyOf, content()[model])
+      .filter(function (r) { return !r.hidden; }).map(function (r) { return { c: r.item, i: r.index }; });
+  }
+  /** Once: rows hidden or moved under the old "Board > Rows" setting go over to Settings > Content. */
+  function migrateRows() {
+    var hidden = pref('hiddenRows'), order = pref('rowOrder'), list = S.board && S.board.catalogs;
+    if ((!hidden && !order) || !list || !list.length) return;
+    saveContent(L.migrateBoardRows(content(), list.map(function (c) { return { oldKey: c.addon.manifest.id + '/' + c.type + '/' + c.id, key: catalogKeyOf(c) }; }), hidden, order));
+    setPref('hiddenRows', undefined);
+    setPref('rowOrder', undefined);
+  }
+  /** Asks the core for the first rows that are shown; it loads each row once. */
+  function loadRows(model) {
+    shownRows(model).slice(0, want[model]).forEach(function (r) {
+      if (r.c.content || asked[model + r.i]) return;
+      asked[model + r.i] = true;
+      C.dispatch({ action: 'CatalogsWithExtra', args: { action: 'LoadRange', args: { start: r.i, end: r.i } } }, model);
+    });
+  }
+  function catalogRows(model) {
+    var out = [], rows = shownRows(model).slice(0, want[model]);
+    rows.forEach(function (r, position) {
+      var c = r.c;
+      if (!c.content) return;
+      var title = '<h2>' + esc(c.name || c.id) + ' <span class="dim">' + esc(cap(c.type)) + '</span></h2>';
+      if (c.content.type === 'Loading') out.push({ order: position, html: title + '<div class="note">Loading…</div>' });
+      else if (c.content.type === 'Ready' && c.content.content.length) {
+        out.push({ order: position, html: title + '<div class="strip" data-row>' + c.content.content.map(function (it) {
+          return card(it, model + ':' + r.i + ':' + it.id, link(it));
+        }).join('') + '<a class="card all ' + esc(c.content.content[0].posterShape || 'poster') + '" href="' + esc(c.deepLinks.discover) + '" data-k="all:' + r.i + '"><div class="img">See All' + ico('right', 'end') + '</div></a></div>' });
+      }
+    });
+    if (!out.length && rows.some(function (r) { return r.c.content && r.c.content.type === 'Err'; })) {
+      out.push({ order: 0, html: '<div class="note">The catalogs could not be loaded. Check the TV\'s network connection.</div>' });
+    }
+    return out;
+  }
+  /** Updates only the rows that changed, so the focus and the scroll position of the others stay. */
+  function renderRows(container, rows) {
+    var keep = {};
+    rows.forEach(function (row) {
+      keep[row.order] = true;
+      var el = container.querySelector('section[data-order="' + row.order + '"]');
+      if (!el) {
+        el = document.createElement('section');
+        el.setAttribute('data-order', row.order);
+        var after = Array.prototype.filter.call(container.children, function (c) { return Number(c.getAttribute('data-order')) > row.order; })[0];
+        container.insertBefore(el, after || null);
+      }
+      if (el._html === row.html) return;
+      var k = el.contains(document.activeElement) ? document.activeElement.getAttribute('data-k') : null;
+      el._html = row.html;
+      el.innerHTML = row.html;
+      if (k) N.focus(byKey(el, k));
+    });
+    Array.prototype.slice.call(container.children).forEach(function (el) {
+      if (!keep[el.getAttribute('data-order')]) container.removeChild(el);
+    });
+    ensureFocus();
+  }
+  /** Focus near the end of what is loaded fetches more: more rows downwards, more titles to the right. */
+  function loadMore(k) {
+    var m = /^(board|search):(\d+):/.exec(k || '');
+    if (!m) return;
+    var model = m[1], i = Number(m[2]), el = document.activeElement, strip = el.parentNode;
+    var position = shownRows(model).map(function (r) { return r.i; }).indexOf(i);
+    if (position >= want[model] - 2) { want[model] += 4; loadRows(model); schedule(); }
+    var count = strip.children.length;
+    if (Array.prototype.indexOf.call(strip.children, el) >= count - 6 && paged[model + i] !== count) {
+      paged[model + i] = count;
+      C.dispatch({ action: 'CatalogsWithExtra', args: { action: 'LoadNextPage', args: i } }, model);
+    }
+  }
+
+  // ---------------- board hero ----------------
+  // Focus in the hero: featured titles rotate, with Watch Now and More Info, as on the other platforms.
+  // Focus in the rows: the board slides up to the focused row and the Meta Hover Panel shows the focused title.
+
+  var heroTimer, panelTimer, heroItem = null, panelItem = null, homeInputs = null;
+  function names(item, category) {
+    return linksOf(item, category).map(function (l) { return l.name; });
+  }
+  /** Links of one kind. Meta addons spell the kinds differently ("Genres", "genre", "Genre"). */
+  function linksOf(item, category) {
+    var kind = function (c) { return String(c || '').toLowerCase().replace(/s$/, ''); };
+    return (item.links || []).filter(function (l) { return kind(l.category) === kind(category); });
+  }
+  /** Rating badges: the IMDb score every catalog carries, plus what the user's MDBList / TMDB key adds. */
+  function badgesHtml(item, badges) {
+    var imdb = L.imdbScore(names(item, 'imdb')[0]);
+    var all = imdb && !badges.some(function (b) { return b.key === 'imdb'; }) ? [{ key: 'imdb', label: 'IMDb', value: imdb }].concat(badges) : badges;
+    return all.slice(0, 5).map(badgeHtml).join('');
+  }
+  function badgeHtml(b) { return '<span class="badge ' + b.key + '"><b>' + esc(b.label) + '</b> ' + esc(b.value) + '</span>'; }
+  // id -> plot, cast, genres, backdrop of a title: what its title page loads. Catalog rows carry a short
+  // version of it and Continue watching only name and poster.
+  var facts = {}, panelBadges = [];
+  var FACTS = ['description', 'releaseInfo', 'runtime', 'background', 'logo', 'links'];
+  function withFacts(item) {
+    var full = facts[item.id || item._id], shown = Object.assign({}, item);
+    if (full) FACTS.forEach(function (k) { if (k !== 'links' && full[k] && !shown[k]) shown[k] = full[k]; });
+    // The loaded title's links, plus the kinds only the row had: a meta addon without genres must not empty the tags.
+    if (full && full.links.length) {
+      var kinds = full.links.map(function (l) { return l.category; });
+      shown.links = full.links.concat((item.links || []).filter(function (l) { return kinds.indexOf(l.category) < 0; }));
+    }
+    return shown;
+  }
+  /** The facts above the focused row: logo (or name), year, runtime and ratings, two lines of plot, genres and cast. */
+  function drawPanel() { $('hpanel').innerHTML = panelHtml(withFacts(panelItem), panelBadges); }
+  function panelHtml(item, badges) {
+    var tags = names(item, 'Genres').slice(0, 3), cast = names(item, 'Cast').slice(0, 3);
+    return (item.logo ? '<img class="logo" alt="" src="' + esc(item.logo) + '" onerror="this.nextSibling.hidden=false;this.remove()"><h2 hidden>' : '<h2>') + esc(item.name) + '</h2>' +
+      '<p class="facts">' + [item.releaseInfo, item.runtime, cap(item.type)].filter(Boolean).map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + badgesHtml(item, badges) + '</p>' +
+      '<p class="desc">' + esc(item.description || '') + '</p>' +
+      '<p class="pills">' + tags.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + (cast.length ? '<small>' + cast.map(esc).join(' · ') + '</small>' : '') + '</p>';
+  }
+  /**
+   * The Meta Hover Panel of the desktop, for the remote: the facts of the title under the focus. They fade out
+   * while the focus moves and come back when it rests on a poster, with what the row carries. Then the core loads
+   * the title the way the title page does (any catalog, any meta addon) and the ratings come in. Quick play is the
+   * Play key on a poster. Switched off (Settings > Plugins), the board shows the rows only.
+   */
+  function showPanel(item) {
+    var id = item.id || item._id;
+    if (!pref('metaPanel')) return;
+    panelItem = item;
+    panelBadges = [];
+    $('hpanel').classList.remove('show');
+    showBackdrop(withFacts(item));
+    clearTimeout(panelTimer);
+    panelTimer = setTimeout(function () {
+      drawPanel();
+      $('hpanel').classList.add('show');
+      if (!facts[id]) C.dispatch({ action: 'Load', args: { model: 'MetaDetails', args: { metaPath: { resource: 'meta', type: item.type, id: id, extra: [] }, streamPath: null, guessStream: false } } }, 'meta_details');
+      D.ratings(id, item.type, pref('keys')).then(function (list) { if (panelItem === item && list.length) { panelBadges = list; drawPanel(); } });
+    }, 400);
+  }
+  /** The core has loaded a title for the panel: keep its facts and show them if the focus is still there. */
+  function panelLoaded() {
+    var md = S.meta_details, ready = md && md.selected && md.metaItem && md.metaItem.content.type === 'Ready', id = ready && md.selected.metaPath.id;
+    if (!ready || facts[id]) return;
+    var m = md.metaItem.content.content;
+    facts[id] = {};
+    FACTS.forEach(function (k) { facts[id][k] = m[k] || (k === 'links' ? [] : ''); });
+    drawInfo();
+    if (heroItem && heroItem.id === id) heroScore();
+    if (!panelItem || (panelItem.id || panelItem._id) !== id) return;
+    drawPanel();
+    if (!panelItem.background) showBackdrop(withFacts(panelItem));
+  }
+  function showBackdrop(item) {
+    clearTimeout(heroTimer);
+    // The picture follows a moment later: skimming along a row must not load every backdrop.
+    heroTimer = setTimeout(function () {
+      var art = $('hart'), src = item.background || '', top = art.lastElementChild;
+      if (top && top.getAttribute('src') === src) return;
+      // A new layer over the old one: it fades in once loaded, then the layers under it go (Windows' Spotlight).
+      var fadeOld = function () {
+        Array.prototype.forEach.call(art.children, function (old) {
+          if (old === img || !old.classList.contains('on')) return;
+          old.classList.remove('on');
+          setTimeout(function () { if (old.parentNode && !old.classList.contains('on')) old.remove(); }, 1000);
+        });
+      };
+      var img = document.createElement('img');
+      img.alt = '';
+      img.onload = function () { if (img.parentNode) { img.classList.add('on'); fadeOld(); } };
+      img.onerror = function () { img.remove(); fadeOld(); };
+      // Layers that never finished loading are dropped; at most the shown picture and the new one stay.
+      Array.prototype.forEach.call(art.querySelectorAll('img:not(.on)'), function (old) { old.remove(); });
+      if (!src) return fadeOld();
+      art.appendChild(img);
+      img.src = src;
+    }, 300);
+  }
+  /**
+   * The hero's facts line. Spotlight and catalog rows often carry "N/A" for a title IMDb has rated, so the score is
+   * the title's own (as its title page loads it) or the one the user's MDBList key finds; with neither, no score.
+   */
+  var heroRated = { id: null, imdb: null };
+  function heroMeta(item) {
+    var m = withFacts(item), score = L.imdbScore(names(m, 'imdb')[0]) || (heroRated.id === item.id ? heroRated.imdb : null);
+    return metaLine(m, false, true) + (score ? '<span><b>IMDb</b> ' + esc(score) + '</span>' : '');
+  }
+  function heroScore() {
+    var item = heroItem, id = item.id, line = $('hslides').querySelector('.slide:not(.out) .meta');
+    if (line) line.innerHTML = heroMeta(item);
+    if (L.imdbScore(names(withFacts(item), 'imdb')[0]) || heroRated.id === id) return;
+    heroRated = { id: id, imdb: null };
+    if (!facts[id]) C.dispatch({ action: 'Load', args: { model: 'MetaDetails', args: { metaPath: { resource: 'meta', type: item.type, id: id, extra: [] }, streamPath: null, guessStream: false } } }, 'meta_details');
+    D.ratings(id, item.type, pref('keys')).then(function (list) {
+      var b = list.filter(function (x) { return x.key === 'imdb'; })[0];
+      if (b && heroRated.id === id) { heroRated.imdb = b.value; if (heroItem === item) heroScore(); }
+    });
+  }
+  function showHero(item) {
+    if (!item) return;
+    var box = $('hslides'), old = box.querySelector('.slide:not(.out)'), changed = !heroItem || heroItem.id !== item.id;
+    heroItem = item;
+    if (changed || !old) {
+      // In Windows' order: the title's logo (the plain name when there is none or it does not load), facts, plot.
+      var slide = document.createElement('div');
+      slide.className = 'slide' + (old ? ' enter' : '');
+      slide.innerHTML = (item.logo ? '<img class="logo" alt="" src="' + esc(item.logo) + '" onerror="this.nextElementSibling.hidden=false;this.remove()"><h1 hidden>' : '<h1>') +
+        esc(item.name || '') + '</h1><p class="meta">' + heroMeta(item) + '</p><p class="desc">' + esc(item.description || '') + '</p>';
+      Array.prototype.forEach.call(box.querySelectorAll('.out'), function (el) { el.remove(); });
+      if (old) {
+        old.classList.add('out');
+        setTimeout(function () { old.remove(); }, 700);
+      }
+      box.appendChild(slide);
+      if (old) { void slide.offsetWidth; slide.classList.remove('enter'); }
+    }
+    if (changed) heroScore();
+    $('hlib').innerHTML = ico(item.inLibrary ? 'check' : 'plus') + (item.inLibrary ? 'In library' : 'Library');
+    showBackdrop(item);
+  }
+  function browsing() { return $('home').classList.contains('browse') || !heroOn(); }
+  function heroState(on) {
+    if (on === !$('home').classList.contains('browse')) return;
+    $('home').classList.toggle('browse', !on);
+    $('nav').classList.toggle('away', !on);
+    if (on) showFeatured(0);
+  }
+  /**
+   * The board slides (transform only, the TV never scrolls it) so the focused row stands on one line: under the
+   * facts of the Meta Hover Panel, or at the top of the safe area without it. The rows above it fade out; with
+   * the focus in the hero or the top bar the board is at its start.
+   */
+  function placeBoard(el) {
+    var section = el && $('rows').contains(el) ? el.closest('section') : null;
+    Array.prototype.forEach.call($('rows').children, function (s) { s.classList.toggle('past', !!section && s.offsetTop < section.offsetTop); });
+    $('board').style.transform = section ? 'translateY(' + ((pref('metaPanel') ? 420 : 56) - section.offsetTop) + 'px)' : '';
+  }
+  function showFeatured(step) {
+    if (!featured.length) return;
+    featuredAt = (featuredAt + step + featured.length) % featured.length;
+    showHero(featured[featuredAt]);
+    $('hdots').innerHTML = featured.map(function (f, i) { return '<i' + (i === featuredAt ? ' class="on"' : '') + '><u></u></i>'; }).join('');
+    heroCountdown();
+  }
+  /**
+   * The 8 seconds of the shown title start (over): its dot fills while they run, then the next title comes. Every
+   * key press starts them over, so "Watch Now" starts the title the user is looking at.
+   */
+  var heroNext = 0;
+  function heroCountdown() {
+    var fill = $('hdots').querySelector('.on u');
+    clearTimeout(heroNext);
+    if (fill) { fill.className = ''; void fill.offsetWidth; fill.className = 'run'; }
+    heroNext = setTimeout(function () {
+      if (route.name === 'home' && !browsing() && !document.hidden && N.scope() === document.body) showFeatured(1); else heroCountdown();
+    }, 8000);
+  }
+  /** The Spotlight titles of the core; until it has them, the first titles of the first two rows, taking turns. */
+  function updateFeatured() {
+    var list = L.readyContent(S.board && S.board.spotlight) || [];
+    if (!list.length) {
+      var ready = shownRows('board').filter(function (r) { return r.c.content && r.c.content.type === 'Ready' && r.c.content.content.length; }).slice(0, 2);
+      for (var n = 0; n < 5; n++) ready.forEach(function (r) { if (r.c.content.content[n]) list.push(r.c.content.content[n]); });
+    }
+    var sig = list.map(function (m) { return m.id + (m.inLibrary ? '+' : ''); }).join();
+    if (sig === featuredSig) return;
+    var at = heroItem ? list.map(function (m) { return m.id; }).indexOf(heroItem.id) : -1;
+    featuredSig = sig;
+    featured = list;
+    featuredAt = Math.max(0, at);
+    // The screensaver shows the same titles and reads them from here, in the format of Windows.
+    try {
+      localStorage.setItem('mystremio_hero_titles_v1', JSON.stringify(list.map(function (m) {
+        var year = m.released ? new Date(m.released).getFullYear() : NaN;
+        return { id: m.id, type: m.type, title: m.name, background: m.background, logo: m.logo, description: m.description, year: m.releaseInfo || (isNaN(year) ? null : String(year)), duration: m.runtime };
+      })));
+    } catch (e) {}
+    if (!browsing()) showFeatured(0);
+  }
+  /** Quick play: opens the title and starts the best stream. A title in Continue watching resumes its stream. */
+  /**
+   * Resumes a Continue watching title. The player goes straight on top of where it was started (the board), so
+   * one Back leaves it; the title page and its other streams stay one step further (open the title for them).
+   */
+  function resume(item) {
+    location.hash = item.deepLinks.player;
+  }
+  $('rows').addEventListener('click', function (e) {
+    var a = e.target.closest('a[data-k^="cw:"]'), item = a && items[a.getAttribute('data-k')];
+    if (!item) return;
+    if (e.target.closest('.x')) { e.preventDefault(); return dismissCw(a); } // the pointer's ×
+    if (!(item.deepLinks || {}).player) return;
+    e.preventDefault();
+    resume(item);
+  });
+  function isCw(el) { return !!(el && el.getAttribute && /^cw:/.test(el.getAttribute('data-k') || '')); }
+  /**
+   * Removes a title from Continue watching as Stremio (and the Windows app) does: its progress is rewound, so a title
+   * that is not in the library leaves it altogether, and its new-episode notice is dismissed. The focus moves on first.
+   */
+  function dismissCw(a) {
+    var id = items[a.getAttribute('data-k')]._id;
+    if (!N.focus(a.nextElementSibling || a.previousElementSibling)) { N.move('Down'); if (document.activeElement === a) N.move('Up'); }
+    C.dispatch({ action: 'Ctx', args: { action: 'RewindLibraryItem', args: id } });
+    C.dispatch({ action: 'Ctx', args: { action: 'DismissNotificationItem', args: id } });
+  }
+  /** The options of a Continue watching title (OK held on it). */
+  function cwMenu(a) {
+    var item = items[a.getAttribute('data-k')];
+    openMenu(item.name, [{ label: 'Remove from Continue watching', value: 'dismiss' }, { label: 'Open title', value: 'open' }], function (v) {
+      closeMenu();
+      if (v === 'dismiss') dismissCw(a);
+      else location.hash = link(item);
+      return true;
+    });
+  }
+  /**
+   * OK held on a title in Search, Discover or Library: the Meta Hover Panel's facts in the side panel, loaded the
+   * same way (the core's meta_details, then the ratings).
+   */
+  var infoItem = null, infoBadges = [];
+  function isInfoCard(el) {
+    return ['search', 'discover', 'library'].indexOf(route.name) >= 0 && !!el && !!el.classList && el.classList.contains('card') && !!items[el.getAttribute('data-k')];
+  }
+  function infoMenu(a) {
+    var item = infoItem = items[a.getAttribute('data-k')], id = item.id || item._id;
+    infoBadges = [];
+    openMenu(item.name, [{ label: 'Open title', value: 'open' }], function () { closeMenu(); a.click(); return true; }, undefined, function () { infoItem = null; });
+    $('menu').classList.add('info');
+    $('menu').querySelector('h3').outerHTML = '<div class="info"></div>';
+    drawInfo();
+    if (!facts[id]) C.dispatch({ action: 'Load', args: { model: 'MetaDetails', args: { metaPath: { resource: 'meta', type: item.type, id: id, extra: [] }, streamPath: null, guessStream: false } } }, 'meta_details');
+    D.ratings(id, item.type, pref('keys')).then(function (list) { if (infoItem === item && list.length) { infoBadges = list; drawInfo(); } });
+  }
+  function drawInfo() {
+    var box = infoItem && !$('menu').hidden && $('menu').querySelector('.info');
+    if (box) box.innerHTML = panelHtml(withFacts(infoItem), infoBadges);
+  }
+  // OK on a Continue watching title acts on its release: held for half a second it opens the options instead.
+  // The TV repeats a held key; a gap in the repeats makes a new press, so a lost keyup cannot block the next one.
+  var okHold = null;
+  function holdOk(a, e) {
+    if (okHold && (e.repeat || e.timeStamp - okHold.last < 250)) { okHold.last = e.timeStamp; return true; } // still held: the options' buttons must not get the repeats
+    if (okHold) clearTimeout(okHold.timer);
+    okHold = null;
+    if (!isCw(a) && !isInfoCard(a)) return false;
+    var h = okHold = { el: a, last: e.timeStamp, timer: setTimeout(function () { h.timer = 0; if (isCw(a)) cwMenu(a); else infoMenu(a); }, 500) };
+    return true;
+  }
+  window.addEventListener('keyup', function (e) {
+    if (e.keyCode !== 13 || !okHold) return;
+    var h = okHold;
+    okHold = null;
+    if (h.timer) { clearTimeout(h.timer); h.el.click(); }
+  }, true);
+  // In pointer mode OK clicks by itself: no second click on release, no options.
+  document.addEventListener('click', function (e) { if (okHold && e.isTrusted) { clearTimeout(okHold.timer); okHold = null; } }, true);
+  // Quick play shows the loader (loader.js) from the press of Watch Now until the player has the stream.
+  var quickFrom = null, quickTimer = 0; // the address quick play was started on; the wait before its result is acted on
+  /** item: { name, background, logo } of the title. Cancel leads back to where quick play was started. */
+  function quickStart(item) {
+    var a = document.activeElement;
+    clearTimeout(quickTimer);
+    quickFrom = location.hash;
+    memo[hashKey()] = a && a.getAttribute ? a.getAttribute('data-k') : null; // the loader takes the focus before the page is left
+    Loader.show(item, function () {
+      clearTimeout(quickTimer);
+      autoWatch = null;
+      autoPlay = null;
+      if (location.hash !== quickFrom) history.back(); // started on the board: its title page was only passed through
+      schedule();
+    });
+    Loader.status('Finding a stream');
+  }
+  /** The result stays on the loader for a moment (longer when there is something to read, longest when nothing plays); then() goes on, without it the loader goes. */
+  function quickEnd(text, lines, then) {
+    Loader.status(text, lines);
+    clearTimeout(quickTimer);
+    quickTimer = setTimeout(function () {
+      if (!Loader.active()) return;
+      if (then) return then();
+      Loader.hide();
+      schedule();
+    }, !then ? 4000 : lines.length ? 2500 : 600);
+  }
+  function watchTitle(item) {
+    if ((item.deepLinks || {}).player) return resume(item);
+    quickStart(item);
+    autoWatch = item.id || item._id;
+    location.hash = link(item);
+  }
+  $('hbtns').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (!b || !heroItem) return;
+    var act = b.getAttribute('data-act');
+    if (act === 'hero-watch') watchTitle(heroItem);
+    else if (act === 'hero-library') C.dispatch({ action: 'Ctx', args: heroItem.inLibrary ? { action: 'RemoveFromLibrary', args: heroItem.id } : { action: 'AddToLibrary', args: heroItem } });
+    else location.hash = link(heroItem);
+  });
+
+  // ---------------- pages ----------------
+
+  // nav.js brings the focused entry itself into view. On the first entry of a list the page also shows what stands
+  // above it (its title), on the last one what stands under it (a hint, a note): nothing readable stays cut off.
+  document.addEventListener('focusin', function (e) {
+    var box = e.target.closest('.scroll');
+    if (!box || e.target.closest('section')) return; // rows of posters keep their own place (nav.js)
+    var all = box.querySelectorAll('a[href], button, [tabindex="0"]');
+    if (e.target === all[0]) box.scrollTop = 0;
+    else if (e.target === all[all.length - 1]) box.scrollTop = box.scrollHeight;
+  });
+
+  var pageHtml = null;
+  function setPage(html) {
+    if (html === pageHtml) return ensureFocus();
+    var page = $('page'), a = document.activeElement;
+    var k = page.contains(a) ? a.getAttribute('data-k') : null;
+    pageHtml = html;
+    page.innerHTML = html;
+    if (k) N.focus(byKey(page, k));
+    ensureFocus();
+  }
+  function grid(list, prefix, empty) {
+    return list.length ? '<div class="grid">' + list.map(function (it) { return card(it, prefix + (it.id || it._id), link(it), it.progress); }).join('') + '</div>'
+      : empty;
+  }
+  /** What a page shows when there is nothing to list: a title and a line, in the middle of the space under the filters. */
+  function emptyState(title, text, button) {
+    return '<div class="empty"><h2>' + esc(title) + '</h2>' + (text ? '<p>' + esc(text) + '</p>' : '') + (button || '') + '</div>';
+  }
+  /** A filter of a page: a pill that names the current choice and opens the side panel with the others. */
+  var filters = {};
+  function filter(name, label, options, optionLabel, target) {
+    filters[name] = { label: label, options: options, optionLabel: optionLabel, target: target };
+    var current = options.filter(function (o) { return o.selected; })[0];
+    return '<button class="chip" data-act="filter" data-v="' + name + '" data-k="filter:' + name + '"><span class="dim">' + esc(label) + '</span> ' + esc(current ? optionLabel(current) : '—') + ico('down', 'end') + '</button>';
+  }
+  function openFilter(name) {
+    var f = filters[name];
+    openMenu(f.label, f.options.map(function (o) { return { label: f.optionLabel(o), value: f.target(o), on: o.selected }; }), function (href) {
+      // Changing a filter replaces the page, so Back leaves the page instead of stepping through filters.
+      replaceHash(href);
+      memo[hashKey()] = 'filter:' + name; // the new page starts on the filter it was opened from
+
+    });
+  }
+
+  var VIEWS = {};
+
+  VIEWS.home = {
+    models: ['board', 'continue_watching_preview', 'meta_details'],
+    enter: function () {
+      if (homeLoaded) return;
+      homeLoaded = true;
+      homeInputs = null;
+      asked = {};
+      C.dispatch({ action: 'Load', args: { model: 'CatalogsWithExtra', args: { extra: [] } } }, 'board');
+    },
+    render: function () {
+      var noHero = $('home').classList.contains('nohero');
+      $('home').classList.toggle('nohero', !heroOn());
+      // The Spotlight came on before the remote was touched (first start): the board opens on its hero.
+      if (noHero && heroOn() && !lastKeyAt) N.first($('hbtns'));
+      panelLoaded();
+      // The rows are rebuilt only when what they show changed. Every title the focus rests on loads its facts
+      // (meta_details), and each answer of an addon used to rebuild the HTML of the whole board: on the TV's chip
+      // that queued up to seconds of work in front of the remote's keys.
+      var inputs = [S.board, S.continue_watching_preview, want.board, content(), pref('covers'), pref('posters')];
+      if (homeInputs && inputs.every(function (v, i) { return v === homeInputs[i]; })) return;
+      homeInputs = inputs;
+      migrateRows();
+      loadRows('board');
+      var rows = catalogRows('board'), cw = (S.continue_watching_preview || {}).items || [];
+      if (cw.length) {
+        rows.unshift({ order: -1, html: '<h2>Continue watching</h2><div class="strip" data-row>' + cw.map(function (it) {
+          return card(it, 'cw:' + it._id, (it.deepLinks || {}).player || link(it), it.progress, pref('covers'));
+        }).join('') + '</div>' });
+      }
+      if (!rows.length) rows.push({ order: 0, html: '<div class="note">Loading…</div>' });
+      updateFeatured();
+      renderRows($('rows'), rows);
+      placeBoard(document.activeElement); // rows above the focus that loaded or changed move it
+    },
+    // The top bar comes back for the other pages; returning, the focus sets the state again.
+    leave: function () { $('home').classList.remove('browse'); $('nav').classList.remove('away'); },
+    act: function () {},
+  };
+
+  // ---- search: an on-screen keyboard and results as you type ----
+
+  var KEYS = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  function setQuery(q) {
+    searchQuery = q;
+    if ($('q').value !== q) $('q').value = q; // typing in the field itself keeps its cursor
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(runSearch, 600);
+  }
+  function runSearch() {
+    var q = searchQuery.trim();
+    want.search = 5;
+    Object.keys(asked).forEach(function (k) { if (/^search/.test(k)) delete asked[k]; });
+    S.search = null;
+    if (q) C.dispatch({ action: 'Load', args: { model: 'CatalogsWithExtra', args: { extra: [['search', q]] } } }, 'search');
+    else C.dispatch({ action: 'Unload' }, 'search');
+    schedule();
+  }
+  /** Recent searches of the account. The core notes every search as it is typed, so one that only starts another is left out. */
+  function recentSearches() {
+    var all = ((S.ctx && S.ctx.searchHistory) || []).map(function (h) { return h.query; });
+    // shortcut: "star" is hidden while "star wars" is in the list; the core would have to tell typed from finished searches.
+    return all.filter(function (q) { return !all.some(function (o) { return o !== q && o.indexOf(q) === 0; }); }).slice(0, 8);
+  }
+  VIEWS.search = {
+    models: ['search'],
+    enter: function (r) {
+      var query = new URLSearchParams(r.query).get('search');
+      if (query) searchQuery = query;
+      pageHtml = null;
+      memo[hashKey()] = memo[hashKey()] || 'key:a'; // the page opens on the keyboard, not on the recent searches above it
+      setPage('<div class="search"><div class="kb"><div id="recent" class="chips" data-row hidden></div><div class="keys"><div class="qfield" tabindex="0" data-k="q"><input id="q" tabindex="-1" placeholder="Search movies and series" autocomplete="off" spellcheck="false"></div>' + KEYS.split('').map(function (ch) {
+        return '<button data-act="key" data-v="' + ch + '" data-k="key:' + ch + '">' + ch + '</button>';
+      }).join('') + '<button class="wide" data-act="key" data-v=" " data-k="key:space">Space</button><button class="wide" data-act="key" data-v="del" data-k="key:del" aria-label="Delete">' + ico('del') + '</button><button class="wide" data-act="key" data-v="clear" data-k="key:clear">Clear</button></div></div>' +
+        '<div id="results" class="scroll"></div></div>');
+      $('q').value = searchQuery;
+      // OK (or a pointer click) on the field types into a real input: the TV's keyboard and the LG ThinQ app's phone keyboard.
+      $('q').closest('.qfield').addEventListener('click', function () { $('q').focus(); });
+      $('q').addEventListener('input', function () { setQuery($('q').value); });
+      if (query) runSearch();
+    },
+    render: function () {
+      if (!$('results')) return;
+      var box = $('recent'), recent = recentSearches(), html = recent.map(function (q, i) {
+        return '<button class="chip" data-act="recent" data-v="' + esc(q) + '" data-k="recent:' + i + '">' + esc(q) + '</button>';
+      }).join('') + (recent.length ? '<button class="chip quiet" data-act="clear-recent" data-k="recent:clear">Clear recent</button>' : '');
+      if (box._html !== html) {
+        var k = box.contains(document.activeElement) ? document.activeElement.getAttribute('data-k') : null;
+        box._html = box.innerHTML = html;
+        box.hidden = !html;
+        if (k && !N.focus(byKey(box, k))) N.focus(byKey($('page'), 'key:a'));
+      }
+      loadRows('search');
+      var rows = catalogRows('search'), loading = !S.search || shownRows('search').slice(0, want.search).some(function (r) { return !r.c.content; });
+      if (!rows.length) rows.push({ order: 0, html: '<div class="note">' + (!searchQuery.trim() ? 'Type a title' : loading ? 'Searching…' : 'Nothing found') + '</div>' });
+      renderRows($('results'), rows);
+    },
+    act: function (act, el) {
+      var v = el.getAttribute('data-v');
+      if (act === 'clear-recent') return void C.dispatch({ action: 'Ctx', args: { action: 'ClearSearchHistory' } });
+      if (act === 'recent') { setQuery(v); clearTimeout(searchTimer); return runSearch(); }
+      setQuery(v === 'del' ? searchQuery.slice(0, -1) : v === 'clear' ? '' : searchQuery + v);
+    },
+  };
+  // A real keyboard (simulator, USB or Bluetooth keyboard) types into the search as well.
+  document.addEventListener('keydown', function (e) {
+    var a = document.activeElement;
+    if (route.name !== 'search' || (a && a.tagName === 'INPUT') || !$('menu').hidden || !$('dialog').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Backspace') setQuery(searchQuery.slice(0, -1));
+    else if (e.key && e.key.length === 1 && /[\w .'-]/.test(e.key)) setQuery(searchQuery + e.key.toLowerCase());
+  });
+
+  VIEWS.discover = {
+    models: ['discover'],
+    enter: function (r) {
+      var extra = [];
+      new URLSearchParams(r.query).forEach(function (value, key) { extra.push([key, value]); });
+      // Without a catalog in the address: the first one Settings > Content shows, from an addon that is on.
+      var request = r.seg.length === 3 ? { base: r.seg[0], path: { resource: 'catalog', type: r.seg[1], id: r.seg[2], extra: extra } }
+        : L.firstDiscoverRequest(S.ctx.profile.addons.filter(function (a) { return C.disabledAddons().indexOf(a.transportUrl) < 0; }), content());
+      C.dispatch({ action: 'Load', args: { model: 'CatalogWithFilters', args: request ? { request: request } : null } }, 'discover');
+    },
+    render: function () {
+      var d = S.discover;
+      if (!d || !d.selectable) return setPage('<div class="note">Loading…</div>');
+      var sel = d.selectable, shown = (d.catalog && d.catalog.content) || { type: 'Loading' };
+      var href = function (o) { return o.deepLinks.discover; };
+      // Catalogs in the order of Settings > Content, without the hidden ones (the open one stays in the list).
+      var catalogs = L.arrange(sel.catalogs, catalogKeyOf, content().discover).filter(function (r) { return !r.hidden || r.item.selected; }).map(function (r) { return r.item; });
+      var html = '<div class="chips" data-row>' + filter('type', 'Type', sel.types, function (o) { return cap(o.type); }, href) +
+        filter('catalog', 'Catalog', catalogs, function (o) { return o.name; }, href) +
+        sel.extra.map(function (x, i) { return filter('extra' + i, cap(x.name), x.options, function (o) { return o.value || 'All'; }, href); }).join('') + '</div>';
+      html += shown.type === 'Ready' ? grid(shown.content, 'more:d:', emptyState('Nothing here', 'This catalog has no titles for these filters.'))
+        : shown.type === 'Loading' ? '<div class="note">Loading…</div>' : emptyState('This catalog could not be loaded', 'Check the TV\'s network connection, or pick another catalog.');
+      setPage(html);
+    },
+    act: function (act, el) { openFilter(el.getAttribute('data-v')); },
+    more: function () {
+      if (S.discover.selectable.nextPage) C.dispatch({ action: 'CatalogWithFilters', args: { action: 'LoadNextPage' } }, 'discover');
+    },
+  };
+
+  var SORTS = { lastwatched: 'Last watched', name: 'A-Z', namereverse: 'Z-A', timeswatched: 'Most watched', watched: 'Watched', notwatched: 'Not watched' };
+  VIEWS.library = {
+    models: ['library'],
+    enter: function (r) {
+      var sort = new URLSearchParams(r.query).get('sort');
+      var request = { type: r.seg[0] || null };
+      if (sort) request.sort = sort;
+      C.dispatch({ action: 'Load', args: { model: 'LibraryWithFilters', args: { request: request } } }, 'library');
+    },
+    render: function () {
+      var l = S.library;
+      if (!l || !l.selectable) return setPage('<div class="note">Loading…</div>');
+      var href = function (o) { return o.deepLinks.library; };
+      setPage('<div class="chips" data-row>' + filter('type', 'Type', l.selectable.types, function (o) { return o.type ? cap(o.type) : 'All'; }, href) +
+        filter('sort', 'Sort', l.selectable.sorts, function (o) { return SORTS[o.sort] || cap(o.sort); }, href) + '</div>' +
+        grid(l.catalog, 'more:l:', auth() ? emptyState('Your library is empty', 'Add titles from their page and they show up here.')
+          : emptyState('Your library is empty', 'Log in to bring your Stremio library to this TV.', '<div class="btns" data-row><button class="btn main" data-act="login" data-k="login">Log in</button></div>')));
+    },
+    act: function (act, el) { if (act === 'login') accountMenu(); else openFilter(el.getAttribute('data-v')); },
+    more: function () {
+      if (S.library.selectable.nextPage) C.dispatch({ action: 'LibraryWithFilters', args: { action: 'LoadNextPage' } }, 'library');
+    },
+  };
+
+  // ---- title page: a title, its episodes, its streams ----
+
+  function loadDetail(type, id, videoId) {
+    C.dispatch({ action: 'Load', args: { model: 'MetaDetails', args: {
+      metaPath: { resource: 'meta', type: type, id: id, extra: [] },
+      streamPath: videoId ? { resource: 'stream', type: type, id: videoId, extra: [] } : null,
+      guessStream: true,
+    } } }, 'meta_details');
+  }
+  /** The stream addons that answered or still load, in the order of Settings > Content; the ones hidden there or switched off on this TV left out. */
+  function shownStreams(md) {
+    var off = C.disabledAddons();
+    return L.arrange(md.streams, function (g) { return g.addon.transportUrl; }, content().streams)
+      .filter(function (r) { return !r.hidden && off.indexOf(r.key) < 0; });
+  }
+  function readyStreams(md) {
+    var out = [];
+    shownStreams(md).forEach(function (r) { if (r.item.content.type === 'Ready') out = out.concat(r.item.content.content); });
+    return out;
+  }
+  // Which addon groups are open, by addon name, under the key and in the format of Windows.
+  function groupsOpen() {
+    try { return JSON.parse(localStorage.getItem('mystremio_stream_groups_open_v1')) || {}; } catch (e) { return {}; }
+  }
+  /** One group per addon that OK opens and closes (a long list is no fun with a remote); open by itself: the only group, or the one with the stream used last. */
+  function streamsHtml(md) {
+    var server = hasServer(), saved = groupsOpen(), shown = shownStreams(md);
+    var groups = shown.filter(function (r) { return r.item.content.type === 'Ready' && r.item.content.content.length; });
+    // An addon that failed is named, so missing streams are not a riddle. One that answered "no streams" did not fail.
+    var failed = shown.filter(function (r) { var c = r.item.content; return c.type === 'Err' && !(c.content && c.content.type === 'EmptyContent'); })
+      .map(function (r) { return r.item.addon.manifest.name; });
+    // Stream UI's "Group streams by addon": one folding group per addon (Debrid Search ones merged if set); off, every stream under its addon's name.
+    var folds = pref('streamUi') && pref('options').groupByAddon !== false;
+    var list = L.streamGroups(groups.map(function (r) { return { name: r.item.addon.manifest.name, key: r.key, list: r.item.content.content, r: r }; }), folds && pref('options').mergeDebrid !== false);
+    var html = list.map(function (g) {
+      var open = !folds || L.groupOpen(saved, g.name, list.length, g.items.some(function (x) { return x.stream.lastUsed === true; }));
+      // shortcut: the first 80 streams per group are listed; more than that nobody reads with a remote.
+      return (folds ? '<button class="fold' + (open ? ' open' : '') + '" data-act="group" data-v="' + esc(g.name) + '" data-k="g:' + esc(g.key) + '"><b>' + esc(g.name) + '</b><em>' + g.items.length + '</em>' + ico('right', 'end') + '</button>'
+        : '<h4 class="addon">' + esc(g.name) + '</h4>') +
+        (open ? g.items.slice(0, 80).map(function (it) {
+          var x = it.stream, i = it.i, r = it.row.r;
+          var kind = L.streamKind(x, server), tags = L.streamTags(x);
+          return '<a class="stream' + (kind === 'server' ? ' off' : '') + (x.lastUsed === true ? ' last' : '') + '" href="' + esc(x.deepLinks.player) + '" data-k="s:' + r.index + ':' + i + '" data-kind="' + kind + '"' +
+            (kind === 'external' ? ' data-url="' + esc(x.externalUrl) + '"' : '') + '><span><b>' + breakable(String(x.name || '').split('\n').join(' · ')) + '</b><small>' +
+            breakable(kind === 'server' ? 'Torrent: needs a streaming server (Settings)' : kind === 'external' ? 'Opens in the TV browser' : x.description || x.title || '') + '</small>' +
+            (tags.length ? '<span class="tags">' + tags.map(function (t) { return '<em>' + esc(t) + '</em>'; }).join('') + '</span>' : '') + '</span><i class="disc">' + ico('play') + '</i></a>';
+        }).join('') : '');
+    }).join('');
+    if (shown.some(function (r) { return r.item.content.type === 'Loading'; })) html += '<p class="dim">Loading…</p>';
+    return (html || '<p class="dim">No addon has streams for this title</p>') + (failed.length ? '<p class="dim">No answer from: ' + esc(failed.join(', ')) + '</p>' : '');
+  }
+  /** Escaped text of a stream; a long run without spaces (a file name) may break after . _ - instead of mid-word. */
+  function breakable(text) {
+    return esc(text).replace(/\S{25,}/g, function (run) { return run.replace(/([._-])(?=[^._-])/g, '$1<wbr>'); });
+  }
+  function watchNow() {
+    var md = S.meta_details, m = md.metaItem.content.content, videoId = md.selected.streamPath && md.selected.streamPath.id;
+    if (videoId) return autoPlayAt(videoId);
+    // A series: the episode last watched, else the first one not watched yet.
+    var last = md.libraryItem && md.libraryItem.state.video_id;
+    var videos = m.videos.filter(function (v) { return v.season > 0 && !v.upcoming; });
+    var v = videos.filter(function (x) { return x.id === last; })[0] || videos.filter(function (x) { return !x.watched; })[0] || videos[0];
+    if (!v) { Loader.hide(); schedule(); return toast('No episode to play'); }
+    // Started on the board: the series page is replaced, so one step back from the loader or the episode is the board again.
+    if (location.hash !== quickFrom) replaceHash(v.deepLinks.metaDetailsStreams); else location.hash = v.deepLinks.metaDetailsStreams;
+    autoPlayAt(v.id);
+  }
+  function autoPlayAt(videoId) {
+    autoPlay = { videoId: videoId, until: Date.now() + 8000 };
+    schedule();
+    tryAutoPlay();
+  }
+  /**
+   * Quick play ("Watch Now"): starts the stream that fits the quick play settings (audio language, resolution,
+   * quality), or the next better one. It waits until every addon has answered, at most 8 s, and not at all
+   * once a stream is there that nothing could beat.
+   */
+  function tryAutoPlay() {
+    var md = S.meta_details;
+    if (!autoPlay) return;
+    var res = pref('qpResolution'), qual = pref('qpQuality');
+    var langs = [settings().audioLanguage].concat(pref('favAudio')).filter(Boolean).map(L.lang).filter(function (c, i, all) { return all.indexOf(c) === i; });
+    var mine = md && md.selected && md.selected.streamPath && md.selected.streamPath.id === autoPlay.videoId;
+    var streams = mine ? readyStreams(md) : [], picked = L.pickStream(streams, langs, res, qual, hasServer(), tvCaps());
+    var loading = !mine || !md.streams.length || md.streams.some(function (g) { return g.content.type === 'Loading'; });
+    if (loading && !L.isPerfect(picked, res, qual) && Date.now() < autoPlay.until) return void setTimeout(tryAutoPlay, 400);
+    var chained = autoPlay.chained;
+    autoPlay = null;
+    // Nothing to play: the loader says so and then gives way to the title page with its stream list.
+    if (!picked) return quickEnd(streams.length ? 'No stream fits the quick play settings' : 'No playable stream found', []);
+    var why = L.explain(picked, langs, res, qual);
+    var from = md.streams.filter(function (g) { return g.content.type === 'Ready' && g.content.content.indexOf(picked.stream) >= 0; })[0];
+    quickEnd(why.length ? 'Playing the closest match' : 'Playing via ' + (from ? from.addon.manifest.name : 'addon'), why, function () {
+      // A page that was only passed through (the title page from the board, the episode page after the last episode) gives way to the player; the page quick play started on stays.
+      if (location.hash !== quickFrom || chained) replaceHash(picked.stream.deepLinks.player); else location.hash = picked.stream.deepLinks.player;
+    });
+  }
+  var Facts = window.Detail;
+  /** Genres as on Windows: a pill with the genre's line icon in a circle. OK opens the genre in Discover, as on the desktop. */
+  function genresHtml(links) {
+    return links.length ? '<h3 class="label">Genres</h3><div class="facts" data-row>' + links.map(function (l, i) {
+      var href = /^stremio:\/\/\//.test(l.url || '') ? '#/' + l.url.slice(11) : '#/search?search=' + encodeURIComponent(l.name);
+      return '<a class="person" href="' + esc(href) + '" data-k="genre:' + i + '"><i><svg viewBox="0 0 24 24" aria-hidden="true">' + Facts.GENRE_ICONS[Facts.genreIcon(l.name)] +
+        '</svg></i><span><b>' + esc(l.name) + '</b></span></a>';
+    }).join('') + '</div>' : '';
+  }
+  /** Cast and crew: a round photo (the initials until it loads, or when there is none), name and role. OK searches the person. */
+  function peopleHtml(title, list, prefix) {
+    return list.length ? '<h3 class="label">' + esc(title) + '</h3><div class="facts" data-row>' + list.map(function (p, i) {
+      return '<a class="person" href="#/search?search=' + esc(encodeURIComponent(p.name)) + '" data-k="' + prefix + ':' + i + '"><i>' + esc(Facts.initials(p.name)) +
+        (p.photo ? '<img alt="" src="' + esc(p.photo) + '" onerror="this.remove()">' : '') + '</i><span><b>' + esc(p.name) + '</b>' +
+        (p.role ? '<small>' + esc(p.role) + '</small>' : '') + '</span></a>';
+    }).join('') + '</div>' : '';
+  }
+
+  /** More like this, as on Windows: TMDB's recommendations as posters. OK finds the title's IMDb id and opens it. */
+  function similarHtml(list) {
+    return list.length ? '<h3 class="label">More like this</h3><div class="facts posters" data-row>' + list.map(function (t, i) {
+      return '<a class="card" tabindex="0" data-act="similar" data-v="' + esc(t.tmdb) + '" data-type="' + esc(t.type) + '" data-k="sim:' + i + '"><div class="img">' +
+        (t.poster ? '<img alt="" loading="lazy" src="' + esc(t.poster) + '" onerror="this.remove()">' : '') + '</div><span>' + esc(t.name) + '</span></a>';
+    }).join('') + '</div>' : '';
+  }
+
+  // A row of pills moves only as far as it must to show the focused pill whole, with a bit of the next one beside it.
+  document.addEventListener('focusin', function (e) {
+    var el = e.target, row = el.parentNode;
+    if (!row || !row.classList || !row.classList.contains('facts')) return;
+    var left = el.offsetLeft, right = left + el.offsetWidth;
+    if (left < row.scrollLeft) row.scrollLeft = el.previousElementSibling ? left - 64 : 0;
+    else if (right > row.scrollLeft + row.clientWidth) row.scrollLeft = right - row.clientWidth + (el.nextElementSibling ? 64 : 0);
+  });
+  /** Up / Down on the left of the title page: to the row above or below, onto its pill nearest the focused one. */
+  function detailRowStep(a, key) {
+    var rows = Array.prototype.slice.call($('page').querySelectorAll('.detail .left [data-row]'));
+    var to = rows[rows.indexOf(a.closest('[data-row]')) + (key === 'Down' ? 1 : -1)];
+    if (!to) return true;
+    var r = a.getBoundingClientRect(), x = r.left + r.width / 2, best = null, bestGap = Infinity;
+    Array.prototype.forEach.call(to.children, function (el) {
+      var b = el.getBoundingClientRect(), d = Math.abs(b.left + b.width / 2 - x);
+      if (d < bestGap) { bestGap = d; best = el; }
+    });
+    return N.focus(best) || true;
+  }
+
+  var rated = { id: null, badges: [] }; // rating badges of the title page, from the user's API keys
+  var epRated = { id: null, badges: [] }; // rating badges of the episode an episode page shows
+  var credited = { id: null, people: null }; // cast and directors with photos, from the user's TMDB key
+  var sideFocus = { left: null, panel: null }; // where the focus was on each side of the title page, for Left / Right
+  VIEWS.detail = {
+    models: ['meta_details'],
+    enter: function (r) {
+      if (!S.meta_details || !S.meta_details.selected || S.meta_details.selected.metaPath.id !== r.seg[1]) { detailSeason = null; sideFocus = { left: null, panel: null }; }
+      S.meta_details = null;
+      loadDetail(r.seg[0], r.seg[1], r.seg[2]);
+    },
+    leave: function () { C.dispatch({ action: 'Unload' }, 'meta_details'); },
+    render: function () {
+      var md = S.meta_details, type = route.seg[0], id = route.seg[1];
+      if (!md || !md.selected || md.selected.metaPath.id !== id || !md.metaItem || md.metaItem.content.type === 'Loading') {
+        var unknown = md && md.selected && md.selected.metaPath.id === id && !md.metaItem;
+        // Quick play ends here too: no addon will answer for this title.
+        if (unknown && autoWatch === id) { autoWatch = null; quickEnd('No addon knows this title', []); }
+        return setPage('<div class="note">' + (unknown ? 'No addon knows this title' : 'Loading…') + '</div>');
+      }
+      if (md.metaItem.content.type !== 'Ready') {
+        if (autoWatch === id) { autoWatch = null; quickEnd('This title could not be loaded', []); }
+        return setPage('<div class="note">This title could not be loaded</div>');
+      }
+      var m = md.metaItem.content.content, videos = m.videos || [];
+      var videoId = route.seg[2] || (m.behaviorHints || {}).defaultVideoId || (videos.length === 1 ? videos[0].id : type === 'movie' || !videos.length ? id : null);
+      // A film has one video, and so has a title without episodes (a TV channel, a sports event): its streams are loaded right away.
+      if (videoId && !md.selected.streamPath) { loadDetail(type, id, videoId); return; }
+      // "Watch Now" on the board hero: opened this page to start playing.
+      if (autoWatch === id) { autoWatch = null; setTimeout(watchNow, 0); }
+      var video = videos.filter(function (v) { return v.id === videoId; })[0];
+      var episode = type !== 'movie' && video; // an episode page: its Watched button and title are the episode's
+      var resume = md.libraryItem && md.libraryItem.state.timeOffset > 0 && (!videoId || md.libraryItem.state.video_id === videoId);
+      if (rated.id !== id) {
+        rated = { id: id, badges: [] };
+        D.ratings(id, type, pref('keys')).then(function (list) { if (rated.id === id && list.length) { rated.badges = list; schedule(); } });
+      }
+      if (episode && epRated.id !== videoId) {
+        epRated = { id: videoId, badges: [] };
+        D.episodeRatings(id, episode, pref('keys')).then(function (list) { if (epRated.id === videoId && list.length) { epRated.badges = list; schedule(); } });
+      }
+      if (credited.id !== id) {
+        credited = { id: id, people: null };
+        D.credits(id, type, pref('keys')).then(function (json) { if (credited.id === id && json) { credited.people = Facts.credits(json, type === 'series'); schedule(); } });
+      }
+      // As Windows' Data Enrichment: TMDB's genres, directors (a series' creators), cast and writers with their photos
+      // and roles, and similar titles. Without a TMDB key, or where TMDB has none, the names the addon gives, with initials.
+      var tm = credited.people;
+      var named = function (category, role) { return linksOf(m, category).map(function (l) { return { name: l.name, role: role, photo: '' }; }); };
+      var people = function (fromTmdb, category, role) { return fromTmdb && fromTmdb.length ? fromTmdb : named(category, role); };
+      var genres = linksOf(m, 'Genres');
+      if (!genres.length && tm) genres = tm.genres.map(function (g) { return { name: g }; });
+      // The series page shows the series' scores, an episode page only the episode's own, under their label.
+      var badges = !episode ? badgesHtml(m, rated.badges) : epRated.id === videoId && epRated.badges.length ? '<small>Episode</small>' + epRated.badges.map(badgeHtml).join('') : '';
+
+      var left = (m.logo ? '<img class="logo" alt="" src="' + esc(m.logo) + '" onerror="this.hidden=true;this.nextElementSibling.hidden=false">' : '') +
+        '<h1' + (m.logo ? ' hidden' : '') + '>' + esc(m.name) + '</h1>' +
+        '<p class="meta">' + metaLine(m, true, badges || episode) + '</p>' + (badges ? '<p class="badges">' + badges + '</p>' : '') + (m.description ? '<p class="desc">' + esc(m.description) + '</p>' : '');
+      // A button that shows a state: a check mark and what is, or an icon and what OK does.
+      var state = function (cls, act, k, on, done, todo, icon) { return '<button class="' + cls + '" data-act="' + act + '" data-k="' + k + '">' + ico(on ? 'check' : icon) + (on ? done : todo) + '</button>'; };
+      var actions = '<div class="actions btns" data-row>' +
+        '<button class="btn main" data-act="watch" data-k="watch">' + ico('play') + (resume ? 'Resume' : 'Watch Now') + '</button>' +
+        state('btn', 'library', 'library', m.inLibrary, 'In library', 'Library', 'plus') + (episode ? state('btn', 'episode-watched', 'epw', episode.watched, 'Episode watched', 'Mark episode watched', 'eye') : state('btn', 'watched', 'watched', m.watched, 'Watched', 'Mark watched', 'eye')) + '</div>' +
+        genresHtml(genres.slice(0, 8)) + peopleHtml('Directors', people(tm && tm.directors, 'Directors', 'Director').slice(0, 12), 'dir') +
+        peopleHtml('Cast', people(tm && tm.cast, 'Cast', '').slice(0, 20), 'cast') + peopleHtml('Writers', people(tm && tm.writers, 'Writers', 'Writer').slice(0, 12), 'wri') +
+        similarHtml(tm ? tm.similar : []);
+
+      var right;
+      if (videoId) {
+        right = (episode ? '<h2>' + esc(video.season ? 'S' + video.season + ' E' + video.episode + ' · ' : '') + esc(video.title) + '</h2>' : '') + streamsHtml(md);
+      } else {
+        var seasons = videos.map(function (v) { return v.season || 0; }).filter(function (s, i, a) { return a.indexOf(s) === i; }).sort(function (a, b) { return (a || 1e9) - (b || 1e9); });
+        if (detailSeason === null || seasons.indexOf(detailSeason) < 0) {
+          var lastId = md.libraryItem && md.libraryItem.state.video_id;
+          var lastVideo = videos.filter(function (v) { return v.id === lastId; })[0];
+          detailSeason = lastVideo ? lastVideo.season || 0 : seasons[0];
+        }
+        var episodes = videos.filter(function (v) { return (v.season || 0) === detailSeason; }).sort(function (a, b) { return (a.episode || 0) - (b.episode || 0); });
+        var thumbs = episodes.some(function (v) { return v.thumbnail; });
+        right = '<div class="chips" data-row>' + seasons.map(function (s) {
+          return '<button class="chip' + (s === detailSeason ? ' on' : '') + '" data-act="season" data-v="' + s + '" data-k="season:' + s + '">' + (s ? 'Season ' + s : 'Specials') + '</button>';
+        }).join('') + '</div><div class="btns" data-row>' +
+          state('chip', 'season-watched', 'seasonw', episodes.every(function (v) { return v.watched; }), 'Season watched', 'Mark season watched', 'eye') + '</div>' +
+          episodes.map(function (v) {
+            // A still of the episode left of its name, when the addon has them; the slot stays for one without, so the names keep one line.
+            var still = thumbs ? '<i class="still">' + (v.thumbnail ? '<img alt="" loading="lazy" src="' + esc(v.thumbnail) + '" onerror="this.remove()">' : '') + '</i>' : '';
+            return '<a class="ep' + (v.watched ? ' watched' : '') + '" href="' + esc(v.deepLinks.metaDetailsStreams) + '" data-k="e:' + esc(v.id) + '">' + still + '<span><b>' +
+              esc((v.episode ? v.episode + '. ' : '') + (v.title || 'Episode ' + v.episode)) + '</b><small>' + esc(v.upcoming ? 'Not released yet' : (v.released || '').slice(0, 10)) + '</small></span>' +
+              (v.watched ? ico('check', 'end') : v.progress ? '<em>' + Math.round(v.progress) + '%</em>' : '') + '</a>';
+          }).join('');
+        if (!videos.length) right = '<p class="dim">No episodes</p>';
+      }
+      setPage((m.background ? '<img class="bg" alt="" src="' + esc(m.background) + '" onerror="this.remove()">' : '') + '<div class="bgshade"></div>' +
+        '<div class="detail"><div class="left scroll">' + left + actions + '</div><div class="panel scroll">' + right + '</div></div>');
+    },
+    act: function (act, el) {
+      if (act === 'similar') {
+        var simType = el.getAttribute('data-type');
+        D.imdbOf(Number(el.getAttribute('data-v')), simType, pref('keys')).then(function (imdb) {
+          if (!imdb) return toast('Stremio does not know this title');
+          location.hash = '#/detail/' + simType + '/' + imdb + (simType === 'movie' ? '/' + imdb : '');
+        });
+        return;
+      }
+      if (act === 'group') {
+        var open = groupsOpen();
+        open[el.getAttribute('data-v')] = !el.classList.contains('open');
+        localStorage.setItem('mystremio_stream_groups_open_v1', JSON.stringify(open));
+        return schedule();
+      }
+      var md = S.meta_details, m = md.metaItem.content.content;
+      if (act === 'watch') { quickStart(m); watchNow(); }
+      else if (act === 'library') C.dispatch({ action: 'Ctx', args: m.inLibrary ? { action: 'RemoveFromLibrary', args: m.id } : { action: 'AddToLibrary', args: m } });
+      else if (act === 'watched') C.dispatch({ action: 'MetaDetails', args: { action: 'MarkAsWatched', args: !m.watched } }, 'meta_details');
+      else if (act === 'season') { detailSeason = Number(el.getAttribute('data-v')); schedule(); }
+      else if (act === 'season-watched') {
+        var all = m.videos.filter(function (x) { return (x.season || 0) === detailSeason; }).every(function (x) { return x.watched; });
+        C.dispatch({ action: 'MetaDetails', args: { action: 'MarkSeasonAsWatched', args: [detailSeason, !all] } }, 'meta_details');
+      }
+      else if (act === 'episode-watched') {
+        var v = m.videos.filter(function (x) { return x.id === md.selected.streamPath.id; })[0];
+        C.dispatch({ action: 'MetaDetails', args: { action: 'MarkVideoAsWatched', args: [v, !v.watched] } }, 'meta_details');
+      }
+    },
+  };
+
+  // ---- addons ----
+
+  /** A row of a list: one thing to focus, its current state on the right. */
+  function line(act, k, label, hint, value, extra) {
+    return '<button class="line" data-act="' + act + '" data-k="' + esc(k) + '"' + (extra || '') + '><span>' + label + (hint ? '<small>' + esc(/\. /.test(hint) ? hint : hint.replace(/\.$/, '')) + '</small>' : '') + '</span>' +
+      (value === true || value === false ? '<i class="toggle' + (value ? ' on' : '') + '"></i>' : value ? '<em>' + esc(value) + '</em>' : '') + '</button>';
+  }
+  /** A row that only tells something. */
+  function info(label, value) { return '<div class="line"><span>' + esc(label) + '</span><em>' + esc(value) + '</em></div>'; }
+  /** Rows that belong together: one card, with its title above it. */
+  function group(title, rows) { return (title ? '<h3>' + title + '</h3>' : '') + '<div class="group">' + rows + '</div>'; }
+  VIEWS.addons = {
+    models: ['installed_addons', 'addon_details'],
+    enter: function () {
+      addonPending = false;
+      S.addon_details = null;
+      C.dispatch({ action: 'Load', args: { model: 'InstalledAddonsWithFilters', args: { request: { type: null } } } }, 'installed_addons');
+    },
+    leave: function () { C.dispatch({ action: 'Unload' }, 'addon_details'); },
+    render: function () {
+      if (addonsLocked()) return void replaceHash('#/');
+      var list = (S.installed_addons && S.installed_addons.catalog) || [], off = C.disabledAddons();
+      var remote = S.addon_details && S.addon_details.remoteAddon;
+      // The address typed into "Add an addon" has been looked up.
+      if (addonPending && remote && remote.content.type !== 'Loading') {
+        addonPending = false;
+        if (remote.content.type === 'Ready') { C.dispatch({ action: 'Ctx', args: { action: 'InstallAddon', args: remote.content.content } }); closeDialog(); }
+        else toast('No addon found at this address');
+      }
+      setPage('<div class="btns" data-row><button class="btn main" data-act="add" data-k="add">' + ico('plus') + 'Add an addon</button></div>' + list.map(function (a, i) {
+        var logo = /^https?:\/\//.test(a.manifest.logo || '') ? '<img class="alogo" alt="" src="' + esc(a.manifest.logo) + '" onerror="this.remove()">' : '<b class="alogo">' + esc(String(a.manifest.name || '?').charAt(0)) + '</b>';
+        return line('addon', 'a:' + a.transportUrl, logo + esc(a.manifest.name) + ' <span class="dim">' + esc(a.manifest.version) + '</span>', a.manifest.description, off.indexOf(a.transportUrl) >= 0 ? 'Off' : 'On', ' data-i="' + i + '"');
+      }).join(''));
+    },
+    act: function (act, el) {
+      if (act === 'add') {
+        return openDialog('<h3>Add an addon</h3><p class="dim">The address of the addon\'s manifest. Addons installed on another device arrive by themselves once you are logged in.</p>' +
+          field('url', 'Address', 'https://') + '<div class="btns" data-row><button class="btn main" data-act="install">Install</button><button class="btn" data-act="cancel">Cancel</button></div>', function (name) {
+          var url = fieldValue('url').replace(/^stremio:\/\//, 'https://');
+          if (name === 'cancel') return closeDialog();
+          if (!/^https?:\/\/.+\..+/.test(url)) return toast('Enter the address of the addon');
+          addonPending = true;
+          C.dispatch({ action: 'Load', args: { model: 'AddonDetails', args: { transportUrl: url } } }, 'addon_details');
+          toast('Looking for the addon…');
+        });
+      }
+      var a = S.installed_addons.catalog[el.getAttribute('data-i')], off = C.disabledAddons().indexOf(a.transportUrl) >= 0;
+      var list = [{ heading: a.manifest.description || '' }, { label: off ? 'Switch on' : 'Switch off on this TV', value: 'toggle' }];
+      var descriptor = { manifest: a.manifest, transportUrl: a.transportUrl, flags: a.flags }, removable = !(a.flags && a.flags.protected);
+      // The admin of an account with more profiles can pass the change on to all of them.
+      var everyone = Profiles.isAdmin(auth()) && Profiles.list().length > 1;
+      var told = function (done) { return function (r) { toast(r.failed ? 'Not changed on ' + r.failed + (r.failed === 1 ? ' profile' : ' profiles') : done + ' on all profiles'); }; };
+      if (removable) list.push({ label: 'Remove from the account', value: 'remove' });
+      if (everyone) list.push({ label: 'Install on all profiles', value: 'add-all' });
+      if (everyone && removable) list.push({ label: 'Remove on all profiles', value: 'remove-all' });
+      openMenu(a.manifest.name, list, function (v) {
+        if (v === 'add-all') return void Profiles.applyToAll('add', descriptor).then(told('Installed'));
+        if (v === 'remove-all') Profiles.applyToAll('remove', a.transportUrl).then(told('Removed'));
+        if (v === 'remove' || v === 'remove-all') return void C.dispatch({ action: 'Ctx', args: { action: 'UninstallAddon', args: descriptor } });
+        // Off = installed but silent on this TV (the addon on/off switch of the Windows app).
+        C.setAddonDisabled(a.transportUrl, !off);
+        homeLoaded = false;
+        pageHtml = null;
+        schedule();
+      });
+    },
+  };
+
+  // ---- settings: categories on the left, the options of one category on the right ----
+
+  function updateSettings(change) {
+    C.dispatch({ action: 'Ctx', args: { action: 'UpdateSettings', args: Object.assign({}, settings(), change) } });
+  }
+  /** One language for audio or subtitles; the favourites come first. */
+  function pickLanguage(title, key, withOff, favourites) {
+    var current = settings()[key], rest = Object.keys(L.LANG_NAMES).filter(function (c) { return favourites.indexOf(c) < 0; });
+    var entry = function (code) { return { label: L.langName(code), value: code, on: code === current }; };
+    var list = withOff ? [{ label: 'Off', value: null, on: !current }] : [];
+    if (favourites.length) list = list.concat([{ heading: 'Favourites' }], favourites.map(entry), [{ heading: 'All languages' }]);
+    openMenu(title, list.concat(rest.map(entry)), function (value) { var c = {}; c[key] = value; updateSettings(c); });
+  }
+  /**
+   * The side panel as a list of switches: OK ticks and unticks, the panel stays open, Back closes it.
+   * options: [[value, label]]. The pref is a list of the ticked values (at most max of them), or an object { value: true }.
+   */
+  function pickMany(title, options, key, focusValue, max) {
+    var chosen = pref(key), isList = Array.isArray(chosen);
+    var has = function (v) { return isList ? chosen.indexOf(v) >= 0 : !!chosen[v]; };
+    openMenu(title, options.map(function (o) { return { label: o[1], value: o[0], tick: has(o[0]) }; }), function (v) {
+      var next = isList ? (has(v) ? chosen.filter(function (c) { return c !== v; }) : chosen.concat(v)) : Object.assign({}, chosen);
+      if (max && !has(v) && chosen.length >= max) { toast('Up to ' + max + '. Untick one first.'); return true; }
+      if (!isList) next[v] = !has(v);
+      setPref(key, next);
+      pickMany(title, options, key, v, max);
+      return true;
+    }, focusValue);
+  }
+  /** What is ticked, in the order of the options; none = the word for that. */
+  function ticked(options, key, none) {
+    var chosen = pref(key);
+    var labels = options.filter(function (o) { return Array.isArray(chosen) ? chosen.indexOf(o[0]) >= 0 : chosen[o[0]]; }).map(function (o) { return o[1]; });
+    return labels.length ? labels.join(', ') : none;
+  }
+  function pick(title, options, current, set) {
+    openMenu(title, options.map(function (o) { return { label: o[1], value: o[0], on: o[0] === current }; }), set);
+  }
+  // ---- Settings > Content: per page (and for the stream addons) what is shown and in which order ----
+
+  var CONTENT_TABS = [['board', 'Board'], ['discover', 'Discover'], ['search', 'Search'], ['streams', 'Streams']], contentTab = 'board';
+  var CONTENT_EMPTY = { board: 'None of your addons has catalogs for the Board', discover: 'None of your addons has catalogs for Discover',
+    search: 'None of your addons supports search', streams: 'None of your addons provides streams' };
+  /** What a tab lists, from the installed addons, as arranged: [{ item: { key, label, hint }, key, hidden }]. */
+  function contentEntries(tab) {
+    var list = [];
+    ((S.ctx && S.ctx.profile.addons) || []).forEach(function (a) {
+      if (tab === 'streams') {
+        if ((a.manifest.resources || []).some(function (r) { return (r && r.name || r) === 'stream'; })) list.push({ key: a.transportUrl, label: a.manifest.name });
+        return;
+      }
+      (a.manifest.catalogs || []).filter(function (c) { return L.showsOn(tab, c); }).forEach(function (c) {
+        list.push({ key: L.catalogKey(a.transportUrl, c.type, c.id), label: (c.name || c.id) + ' · ' + cap(c.type), hint: a.manifest.name });
+      });
+    });
+    return L.arrange(list, function (e) { return e.key; }, content()[tab]);
+  }
+  /** OK on an entry: show or hide it, move it up or down. The panel stays open; Back closes it. */
+  function contentMenu(key, focusValue) {
+    var rows = contentEntries(contentTab), keys = rows.map(function (r) { return r.key; }), row = rows[keys.indexOf(key)];
+    openMenu(row.item.label, [{ label: row.hidden ? 'Show' : 'Hide', value: 'toggle' }, { label: 'Move up', value: -1 }, { label: 'Move down', value: 1 }], function (v) {
+      saveContent(v === 'toggle' ? L.toggleContent(content(), contentTab, key) : L.moveContent(content(), contentTab, keys, key, v));
+      contentMenu(key, v);
+      return true;
+    }, focusValue);
+  }
+
+  // ---- Settings > Interface: the catalogs the Spotlight takes its titles from ----
+
+  var spotlightShown = null, spotlightFocus; // the ticks the open panel was drawn with (null: closed); its focused entry
+  function spotlightPicks() {
+    return ((S.board_catalogs && S.board_catalogs.catalogs) || []).filter(function (c) { return c.selected !== null; }).sort(function (a, b) { return a.selected - b.selected; });
+  }
+  function spotlightTicks() { return ((S.board_catalogs && S.board_catalogs.catalogs) || []).map(function (c) { return c.selected; }).join(); }
+  /** Tick up to 3, at least 1; the core answers with the new ticks, and the panel is drawn again with them (see the settings page). */
+  function spotlightMenu() {
+    var all = (S.board_catalogs && S.board_catalogs.catalogs) || [], picks = spotlightPicks();
+    var requests = function (list) { return list.map(function (c) { return c.request; }); };
+    if (!all.length) return toast('The catalogs are still loading');
+    spotlightShown = spotlightTicks();
+    openMenu('Spotlight catalogs', [{ heading: 'Tick up to 3 catalogs.' }].concat(all.map(function (c, i) {
+      return { label: c.name + ' · ' + cap(c.type) + ' · ' + c.addon.manifest.name, value: i, tick: c.selected !== null };
+    }), [{ label: 'Reset to default', value: 'reset' }]), function (v) {
+      var c = all[v];
+      spotlightFocus = v;
+      if (v === 'reset') updateSpotlight({ catalogs: [] });
+      else if (c.selected === null && picks.length < 3) updateSpotlight({ catalogs: requests(picks.concat(c)) });
+      else if (c.selected !== null && picks.length > 1) updateSpotlight({ catalogs: requests(picks.filter(function (p) { return p !== c; })) });
+      else toast(c.selected === null ? 'Up to 3 catalogs. Untick one first.' : 'At least one catalog stays ticked');
+      return true;
+    }, spotlightFocus, function () { spotlightShown = null; spotlightFocus = undefined; });
+  }
+
+  // The groups and order of the desktop settings; a string starts a group.
+  var CATEGORIES = ['MyStremio', ['quick', 'Quick Settings', 'sliders'], ['content', 'Content', 'list'], ['plugins', 'Plugins', 'puzzle'], ['extras', 'Extras', 'sparkle'],
+    'Preferences', ['interface', 'Interface', 'layout'], ['player', 'Player', 'film'],
+    'This device', ['server', 'Streaming server', 'server'], 'Account and help', ['account', 'Account', 'user'], ['help', 'Help', 'help']];
+  var SIZES = [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']];
+  var SAVER = [[0, 'Off'], [2, '2 min'], [5, '5 min'], [10, '10 min'], [15, '15 min']];
+  // When "Who's watching?" comes back (Profiles.LOCK_TIMEOUTS: 0 = once per start, null = never, else milliseconds without input).
+  var LOCKS = Profiles.LOCK_TIMEOUTS.map(function (t) {
+    var min = t / 60000;
+    return [t, t === null ? 'Never' : !t ? 'Every start' : min < 60 ? 'After ' + min + ' minutes' : min === 60 ? 'After 1 hour' : 'After 1 day'];
+  });
+  var COLOURS = [['#FFFFFFFF', 'White'], ['#FFFF00FF', 'Yellow'], ['#00FFFFFF', 'Cyan'], ['#00FF00FF', 'Green']];
+  var SEGMENTS = [['intro', 'Intro'], ['recap', 'Recap'], ['credits', 'Credits'], ['preview', 'Preview']];
+  // [pref, name as on the other platforms, what it does on the TV]
+  var PLUGINS = [
+    ['metaPanel', 'Meta Hover Panel', 'Rating, tags, plot and cast of the title under the focus on the board.'],
+    ['covers', 'Enhanced Covers', 'Continue watching as wide backdrops with the title logo.'],
+    ['skipIntro', 'Skip Intro', 'Skip intro, recap, credits and preview (IntroDB, TheIntroDB, AniSkip); Submit timestamp in the player.', [['introdb', 'Use IntroDB'], ['theintrodb', 'Use TheIntroDB'], ['aniskip', 'Use AniSkip']]],
+    ['seekButtons', 'Seek Buttons', 'Jump back and forward buttons in the player bar.', []],
+    ['picture', 'Dim', 'Darken the picture from the player bar.'],
+    ['castOverlay', 'Cast Overlay', 'Who plays whom, with photos from TMDB, from the player bar (needs the TMDB key).'],
+    ['streamUi', 'Stream UI', 'How the title page lists streams; off: one plain list under addon names.', [['groupByAddon', 'Group streams by addon'], ['mergeDebrid', 'Merge Debrid Search addons']]],
+  ];
+  /** A plugin's own settings (the gear beside it): the side panel with its switches. */
+  function pluginMenu(p, focusValue) {
+    var o = pref('options');
+    var delays = [0, 3, 5, 10, 15], delay = pref('autoskipDelay');
+    var list = p[3].map(function (x) { return { label: x[1], value: x[0], tick: o[x[0]] !== false }; });
+    if (p[0] === 'skipIntro') list.push({ label: 'AutoSkip delay: ' + (delay ? delay + ' s' : 'none') + '  (OK changes)', value: 'delay' });
+    openMenu(p[1], list, function (v) {
+      var next = Object.assign({}, o);
+      next[v] = o[v] === false;
+      if (v === 'delay') setPref('autoskipDelay', delays[(delays.indexOf(delay) + 1) % delays.length]); else setPref('options', next);
+      pluginMenu(p, v);
+      return true;
+    }, focusValue);
+  }
+  var LANGUAGES = Object.keys(L.LANG_NAMES).map(function (code) { return [code, L.LANG_NAMES[code]]; });
+  var RESOLUTIONS = L.RESOLUTIONS.map(function (r) { return [r.id, r.label]; }), QUALITIES = L.QUALITIES.map(function (q) { return [q.id, q.label]; });
+  // [service, name, what the key is used for on the TV, where to get it]
+  var API_KEYS = [
+    ['tmdb', 'TMDB', 'Photos of cast and crew, TMDB genres and More like this on the title page (as on Windows), the TMDB score; lets TheIntroDB take timestamps for titles it does not know yet.', 'themoviedb.org > Settings > API: the short "API Key".'],
+    ['mdblist', 'MDBList', 'Ratings from IMDb, Rotten Tomatoes, Metacritic, Trakt and Letterboxd.', 'mdblist.com > Preferences > API Access.'],
+    ['theintrodb', 'TheIntroDB', 'Submit timestamps to TheIntroDB from the player.', 'theintrodb.org > Docs/API: the full key (theintrodb:user_…:…).'],
+    ['introdb', 'IntroDB', 'Submit timestamps to IntroDB from the player.', 'introdb.app > Account: the key starting with idb_.'],
+  ];
+  VIEWS.settings = {
+    models: ['board_catalogs'],
+    enter: function () { C.dispatch({ action: 'Load', args: { model: 'BoardCatalogs', args: { all: true } } }, 'board_catalogs'); },
+    leave: function () { C.dispatch({ action: 'Unload' }, 'board_catalogs'); },
+    render: function () {
+      var s = settings(), a = auth(), keys = pref('keys'), right;
+      var label = function (options, value) { var o = options.filter(function (x) { return x[0] === value; })[0]; return o ? o[1] : '—'; };
+      var languages = function (codes) { return codes.length ? codes.map(L.langName).join(', ') : 'None'; };
+      if (settingsCat === 'quick') {
+        right = group('Languages', line('audio-language', 'audio-language', 'Audio', 'Chosen by itself when a stream has it.', L.langName(s.audioLanguage)) +
+          line('subtitles-language', 'subtitles-language', 'Subtitles', 'Switched on by themselves; Off for none.', s.subtitlesLanguage ? L.langName(s.subtitlesLanguage) : 'Off') +
+          line('fav-audio', 'fav-audio', 'Favourite audio languages', 'Up to 6. Offered first above; used when a stream lacks the chosen one.', languages(pref('favAudio'))) +
+          line('fav-subs', 'fav-subs', 'Favourite subtitle languages', 'Up to 6', languages(pref('favSubs')))) +
+          group('Quick play', line('qp-resolution', 'qp-resolution', 'Resolution', 'Watch Now takes a stream in one of these; none ticked: the highest there is.', ticked(RESOLUTIONS, 'qpResolution', 'Any')) +
+          line('qp-quality', 'qp-quality', 'Quality', 'The release quality Watch Now prefers; none ticked: any.', ticked(QUALITIES, 'qpQuality', 'Any'))) +
+          group('Autoskip', line('autoskip', 'autoskip', 'Autoskip', pref('skipIntro') ? 'What the player skips without asking.' : 'Needs the Skip Intro plugin.', ticked(SEGMENTS, 'autoskip', 'Off')));
+      } else if (settingsCat === 'content') {
+        var entries = contentEntries(contentTab);
+        right = '<div class="chips" data-row>' + CONTENT_TABS.map(function (t) {
+          return '<button class="chip' + (t[0] === contentTab ? ' on' : '') + '" data-act="content-tab" data-v="' + t[0] + '" data-k="tab:' + t[0] + '">' + t[1] + '</button>';
+        }).join('') + '</div>' + (entries.length ? group('', entries.map(function (r) {
+          return line('content', 'content:' + r.key, esc(r.item.label), r.item.hint, r.hidden ? 'Hidden' : '', ' data-v="' + esc(r.key) + '"' + (r.hidden ? ' data-off' : ''));
+        }).join('')) + '<p class="hint">OK on an entry shows or hides it, or moves it up or down.</p>' : '<p class="hint">' + CONTENT_EMPTY[contentTab] + '</p>');
+      } else if (settingsCat === 'plugins') {
+        right = group('API keys', API_KEYS.map(function (k) {
+          return line('key', 'key:' + k[0], k[1], k[2], keys[k[0]] ? '•••• ' + keys[k[0]].slice(-4) : 'Not set', ' data-v="' + k[0] + '"');
+        }).join('')) + '<p class="hint">The keys stay on this TV. A USB or Bluetooth keyboard makes typing them easier.</p>' +
+          group('Plugins', PLUGINS.map(function (p) {
+            var row = line('plugin', 'plugin:' + p[0], p[1], p[2], !!pref(p[0]), ' data-v="' + p[0] + '"');
+            // OK on the line switches the plugin; the gear beside it opens the plugin's own settings.
+            return p[3] ? '<div class="withgear" data-row>' + row + '<button class="gear" data-act="plugin-settings" data-v="' + p[0] + '" data-k="gear:' + p[0] + '" aria-label="Settings of ' + p[1] + '">' + ico('gear') + '</button></div>' : row;
+          }).join(''));
+      } else if (settingsCat === 'extras') {
+        right = group('', line('screensaver', 'screensaver', 'Screensaver', 'Titles from the board, after this time without input.', label(SAVER, pref('screensaver')))) +
+          '<p class="hint">It also starts while a video is paused, so a still picture does not stay on the screen.</p>';
+      } else if (settingsCat === 'interface') {
+        var spot = s.boardSpotlight || {}, picks = spotlightPicks();
+        right = group('Board', line('spotlight', 'spotlight', 'Show Spotlight', 'Featured titles on top of the board, with Watch Now, More Info and Library.', !!spot.enabled) +
+          line('spotlight-catalogs', 'spotlight-catalogs', 'Spotlight catalogs', 'Up to 3 catalogs the Spotlight takes its titles from.',
+            (spot.catalogs || []).length && picks.length ? picks.map(function (c) { return c.name + ' · ' + cap(c.type); }).join(', ') : 'Default') +
+          line('spotlight-rows', 'spotlight-rows', 'Show catalog rows', 'Keep the rows of the Spotlight catalogs on the board.', spot.showCatalogRows !== false)) +
+          group('Posters', line('posters', 'posters', 'Poster size', '', label(SIZES, pref('posters'))));
+        // The core has answered a tick in the open catalog panel: draw it again with the new ticks.
+        if (spotlightShown !== null && spotlightShown !== spotlightTicks()) spotlightMenu();
+      } else if (settingsCat === 'player') {
+        right = group('Subtitles', line('subtitles-size', 'subtitles-size', 'Size', '', (s.subtitlesSize || 100) + ' %') +
+          line('subtitles-colour', 'subtitles-colour', 'Colour', '', label(COLOURS, String(s.subtitlesTextColor).toUpperCase())) +
+          line('subtitles-background', 'subtitles-background', 'Background', 'A dark box behind the text.', !/00$/.test(String(s.subtitlesBackgroundColor))) +
+          line('subtitles-bold', 'subtitles-bold', 'Bold subtitles', '', !!s.subtitlesBold)) +
+          group('Playback', line('seek', 'seek', 'Seek step', 'How far left and right jump in the player.', (s.seekTimeDuration || 10000) / 1000 + ' s') +
+          line('binge', 'binge', 'Next episode', 'Play the next episode when one ends.', !!s.bingeWatching));
+      } else if (settingsCat === 'server') {
+        right = group('', line('server', 'server', 'Address', 'Torrent streams need a Stremio streaming server, for example a PC running MyStremio.', s.streamingServerUrl) +
+          info('Status', hasServer() ? 'Connected' : 'Not connected'));
+      } else if (settingsCat === 'account') {
+        right = group('', a ? line('logout', 'logout', esc(a.user.email), 'Addons, library and watch progress are synced with this account.', 'Log out')
+          : line('phone', 'phone', 'Log in with your phone', 'Scan a code or enter it at link.stremio.com. No typing on the TV.') +
+            line('email', 'email', 'Log in with e-mail and password'));
+        var me = Profiles.current(a), all = Profiles.list(), many = all.length > 1, most = Profiles.max();
+        if (me) {
+          var rows = (many ? line('switch-profile', 'switch-profile', 'Switch profile', '', me.name) : '') +
+            (many || me.hasPin ? line('profile-lock', 'profile-lock', 'Profile lock', 'When this TV asks who\'s watching.', label(LOCKS, Profiles.lockTimeout())) : '');
+          // Manage profiles, as on Windows: a row per profile (OK opens its settings), then Add profile while there is room.
+          var manage = all.map(function (p) {
+            return line('profile', 'profile:' + p.id, esc(p.name), [p.isAdmin && 'Admin', p.hasPin && 'PIN', p.selected && 'Watching now'].filter(Boolean).join(' · '), 'Edit', ' data-v="' + esc(p.id) + '"');
+          }).join('') + (all.length < most ? line('profile-add', 'profile-add', 'Add profile', 'Up to ' + most + ' profiles on this account.') : '');
+          right += (rows ? group('Profiles', rows) : '') + group('Manage profiles', manage) +
+            (all.length < most ? '' : '<p class="hint">You have reached your limit of ' + most + (most === 1 ? ' profile.' : ' profiles. Delete one to add another.') + '</p>');
+        }
+      } else {
+        var tv = N.tv, silent = L.audioCaps(tv.edidType).undecodable;
+        right = group('About', info('Version', 'MyStremio for webOS ' + C.version) + info('MyStremio on GitHub', 'github.com/xAlphiiJr/MyStremio')) +
+          '<p class="hint">An independent community project, not affiliated with Stremio.</p>' +
+          group('This TV', info('Model', tv.model || 'Unknown') + info('webOS SDK', tv.sdk || 'Unknown') + info('Browser engine', tv.chrome ? 'Chrome ' + tv.chrome : 'Unknown') +
+            info('UHD', tv.uhd === null ? 'Unknown' : tv.uhd ? 'Yes' : 'No') +
+            info('Audio this TV cannot decode', !tv.edidType ? 'Unknown' : silent.length ? silent.join(', ').toUpperCase() : 'None'));
+      }
+      var title = CATEGORIES.filter(function (c) { return c[0] === settingsCat; })[0][1];
+      setPage('<div class="panes"><div class="cats scroll">' + CATEGORIES.map(function (c) {
+        return typeof c === 'string' ? '<p>' + c + '</p>'
+          : '<button class="chip' + (c[0] === settingsCat ? ' on' : '') + '" data-act="cat" data-v="' + c[0] + '" data-k="cat:' + c[0] + '">' + ico(c[2]) + c[1] + '</button>';
+      }).join('') + '</div><div class="options scroll"><h1>' + title + '</h1>' + right + '</div></div>');
+    },
+    act: function (act, el) {
+      var s = settings(), v = el.getAttribute('data-v');
+      if (act === 'phone') loginWithPhone();
+      else if (act === 'email') loginWithEmail();
+      else if (act === 'logout') Profiles.logout();
+      else if (act === 'switch-profile') switchProfile();
+      else if (act === 'profile') profileMenu(v);
+      else if (act === 'profile-add') addProfile();
+      else if (act === 'profile-lock') pick('Profile lock', LOCKS, Profiles.lockTimeout(), function (t) { Profiles.setTimeoutChoice(t); schedule(); });
+      else if (act === 'screensaver') pick('Screensaver', SAVER, pref('screensaver'), function (x) { setPref('screensaver', x); });
+      else if (act === 'plugin') setPref(v, !pref(v));
+      else if (act === 'plugin-settings' && v === 'seekButtons') pick('Seek Buttons: jump', [5, 10, 15, 30].map(function (n) { return [n * 1000, n + ' s']; }), s.seekTimeDuration, function (n) { updateSettings({ seekTimeDuration: n }); });
+      else if (act === 'plugin-settings') pluginMenu(PLUGINS.filter(function (p) { return p[0] === v; })[0]);
+      else if (act === 'autoskip') pickMany('Autoskip', SEGMENTS, 'autoskip');
+      else if (act === 'qp-resolution') pickMany('Quick play resolution', RESOLUTIONS, 'qpResolution');
+      else if (act === 'qp-quality') pickMany('Quick play quality', QUALITIES, 'qpQuality');
+      else if (act === 'key') {
+        var info = API_KEYS.filter(function (k) { return k[0] === v; })[0], saved = pref('keys');
+        openDialog('<h3>' + info[1] + ' key</h3><p class="dim">' + esc(info[2]) + '<br>' + esc(info[3]) + '</p>' + field('key', 'Key', saved[v]) +
+          '<div class="btns" data-row><button class="btn main" data-act="save">Save</button>' + (saved[v] ? '<button class="btn" data-act="remove">Remove</button>' : '') + '<button class="btn" data-act="cancel">Cancel</button></div>', function (name) {
+          var value = fieldValue('key').replace(/\s+/g, ''), next = Object.assign({}, saved);
+          if (name === 'save' && !value) return toast('Enter the key');
+          if (name === 'save') next[v] = value; else if (name === 'remove') delete next[v];
+          if (name !== 'cancel') setPref('keys', next);
+          closeDialog();
+        });
+      }
+      else if (act === 'content-tab') { contentTab = v; schedule(); }
+      else if (act === 'content') contentMenu(v);
+      else if (act === 'spotlight') { var on = !heroOn(); setPref('hero', on); updateSpotlight({ enabled: on }); }
+      else if (act === 'spotlight-catalogs') spotlightMenu();
+      else if (act === 'spotlight-rows') updateSpotlight({ showCatalogRows: (s.boardSpotlight || {}).showCatalogRows === false });
+      else if (act === 'subtitles-bold') updateSettings({ subtitlesBold: !s.subtitlesBold });
+      else if (act === 'posters') pick('Poster size', SIZES, pref('posters'), function (x) { setPref('posters', x); });
+      else if (act === 'audio-language') pickLanguage('Audio', 'audioLanguage', false, pref('favAudio'));
+      else if (act === 'subtitles-language') pickLanguage('Subtitles', 'subtitlesLanguage', true, pref('favSubs'));
+      else if (act === 'fav-audio') pickMany('Favourite audio languages', LANGUAGES, 'favAudio', undefined, 6);
+      else if (act === 'fav-subs') pickMany('Favourite subtitle languages', LANGUAGES, 'favSubs', undefined, 6);
+      else if (act === 'subtitles-size') pick('Subtitles size', [75, 100, 125, 150, 175, 200].map(function (n) { return [n, n + ' %']; }), s.subtitlesSize, function (n) { updateSettings({ subtitlesSize: n }); });
+      else if (act === 'subtitles-colour') pick('Subtitles colour', COLOURS, String(s.subtitlesTextColor).toUpperCase(), function (c) { updateSettings({ subtitlesTextColor: c }); });
+      else if (act === 'subtitles-background') updateSettings({ subtitlesBackgroundColor: /00$/.test(String(s.subtitlesBackgroundColor)) ? '#000000B3' : '#00000000' });
+      else if (act === 'seek') pick('Seek step', [5, 10, 15, 30].map(function (n) { return [n * 1000, n + ' s']; }), s.seekTimeDuration, function (n) { updateSettings({ seekTimeDuration: n }); });
+      else if (act === 'binge') updateSettings({ bingeWatching: !s.bingeWatching });
+      else if (act === 'server') {
+        openDialog('<h3>Streaming server</h3>' + field('server', 'Address', s.streamingServerUrl) +
+          '<div class="btns" data-row><button class="btn main" data-act="save">Save</button><button class="btn" data-act="cancel">Cancel</button></div>', function (name) {
+          var url = fieldValue('server');
+          if (name === 'cancel') return closeDialog();
+          if (!/^https?:\/\/.+/.test(url)) return toast('The address must start with http:// or https://');
+          updateSettings({ streamingServerUrl: url.replace(/\/?$/, '/') });
+          closeDialog();
+        });
+      }
+    },
+  };
+
+  VIEWS.player = {
+    models: ['player'],
+    enter: function (r) {
+      S.player = null;
+      P.open(r, { state: S, settings: settings, updateSettings: updateSettings, colours: COLOURS, pref: pref, setPref: setPref, hasServer: hasServer, toast: toast, openMenu: openMenu, leave: leavePlayer, replaceHash: replaceHash, autoPlayAt: function (videoId) {
+        // Next episode: the player has already put that episode's page in its own place.
+        quickStart(L.readyContent(S.player && S.player.metaItem) || {});
+        autoPlay = { videoId: videoId, until: Date.now() + 8000, chained: true }; // its page replaces the next episode's player in the history
+        setTimeout(tryAutoPlay, 400);
+      } });
+      Loader.hide(); // quick play ends here; its screen fades over the player's black
+    },
+    leave: function () { P.close(); Profiles.touch(Date.now()); }, // watching counts as using the TV (profile lock)
+    render: function () { P.update(S.player); },
+  };
+
+  // ---------------- routing and rendering ----------------
+
+  var scheduled = false;
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(function () {
+      scheduled = false;
+      if (view) view.render();
+    });
+  }
+  function fetchState(model) {
+    C.getState(model).then(function (state) { S[model] = state; if (model === 'ctx') askSpotlight(); if (model === 'meta_details') panelLoaded(); schedule(); });
+  }
+
+  // Every history entry remembers the address under it (history.state.below), so Back can tell whether the
+  // page it should lead to is already there (step back) or has to be put in place (replace).
+  var below = null, entryHash = null, replacing = false;
+  function replaceHash(hash) {
+    if (hash !== location.hash) replacing = true; // the same address fires no hashchange
+    location.replace(hash);
+  }
+  function stampEntry() {
+    var st = history.state;
+    if (!st || !('below' in st)) { st = { below: replacing ? below : entryHash }; history.replaceState(st, ''); }
+    replacing = false;
+    below = st.below;
+    entryHash = location.hash;
+  }
+  /** Is hash the title page of id, showing videoId ('' = the series page with its episodes)? */
+  function isTitlePage(hash, id, videoId) {
+    var r = L.parseRoute(hash);
+    return r.name === 'detail' && r.seg[1] === id && ((r.seg[2] || '') === videoId || (!r.seg[2] && videoId === id));
+  }
+  /** Leaving the player leads to the title page of what played: the episode's (or the film's), not wherever playback was started. */
+  function leavePlayer() {
+    var type = route.seg[3], id = route.seg[4], videoId = route.seg[5] || id;
+    if (isTitlePage(below, id, videoId)) history.back();
+    else replaceHash('#/detail/' + [type, id, videoId].map(encodeURIComponent).join('/'));
+  }
+  /** Back on an episode page leads to its series page, with the focus on that episode. */
+  function leaveEpisode() {
+    var id = route.seg[1], videoId = route.seg[2], v = (L.readyContent(S.meta_details && S.meta_details.metaItem) || { videos: [] }).videos.filter(function (x) { return x.id === videoId; })[0];
+    if (v) detailSeason = v.season || 0;
+    if (isTitlePage(below, id, '')) { memo[below] = 'e:' + videoId; return history.back(); }
+    var series = '#/detail/' + encodeURIComponent(route.seg[0]) + '/' + encodeURIComponent(id);
+    memo[series] = 'e:' + videoId;
+    replaceHash(series);
+  }
+
+  var lastHash = hashKey(), shownHash = null;
+  function go() {
+    stampEntry();
+    var a = document.activeElement;
+    if (view && location.hash === shownHash) return; // two steps at once (resume): only the last one is shown
+    shownHash = location.hash;
+    if (a && a.getAttribute && !parked && !a.closest('#loader')) memo[lastHash] = a.getAttribute('data-k');
+    lastHash = hashKey();
+    enteredAt = Date.now();
+    closeMenu();
+    closeDialog();
+    Screensaver.stop();
+    if (view && view.leave) view.leave();
+    var before = route.name;
+    route = L.parseRoute(location.hash);
+    if (route.name !== 'detail' && route.name !== 'player') Loader.hide(); // only a title page can finish quick play
+    // A genre or a person opened from a title page: Back returns to that title instead of the board.
+    fromTitle = before === 'detail' && TABS.indexOf(route.name) >= 0;
+    view = VIEWS[route.name] || VIEWS.home;
+    if (view === VIEWS.home) route.name = 'home';
+    $('home').hidden = route.name !== 'home';
+    $('page').hidden = route.name === 'home' || route.name === 'player';
+    // A title page has no menu, as on the desktop and the phone: Back leaves it.
+    $('nav').hidden = route.name === 'player' || route.name === 'detail';
+    $('page').classList.toggle('bare', route.name === 'detail');
+    $('player').hidden = route.name !== 'player';
+    if (autoPlay && !(route.name === 'detail' && route.seg[2] === autoPlay.videoId)) autoPlay = null;
+    Array.prototype.forEach.call($('nav').querySelectorAll('a'), function (tab) {
+      tab.classList.toggle('on', L.parseRoute(tab.getAttribute('href')).name === route.name);
+    });
+    if (route.name !== 'home' && route.name !== 'player') {
+      pageHtml = null;
+      $('page').innerHTML = '';
+      $('page').scrollTop = 0;
+    }
+    if (a && a !== document.body && !a.getClientRects().length) a.blur();
+    paged = {};
+    lastContent = null;
+    view.enter(route);
+    view.models.forEach(fetchState);
+    schedule();
+  }
+
+  // Buttons and stream links of the pages.
+  $('page').addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act], .stream');
+    if (!el) return;
+    if (el.classList.contains('stream')) {
+      var kind = el.getAttribute('data-kind');
+      if (kind === 'play') return;
+      e.preventDefault();
+      if (kind === 'server') toast('Torrent streams need a streaming server. Set one up under Settings.');
+      else if (!N.openUrl(el.getAttribute('data-url'))) toast('This stream opens a web page; that needs the TV browser');
+      return;
+    }
+    view.act(el.getAttribute('data-act'), el);
+  });
+
+  document.addEventListener('focusin', function (e) {
+    var el = e.target, k = el.getAttribute && el.getAttribute('data-k');
+    if ($('home').contains(el) || $('page').contains(el)) lastContent = el;
+    if (route.name === 'home' && $('home').contains(el)) {
+      heroState(!$('rows').contains(el));
+      placeBoard(el);
+      if (items[k] && $('rows').contains(el)) showPanel(items[k]);
+    } else if (route.name === 'home' && $('nav').contains(el)) { heroState(true); placeBoard(null); } // no hero: Up from the first row reaches the bar
+    if (!k) return;
+    // Settings: the category under the focus is the one shown.
+    if (/^cat:/.test(k) && k.slice(4) !== settingsCat) { settingsCat = k.slice(4); schedule(); }
+    loadMore(k);
+    // Grids: the last rows of what is loaded fetch the next page.
+    if (/^more:/.test(k) && view.more) {
+      var cards = el.parentNode.children;
+      if (Array.prototype.indexOf.call(cards, el) >= cards.length - 18 && paged.grid !== cards.length) {
+        paged.grid = cards.length;
+        view.more();
+      }
+    }
+  });
+
+  // The tabs of the top bar replace each other in the history: Back from a tab goes to the board, not through
+  // every tab visited before.
+  var TABS = ['discover', 'library', 'addons', 'settings', 'search'];
+  $('nav').addEventListener('click', function (e) {
+    var tab = e.target.closest('a');
+    if (!tab) return;
+    e.preventDefault();
+    replaceHash(tab.getAttribute('href'));
+  });
+
+  N.setKeyHandler(function (key, e) {
+    var a = document.activeElement;
+    if (Screensaver.key()) return true; // the key that wakes the TV does nothing else
+    if (Profiles.isOpen()) {
+      Profiles.key(key);
+      if (!Profiles.isOpen()) ensureFocus(); // closed without a switch: opened at the start, it has no focus to return to
+      return true;
+    }
+    Profiles.touch(Date.now());
+    if (Loader.key(key)) return true;
+    parked = false; // from here on the focus is where the user put it
+    lastKeyAt = Date.now();
+    if (route.name === 'home' && !browsing()) heroCountdown();
+    if (key === 'Back') {
+      if (closeDialog() || closeMenu()) return true;
+      if (P.active()) return P.key(key, e);
+      // Back climbs one level: rows -> hero -> out of the app; a tab -> the board; anything deeper -> where it was opened from.
+      if (route.name === 'home' && heroOn() && a && $('rows').contains(a)) { heroState(true); N.first($('hbtns')); }
+      else if (route.name === 'home') N.exit();
+      else if (TABS.indexOf(route.name) >= 0 && !fromTitle) replaceHash('#/');
+      else if (route.name === 'detail' && route.seg[2] && route.seg[2] !== route.seg[1]) leaveEpisode();
+      else history.back();
+      return true;
+    }
+    if (key === 'Enter' && holdOk(a, e)) return true;
+    // A panel or dialog is open: it gets the arrows and OK; the media keys still reach the player behind it.
+    if (sliderKey(key, e)) return true;
+    if (!$('dialog').hidden || !$('menu').hidden) return P.active() && /^(Play|Pause|Rewind|Forward)$/.test(key) ? P.key(key, e) : false;
+    if (P.active()) return P.key(key, e);
+    // The Play key is quick play: on a poster for that title, on the hero for the featured one.
+    if (key === 'Play' && a && items[a.getAttribute('data-k')]) { watchTitle(items[a.getAttribute('data-k')]); return true; }
+    if (key === 'Play' && a && $('hbtns').contains(a) && heroItem) { watchTitle(heroItem); return true; }
+    // Down from the top bar goes back to where the focus was on the page, not to whatever is below the tab.
+    if (key === 'Down' && a && $('nav').contains(a) && lastContent && lastContent.isConnected && !$('nav').contains(lastContent) && N.focus(lastContent)) return true;
+    // Settings: down from the top bar lands on the menu, not on whatever row of the page is below the tab.
+    if (route.name === 'settings' && key === 'Down' && a && $('nav').contains(a)) return N.focus($('page').querySelector('.cats .on')) || true;
+    // Search: up from the top row of the keyboard goes to the recent searches, when there are any.
+    if (route.name === 'search' && key === 'Up' && a && a.closest('.keys') && a.offsetTop === byKey($('page'), 'key:a').offsetTop && N.first($('recent'))) return true;
+    // Settings: left from the options goes back to their category and right from a category to its first option,
+    // not to whatever happens to be level with the row.
+    if (route.name === 'settings' && key === 'Left' && a && a.closest('.options') && !(a.closest('[data-row]') && a.previousElementSibling)) { N.focus($('page').querySelector('.cats .on')); return true; }
+    if (route.name === 'settings' && key === 'Right' && a && a.closest('.cats')) { N.first($('page').querySelector('.options')); return true; }
+    // Title page: right from the end of any row on the left goes to the list beside it, left from the list goes back.
+    // Each side gets the focus back where it last was; the first time, the top of the list and the main button.
+    if (route.name === 'detail' && key === 'Right' && a && a.closest('.detail .left') && !a.nextElementSibling) {
+      sideFocus.left = a.getAttribute('data-k');
+      return N.focus(byKey($('page'), sideFocus.panel)) || N.first($('page').querySelector('.panel')) || true;
+    }
+    if (route.name === 'detail' && (key === 'Up' || key === 'Down') && a && a.closest('.detail .left [data-row]')) return detailRowStep(a, key);
+    if (route.name === 'detail' && key === 'Left' && a && a.closest('.panel') && !(a.closest('[data-row]') && a.previousElementSibling)) {
+      sideFocus.panel = a.getAttribute('data-k');
+      return N.focus(byKey($('page'), sideFocus.left)) || N.focus(byKey($('page'), 'watch')) || true;
+    }
+    if (route.name === 'home' && a) {
+      // Board: left and right on the hero switch between the featured titles; up from the first row goes back to the hero.
+      if ($('hbtns').contains(a) && ((key === 'Left' && !a.previousElementSibling) || (key === 'Right' && !a.nextElementSibling))) { showFeatured(key === 'Left' ? -1 : 1); return true; }
+      if (key === 'Up' && heroOn() && $('rows').contains(a) && a.closest('section') === $('rows').firstElementChild) { heroState(true); N.first($('hbtns')); return true; }
+    }
+    return false;
+  });
+
+  /** Brings addons, library and progress of the Stremio account up to date. */
+  function pull() {
+    if (!auth()) return;
+    ['PullAddonsFromAPI', 'SyncLibraryWithAPI', 'PullNotifications'].forEach(function (action) { C.dispatch({ action: 'Ctx', args: { action: action } }); });
+    C.dispatch({ action: 'Ctx', args: { action: 'PullUserFromAPI', args: {} } });
+  }
+
+  C.onState(function (models) {
+    models.forEach(function (m) {
+      if (m === 'ctx' && view === VIEWS.settings) fetchState('board_catalogs'); // its ticks follow the account's settings
+      if (m === 'ctx' || m === 'streaming_server' || m === 'continue_watching_preview' || (view && view.models.indexOf(m) >= 0) || (m === 'meta_details' && infoItem)) fetchState(m);
+    });
+  });
+  C.onEvent(function (ev) {
+    var a = ev.args || {};
+    if (ev.event === 'Error') {
+      if (Profiles.onError(ev)) return; // a refused profile switch: the picker says why
+      var err = a.error || {};
+      toast(err.message || ((a.source && a.source.event) || 'Something') + ' failed');
+    } else if (ev.event === 'UserAuthenticated') {
+      closeDialog();
+      homeLoaded = false;
+      C.getState('ctx').then(function (ctx) {
+        S.ctx = ctx;
+        var switched = Profiles.onAuthenticated(ctx);
+        toast(switched ? 'Switched to ' + Profiles.current().name : 'Logged in');
+        if (switched) {
+          // Another profile: its TV prefs, its addons, and the board as the start (as on Windows).
+          applyPrefs();
+          if (route.name === 'home') view.enter(route); else replaceHash('#/');
+          profilesLoaded();
+        } else if (auth()) Profiles.refresh(auth().key).then(profilesLoaded);
+        pull();
+        schedule();
+      });
+    } else if (ev.event === 'UserLoggedOut') { Profiles.onLoggedOut(); toast('Logged out'); homeLoaded = false; applyPrefs(); profilesLoaded(); } // a member's prefs and missing Addons tab end with its session
+    else if (ev.event === 'AddonInstalled') { toast('Addon installed'); homeLoaded = false; }
+    else if (ev.event === 'AddonUninstalled') { toast('Addon removed'); homeLoaded = false; }
+  });
+  // Back from the TV's home screen or another app: bring the account's data up to date.
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { pull(); askWho(); } });
+  // The profile lock: using the pointer counts like a key, and the time without either is checked now and then.
+  document.addEventListener('click', function () { if (!Profiles.isOpen()) Profiles.touch(Date.now()); }, true); // a click on the locked picker is not use of a profile
+  setInterval(askWho, 30000);
+
+  Screensaver.init({
+    minutes: function () { return pref('screensaver'); },
+    slides: function () { return featured; },
+    // Not while typing, not while the phone login shows its code (the user is on the phone), not over a playing video.
+    // It does start over "Who's watching?" and its PIN pad: a locked TV left alone is a still picture too, and the key
+    // that closes the screensaver is used up, so it types no digit.
+    canStart: function () {
+      var a = document.activeElement;
+      return !(a && a.tagName === 'INPUT') && !$('link') && (P.active() ? P.paused() : true);
+    },
+  });
+
+  applyPrefs();
+  C.init().then(function () {
+    return C.getState('ctx');
+  }).then(function (ctx) {
+    S.ctx = ctx;
+    askSpotlight();
+    // From what the last start kept, before the network answers; then again with the account's current profiles.
+    askWho();
+    if (auth()) Profiles.refresh(auth().key).then(profilesLoaded);
+    ['streaming_server', 'continue_watching_preview'].forEach(fetchState);
+    pull();
+    window.addEventListener('hashchange', go);
+    go();
+  }).catch(function (error) {
+    $('rows').innerHTML = '<div class="note">MyStremio could not start: ' + esc(error && error.message || error) + '</div>';
+  });
+})();

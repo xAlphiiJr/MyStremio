@@ -1,0 +1,18 @@
+/* Loading screen of Watch now: over pages, player, menus and dialogs (5, 8), under the toast (9). Base #000 like the player. */
+#loader { position: absolute; z-index: 8; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; background: #000; opacity: 0; transition: opacity 120ms; }
+#loader.on { opacity: 1; }
+.ld-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; opacity: .6; }
+/* Carries the status text and the button, whatever the backdrop looks like there. */
+#loader::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(to top, #000 0%, rgba(0, 0, 0, .72) 14%, rgba(0, 0, 0, .26) 36%, rgba(0, 0, 0, 0) 68%),
+              radial-gradient(ellipse at center, rgba(0, 0, 0, .5) 0%, rgba(0, 0, 0, .32) 30%, rgba(0, 0, 0, .12) 52%, rgba(0, 0, 0, 0) 72%); }
+.ld-mid { position: relative; z-index: 1; width: 1200px; text-align: center; }
+.ld-logo, .ld-name { animation: ld-pulse 2s ease-in-out infinite; }
+@keyframes ld-pulse { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
+.ld-logo { display: block; max-width: 480px; max-height: 240px; margin: 0 auto; object-fit: contain; }
+.ld-name { max-height: 112px; margin: 0; overflow: hidden; font-size: 48px; line-height: 56px; font-weight: 500; }
+.ld-status { min-height: 40px; margin-top: 32px; font-size: 28px; line-height: 40px; color: var(--text-2); text-shadow: 0 1px 12px rgba(0, 0, 0, .6); }
+.ld-lines p { margin-top: 8px; font-size: 24px; line-height: 32px; color: var(--text-3); text-shadow: 0 1px 12px rgba(0, 0, 0, .6); }
+/* The only thing to press, so it always wears the focus ring: a page loading underneath may take the focus away. */
+#loader .ld-cancel { position: absolute; z-index: 1; left: 50%; bottom: 56px; transform: translateX(-50%); height: 64px; margin: 0; padding: 0 32px; border-color: #fff; border-radius: 999px; background: var(--pill); box-shadow: var(--edge); font-size: 28px; line-height: 40px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+#loader:not([hidden]) ~ #toast { bottom: 152px; } /* above the Cancel button */

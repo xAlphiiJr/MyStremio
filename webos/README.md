@@ -1,0 +1,107 @@
+# MyStremio for webOS
+
+[MyStremio](../README.md) on LG TVs: the same app as on Windows and Android, with an interface made for a TV screen and a remote control.
+
+> MyStremio is an independent community project and is not affiliated with official Stremio.
+
+[← Back to the MyStremio overview](../README.md) · [Windows](../windows/README.md) · [Android](../android/README.md) · [Download the .ipk](https://github.com/xAlphiiJr/MyStremio/releases?q=webos-v&expanded=true)
+
+![Board on webOS with the Spotlight hero](../docs/media/webos-board.jpg)
+
+| Rows with the Meta Hover Panel | Title page with streams |
+|---|---|
+| ![Board rows on webOS](../docs/media/webos-rows.jpg) | ![Title page on webOS](../docs/media/webos-details.jpg) |
+
+## Install
+
+Download the `.ipk` from the newest [`webos-v…` release](https://github.com/xAlphiiJr/MyStremio/releases?q=webos-v&expanded=true) and install it on a TV in developer mode with `ares-install com.xalphiijr.mystremio_<version>_all.ipk`, or through the Homebrew Channel.
+
+## What it is
+
+Not the desktop app in a TV window. The interface is written for the TV (`src/`, no framework) in MyStremio's Liquid Glass look as of 3.0: its font, colours and logo, grey glass pills and panels, white as the only accent, the Spotlight hero, the settings with the MyStremio group. Left out is the blur behind the glass, which TV chips cannot afford (the Windows app dropped most of it in 3.0 as well). Under it run the same two engines as in the official Stremio apps:
+
+| Part | What does it |
+|---|---|
+| Catalogs, addons, library, account, watch progress | **stremio-core** (the patched wasm build of the Windows repo, core 0.67.3 in 3.0.0, taken at build time) through `src/transport.js` |
+| Playback | **stremio-video** (`vendor/stremio-video.js`, MIT), the player of the official apps. On a TV it uses its `WebOsVideo`: the TV's hardware player, with audio and subtitle tracks switched through the TV's media service |
+| Pages and remote | `src/app.js` (pages), `src/player.js` (player), `src/nav.js` (keys, focus, webOS calls, what the TV can decode), `src/logic.js` (pure rules, unit-tested) |
+| Profiles, screensaver, Watch Now screen | `src/profiles.js`, `src/screensaver.js`, `src/loader.js` |
+| Ratings, skip times | `src/data.js` asks the services directly; where a service only answers its own website, the app's webOS service (`service/`, one method, a fixed list of hosts) asks instead |
+
+## On a 4K OLED with HDR, Dolby Vision and Atmos
+
+- **Resolution**: webOS draws every web app's interface at 1920x1080 and scales it to the panel; only the video is 4K. That is LG's rule, not a setting.
+- **HDR10, HLG, Dolby Vision**: the TV switches by itself from what the stream carries; an app cannot and need not set it. Dolby Vision inside MKV plays as Dolby Vision from webOS 25 (profiles 5 and 8); on older sets it plays as HDR10. Profile 7 (UHD Blu-ray remux, "FEL") is not supported by LG.
+- **Audio**: the app asks the TV which formats it decodes. LG's 2025 and 2026 OLEDs decode no DTS and usually no TrueHD; Dolby Digital, Dolby Digital Plus and Atmos over Dolby Digital Plus play. Quick play therefore prefers streams with audio this TV can play and ranks Dolby Vision profile 7 last, the audio track choice skips tracks the TV cannot decode (when the track list names codecs), and the player says so instead of playing silently. Passing sound through to a soundbar is a TV setting (Sound Out).
+- **Stream tags**: every stream shows what its name promises: 4K, DV, HDR10+, HDR, Atmos, DD+, DTS, TrueHD.
+- **OLED care**: page background as in MyStremio, black in the player; no large white areas (focus is a white ring with a light fill); the display of a paused video dims after 30 s; the screensaver (Settings › MyStremio › Extras, 5 min by default) shows the Spotlight titles and moves its text with every slide, also over a paused video and over the profile picker.
+- **Subtitles and audio tracks inside MKV files** are listed by a streaming server. The official Stremio TV app runs one on the TV; this app does not. With the address of a PC running MyStremio under Settings › Streaming server, the track list comes from there.
+- Settings › Help shows what the TV reported: model, webOS version, 4K panel, formats it cannot decode.
+
+## How it is operated
+
+One system everywhere: the **top bar** switches pages, a **page** shows content, every **choice** opens the **side panel**, and every **text entry** happens in a **dialog** where OK on a field starts typing. Arrows move the focus, OK opens. Back climbs one level: board rows → hero → out of the app; a tab → the board; a title → where it was opened from. One Back always leaves the player, back to where playback was started (a title page, or the board for Watch Now, the Play key and Continue watching). The Magic Remote pointer works everywhere too.
+
+- **Board**: one surface. The hero is Stremio's Spotlight (10 titles, 8 s each; left/right switches): *Watch Now*, *More Info*, *Library*. Down slides hero and top bar away and the rows take the screen; the **Meta Hover Panel** shows the focused title over its backdrop (logo, year, ratings, plot, genres, cast) once the focus rests. The Play key on a poster is quick play.
+- **Watch Now** (quick play) opens its own loading screen, starts the stream that fits the quick play settings or the next better one and says what it took instead. Back cancels and returns to where it was started.
+- **A title**: logo, facts, ratings and plot, the buttons, genres with their icons, and Cast & Crew with photos (TMDB key) or initials; the panel on the right lists the streams in one group per addon (OK opens and closes a group, the state is remembered, the stream used last is marked), or seasons and episodes, with *Mark season watched*.
+- **Player**: left/right seek (hold to go further), OK plays or pauses, down reaches the bar of round icon buttons (the focused one names itself above it): Audio, Subtitles · seek back, play/pause, seek forward · Submit timestamp, Dim, Next episode. The audio and subtitle choice is remembered per series through the Stremio account, as on Windows 3.0.
+- **Search**: an on-screen keyboard with results as you type and the recent searches above it.
+- **Profiles**: with more than one profile in the Stremio account, "Who's watching?" appears at the start (PIN with the number keys or on screen), and the account button switches profiles. Quick play settings, plugins and API keys are kept per profile on this TV. Profiles are created and edited in MyStremio on the PC.
+
+## Settings
+
+In the order of Windows 3.0:
+
+- **MyStremio**: *Quick Settings* (audio and subtitle language, up to 6 favourites each, quick play resolution and quality, autoskip) · *Content* (show, hide and reorder catalogs for Board, Discover and Search, and stream addons for Streams; same storage format as Windows) · *Plugins* (API keys on top: TMDB, MDBList, TheIntroDB, IntroDB; then Meta Hover Panel, Enhanced Covers, Skip Intro, Seek Buttons, Dim) · *Extras* (screensaver).
+- **Preferences**: *Interface* (Spotlight on or off, up to 3 catalogs for it, catalog rows, poster size) · *Player* (subtitles size, colour, background, bold, seek step, next episode).
+- **This device**: *Streaming server*: torrent streams need a Stremio streaming server; a TV app cannot run one. Enter the address of a PC running MyStremio.
+- **Account**: log in with the phone (code for link.stremio.com) or e-mail, profiles, profile lock.
+- **Help**: version, this TV.
+
+**Addons** have their own page: add by address, switch off on this TV, remove, and for the account owner install or remove on all profiles.
+
+## Compared with Windows 3.0
+
+Built: Spotlight hero with catalog choice · Meta Hover Panel · Watch Now with loading screen · quick settings and favourites · Content page · stream groups per addon · stream tags · Skip Intro with autoskip from IntroDB, TheIntroDB and AniSkip, Submit timestamp · Enhanced Covers · Dim · API keys · rating badges · Seek Buttons · per-series audio and subtitle memory · bold subtitles (addon subtitles) · profiles with PIN and lock · screensaver · recent searches · mark season watched · addon on/off switch · Stremio login with sync.
+
+Not built yet: managing profiles (create, edit, delete) · program guide for live TV catalogs · calendar · library collections · trailers · TMDB Data Enrichment beyond cast photos (similar titles, Cast Overlay) · rating a title · renaming catalogs and the metadata-addon choice · search suggestions while typing.
+
+Not possible in a TV app: preload settings and stream cache (the TV's player buffers by itself) · Anime4K shaders and the picture controls besides Dim (webOS draws the video on its own layer) · seek preview frames · picture-in-picture · Discord · sleep timer actions · CSV import and export (no files) · the update button (an `.ipk` is installed with `ares-install`) · audio passthrough, mpv config and external players · interface size (the layout is fixed to the TV's 1080p interface layer).
+
+## Build and run
+
+Needs Node.js 18+. The Windows app is taken from `../windows` (or wherever `MYSTREMIO_UPSTREAM` points).
+
+```
+npm run build        # writes build/app and build/service
+npm test             # unit tests
+npm run simulator    # build, then: ares-launch -s 26 build/app
+npm run package      # build, then: ares-package --no-minify build/app build/service -o build   (the .ipk for a TV)
+```
+
+The first time, `ares-launch` wants to know where the simulator is: `ares-launch -s 26 -sp <simulator folder> build/app`.
+Install the `.ipk` on a TV in developer mode with `ares-install build/com.xalphiijr.mystremio_<version>_all.ipk`.
+
+The simulator is a desktop Chromium: it plays MP4/WebM only, has no TV media service and no decoder for AC3, E-AC3 or DTS, so such streams play **without sound** there (the app says so) and MKV, HEVC, Dolby audio and track switching can only be judged on a TV.
+
+The simulator starts the app folder only. For the service (IntroDB, submitting to IntroDB) add `build/service` once in the simulator's *JS Service* window; on a TV it is installed with the `.ipk`.
+
+`vendor/stremio-video.js` is `@stremio/stremio-video` 0.0.105 bundled into one file, without the libass renderer (TVs use its canvas renderer). To rebuild it, in an empty folder:
+
+```
+npm install @stremio/stremio-video@0.0.105 esbuild
+echo module.exports=require("@stremio/stremio-video"); > entry.js
+echo throw new Error("ASS subtitle rendering is not bundled"); > stub.js
+npx esbuild entry.js --bundle --minify --format=iife --global-name=StremioVideo --target=chrome79 --alias:@stremio/libass-wasm=./stub.js --alias:@stremio/libass-wasm/dist/js/subtitles-octopus-assets=./stub.js --outfile=stremio-video.js
+```
+
+## Tested
+
+Aimed at webOS 6 (2021) and newer; the code keeps to what Chromium 79 knows. Unit tests (`npm test`) cover the rules: quick play ranking, content order, track choice, stream tags, skip sources, profiles, screensaver positions. Every page, the player, profiles, the screensaver and quick play were driven with the remote keys in desktop Chrome against simulated Stremio, addon, rating and skip servers.
+
+Not tested: a real TV (hardware player, Dolby Vision, HDR, Atmos, track switching, the TV's own screensaver against the app's), the real servers, a real account with profiles, the service on a TV.
+
+## License
+
+Uses stremio-core (MIT) and stremio-video (MIT).

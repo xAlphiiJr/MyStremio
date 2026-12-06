@@ -1,0 +1,206 @@
+diff --git a/src/core/global.d.ts b/src/core/global.d.ts
+index cb19f175..201b8cb8 100644
+--- a/src/core/global.d.ts
++++ b/src/core/global.d.ts
+@@ -1,6 +1,11 @@
+ interface Window {
+     core: CoreTransport | null | undefined,
+     onCoreEvent: ((event: NewStateEvent | CoreEventEvent) => void) | null;
++    // MyStremio shell scripts (assets/custom_*.js)
++    StremioCustomQuickPlay?: {
++        play(title: { id: string, type: string, title: string, background?: string | null, logo?: string | null }): void,
++    };
++    __mystremioCatalogHiddenFromHome?: (catalog: unknown) => boolean;
+ }
+ 
+ interface FocusOptions {
+diff --git a/src/routes/Board/Board.js b/src/routes/Board/Board.js
+index 72a75bc6..b41ce652 100644
+--- a/src/routes/Board/Board.js
++++ b/src/routes/Board/Board.js
+@@ -93,6 +93,10 @@ const Board = () => {
+                             null
+                     }
+                     {catalogRows.map(({ catalog, index }) => {
++                        // MyStremio: the addon manager can hide single catalogs from the board.
++                        if (window.__mystremioCatalogHiddenFromHome?.(catalog)) {
++                            return null;
++                        }
+                         switch (catalog.content?.type) {
+                             case 'Ready': {
+                                 return (
+@@ -101,6 +105,7 @@ const Board = () => {
+                                         className={classnames(styles['board-row'], styles[`board-row-${catalog.content.content[0].posterShape}`], 'animation-fade-in')}
+                                         catalog={catalog}
+                                         itemComponent={MetaItem}
++                                        mystremioCatalogIndex={index}
+                                     />
+                                 );
+                             }
+@@ -112,6 +117,7 @@ const Board = () => {
+                                             className={classnames(styles['board-row'], 'animation-fade-in')}
+                                             catalog={catalog}
+                                             message={catalog.content.content}
++                                            mystremioCatalogIndex={index}
+                                         />
+                                     );
+                                 }
+diff --git a/src/routes/Board/Spotlight/Slide.tsx b/src/routes/Board/Spotlight/Slide.tsx
+index 93cfe6ae..b6adf6a3 100644
+--- a/src/routes/Board/Spotlight/Slide.tsx
++++ b/src/routes/Board/Spotlight/Slide.tsx
+@@ -30,13 +30,22 @@ const Slide = ({ id, item, active, onToggleLibrary }: Props) => {
+     const watchHref = item.deepLinks.player ?? item.deepLinks.metaDetailsStreams ?? item.deepLinks.metaDetailsVideos;
+     const trailerHref = item.trailerStreams[0]?.deepLinks.player ?? null;
+     const libraryLabel = item.inLibrary ? t('REMOVE_FROM_LIB') : t('ADD_TO_LIB');
++    // MyStremio: say whether it is a movie or a series, as the TV app does ("movie" -> "Movie").
++    const typeLabel = item.type ? item.type.charAt(0).toUpperCase() + item.type.slice(1) : null;
++    // MyStremio: Watch Now plays the stream matching the Quick Play settings instead of opening the stream list.
++    const onWatch = (event: React.MouseEvent) => {
++        if (window.StremioCustomQuickPlay) {
++            event.preventDefault();
++            window.StremioCustomQuickPlay.play({ id: item.id, type: item.type, title: item.name, background: item.background, logo: item.logo });
++        }
++    };
+ 
+     return (
+         <div id={id} className={classNames(styles['slide'], { [styles['on']]: active })} role={'tabpanel'} aria-hidden={!active}>
+             <Button className={styles['title']} href={detailsHref ?? undefined} title={item.name}>
+                 <Logo className={styles['logo']} logo={item.logo} name={item.name} />
+             </Button>
+-            <Facts className={styles['facts']} items={[item.releaseInfo || getReleaseYear(item.released), item.runtime]} imdb={imdb}>
++            <Facts className={styles['facts']} items={[item.releaseInfo || getReleaseYear(item.released), item.runtime, typeLabel]} imdb={imdb}>
+                 {
+                     genres !== null ?
+                         <div className={styles['genres']}>{genres}</div>
+@@ -53,7 +62,7 @@ const Slide = ({ id, item, active, onToggleLibrary }: Props) => {
+             <div className={styles['actions']}>
+                 {
+                     watchHref !== null ?
+-                        <Button className={styles['watch']} href={watchHref}>
++                        <Button className={styles['watch']} href={watchHref} onClick={onWatch}>
+                             <Icon className={styles['icon']} name={'play'} />
+                             <div className={styles['label']}>{t('BOARD_SPOTLIGHT_WATCH')}</div>
+                         </Button>
+@@ -67,6 +76,15 @@ const Slide = ({ id, item, active, onToggleLibrary }: Props) => {
+                     label={libraryLabel}
+                     onClick={() => onToggleLibrary(item)}
+                 />
++                {
++                    detailsHref !== null ?
++                        <Button className={styles['round']} href={detailsHref} aria-label={'More Info'}>
++                            <Tooltip label={'More Info'} position={'top'} />
++                            <Icon className={styles['icon']} name={'about'} />
++                        </Button>
++                        :
++                        null
++                }
+                 {
+                     trailerHref !== null ?
+                         <Button className={styles['round']} href={trailerHref} aria-label={t('TRAILER')}>
+diff --git a/src/routes/Board/Spotlight/Spotlight.less b/src/routes/Board/Spotlight/Spotlight.less
+index be3781db..32291d0b 100644
+--- a/src/routes/Board/Spotlight/Spotlight.less
++++ b/src/routes/Board/Spotlight/Spotlight.less
+@@ -83,8 +83,9 @@
+     }
+ }
+ 
++// MyStremio: the hero fills most of the window, so pausing on any hover stopped it for good. Only the pager pauses it.
+ @media (hover: hover) {
+-    .spotlight:hover {
++    .spotlight .pager:hover {
+         --spotlight-play-state: paused;
+     }
+ }
+diff --git a/src/routes/Board/Spotlight/Spotlight.tsx b/src/routes/Board/Spotlight/Spotlight.tsx
+index a143f439..28c4b8eb 100644
+--- a/src/routes/Board/Spotlight/Spotlight.tsx
++++ b/src/routes/Board/Spotlight/Spotlight.tsx
+@@ -1,6 +1,6 @@
+ // Copyright (C) 2017-2026 Smart code 203358507
+ 
+-import React, { useId, useMemo, useRef, useState } from 'react';
++import React, { useEffect, useId, useMemo, useRef } from 'react';
+ import { useTranslation } from 'react-i18next';
+ import classNames from 'classnames';
+ import { useCore } from 'stremio/core';
+@@ -8,6 +8,7 @@ import Image from 'stremio/components/Image';
+ import { useRouteActive } from 'stremio/common/useRouteFocused';
+ import useMediaQuery from 'stremio/common/useMediaQuery';
+ import screenSizes from 'stremio/common/screen-sizes.less';
++import getReleaseYear from 'stremio/common/getReleaseYear';
+ import useCarousel from './useCarousel';
+ import Slide from './Slide';
+ import Pager from './Pager';
+@@ -20,7 +21,6 @@ type Props = {
+ };
+ 
+ const SWIPE_THRESHOLD = 40;
+-const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+ const MOBILE_QUERY = `(max-width: ${screenSizes.xxsmall})`;
+ 
+ const renderNothing = () => null;
+@@ -31,10 +31,27 @@ const Spotlight = ({ className, items, sentinelRef }: Props) => {
+     const id = useId();
+     const routeActive = useRouteActive();
+     const isMobile = useMediaQuery(MOBILE_QUERY);
+-    const [reducedMotion] = useState(() => window.matchMedia(REDUCED_MOTION_QUERY).matches);
+     const ids = useMemo(() => items.map((item) => item.id), [items]);
+-    const { index, paused, shown, go, pause, togglePaused } = useCarousel(ids, reducedMotion);
++    // MyStremio: always autoplay. Upstream starts paused with reduced motion (Windows animations off),
++    // on any focus inside and after every manual slide change; here only the pause button stops it.
++    const { index, paused, shown, go, togglePaused } = useCarousel(ids, false);
+     const swipeStart = useRef<number | null>(null);
++
++    // MyStremio: the screensaver plugin shows the same titles and reads them from this cache.
++    useEffect(() => {
++        try {
++            localStorage.setItem('mystremio_hero_titles_v1', JSON.stringify(items.map((item) => ({
++                id: item.id,
++                type: item.type,
++                title: item.name,
++                background: item.background,
++                logo: item.logo,
++                description: item.description,
++                year: item.releaseInfo || getReleaseYear(item.released),
++                duration: item.runtime,
++            }))));
++        } catch (_) { /* storage full or blocked: the screensaver just has no slides */ }
++    }, [items]);
+     const stopped = paused || isMobile || !routeActive;
+ 
+     const onPointerDown = (event: React.PointerEvent) => {
+@@ -48,9 +65,9 @@ const Spotlight = ({ className, items, sentinelRef }: Props) => {
+         const distance = event.clientX - swipeStart.current;
+         swipeStart.current = null;
+         if (distance <= -SWIPE_THRESHOLD) {
+-            go(index + 1, true);
++            go(index + 1, false);
+         } else if (distance >= SWIPE_THRESHOLD) {
+-            go(index - 1, true);
++            go(index - 1, false);
+         }
+     };
+     const onPointerCancel = () => {
+@@ -72,7 +89,6 @@ const Spotlight = ({ className, items, sentinelRef }: Props) => {
+             className={classNames(className, styles['spotlight'])}
+             aria-roledescription={'carousel'}
+             aria-label={t('BOARD_SPOTLIGHT')}
+-            onFocus={pause}
+             onPointerDown={onPointerDown}
+             onPointerUp={onPointerUp}
+             onPointerCancel={onPointerCancel}
+@@ -107,9 +123,9 @@ const Spotlight = ({ className, items, sentinelRef }: Props) => {
+                 labels={items.map(({ name }) => name)}
+                 index={index}
+                 stopped={stopped}
+-                onSelect={(slide) => go(slide, true)}
+-                onPrevious={() => go(index - 1, true)}
+-                onNext={() => go(index + 1, true)}
++                onSelect={(slide) => go(slide, false)}
++                onPrevious={() => go(index - 1, false)}
++                onNext={() => go(index + 1, false)}
+                 onTogglePause={togglePaused}
+                 onCycle={() => go(index + 1, false)}
+             />

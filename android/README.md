@@ -1,0 +1,101 @@
+# MyStremio for Android
+
+Android (phone + TV) build of [MyStremio](../README.md).
+
+> MyStremio is an independent community project and is not affiliated with official Stremio.
+
+[← Back to the MyStremio overview](../README.md) · [Windows](../windows/README.md) · [webOS](../webos/README.md) · [Download the APK](https://github.com/xAlphiiJr/MyStremio/releases?q=android-v&expanded=true)
+
+<p>
+  <img src="../docs/media/android-board.jpg" alt="Board on a phone" width="260">
+  <img src="../docs/media/android-details.jpg" alt="Title page on a phone" width="260">
+  <img src="../docs/media/android-settings.jpg" alt="Settings with the MyStremio group" width="260">
+</p>
+
+## Install
+
+Download the newest [`android-v…` release](https://github.com/xAlphiiJr/MyStremio/releases?q=android-v&expanded=true) and install the APK that fits your device: `arm64-v8a` for phones and current TVs, `armeabi-v7a` for older TV boxes, or `universal` if unsure. Android asks once to allow installs from your browser or file manager.
+
+## How it works
+
+The Windows app is a thin native shell around a Stremio web UI plus plugins; since MyStremio 3.0 that web UI is built from the Stremio Web 5.2.0 source with MyStremio's changes (new settings pages, Content, Profiles, Spotlight). This app is the same idea for Android:
+
+| Windows (`windows/`) | Android |
+|---|---|
+| WebView2 + `window.chrome.webview` IPC | Android WebView + `app/src/main/assets/android/shim.js` (same IPC) |
+| Injected scripts in `wevbiew.rs` | Same scripts, same order, read from `wevbiew.rs` at build time |
+| `custom_api` (ratings, intro skip, plugins, API keys, settings) | Same Rust code, compiled for Android in `core/` |
+| libmpv player (`stremio_player`) | libmpv for Android, `Player.kt` speaks the same `mpv-*` messages |
+
+This folder lives inside the MyStremio repo, next to the Windows app in `windows/`. Plugins, themes, the web UI and the shell scripts are **not** copied here; every build takes them from `../windows`. The app has its own version, `mystremioVersion` in `gradle.properties`, and is released under the tag `android-v<version>`.
+
+Phone and TV are one app (one APK) with two interfaces. Android tells the app whether it runs on a TV (`FEATURE_LEANBACK`, `isTv` in `MainActivity.kt`), and the app then serves one of two sets of pages:
+
+- **Phone/tablet:** the Windows web UI with all plugins, plus `mobile.js` / `mobile.css` (touch, phone layout) in `app/src/main/assets/android/`. Android-only plugins live in `app/src/main/plugins/`.
+- **TV:** the interface of MyStremio for webOS, which is written for a remote control and weak TV chips. The build copies it from `../webos` (or set `MYSTREMIO_WEBOS`) and only reads it. `tv-shell.js` connects it to the app, so videos play through mpv like on the phone. The TV interface has no plugins and no themes: no Data Enrichment, Cast Overlay, Picture Settings, Anime4K or sleep timer there.
+
+Both use the same stremio-core, account, addons, player (`Player.kt`) and Rust API.
+
+Windows files are never edited for Android. The few Android-only changes (sleep timer options, the Anime4K default, TMDB error messages, one German text, one download less in the addon manager) are text replacements that `app/build.gradle.kts` applies to build copies (`patch(...)`); the build fails with a clear message if upstream changed such a line. The Rust `custom_api` is compiled from the Windows source unchanged.
+
+The web UI asks the shell what it can do (the handshake in `MainActivity.kt`). Android only reports its version, so the Windows-only settings of 3.0 (cache folder picker, own mpv config file, audio passthrough, interface size per monitor) are not shown; Interface Size falls back to Stremio's own, saved in the account.
+
+## Android behaviour
+
+- Player: pauses for calls and when another app starts playing, pauses when headphones are unplugged, answers headset / car / watch buttons (`PlaybackSession.kt`). Swipe up or down on the picture for brightness (left half) and volume (right half), double tap to seek.
+- The display is told the video's frame rate (`Player.matchFrameRate`), so 24 fps films run without the 60 Hz stutter where the screen can switch. A TV only changes its HDMI mode for this if *Match content frame rate* is set to *Always* in the TV's settings.
+- Android TV: a stream that mpv's own HTTPS cannot open is asked for again through Android's HTTPS (`HttpsRelay.kt`); seen on a 32-bit Mi TV, where the server dropped every handshake from mpv.
+- Android TV: the launcher's *Continue watching* row shows the app's Continue Watching titles (`WatchNext.kt`).
+- Android TV: what the webOS interface asks of an LG TV is answered by the app (`tv-shell.js`): the remote's media keys arrive as the LG ones (Play on a poster is quick play), Back, device info for *Settings › Help*, and the request service for skip times (`MainActivity.tvFetch`). As on webOS, torrent streams need the address of a PC running MyStremio under *Settings › Streaming server*.
+- Leaving the app while a video plays continues it in a picture-in-picture window, if the Picture in Picture plugin is enabled.
+- Downloads for watching without internet (phone and tablet, `Downloads.kt`, `downloads.js`): long-press a stream on a title's page and pick *Download* (the entry says why a stream can't be downloaded: torrents, links to sites, live playlists), or tap the download button at the top of the player; the player menu's *Download this video* downloads in the app too instead of saving to the phone's Downloads folder. Android's DownloadManager fetches the file into the app's own folder, so it carries on with the app closed and shows its progress as a notification ("Criminal Minds · S03E13 · Limelight"). The Downloads page (round arrow on the home screen, with a dot while something loads) groups downloads by title: a film is one row, a series one card that opens to its episodes by season. Without a network the app says so above the tab bar, links to the Downloads page, and opens it by itself when it starts offline. A downloaded stream always plays from its file, also when it is picked on its title's page.
+- Picture Settings is not offered: `Core.kt` removes it on phones, and the TV interface has no plugins. Its tone sliders reach mpv as renderer controls instead of a software filter (`eqOf` in `Player.kt`), so they also work on frames decoded straight to the GPU.
+- Not built: lock-screen / notification controls and playing on in the background (the app pauses when it leaves the screen).
+
+## Build
+
+One-time setup:
+
+1. Android Studio, with **SDK Manager → SDK Tools → NDK (Side by side)** installed.
+2. Rust (`rustup`), then:
+   ```
+   rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+   cargo install cargo-ndk
+   ```
+3. `git clone https://github.com/xAlphiiJr/MyStremio`, then open the `android` folder
+
+Then open the folder in Android Studio and press Run, or:
+
+```
+gradlew assembleDebug
+```
+
+The debug APKs land in `app/build/outputs/apk/debug/`, named `MyStremio-v<version>-<type>-debug.apk`: one per processor type (`arm64-v8a` for phones and current TVs, `armeabi-v7a` for older TV boxes, `x86_64` for emulators) and a larger `universal` one that runs everywhere.
+
+To get APKs to pass on, double-click `build-apk.bat`: it builds them and puts them into the folder `apk`, named `MyStremio-v<version>-<type>.apk`.
+
+## Release signing
+
+Release APKs are signed with a private key that must stay the same forever, or users cannot update. Create `keystore.properties` next to this README (it is git-ignored):
+
+```
+storeFile=mystremio-release.jks
+storePassword=...
+keyAlias=mystremio
+keyPassword=...
+```
+
+Without that file `gradlew assembleRelease` builds an unsigned APK.
+
+## Not on Android (yet)
+
+- Discord Rich Presence (it needs a Discord program on the same machine), tray
+- Windows plugins left out on purpose: Seek Buttons (replaced by the Android plugin *Double-Tap Seek*), SlashToSearch, Screensaver (a phone turns its screen off by itself); Picture Settings
+- Cache folder picker, own mpv config file, audio passthrough (see the handshake above)
+- Sleep timer: instead of sleep/shutdown it offers *Screen off* (pauses; the screen then turns off after the system timeout), *Do not disturb* and *Close*. Airplane mode cannot be switched by an app.
+- Built-in streaming server: use Debrid/Usenet streams, or point *Settings → Streaming server URL* at a PC running MyStremio
+- In-app updater: *Update now* on the Help page opens the releases page in the browser
+
+## License
+
+Bundles libmpv/FFmpeg (GPL-3.0-or-later via `dev.jdtech.mpv:libmpv`) and the Stremio web UI (GPL-2.0).

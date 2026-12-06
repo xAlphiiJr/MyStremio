@@ -1,0 +1,40 @@
+/* "Who's watching?": the profile picker and its PIN pad (profiles.js). A full-screen layer above the pages,
+   the side panel and the dialog, under the toast. Text and focusable things keep the safe area (96 / 56). */
+#profiles { position: absolute; z-index: 8; top: 0; left: 0; right: 0; bottom: 0; padding: 56px 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; animation: profiles-in .35s var(--ease); }
+/* The page colour at 92% in place of the desktop's blur. */
+#profiles::before { content: ""; position: absolute; z-index: -1; top: 0; left: 0; right: 0; bottom: 0; background: var(--bg); opacity: .92; }
+@keyframes profiles-in { from { opacity: 0; } }
+
+#profiles h1 { max-height: none; margin: 0 0 48px; font-size: 48px; line-height: 56px; font-weight: 500; text-align: center; }
+#profiles h2 { margin: 24px 0 32px; font-size: 36px; line-height: 44px; font-weight: 500; text-align: center; }
+#profiles .name { display: block; max-width: 100%; font-size: 28px; line-height: 40px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#profiles .msg { height: 32px; margin: 16px 0 0; font-size: 24px; line-height: 32px; color: var(--text-3); text-align: center; }
+
+/* Six tiles fill the safe area (6 x 288 = 1728); with more the row follows the focus. */
+#profiles .tiles { position: relative; width: 100%; overflow: hidden; text-align: center; white-space: nowrap; transition: opacity .2s; }
+#profiles .tile { display: inline-block; vertical-align: top; width: 264px; margin: 0 12px; padding: 20px 8px 16px; border-radius: var(--r-panel); background: none; text-align: center; cursor: pointer; }
+#profiles .tile small { display: block; height: 32px; font-size: 24px; line-height: 32px; color: var(--text-3); }
+#profiles .avatar { position: relative; display: block; width: 180px; height: 180px; margin: 0 auto 16px; border-radius: 50%; overflow: hidden; background: var(--pill); transition: transform .2s var(--ease); }
+/* The initial shows through when the profile has no picture or it does not load. */
+#profiles .avatar b { display: block; font-size: 48px; line-height: 180px; font-weight: 500; text-align: center; color: var(--text-2); }
+#profiles .avatar img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+#profiles .tile.on .avatar { box-shadow: 0 0 0 2px rgba(255, 255, 255, .5); }
+#profiles .tile:focus .avatar { transform: scale(1.05); }
+#profiles.busy .tiles { opacity: .64; }
+
+#profiles .pin { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
+#profiles .cells, #profiles .digits { display: flex; }
+#profiles .cells i { position: relative; width: 84px; height: 96px; margin: 0 8px; border-radius: var(--r-row); background: var(--pill); box-shadow: var(--edge); }
+#profiles .cells i.cur { background: var(--pill-on); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5); }
+#profiles .cells i.on::after { content: ""; position: absolute; left: 32px; top: 38px; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+#profiles .pin .msg { margin: 16px 0 24px; }
+#profiles .digits button { flex: none; width: 72px; height: 72px; margin: 0 8px; padding: 0; border-radius: 999px; background: var(--pill); box-shadow: var(--edge); font-size: 28px; line-height: 40px; font-weight: 600; cursor: pointer; }
+#profiles .digits button:focus { background: var(--pill-on); }
+#profiles .digits svg { display: block; width: 28px; height: 28px; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Settings > Account > a profile > Avatar: the dialog's grid of the 12 Stremio avatars, two rows of six. */
+#dialog .avatars { display: flex; justify-content: space-between; margin: 0 0 24px; }
+#dialog .av { flex: none; width: 120px; height: 120px; padding: 0; border-radius: 50%; overflow: hidden; background: var(--pill); cursor: pointer; transition: transform .2s var(--ease); }
+#dialog .av img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#dialog .av.on { box-shadow: 0 0 0 2px rgba(255, 255, 255, .5); }
+#dialog .av:focus { box-shadow: 0 0 0 4px #fff; transform: scale(1.06); }

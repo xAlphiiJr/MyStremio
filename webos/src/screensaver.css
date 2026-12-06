@@ -1,0 +1,25 @@
+/* Screensaver: over everything, on pure black (OLED: what is not picture is off). Two layers take turns;
+   the new one fades in over the old one. Times as in screensaver.js: 8000 ms a slide, 1800 ms fade. */
+#screensaver { position: absolute; z-index: 10; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; background: #000; cursor: none; animation: ss-in 1800ms ease both; }
+@keyframes ss-in { from { opacity: 0; } }
+@keyframes ss-zoom { from { transform: scale(1.06); } to { transform: scale(1); } }
+.ss-layer { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; background: #000; opacity: 0; }
+.ss-layer.top { z-index: 1; }
+.ss-layer.on { opacity: 1; transition: opacity 1800ms ease-in-out; }
+/* The zoom lasts from the start of the fade in to the end of the fade out. */
+.ss-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 18%; animation: ss-zoom 11600ms linear both; }
+.ss-layer::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(to top, #000 0%, rgba(0, 0, 0, .72) 14%, rgba(0, 0, 0, .26) 36%, rgba(0, 0, 0, 0) 68%),
+              linear-gradient(to right, rgba(0, 0, 0, .72) 0%, rgba(0, 0, 0, .52) 30%, rgba(0, 0, 0, .2) 56%, rgba(0, 0, 0, 0) 80%); }
+/* left and bottom come from screensaver.js, new for every slide. The text fades in the second half of the
+   cross-fade and out in the first, so two texts never overlap. */
+.ss-copy { position: absolute; z-index: 1; max-width: 816px; opacity: 0; }
+.ss-layer.on .ss-copy { opacity: 1; transition: opacity 900ms ease 900ms; }
+.ss-layer.out .ss-copy { opacity: 0; transition: opacity 900ms ease; }
+.ss-logo { display: block; max-width: 560px; max-height: 180px; object-fit: contain; object-position: left bottom; opacity: .92; }
+.ss-logo.ss-mark { width: 96px; height: 96px; }
+.ss-name { font-size: 48px; line-height: 56px; font-weight: 500; color: rgba(255, 255, 255, .92); }
+.ss-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin-top: 24px; font-size: 28px; line-height: 40px; color: var(--text-2); text-shadow: 0 1px 12px rgba(0, 0, 0, .45); }
+.ss-desc:empty { display: none; }
+.ss-facts { margin-top: 16px; font-size: 24px; line-height: 32px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-3); }
+.ss-facts span { margin-right: 24px; }
