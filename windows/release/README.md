@@ -6,7 +6,7 @@ One repo, three apps, each with its own version and its own tag prefix:
 |---|---|---|---|
 | Windows | `version` in `windows/stremio-shell/stremio-shell-ng-main/Cargo.toml` | `windows-v{version}` | `MyStremioSetup-v{version}_x64.exe`, `SHA256SUMS.txt` |
 | Android | `mystremioVersion` in `android/gradle.properties` | `android-v{version}` | the APKs from `android/build-apk.bat` |
-| webOS | `version` in `webos/appinfo.json` | `webos-v{version}` | the `.ipk` from `npm run package` in `webos/` |
+| webOS | `version` in `webos/appinfo.json` | `webos-v{version}` | `MyStremio-webOS-v{version}.ipk` from `npm run package` in `webos/` |
 
 Only **Windows** releases are marked **"Set as the latest release"** on GitHub. Untick it for Android and webOS releases, so the README's "latest release" link and badge keep pointing at Windows.
 

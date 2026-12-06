@@ -6,6 +6,6 @@
     "build": "node build.js",
     "test": "node --test",
     "simulator": "node build.js && ares-launch -s 26 build/app",
-    "package": "node build.js && ares-package --no-minify build/app build/service -o build"
+    "package": "node build.js && ares-package --no-minify build/app build/service -o build && node -e \"const fs=require('fs'),v=require('./appinfo.json').version;fs.renameSync('build/com.xalphiijr.mystremio_'+v+'_all.ipk','build/MyStremio-webOS-v'+v+'.ipk')\""
   }
 }

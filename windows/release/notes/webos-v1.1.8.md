@@ -1,6 +1,6 @@
 Title: MyStremio for webOS 1.1.8
 Tag: webos-v1.1.8 (Set as the latest release: OFF)
-Assets: webos/build/com.xalphiijr.mystremio_1.1.8_all.ipk
+Assets: webos/build/MyStremio-webOS-v1.1.8.ipk
 
 ---
 
@@ -11,4 +11,4 @@ Assets: webos/build/com.xalphiijr.mystremio_1.1.8_all.ipk
 •Skip Intro with autoskip, ratings, Enhanced Covers and per-series audio and subtitle memory
 •Profiles with PIN, screensaver and Stremio login with sync
 
-Install with the Homebrew Channel or `ares-install com.xalphiijr.mystremio_1.1.8_all.ipk`.
+Install with the Homebrew Channel or `ares-install MyStremio-webOS-v1.1.8.ipk`.
