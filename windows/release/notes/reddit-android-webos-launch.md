@@ -158,7 +158,7 @@ The Windows app got a small update alongside:
 - Android 1.3.2: https://github.com/xAlphiiJr/MyStremio/releases/tag/android-v1.3.2
 - webOS 1.1.8: https://github.com/xAlphiiJr/MyStremio/releases/tag/webos-v1.1.8
 
-MyStremio started as a fun personal project and keeps growing step by step, a lot of it thanks to your suggestions in the last posts. If you find a bug or have an idea, open an issue or drop a comment here. And if you'd like to support the work, a small tip on [Ko-fi](https://ko-fi.com/xalphiijr) is very much appreciated! <3
+MyStremio started as a fun personal project, is built with the help of AI and keeps growing step by step, a lot of it thanks to your suggestions in the last posts. If you find a bug or have an idea, open an issue or drop a comment here. And if you'd like to support the work, a small tip on [Ko-fi](https://ko-fi.com/xalphiijr) is very much appreciated! <3
 
 *MyStremio is an independent community project and is not affiliated with official Stremio. Huge thanks to Stremio, REVENGE977 (stremio-enhanced), Fxy6969 (Glass Theme), allecsc (Stremio-Kai), bloc97 (Anime4K), TheIntroDB and IntroDB.*
 ```

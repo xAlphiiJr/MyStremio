@@ -73,6 +73,6 @@ Each app has its own version and its own release tag (`windows-v…`, `android-v
 
 ## Support and feedback
 
-MyStremio started as a fun personal project and grows step by step. If you find a bug or have an idea, please [open an issue](https://github.com/xAlphiiJr/MyStremio/issues). If you would like to support the work, a small tip on [Ko-fi](https://ko-fi.com/xalphiijr) is very much appreciated.
+MyStremio started as a fun personal project, is built with the help of AI and grows step by step. If you find a bug or have an idea, please [open an issue](https://github.com/xAlphiiJr/MyStremio/issues). If you would like to support the work, a small tip on [Ko-fi](https://ko-fi.com/xalphiijr) is very much appreciated.
 
 MyStremio builds on the work of [Stremio](https://github.com/Stremio), [REVENGE977/stremio-enhanced](https://github.com/REVENGE977/stremio-enhanced), [Fxy6969/Stremio-Glass-Theme](https://github.com/Fxy6969/Stremio-Glass-Theme), [allecsc/Stremio-Kai](https://github.com/allecsc/Stremio-Kai), [bloc97/Anime4K](https://github.com/bloc97/Anime4K), [TheIntroDB](https://theintrodb.org/) and [IntroDB](https://introdb.app/). See [LICENSE](LICENSE).
