@@ -26,3 +26,7 @@ windows/stremio-shell/stremio-shell-ng-main/webui/mystremio-preboot.js
 *.keystore
 keystore.properties
 local.properties
+
+# Tests stay on this PC only, never on GitHub
+webos/test/
+android/app/src/test/

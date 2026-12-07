@@ -8,6 +8,8 @@ One repo, three apps, each with its own version and its own tag prefix:
 | Android | `mystremioVersion` in `android/gradle.properties` | `android-v{version}` | the APKs from `android/build-apk.bat` |
 | webOS | `version` in `webos/appinfo.json` | `webos-v{version}` | `MyStremio-webOS-v{version}.ipk` from `npm run package` in `webos/` |
 
+Release notes live per app: `windows/release/notes/`, `android/release/notes/`, `webos/release/notes/`. Notes covering several apps (like the Reddit launch post) stay in `windows/release/notes/`.
+
 Only **Windows** releases are marked **"Set as the latest release"** on GitHub. Untick it for Android and webOS releases, so the README's "latest release" link and badge keep pointing at Windows.
 
 Installer binaries (`.exe`, `.zip`, `.apk`, `.ipk`) are gitignored and must not be committed. `SHA256SUMS.txt` in the repo is only a convenience copy for developers: the **in-app updater reads it from the GitHub Release assets**, not from the source tree.
