@@ -15,18 +15,41 @@
   var restTimer = 0, lifted = false, soundWarned = false;
 
   // Tracks of the file (languages, codecs): stremio-video's WebOsVideo asks a streaming server on the TV itself
-  // for them, and none runs there. With a server set up in the app (the PC's), that one request goes to it.
-  // shortcut: without a PC streaming server the subtitles inside MKV files stay unlisted and audio codecs unknown; serve /tracks from the app's own service to lift that.
+  // for them, and none runs there. With a server set up in the app (the PC's), that one request goes to it;
+  // without one, the app's webOS service reads them from the head of the file (service/mkv.js).
   var TRACKS = 'http://127.0.0.1:11470/tracks/', tracksBase = null, fileTracks = [], plainFetch = window.fetch;
   window.fetch = function (input, init) {
-    if (!tracksBase || typeof input !== 'string' || input.indexOf(TRACKS) !== 0) return plainFetch.apply(window, arguments);
+    if (typeof input !== 'string' || input.indexOf(TRACKS) !== 0) return plainFetch.apply(window, arguments);
     var r = route;
+    if (!tracksBase) return fileTrackList(decodeURIComponent(input.slice(TRACKS.length))).then(function (list) {
+      if (opened && route === r) { fileTracks = list; autoAudio(); }
+      return new Response(JSON.stringify(list), { headers: { 'content-type': 'application/json' } });
+    });
     return plainFetch.call(window, tracksBase + 'tracks/' + input.slice(TRACKS.length), init).then(function (response) {
       // The codecs are kept: the TV's own track list has none, and the audio choice needs them.
       response.clone().json().then(function (list) { if (opened && route === r && Array.isArray(list)) { fileTracks = list; autoAudio(); } }).catch(function () {});
       return response;
     });
   };
+  /**
+   * The tracks of a file in the shape of a streaming server's /tracks, from the app's webOS service, in file order.
+   */
+  function fileTrackList(url) {
+    return new Promise(function (resolve, reject) {
+      if (!window.webOS || !window.webOS.service) return reject(new Error('not a TV'));
+      window.webOS.service.request('luna://com.xalphiijr.mystremio.service', {
+        method: 'mkvTracks',
+        parameters: { url: url },
+        onSuccess: function (res) {
+          var list = res && res.returnValue !== false && Array.isArray(res.tracks) ? res.tracks : null;
+          if (!list) return reject(new Error((res && res.errorText) || 'no track list'));
+          // Matroska's codec ids without "S_": picture subtitles become "HDMV/PGS" and "VOBSUB", which WebOsVideo leaves out (the TV cannot draw them).
+          resolve(list.map(function (t, i) { return { id: i, type: t.type, lang: t.lang, label: t.label, codec: t.type === 'text' ? t.codec.replace(/^S_/, '') : t.codec }; }));
+        },
+        onFailure: function (e) { reject(new Error(e && e.errorText)); },
+      });
+    });
+  }
 
   function status(text) { $('pstatus').textContent = text || ''; }
   function setProp(name, value) { if (video) video.dispatch({ type: 'setProp', propName: name, propValue: value }); }
@@ -54,10 +77,22 @@
   /** Subtitles stand above the display while it is up, not behind its buttons. */
   function liftSubtitles() {
     var up = !$('osd').classList.contains('hide');
-    if (!manifest || up === lifted) return;
+    // The TV draws the subtitles itself in five steps of position only, so there they stay put rather than jump.
+    if (!manifest || up === lifted || /WebOs/i.test(manifest.name)) return;
     lifted = up;
-    // The TV's own subtitle drawing (WebOsVideo) knows no position above 20 %.
-    setProp('subtitlesOffsetMinimum', !up ? 0 : /WebOs/i.test(manifest.name) ? 20 : 25);
+    setProp('subtitlesOffsetMinimum', !up ? 0 : 25);
+  }
+  /**
+   * A subtitle setting as the TV's own renderer (tracks of the file) takes it. Its sizes are five steps and WebOsVideo
+   * puts 75 % and 100 % on the same one: 75 % and less get the smallest. Its positions end at 20 %: WebOsVideo drops
+   * anything higher to the bottom. Its background takes only names from WebOsVideo's colour table.
+   */
+  function forTv(name, value) {
+    if (!manifest || !/WebOs/i.test(manifest.name)) return value;
+    if (name === 'subtitlesSize' && value <= 75) return 25;
+    if (name === 'subtitlesOffset') return Math.min(value, 20);
+    if (name === 'subtitlesBackgroundColor') return /00$/.test(String(value)) ? 'rgba(0, 0, 0, 0)' : '#000000FF';
+    return value;
   }
   /** OLED: a paused picture keeps the display in one place, so after half a minute it steps back to 40 %. Any key brings it back. */
   function wake() {
@@ -360,8 +395,8 @@
       manifest = m;
       m.props.forEach(function (p) { video.dispatch({ type: 'observeProp', propName: p }); });
       // Subtitle look from the Stremio settings, for tracks of the file and tracks from addons alike.
-      [['Size', s.subtitlesSize], ['Offset', s.subtitlesOffset], ['TextColor', s.subtitlesTextColor], ['BackgroundColor', s.subtitlesBackgroundColor]]
-        .forEach(function (p) { if (p[1] != null) { setProp('subtitles' + p[0], p[1]); setProp('extraSubtitles' + p[0], p[1]); } });
+      [['Size', s.subtitlesSize], ['Offset', s.subtitlesOffset], ['TextColor', s.subtitlesTextColor], ['BackgroundColor', s.subtitlesBackgroundColor], ['Opacity', app.pref('subsOpacity')]]
+        .forEach(function (p) { if (p[1] != null) { setProp('subtitles' + p[0], forTv('subtitles' + p[0], p[1])); setProp('extraSubtitles' + p[0], p[1]); } });
       liftSubtitles();
       sendSubtitles();
     });
@@ -396,10 +431,17 @@
       remember('audio', tracks.filter(function (t) { return t.id === id; })[0]);
     });
   }
-  // The look of the subtitles (the settings under Settings > Player), changed while watching. OK on a line
-  // steps to its next value. `look` holds what was changed here: the settings come back from the core a moment later.
-  var SIZES = [75, 100, 125, 150, 175, 200], OFFSETS = [0, 5, 10, 15, 20, 30, 40], look = {};
+  // The look of the subtitles (the settings under Settings > Player), changed while watching. Size and position are
+  // sliders; OK on another line steps to its next value. `look` holds what was changed here: the settings come back from the core a moment later.
+  var look = {};
   function applyBold() { $('pvideo').classList.toggle('bold', !!Object.assign({}, app.settings(), look).subtitlesBold); }
+  function setLook(name, value) {
+    look[name] = value;
+    app.updateSettings(look);
+    // For tracks of the file and tracks from addons alike.
+    setProp(name, forTv(name, value));
+    setProp('extraS' + name.slice(1), value);
+  }
   function stepLook(key) {
     var s = Object.assign({}, app.settings(), look);
     if (key === 'bold') {
@@ -407,17 +449,9 @@
       app.updateSettings(look);
       return applyBold();
     }
-    var after = function (list, now) { return list[(list.indexOf(now) + 1) % list.length]; };
-    var name = { size: 'subtitlesSize', offset: 'subtitlesOffset', colour: 'subtitlesTextColor', background: 'subtitlesBackgroundColor' }[key];
-    var value = key === 'size' ? after(SIZES, s.subtitlesSize || 100)
-      : key === 'offset' ? after(OFFSETS, s.subtitlesOffset || 0)
-      : key === 'colour' ? after(app.colours.map(function (c) { return c[0]; }), String(s.subtitlesTextColor).toUpperCase())
-      : /00$/.test(String(s.subtitlesBackgroundColor)) ? '#000000B3' : '#00000000';
-    look[name] = value;
-    app.updateSettings(look);
-    // For tracks of the file and tracks from addons alike.
-    setProp(name, value);
-    setProp('extraS' + name.slice(1), value);
+    var colours = app.colours.map(function (c) { return c[0]; });
+    if (key === 'colour') setLook('subtitlesTextColor', colours[(colours.indexOf(String(s.subtitlesTextColor).toUpperCase()) + 1) % colours.length]);
+    else setLook('subtitlesBackgroundColor', /00$/.test(String(s.subtitlesBackgroundColor)) ? '#000000B3' : '#00000000');
   }
   function subtitlesMenu(focus) {
     var wanted = app.settings().subtitlesLanguage;
@@ -425,14 +459,21 @@
     var inFile = (props.subtitlesTracks || []).slice().sort(first), fromAddons = (props.extraSubtitlesTracks || []).slice().sort(first).slice(0, 60);
     // The look first: under a long list of tracks nobody finds it.
     var s = Object.assign({}, app.settings(), look), colour = String(s.subtitlesTextColor).toUpperCase();
+    var top = props.selectedSubtitlesTrackId && manifest && /WebOs/i.test(manifest.name) ? 20 : 40;
     var list = [{ heading: 'Look' },
-      { label: 'Size', note: (s.subtitlesSize || 100) + ' %', value: 'size' },
-      { label: 'Position', note: (s.subtitlesOffset || 0) + ' % from the bottom', value: 'offset' },
+      { label: 'Size', slider: { value: s.subtitlesSize || 100, min: 50, max: 200, step: 25, text: function (n) { return n + ' %'; },
+        pick: function (n) { setLook('subtitlesSize', n); } } },
+      // The TV draws the tracks of the file no higher than 20 %.
+      { label: 'Position', slider: { value: Math.min(s.subtitlesOffset || 0, top), min: 0, max: top, step: 5, text: function (n) { return n + ' % from the bottom'; },
+        pick: function (n) { setLook('subtitlesOffset', n); } } },
+      { label: 'Opacity', slider: { value: app.pref('subsOpacity'), min: 20, max: 100, step: 10, text: function (n) { return n + ' %'; },
+        pick: function (n) { app.setPref('subsOpacity', n); setProp('subtitlesOpacity', n); setProp('extraSubtitlesOpacity', n); } } },
       { label: 'Colour', note: ((app.colours.filter(function (c) { return c[0] === colour; })[0] || [])[1] || 'Custom'), value: 'colour' },
-      { label: 'Background', note: /00$/.test(String(s.subtitlesBackgroundColor)) ? 'Off' : 'On', value: 'background' },
-      { label: 'Bold', note: s.subtitlesBold ? 'On' : 'Off', value: 'bold' },
-      { heading: 'Track' },
-      { label: 'Off', value: { off: true }, on: !props.selectedSubtitlesTrackId && !props.selectedExtraSubtitlesTrackId }];
+      { label: 'Background', note: /00$/.test(String(s.subtitlesBackgroundColor)) ? 'Off' : 'On', value: 'background' }];
+    // The TV draws the tracks of the file itself and has no bold.
+    if (!props.selectedSubtitlesTrackId) list.push({ label: 'Bold', note: s.subtitlesBold ? 'On' : 'Off', value: 'bold' });
+    list.push({ heading: 'Track' },
+      { label: 'Off', value: { off: true }, on: !props.selectedSubtitlesTrackId && !props.selectedExtraSubtitlesTrackId });
     if (inFile.length) list.push({ heading: 'In the file' });
     inFile.forEach(function (t) { list.push({ label: trackLabel(t), value: { file: t.id }, on: t.id === props.selectedSubtitlesTrackId }); });
     if (fromAddons.length) list.push({ heading: 'From addons' });

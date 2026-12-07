@@ -63,6 +63,7 @@
     options: { introdb: true, theintrodb: true, aniskip: true, groupByAddon: true, mergeDebrid: true },
     autoskipDelay: 10, // seconds AutoSkip counts down before it skips; 0 = at once
     dim: 0, // Dim: how much the player darkens the picture, in percent
+    subsOpacity: 100, // how opaque the subtitles are, in percent (the player's Subtitles menu)
     screensaver: 5, // minutes without input until the screensaver starts; 0 = off
   };
   // Kept per profile: the admin and an account without profiles use 'mystremio.tv', a member 'mystremio.tv.<profileId>'.
@@ -158,7 +159,7 @@
     var at = menuItems.map(function (it) { return it.value; }).indexOf(focusValue);
     if (!(focusValue !== undefined && N.focus($('menu').querySelector('[data-i="' + at + '"]'))) && !N.focus($('menu').querySelector('button.on'))) N.first($('menu'));
   }
-  /** A slider in the side panel: { label, slider: { value, min, max, step, text(value) } }; pick(value) gets each new value. */
+  /** A slider in the side panel: { label, slider: { value, min, max, step, text(value), pick } }; its own pick, else the panel's, gets each new value. */
   function sliderInner(it) {
     var s = it.slider, pct = (s.value - s.min) / (s.max - s.min) * 100;
     return '<span>' + esc(it.label) + '</span><em>' + esc(s.text(s.value)) + '</em><i><b style="width:' + pct + '%"></b></i>';
@@ -170,7 +171,7 @@
     s.value = value;
     el.innerHTML = sliderInner(it);
     el.setAttribute('aria-valuenow', value);
-    menuPick(value);
+    (s.pick || menuPick)(value);
   }
   /** Left/right and the Magic Remote's wheel move a focused slider one step; true when the key was used. */
   function sliderKey(key, e) {
@@ -1498,7 +1499,8 @@
     var min = t / 60000;
     return [t, t === null ? 'Never' : !t ? 'Every start' : min < 60 ? 'After ' + min + ' minutes' : min === 60 ? 'After 1 hour' : 'After 1 day'];
   });
-  var COLOURS = [['#FFFFFFFF', 'White'], ['#FFFF00FF', 'Yellow'], ['#00FFFFFF', 'Cyan'], ['#00FF00FF', 'Green']];
+  // Only colours the TV's own subtitle renderer (tracks of the file) can draw too: it has no cyan.
+  var COLOURS = [['#FFFFFFFF', 'White'], ['#FFFF00FF', 'Yellow'], ['#00FF00FF', 'Green']];
   var SEGMENTS = [['intro', 'Intro'], ['recap', 'Recap'], ['credits', 'Credits'], ['preview', 'Preview']];
   // [pref, name as on the other platforms, what it does on the TV]
   var PLUGINS = [
@@ -1581,7 +1583,7 @@
         right = group('Subtitles', line('subtitles-size', 'subtitles-size', 'Size', '', (s.subtitlesSize || 100) + ' %') +
           line('subtitles-colour', 'subtitles-colour', 'Colour', '', label(COLOURS, String(s.subtitlesTextColor).toUpperCase())) +
           line('subtitles-background', 'subtitles-background', 'Background', 'A dark box behind the text.', !/00$/.test(String(s.subtitlesBackgroundColor))) +
-          line('subtitles-bold', 'subtitles-bold', 'Bold subtitles', '', !!s.subtitlesBold)) +
+          line('subtitles-bold', 'subtitles-bold', 'Bold subtitles', 'Subtitles from addons only.', !!s.subtitlesBold)) +
           group('Playback', line('seek', 'seek', 'Seek step', 'How far left and right jump in the player.', (s.seekTimeDuration || 10000) / 1000 + ' s') +
           line('binge', 'binge', 'Next episode', 'Play the next episode when one ends.', !!s.bingeWatching));
       } else if (settingsCat === 'server') {
@@ -1654,7 +1656,7 @@
       else if (act === 'subtitles-language') pickLanguage('Subtitles', 'subtitlesLanguage', true, pref('favSubs'));
       else if (act === 'fav-audio') pickMany('Favourite audio languages', LANGUAGES, 'favAudio', undefined, 6);
       else if (act === 'fav-subs') pickMany('Favourite subtitle languages', LANGUAGES, 'favSubs', undefined, 6);
-      else if (act === 'subtitles-size') pick('Subtitles size', [75, 100, 125, 150, 175, 200].map(function (n) { return [n, n + ' %']; }), s.subtitlesSize, function (n) { updateSettings({ subtitlesSize: n }); });
+      else if (act === 'subtitles-size') pick('Subtitles size', [50, 75, 100, 125, 150, 175, 200].map(function (n) { return [n, n + ' %']; }), s.subtitlesSize, function (n) { updateSettings({ subtitlesSize: n }); });
       else if (act === 'subtitles-colour') pick('Subtitles colour', COLOURS, String(s.subtitlesTextColor).toUpperCase(), function (c) { updateSettings({ subtitlesTextColor: c }); });
       else if (act === 'subtitles-background') updateSettings({ subtitlesBackgroundColor: /00$/.test(String(s.subtitlesBackgroundColor)) ? '#000000B3' : '#00000000' });
       else if (act === 'seek') pick('Seek step', [5, 10, 15, 30].map(function (n) { return [n * 1000, n + ' s']; }), s.seekTimeDuration, function (n) { updateSettings({ seekTimeDuration: n }); });
