@@ -14,7 +14,7 @@ This guide walks you through installing MyStremio on an LG TV with webOS, using 
 4. [Connect the PC to the TV](#4-connect-the-pc-to-the-tv)
 5. [Install and launch MyStremio](#5-install-and-launch-mystremio)
 6. [The TV's IP address changed](#6-the-tvs-ip-address-changed)
-7. [Keep Developer Mode alive (50 hour timer)](#7-keep-developer-mode-alive-50-hour-timer)
+7. [Keep Developer Mode alive (1000 hour timer)](#7-keep-developer-mode-alive-1000-hour-timer)
 8. [Update MyStremio](#8-update-mystremio)
 9. [Uninstall](#9-uninstall)
 10. [Troubleshooting](#10-troubleshooting)
@@ -173,14 +173,14 @@ ares-novacom --device tv --getkey
 
 ---
 
-## 7. Keep Developer Mode alive (50 hour timer)
+## 7. Keep Developer Mode alive (1000 hour timer)
 
-Developer Mode only runs for a limited session (about **50 hours**). The remaining time is shown in the Developer Mode app.
+A Developer Mode session lasts **1000 hours** (about 41 days). The remaining time is shown in the Developer Mode app.
 
-- **To extend:** open the **Developer Mode** app and press **Extend**. This resets the timer. Do this every day or two.
+- **To extend:** open the **Developer Mode** app and press **Extend**. This resets the timer to 1000 hours. Doing it once every few weeks is enough.
 - **If it runs out:** Developer Mode turns off and sideloaded apps like MyStremio are removed. Turn Dev Mode on again (section 2) and reinstall (section 5). If the TV's IP changed in the meantime, see section 6 first.
 
-> 💡 Set yourself a reminder, or extend the timer whenever you open MyStremio.
+> 💡 Set yourself a monthly reminder to press **Extend**.
 
 ---
 
