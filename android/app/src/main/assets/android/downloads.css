@@ -1,5 +1,5 @@
 /*
- * Downloads (downloads.js): the entry in a stream's long-press menu, the player's button, the button on the
+ * Downloads (downloads.js): the entry in a stream's long-press menu, the button on the
  * home screen, the Downloads page and the offline bar. Sizes and colours are the tokens of mobile.css, so it
  * follows the rest of the app; the page's header uses mobile.css's own .mp-icon-btn and .mp-page-title.
  */
@@ -9,42 +9,6 @@
 .mdl-menu-option[data-state="blocked"] {
   opacity: 0.45;
   pointer-events: none;
-}
-
-/* ---- Player: round button at the top right, across from Back ---- */
-
-.mdl-player {
-  position: absolute;
-  z-index: 2;
-  top: calc(var(--mp-safe-top, 0px) + 8px);
-  right: calc(var(--mp-safe-right, 0px) + 16px);
-  width: var(--mp-ctl);
-  height: var(--mp-ctl);
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  /* The player's own back button: over a dark picture the dark disc of the other pages cannot be seen. */
-  background: rgba(255, 255, 255, 0.18);
-  color: #fff;
-}
-.mdl-player[hidden] { display: none; }
-.mdl-player svg { position: relative; width: 20px; height: 20px; fill: currentColor; }
-/* While it downloads, a ring around the button fills up. */
-.mdl-player i {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  pointer-events: none;
-}
-.mdl-player[data-state="running"] i {
-  background: conic-gradient(#fff var(--mdl-progress, 0%), rgba(255, 255, 255, 0.18) 0);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
-}
-html.mystremio-phone:not(#mp):not(#mp) nav[class*="nav-bar-layer"]:has(> .mdl-player:not([hidden])) h2[class*="title-"] {
-  padding-right: calc(var(--mp-ctl) + 24px) !important;
 }
 
 /* ---- Home screen: third round button of the top row, left of search and profile ---- */
@@ -121,28 +85,6 @@ html.mystremio-phone.mdl-offline-now:not(.mdl-on):not([data-mp-route="player"]):
 @media (orientation: landscape) and (min-width: 600px) {
   html.mystremio-phone.mdl-offline-now .mdl-offline-bar { bottom: calc(var(--mp-safe-bottom, 0px) + 12px) !important; }
 }
-
-/* ---- A short note (player) ---- */
-
-.mdl-toast {
-  position: fixed;
-  z-index: 400;
-  left: 50%;
-  bottom: calc(var(--mp-safe-bottom, 0px) + 96px);
-  transform: translate(-50%, 8px);
-  max-width: calc(100vw - 2 * var(--mp-pad));
-  padding: 10px 16px;
-  border-radius: 20px;
-  background: var(--mp-glass);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-  color: #fff;
-  font-size: var(--mp-fs-small);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s, transform 0.2s;
-}
-.mdl-toast.on { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---- The page ---- */
 

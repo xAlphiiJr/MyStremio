@@ -144,7 +144,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 # MyStremio core: swap in the board-pages-patched wasm (built by build-stremio-core-web.ps1).
-# Same wasm-bindgen ABI as the stock 0.67.3 package, so its JS glue stays as is.
+# Same wasm-bindgen ABI as the stock 0.67.3 package; only the closure shim names in its glue change.
 $CoreWasm = Join-Path $ProjectRoot "patches\stremio-core-web\stremio_core_web_bg.wasm"
 $CorePkg = Join-Path $WebUiRoot "node_modules\@stremio\stremio-core-web"
 if (-not (Test-Path $CoreWasm)) { throw "Missing patched core wasm: $CoreWasm" }
@@ -153,6 +153,17 @@ if ($CoreVersion -ne "0.67.3") { throw "Patched core wasm is for 0.67.3, install
 # Remove first: pnpm hard-links package files from its global store, overwriting in place would corrupt it.
 Remove-Item (Join-Path $CorePkg "stremio_core_web_bg.wasm") -Force
 Copy-Item $CoreWasm (Join-Path $CorePkg "stremio_core_web_bg.wasm")
+# The patched wasm exports its closure shims under other hashed names: rename them in the glue.
+$Invokes = Get-Content (Join-Path $ProjectRoot "patches\stremio-core-web\closure-invokes.json") -Raw | ConvertFrom-Json
+$GluePath = Join-Path $CorePkg "stremio_core_web.js"
+$Glue = Get-Content $GluePath -Raw
+foreach ($m in [regex]::Matches($Glue, 'function (wasm_bindgen__convert__closures_____invoke__h[0-9a-f]{16})\(([^)]*)\)')) {
+    $Wanted = $Invokes.([string]$m.Groups[2].Value.Split(',').Count)
+    if (-not $Wanted) { throw "No patched closure shim for $($m.Groups[1].Value)" }
+    $Glue = $Glue.Replace($m.Groups[1].Value, $Wanted)
+}
+Remove-Item $GluePath -Force
+[System.IO.File]::WriteAllText($GluePath, $Glue)
 
 # The shell serves the bundle locally and updates it with the app, so the web UI must not self-update.
 $env:SERVICE_WORKER_DISABLED = "true"

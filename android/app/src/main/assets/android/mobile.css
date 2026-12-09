@@ -465,6 +465,15 @@ html.mystremio-phone:not(#mp):not(#mp) div[class^="dropdown-"][class*=" open-"]:
   border-radius: 2px;
   background: rgba(255, 255, 255, 0.25);
 }
+/* Stremio 5.2 opens settings lists in a popup box laid under the field (portal-menu). Its backdrop blur
+   made that box the sheet's containing block and its overflow clipped it, so the list opened invisibly. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="portal-menu"]:has(> div[class^="dropdown-"][class*=" open-"]) {
+  overflow: visible !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: none !important;
+  box-shadow: none !important;
+}
 /* A sheet covers the whole screen, bars included. Three things above it would trap it: the catalog's containment
    and the filter dialog's blur each turn "fixed" into "fixed inside this box", and the page content is stacked
    under the bars. All three are lifted only while a sheet is open. */
@@ -510,6 +519,36 @@ html.mystremio-phone:not(#mp):not(#mp) [class*="selectable-inputs-modal"] [class
 /* The dialog's X stood above the list that a select opens. */
 html.mystremio-phone:not(#mp):not(#mp) [class*="selectable-inputs-modal"]:has(div[class^="dropdown-"][class*=" open-"]) [class*="close-button-container"] {
   display: none !important;
+}
+/* The web UI's own bottom sheet (Discover filters): opaque like the sheets above, and over the tab bar, not under it.
+   The route sits in its own stacking context at z 0, so the sheet could never rise above the bar at z 40. */
+html.mystremio-phone:not(#mp):not(#mp):has([class*="bottom-sheet-"][class*="open-"]) #stremio-custom-nav-transition-host {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="bottom-sheet-"] > [class*="container-"] {
+  background: rgb(28, 28, 28) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  padding-bottom: var(--mp-safe-bottom, 0px) !important;
+  box-sizing: border-box !important;
+}
+/* Add addon dialog: 28px padding on both sides of the field plus 28px above the buttons left a 56px hole under it. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="add-addon-modal-container"] [class*="body-container"] {
+  padding: 8px 0 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="add-addon-modal-container"] [class*="buttons-container"] {
+  margin: 20px 0 !important;
+}
+/* "Show More" under the description: its label lined up 10px right of the text above it. */
+html.mystremio-phone:not(#mp):not(#mp) [class^="details-"] div[class^="hero-"] > [class^="hero-"] > [class^="more-"] {
+  margin-left: -10px !important;
+}
+/* The sheet's "Done" button was white text on a white pill. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="bottom-sheet-"] [class*="footer-"] button {
+  background: #fff !important;
+  color: rgb(20, 20, 20) !important;
+  font-weight: 600 !important;
 }
 @keyframes mp-sheet-in {
   from { transform: translateY(40px); opacity: 0; }
@@ -2159,11 +2198,26 @@ html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-panel {
   padding: 0 !important;
   border-top: 1px solid var(--mp-line) !important;
 }
+/* "Restore original catalogs" is a direct child of the panel: same pill and 12px rhythm as the patch buttons. */
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-panel > .mystremio-am-textbtn {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 36px !important;
+  margin: 12px 0 !important;
+  padding: 6px 10px !important;
+  border-radius: 18px !important;
+  font-size: 13px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-patches + .mystremio-am-textbtn {
+  margin-top: 0 !important;
+}
 html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-patches {
   display: flex !important;
   flex-wrap: wrap !important;
   gap: 8px !important;
   padding: 12px 0 !important;
+  margin-bottom: 0 !important;
 }
 html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-patches > button {
   flex: 1 1 calc(50% - 4px) !important;
@@ -2354,11 +2408,16 @@ html.mystremio-phone:not(#mp):not(#mp) [class*="intro-container"] {
 
 /* =========================== Player =========================== */
 
-/* Video is edge to edge; controls keep clear of the camera cutout. */
+/* Video is edge to edge; controls keep clear of the camera cutout by the same amount on both sides, so
+   they stay centred on the screen like in the streaming apps (only the cutout's side had the inset, which
+   pushed the whole bar off centre). */
+html.mystremio-phone:not(#mp):not(#mp) {
+  --mp-player-x: max(16px, var(--mp-safe-left, 0px), var(--mp-safe-right, 0px));
+}
 html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="control-bar-container"],
 html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="nav-bar-layer"] {
-  padding-left: max(16px, var(--mp-safe-left, 0px)) !important;
-  padding-right: max(16px, var(--mp-safe-right, 0px)) !important;
+  padding-left: var(--mp-player-x) !important;
+  padding-right: var(--mp-player-x) !important;
 }
 /* Volume is on the device buttons and on the swipe gesture; mute stays as a button. */
 html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"]  [class*="volume-slider"] {
@@ -2506,8 +2565,8 @@ html.mystremio-phone:not(#mp):not(#mp) :is(#mystremio-anime4k-panel, #mystremio-
   width: calc(min(340px, 62vw) / 1.5) !important;
   padding: 10px !important;
 }
-/* The "..." button and its menu (copy stream link, download in the browser): downloads have their own button
-   at the top right. The button has no name; its icon (more-horizontal) is how it is found. */
+/* The "..." button and its menu (copy stream link, download in the browser): downloads start from a stream's
+   long-press menu on the title's page. The button has no name; its icon (more-horizontal) is how it is found. */
 html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="control-bar-button-"]:has(> svg > path[d^="M293.6 256c0-7.435"]),
 html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="options-menu-container"] {
   display: none !important;
@@ -2523,7 +2582,7 @@ html.mystremio-phone:not(#mp):not(#mp) #mystremio-pip-btn svg svg path:last-chil
 /* Skip intro / recap / credits: bottom left. Right above the seek bar while the controls are up, down in
    the corner while they are hidden; it travels with them. */
 html.mystremio-phone:not(#mp):not(#mp) :is(.tidb-skip-btn, #tidb-active-btn) {
-  left: max(27px, calc(var(--mp-safe-left, 0px) + 11px)) !important;
+  left: calc(var(--mp-player-x) + 11px) !important;
   right: auto !important;
   bottom: 118px !important;
   top: auto !important;
@@ -2617,8 +2676,12 @@ html.mystremio-phone:not(#mp):not(#mp) [class*="selectable-inputs-container"] > 
 html.mystremio-phone:not(#mp):not(#mp)[data-mp-route="player"] [class*="horizontal-nav-bar-container"] {
   background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0)) !important;
   background-color: transparent !important;
-  padding-left: var(--mp-safe-left, 0px) !important;
-  padding-right: var(--mp-safe-right, 0px) !important;
+  /* The back button lines up with the control bar's left end (Player, --mp-player-x). */
+  padding-left: var(--mp-player-x) !important;
+  padding-right: var(--mp-player-x) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp):not(#mp)[data-mp-route="player"] [class*="player-container"] [class*="back-button"] {
+  margin-left: 0 !important;
 }
 html.mystremio-phone:not(#mp):not(#mp)[data-mp-route="player"] [class*="horizontal-nav-bar-container"] [class*="title"] {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8) !important;

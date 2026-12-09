@@ -180,7 +180,7 @@ body.posters-l { --cw: 240px; }
 .card:focus span { color: #fff; }
 .card i { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 8px; border-radius: 4px; background: rgba(0, 0, 0, .6); }
 .card i u { display: block; height: 100%; border-radius: 4px; background: rgba(255, 255, 255, .9); }
-/* Continue watching: the pointer's × removes a title (the remote holds OK instead). */
+/* Continue watching: the pointer's Ã— removes a title (the remote holds OK instead). */
 .card .x { display: none; position: absolute; z-index: 2; top: 8px; right: 8px; width: 56px; height: 56px; border-radius: 50%; align-items: center; justify-content: center; background: rgba(0, 0, 0, .6); color: #fff; cursor: pointer; }
 .card:hover .x { display: flex; }
 .card .x:hover { background: rgba(0, 0, 0, .9); }
@@ -189,6 +189,9 @@ body.posters-l { --cw: 240px; }
 .card.all:focus .img { color: #fff; }
 .grid { display: flex; flex-wrap: wrap; margin: 0 -20px 0 -4px; } /* -20: the last card's own gap */
 .grid .card { margin-bottom: 16px; }
+/* A grid fills the safe area edge to edge: a card takes --cw + 16 of the grid's 1760, so 10 small or 8 medium fit exactly.
+   Large posters (240) fit only 6 and left 240 px empty on the right; in a grid they are a little narrower, 7 to a row. */
+body.posters-l .grid { --cw: calc(1760px / 7 - 16px); }
 .note { padding: 32px 4px; color: var(--text-3); }
 /* An empty page: title, one line and maybe one button, centred in the space under the filters. */
 .empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 560px; text-align: center; }
@@ -295,7 +298,7 @@ b.alogo { display: block; font-size: 28px; line-height: 56px; font-weight: 600; 
    ratings, plot; then the buttons, the genres and the people. The main button is always on screen when the page
    opens; the column scrolls (with the focus) only when a long plot or a tall logo needs the room. It ends 56 before
    the panel, and its rows of pills scroll sideways inside that width. */
-.detail .left { position: absolute; top: 0; left: 0; bottom: 0; width: 1144px; padding: 56px 0 56px 92px; }
+.detail .left { position: absolute; top: 0; left: 0; bottom: 0; width: 1048px; padding: 56px 0 56px 92px; }
 /* Text stands on the line x = 96; rows of things to focus stand at 92, their 4 px focus frame takes the rest. */
 .detail .left > p, .detail .left > h1, .detail .left > h3, .detail .left > .logo { margin-left: 4px; }
 .detail .meta { margin-bottom: 16px; }
@@ -305,6 +308,27 @@ b.alogo { display: block; font-size: 28px; line-height: 56px; font-weight: 600; 
 .pills span { margin: 0 8px 8px 0; padding: 4px 20px; border-radius: 999px; background: var(--pill); box-shadow: var(--edge); font-size: 24px; line-height: 32px; }
 .actions { margin: 32px 0 0; overflow: visible; }
 .actions .btn { margin: 0 16px 0 0; padding: 12px 32px; }
+.actions .btn.round { width: 72px; padding: 12px 0; }
+.btn.round .ico { margin: 0; }
+.ico.fill { fill: currentColor; }
+/* Library, Watched, Like, Love: Stremio's toggle buttons (stremio-web ToggleButton), with the focus in place of the hover.
+   The icon alone; focused, it shrinks into the top left and a ring shows what OK does (+ or a check); on, a yellow disc
+   with a check takes the ring's place (Library also fills). A hole is cut round the badge so it stands free. */
+.tog { --glyph: 32px; --badge: 20px; --inset: 3px; --hole: 13px; --center: 28px; }
+.tog .glyph { position: relative; display: block; width: 38px; height: 38px; }
+.tog .art { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.tog .art svg { position: absolute; top: var(--inset); left: var(--inset); width: var(--glyph); height: var(--glyph); opacity: .7; transform-origin: 0 0; transition: opacity .15s, transform .25s cubic-bezier(.33, 1, .68, 1); }
+.tog:focus .art svg, .tog.on .art svg { opacity: 1; }
+.tog .art .full { visibility: hidden; }
+.tog.on .art .full { visibility: visible; }
+.tog .tg-ring, .tog .tg-disc { position: absolute; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; width: var(--badge); height: var(--badge); border-radius: 50%; transform: scale(0); transition: transform .12s ease-in; }
+.tog .tg-ring { box-shadow: inset 0 0 0 2px currentColor; }
+.tog .tg-ring svg { width: 14px; height: 14px; }
+.tog .tg-disc { background: rgb(246, 199, 0); color: rgb(12, 11, 17); }
+.tog .tg-disc svg { width: 16px; height: 16px; }
+.tog.marks:focus .art, .tog.marks.on .art { -webkit-mask-image: radial-gradient(circle at var(--center) var(--center), transparent var(--hole), #000 calc(var(--hole) + .5px)); }
+.tog.marks:focus .art svg, .tog.marks.on .art svg { transform: translate(-3px, -3px) scale(.82); }
+.tog.marks:focus:not(.on) .tg-ring, .tog.marks.on .tg-disc { transform: scale(1); transition: transform .3s cubic-bezier(.34, 1.56, .64, 1) .1s; }
 /* A section name over its row, quiet: the icons and photos say most of it. */
 .detail h3.label { margin: 32px 0 8px 4px; font-size: 24px; line-height: 32px; font-weight: 600; color: var(--text-3); }
 .detail .facts { position: relative; display: flex; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 64px), transparent); } /* app.js scrolls it with the focus; the cut end fades instead of a hard edge */
@@ -319,11 +343,15 @@ b.alogo { display: block; font-size: 28px; line-height: 56px; font-weight: 600; 
 .person svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: #fff; }
 .person b { display: block; font-size: 24px; line-height: 32px; font-weight: 600; white-space: nowrap; }
 .person small { display: block; max-width: 280px; font-size: 24px; line-height: 32px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* 3.0's scrim colour; 88% because there is no blur behind it. The right padding is the safe area. */
-.detail .panel { position: absolute; top: 56px; right: 0; bottom: 0; width: 720px; padding: 24px 92px 56px 20px; border-radius: 24px 0 0 24px; background: rgba(12, 11, 17, .88); box-shadow: var(--edge); }
+/* 3.0's scrim colour; 88% because there is no blur behind it. 56 from the top and 96 from the right like every panel; it runs on to the
+   bottom edge, so the list goes on past the screen instead of stopping at a box edge. Its bottom padding keeps the focus in the safe area. */
+.detail .panel { position: absolute; top: 56px; right: 96px; bottom: 0; width: 720px; padding: 20px 20px 76px; border-radius: var(--r-panel) var(--r-panel) 0 0; background: rgba(12, 11, 17, .88); box-shadow: var(--edge); }
 .panel h2 { font-size: 36px; line-height: 48px; font-weight: 500; margin: 0 0 12px 4px; }
 .panel p { margin: 16px 4px 8px; font-size: 24px; line-height: 32px; }
 .panel .chips, .panel .btns { margin-bottom: 8px; }
+/* The seasons run to the panel's edge and fade out there, instead of stopping hard short of it. */
+.panel .chips { margin: 0 -20px 8px; padding-left: 20px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent); }
+.panel .chips::after { content: ""; flex: none; width: 12px; } /* lets the last season scroll clear of the fade (a flex row's end padding does not scroll) */
 /* An addon's streams: a pill with its name, how many, and a chevron that turns when the group is open. */
 .fold { display: flex; align-items: center; max-width: 100%; margin: 16px 0 8px; padding: 4px 16px 4px 24px; border-radius: 999px; background-color: var(--pill); box-shadow: var(--edge); font-weight: 600; cursor: pointer; }
 .fold:first-child { margin-top: 0; }
@@ -373,7 +401,7 @@ b.alogo { display: block; font-size: 28px; line-height: 56px; font-weight: 600; 
 #menu .person b, #menu .person small { max-width: none; overflow: hidden; text-overflow: ellipsis; }
 /* A slider row: name and value on top, under them a track drawn like the player's seek bar (knob while focused). */
 /* The info window (OK held on a title): the Meta Hover Panel's facts, wrapped to the panel's width, more of the plot. */
-#menu.info { width: 880px; }
+#menu.info { width: 880px; bottom: auto; max-height: 968px; } /* as tall as what it shows, not an empty box to the bottom */
 #menu .info { margin: 0 4px 24px; }
 #menu .info .logo { display: block; max-width: 100%; height: 120px; object-fit: contain; object-position: left bottom; }
 #menu .info h2 { font-size: 48px; line-height: 56px; font-weight: 500; }
@@ -391,3 +419,4 @@ b.alogo { display: block; font-size: 28px; line-height: 56px; font-weight: 600; 
 #menu .mslider:focus > i > b::after { content: ""; position: absolute; right: -12px; top: -8px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px rgba(0, 0, 0, .5); }
 #menu button.on { background-color: var(--pill-on); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5); }
 #toast { position: absolute; z-index: 9; left: 50%; bottom: 56px; transform: translateX(-50%); max-width: 1400px; padding: 16px 32px; border-radius: var(--r-panel); background: var(--panel); box-shadow: var(--edge), 0 8px 28px rgba(0, 0, 0, .45); font-size: 24px; line-height: 32px; font-weight: 600; }
+#hbtns .btn.round { width: 56px; height: 56px; padding: 0; } /* circles as tall as Watch Now */

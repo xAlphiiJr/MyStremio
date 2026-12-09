@@ -280,6 +280,19 @@
     }
   }
 
+  // ---------------- Discover: a tap opens the title's page ----------------
+
+  // On narrow screens Stremio 5.2 opens a preview sheet for a tapped title instead of its page. Its
+  // handler does that only for a poster that carries data-index; without the index for this one click
+  // the poster's own handler opens the page, with the origin the page's Back returns to.
+  window.addEventListener('click', function (e) {
+    var link = e.target instanceof Element && e.target.closest('[class*="discover-container"] [class*="meta-items-container"] a[data-index]');
+    if (!link) return;
+    var index = link.getAttribute('data-index');
+    link.removeAttribute('data-index');
+    setTimeout(function () { if (!link.hasAttribute('data-index')) link.setAttribute('data-index', index); }, 0);
+  }, true);
+
   // ---------------- Hero: swipe between titles ----------------
 
   var swipeX = null, swipeY = null;
@@ -683,6 +696,15 @@
       t.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: e.clientX, clientY: e.clientY }));
       document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: e.clientX, clientY: e.clientY }));
     }, true);
+    // Player settings rows that only a keyboard can use; a phone has no arrow keys.
+    function hideKeyboardOnlyRows() {
+      document.querySelectorAll('[class*="row-"] [class*="label-"]').forEach(function (l) {
+        if (l.children.length === 0 && /^Arrow keys seek time/.test(l.textContent.trim())) {
+          var row = l.closest('[class*="row-"]');
+          if (row && row.style.display !== 'none') row.style.display = 'none';
+        }
+      });
+    }
     // Routes also change through history.replaceState (login, dead-player guard), which fires no event.
     ['pushState', 'replaceState'].forEach(function (k) {
       var orig = history[k];
@@ -701,7 +723,10 @@
         if (route() === 'detail') {
           ensureGenres();
           syncActionRow();
-        } else renderSettingsNav();
+        } else {
+          renderSettingsNav();
+          hideKeyboardOnlyRows();
+        }
       });
     }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-label', 'href'] });
   });

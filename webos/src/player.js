@@ -122,8 +122,15 @@
     core('TimeChanged', { time: Math.max(0, Math.round(props.time)), duration: Math.max(0, Math.round(props.duration)), device: manifest.name });
   }
   function togglePause() { setProp('paused', !props.paused); }
+  // Holding a seek key speeds up, as on other TV players: 1× for the first second, then 3×, 6×, and 12× after six seconds.
+  var seekRun = null;
   function seekBy(ms) {
     if (!props.duration) return;
+    var now = Date.now(), dir = ms > 0 ? 1 : -1;
+    if (!seekRun || seekRun.dir !== dir || now - seekRun.last > 400) seekRun = { dir: dir, since: now };
+    seekRun.last = now;
+    var held = now - seekRun.since;
+    ms *= held < 1000 ? 1 : held < 3000 ? 3 : held < 6000 ? 6 : 12;
     var from = seekTarget !== null ? seekTarget : props.time || 0;
     seekTarget = Math.max(0, Math.min(props.duration - 1000, from + ms));
     updateBar();

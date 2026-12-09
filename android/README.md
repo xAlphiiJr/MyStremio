@@ -48,9 +48,20 @@ The web UI asks the shell what it can do (the handshake in `MainActivity.kt`). A
 - Android TV: the launcher's *Continue watching* row shows the app's Continue Watching titles (`WatchNext.kt`).
 - Android TV: what the webOS interface asks of an LG TV is answered by the app (`tv-shell.js`): the remote's media keys arrive as the LG ones (Play on a poster is quick play), Back, device info for *Settings › Help*, and the request service for skip times (`MainActivity.tvFetch`). As on webOS, torrent streams need the address of a PC running MyStremio under *Settings › Streaming server*.
 - Leaving the app while a video plays continues it in a picture-in-picture window, if the Picture in Picture plugin is enabled.
-- Downloads for watching without internet (phone and tablet, `Downloads.kt`, `downloads.js`): long-press a stream on a title's page and pick *Download* (the entry says why a stream can't be downloaded: torrents, links to sites, live playlists), or tap the download button at the top of the player; the player menu's *Download this video* downloads in the app too instead of saving to the phone's Downloads folder. Android's DownloadManager fetches the file into the app's own folder, so it carries on with the app closed and shows its progress as a notification ("Criminal Minds · S03E13 · Limelight"). The Downloads page (round arrow on the home screen, with a dot while something loads) groups downloads by title: a film is one row, a series one card that opens to its episodes by season. Without a network the app says so above the tab bar, links to the Downloads page, and opens it by itself when it starts offline. A downloaded stream always plays from its file, also when it is picked on its title's page.
+- Downloads for watching without internet (phone and tablet, `Downloads.kt`, `downloads.js`), see [Download a video](#download-a-video). Android's DownloadManager fetches the file into the app's own folder, so it carries on with the app closed and shows its progress as a notification ("Criminal Minds · S03E13 · Limelight"). A downloaded stream always plays from its file, also when it is picked on its title's page.
+- Phone: a tap on a title in Discover opens its page (Stremio 5.2 would open a preview sheet; `mobile.js`), and every list in Settings opens as a sheet from the bottom (`mobile.css`). Both lean on Stremio's markup (`data-index` on Discover posters, the `portal-menu` popup box), so check them after every web UI update.
 - Picture Settings is not offered: `Core.kt` removes it on phones, and the TV interface has no plugins. Its tone sliders reach mpv as renderer controls instead of a software filter (`eqOf` in `Player.kt`), so they also work on frames decoded straight to the GPU.
 - Not built: lock-screen / notification controls and playing on in the background (the app pauses when it leaves the screen).
+
+## Download a video
+
+On a phone or tablet:
+
+1. Open a movie or an episode and press and hold a stream in its list.
+2. Pick *Download*. If the stream can't be downloaded, the entry says why (torrents, links to websites, live streams).
+3. Open the Downloads page with the round arrow at the top of the home screen. It shows a dot while something loads. A movie is one row; a series is one card that opens to its episodes by season.
+
+Without internet the app says so above the tab bar and links to the Downloads page; started offline, it opens that page by itself.
 
 ## Build
 
@@ -72,7 +83,7 @@ gradlew assembleDebug
 
 The debug APKs land in `app/build/outputs/apk/debug/`, named `MyStremio-v<version>-<type>-debug.apk`: one per processor type (`arm64-v8a` for phones and current TVs, `armeabi-v7a` for older TV boxes, `x86_64` for emulators) and a larger `universal` one that runs everywhere.
 
-To get APKs to pass on, double-click `build-apk.bat`: it builds them and puts them into the folder `apk`, named `MyStremio-v<version>-<type>.apk`.
+To get APKs to pass on, double-click `build-apk.bat`: it builds them and puts them into the folder `release` (next to `release/notes`), named `MyStremio-v<version>-<type>.apk`.
 
 ## Release signing
 
@@ -95,6 +106,18 @@ Without that file `gradlew assembleRelease` builds an unsigned APK.
 - Sleep timer: instead of sleep/shutdown it offers *Screen off* (pauses; the screen then turns off after the system timeout), *Do not disturb* and *Close*. Airplane mode cannot be switched by an app.
 - Built-in streaming server: use Debrid/Usenet streams, or point *Settings → Streaming server URL* at a PC running MyStremio
 - In-app updater: *Update now* on the Help page opens the releases page in the browser
+
+## Patch Notes
+
+### 1.3.3
+- **Discover** — Tapping a title opens its page again
+- **Settings** — All lists open again
+- **Player** — The controls stay centred on phones with a camera hole
+- **Player** — Seek Preview now shows a frame while you drag the seek bar
+- **Player** — The download button is gone. To download, hold a stream on the title page and pick Download
+- **Player** — Your audio and subtitle language carries over to the next episode
+- **Discover filters** — The sheet is readable again and no longer hidden by the tab bar
+- **UI** — Smaller layout fixes in the addon manager, the details page and the Add addon dialog
 
 ## License
 

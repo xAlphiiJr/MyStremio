@@ -68,9 +68,33 @@
    */
   function next(cur, key, list) {
     var row = cur.closest('[data-row]'), sideways = key === 'Left' || key === 'Right';
-    if (!row) return nearest(cur, key, list);
-    var inRow = list.filter(function (el) { return row.contains(el); });
-    return (sideways && nearest(cur, key, inRow)) || nearest(cur, key, list.filter(function (el) { return !row.contains(el); }));
+    list = list.filter(function (el) { return !cutOff(el, cur); });
+    // Up / down stay in the scrolling pane the focus is in (an episode list, a settings page): another pane beside it
+    // is reached with left / right, and the end of the list is a wall, not a jump into the pane next to it.
+    if (!sideways && cur.closest('.scroll')) list = list.filter(function (el) { var pane = el.closest('.scroll'); return !pane || pane.contains(cur); });
+    var to = !row ? nearest(cur, key, list) : (sideways && nearest(cur, key, list.filter(function (el) { return row.contains(el); }))) ||
+      nearest(cur, key, list.filter(function (el) { return !row.contains(el); }));
+    return sideways ? to : recall(to && to.closest('[data-row]'), cur) || to;
+  }
+  // Rows and panes that scroll: what they cut off is not on screen, so it is only reached from inside them.
+  var CLIPS = '.scroll, .strip, .chips, .btns, .facts';
+  function cutOff(el, cur) {
+    var r = el.getBoundingClientRect();
+    for (var box = el.parentElement && el.parentElement.closest(CLIPS); box && !box.contains(cur); box = box.parentElement && box.parentElement.closest(CLIPS)) {
+      var b = box.getBoundingClientRect();
+      if (r.right <= b.left + 1 || r.left >= b.right - 1 || r.bottom <= b.top + 1 || r.top >= b.bottom - 1) return true;
+    }
+    return false;
+  }
+  // A row that scrolls sideways gives the focus back to the element it last had, as long as that is still on screen.
+  var memory = new WeakMap();
+  function remember(el) {
+    var row = el && el.closest('.strip, .chips, .facts');
+    if (row) memory.set(row, el);
+  }
+  function recall(row, cur) {
+    var el = row && memory.get(row);
+    return el && row.contains(el) && visible(el) && !cutOff(el, cur) ? el : null;
   }
   function nearest(cur, key, list) {
     var c = cur.getBoundingClientRect();
@@ -150,15 +174,23 @@
 
   // Keep the focused element on screen: rows slide sideways, the page scrolls to the row.
   document.addEventListener('focusin', function (e) {
-    var el = e.target, strip = el.closest('.strip, .chips');
+    var el = e.target, strip = el.closest('.strip'), chips = el.parentNode;
     if (strip) strip.scrollLeft = Math.max(0, el.offsetLeft - 88);
+    // A row of chips moves only as far as it must to show the focused chip whole, with a bit of its neighbour.
+    else if (chips && chips.classList && chips.classList.contains('chips')) {
+      var left = el.offsetLeft - chips.firstElementChild.offsetLeft, right = left + el.offsetWidth;
+      if (left < chips.scrollLeft) chips.scrollLeft = el.previousElementSibling ? left - 64 : 0;
+      else if (right > chips.scrollLeft + chips.clientWidth) chips.scrollLeft = right - chips.clientWidth + 64; // the end of the row stops it (or its faded edge)
+    }
+    remember(el);
     var scroller = el.closest('.scroll');
     if (!scroller) return;
     var section = el.closest('section'), block = section || el;
     // Rectangles are in screen pixels, scroll positions in layout pixels; they differ when the app is scaled (fit).
     var zoom = scroller.getBoundingClientRect().width / scroller.offsetWidth || 1;
     var top = (block.getBoundingClientRect().top - scroller.getBoundingClientRect().top) / zoom;
-    var room = scroller.clientHeight - block.getBoundingClientRect().height / zoom;
+    // Not into the scroller's bottom padding: a panel that runs to the screen edge keeps the focus inside the safe area.
+    var room = scroller.clientHeight - (parseFloat(getComputedStyle(scroller).paddingBottom) || 0) - block.getBoundingClientRect().height / zoom;
     // A row of posters sits at the top of the scroller; anything else only moves when it would be cut off.
     if (section) scroller.scrollTop += top - 8;
     else if (top < 0 || top > room) scroller.scrollTop += top - Math.max(0, room / 2);
@@ -192,6 +224,12 @@
     focus: focus,
     first: first,
     move: move,
+    /** The element a row that scrolls sideways last had the focus on, if it is still on screen. */
+    recall: recall,
+    /** Makes el the element its row gives the focus back to (for a row that was drawn again). */
+    remember: remember,
+    /** Is el cut off by a scrolling row or pane that cur is not in? */
+    cutOff: cutOff,
     /** Opens a web page in the TV's browser; false where that is not possible. */
     openUrl: function (url) {
       if (typeof window.PalmServiceBridge !== 'function' || !/^https?:\/\//i.test(String(url))) return false;

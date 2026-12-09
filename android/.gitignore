@@ -16,7 +16,7 @@ keystore.properties
 *.keystore
 
 # APKs to hand out (build-apk.bat)
-/apk/
+/release/*.apk
 
 # Android Studio's signed-build output folders
 app/debug/

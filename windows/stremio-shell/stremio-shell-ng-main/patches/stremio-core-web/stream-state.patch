@@ -1,0 +1,64 @@
+diff --git a/src/models/ctx/update_streams.rs b/src/models/ctx/update_streams.rs
+index 3f3206c..5079dd6 100644
+--- a/src/models/ctx/update_streams.rs
++++ b/src/models/ctx/update_streams.rs
+@@ -41,7 +41,7 @@ pub fn update_streams<E: Env + 'static>(
+                 video_id: video_id.to_owned(),
+             };
+             let last_stream_item = match meta_content {
+-                Loadable::Ready(meta_item) => streams.last_stream_item(video_id, meta_item),
++                Loadable::Ready(meta_item) => streams.last_stream_item(meta_id, video_id, meta_item),
+                 _ => streams.items.get(&key),
+             };
+             let last_stream_state = last_stream_item.and_then(|item| item.adjusted_state(stream));
+diff --git a/src/models/meta_details.rs b/src/models/meta_details.rs
+index 202320d..b00aa3c 100644
+--- a/src/models/meta_details.rs
++++ b/src/models/meta_details.rs
+@@ -938,7 +938,7 @@ fn last_used_stream_update(
+             .filter(|_| !all_streams.is_empty())
+             .find_map(|meta_item_res| match &meta_item_res.content {
+                 Some(Loadable::Ready(meta_item)) => stream_bucket
+-                    .last_stream_item(&stream_path.id, meta_item)
++                    .last_stream_item(&meta_item_res.request.path.id, &stream_path.id, meta_item)
+                     .and_then(|stream_item| {
+                         all_streams
+                             .iter()
+diff --git a/src/types/streams/streams_bucket.rs b/src/types/streams/streams_bucket.rs
+index be3a8de..a48299a 100644
+--- a/src/types/streams/streams_bucket.rs
++++ b/src/types/streams/streams_bucket.rs
+@@ -30,14 +30,22 @@ impl StreamsBucket {
+         }
+     }
+ 
+-    pub fn last_stream_item(&self, video_id: &str, meta_item: &MetaItem) -> Option<&StreamsItem> {
++    /// `meta_id` is the id the meta was requested with, the one items are stored under.
++    /// MyStremio: metadata addons such as TMDB answer an IMDb id with their own id
++    /// (`tmdb:…`), so `meta_item.preview.id` never matched and nothing carried over.
++    pub fn last_stream_item(
++        &self,
++        meta_id: &str,
++        video_id: &str,
++        meta_item: &MetaItem,
++    ) -> Option<&StreamsItem> {
+         match meta_item
+             .videos
+             .iter()
+             .position(|video| video.id == video_id)
+         {
+             None => self.items.get(&StreamsItemKey {
+-                meta_id: meta_item.preview.id.to_string(),
++                meta_id: meta_id.to_owned(),
+                 video_id: video_id.to_owned(),
+             }),
+             Some(max_index) => meta_item.videos[max_index.saturating_sub(30)..=max_index]
+@@ -45,7 +53,7 @@ impl StreamsBucket {
+                 .rev()
+                 .find_map(|video| {
+                     self.items.get(&StreamsItemKey {
+-                        meta_id: meta_item.preview.id.to_string(),
++                        meta_id: meta_id.to_owned(),
+                         video_id: video.id.to_string(),
+                     })
+                 }),

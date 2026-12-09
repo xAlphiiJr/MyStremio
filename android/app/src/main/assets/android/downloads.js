@@ -1,5 +1,5 @@
 // Downloads for watching without internet, phone and tablet: started from a stream's long-press menu on a
-// title's page or from the player, kept and played in the app. The files and their state are kept by
+// title's page, kept and played in the app. The files and their state are kept by
 // Downloads.kt (window.MyStremioDownloads); the layout is downloads.css. The TV interface never loads this file.
 (function () {
   'use strict';
@@ -94,16 +94,6 @@
   function start(request) {
     native.start(JSON.stringify(request));
     refreshAll();
-  }
-
-  // A short note at the bottom of the screen, for actions without a page of their own (the player).
-  var toastBox = null, toastTimer = 0;
-  function toast(text) {
-    if (!toastBox) { toastBox = el('div', 'mdl-toast'); document.body.appendChild(toastBox); }
-    toastBox.textContent = text;
-    toastBox.classList.add('on');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastBox.classList.remove('on'); }, 2600);
   }
 
   // ---------------- Title page: "Download" in a stream's long-press menu ----------------
@@ -205,60 +195,6 @@
         document.querySelectorAll('[class^="menu-"]:has(> [class^="menu-option-"]):not(:has(> .mdl-menu-option))').forEach(addMenuOption);
       });
     }).observe(document.body, { childList: true, subtree: true });
-  }
-
-  // ---------------- Player: a download button ----------------
-
-  function playerStream() {
-    var c = core();
-    if (!c || route() !== 'player') return Promise.resolve(null);
-    return c.getState('player').then(function (state) {
-      var selected = state && state.selected, stream = selected && selected.stream;
-      if (!stream) return null;
-      var videoId = selected.streamRequest && selected.streamRequest.path && selected.streamRequest.path.id;
-      return { stream: stream, meta: ready(state.metaItem), videoId: videoId, route: location.hash };
-    }).catch(function () { return null; });
-  }
-
-  function startFromPlayer() {
-    playerStream().then(function (found) {
-      if (!found) return;
-      var reason = blockReason(found.stream);
-      if (reason) return toast(reason);
-      var it = entryFor(found.stream.url);
-      if (it) return toast(it.state === 'done' ? 'Already downloaded' : it.state === 'failed' ? 'Download failed, see Downloads' : 'Downloading · ' + percent(it) + '%');
-      start(requestFor(found.stream, found.meta, found.videoId, found.route));
-      toast('Download started');
-      updatePlayerButton();
-    });
-  }
-
-  var playerButton = null;
-  function updatePlayerButton() {
-    if (route() !== 'player') return;
-    var bar = document.querySelector('nav[class*="nav-bar-layer"]');
-    if (!bar) return;
-    if (!playerButton) {
-      playerButton = el('button', 'mdl-player', ICON_DOWNLOAD + '<i></i>');
-      playerButton.type = 'button';
-      playerButton.onclick = startFromPlayer;
-    }
-    if (playerButton.parentNode !== bar) bar.appendChild(playerButton);
-    playerStream().then(function (found) {
-      var blocked = !found || !!blockReason(found.stream);
-      playerButton.hidden = blocked;
-      if (blocked) return;
-      var it = entryFor(found.stream.url);
-      var state = !it ? 'new' : it.state === 'done' ? 'done' : it.state === 'failed' ? 'failed' : 'running';
-      playerButton.setAttribute('data-state', state);
-      playerButton.setAttribute('aria-label', state === 'new' ? 'Download' : state === 'done' ? 'Downloaded' : 'Downloading');
-      playerButton.style.setProperty('--mdl-progress', (it && state === 'running' ? percent(it) : 0) + '%');
-      var icon = state === 'done' ? ICON_CHECK : ICON_DOWNLOAD;
-      if (playerButton.getAttribute('data-icon') !== state) {
-        playerButton.setAttribute('data-icon', state);
-        playerButton.innerHTML = icon + '<i></i>';
-      }
-    });
   }
 
   // ---------------- The Downloads page ----------------
@@ -469,7 +405,7 @@
     var body = el('div', 'mdl-body');
     offlineLine = el('div', 'mdl-offline', ICON_OFFLINE + '<span><b>You\'re offline</b>Everything here plays without internet.</span>');
     listBox = el('div', 'mdl-list');
-    emptyBox = el('div', 'mdl-empty', ICON_DOWNLOAD + '<b>No downloads yet</b><span>On a movie or episode, press and hold a stream and choose Download. In the player, tap the download button at the top.</span>');
+    emptyBox = el('div', 'mdl-empty', ICON_DOWNLOAD + '<b>No downloads yet</b><span>On a movie or episode, press and hold a stream and choose Download.</span>');
     spaceLine = el('div', 'mdl-space');
     wifiSwitch = el('button', 'mdl-wifi', '<span>Download on Wi-Fi only</span><i></i>');
     wifiSwitch.type = 'button';
@@ -545,7 +481,6 @@
     lastSig = '';
     if (shown()) render();
     updateOpenButton();
-    updatePlayerButton();
   }
 
   function startAll() {
@@ -555,12 +490,10 @@
     updateOpenButton();
     window.addEventListener('online', updateOfflineBar);
     window.addEventListener('offline', updateOfflineBar);
-    window.addEventListener('hashchange', function () { setTimeout(updatePlayerButton, 300); });
-    // Progress on the home button and in the player, and the network state DownloadManager knows.
+    // Progress on the home button, and the network state DownloadManager knows.
     setInterval(function () {
       if (document.hidden) return;
       updateOpenButton();
-      if (route() === 'player') updatePlayerButton();
     }, 3000);
     setInterval(function () { if (!document.hidden) updateOfflineBar(); }, 10000);
   }

@@ -189,6 +189,10 @@ MyStremio also adds **On/Off toggles** on the Addons page: Disabled addons stay 
 
 ## Patch Notes
 
+### 3.0.2
+- **Player** — Your audio and subtitle language carries over to the next episode again
+- **Seek Preview** — Also works when you drag the seek bar on a touchscreen
+
 ### 3.0.1
 - **StreamUI** — The stream grouping options are back: turn off the collapsible sections for torrent/debrid or Usenet addons to show their streams without a folder
 - **StreamUI** — NEW option "Merge Debrid Search addons" puts Intelligent Debrid Search, Debrid Search and StremThru Store (Store | RD/TB/…) into one section with a combined stream count

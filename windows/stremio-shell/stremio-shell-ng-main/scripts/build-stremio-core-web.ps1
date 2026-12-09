@@ -6,9 +6,11 @@
 .DESCRIPTION
   Clones stremio-core tag stremio-core-web-v0.67.3, applies every patches/stremio-core-web/*.patch
   (board-pages: merge all catalog pages, no 10-item cap; profiles: AuthenticateProfile auth request
-  for switching user profiles), builds with Rust 1.95 + wasm-bindgen 0.2.121 and
+  for switching user profiles; stream-state: find the previous episode's tracks under the requested
+  meta id, not the id a TMDB-style metadata addon answers with), builds with Rust 1.95 + wasm-bindgen 0.2.121 and
   stores stremio_core_web_bg.wasm in the repo. build-webui.ps1 swaps it into the stock package;
-  the wasm-bindgen ABI matches the stock 0.67.3 JS glue, so no worker.js remap is needed.
+  the wasm-bindgen ABI matches the stock 0.67.3 JS glue except for the hashed closure shim names,
+  which closure-invokes.json maps for build-webui.ps1.
 #>
 $ErrorActionPreference = "Stop"
 
@@ -86,5 +88,15 @@ $destWasm = Join-Path $ProjectRoot "patches\stremio-core-web\stremio_core_web_bg
 New-Item -ItemType Directory -Force -Path (Split-Path $destWasm) | Out-Null
 Copy-Item -Force $builtWasm $destWasm
 Write-Host "Wrote $destWasm (rebuild the web UI with build-webui.ps1 to ship it)"
+
+# The closure shims are exported under a hashed name that changes with the core source.
+# build-webui.ps1 renames them in the stock JS glue; each has its own argument count.
+$invokes = [ordered]@{}
+foreach ($m in [regex]::Matches((Get-Content $builtJs -Raw), 'function (wasm_bindgen__convert__closures_____invoke__h[0-9a-f]{16})\(([^)]*)\)')) {
+    $arity = [string]$m.Groups[2].Value.Split(',').Count
+    if ($invokes.Contains($arity)) { throw "Two closure shims take $arity arguments, cannot map them by arity" }
+    $invokes[$arity] = $m.Groups[1].Value
+}
+$invokes | ConvertTo-Json | Set-Content -Encoding ascii (Join-Path $ProjectRoot "patches\stremio-core-web\closure-invokes.json")
 
 Write-Host "Done."

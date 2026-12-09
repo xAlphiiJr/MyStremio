@@ -38,6 +38,36 @@
   };
   function ico(name, cls) { return '<svg class="ico' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>'; }
 
+  // The toggle buttons of Stremio's title page (Library, Watched, Like, Love), with the official Stremio icons (512 grid).
+  var GLYPHS = {
+    "library-outline": "<path d=\"M419.17 176.21H92.87a28.92 28.92 0 0 0-28.9 28.9v198.3a28.9 28.9 0 0 0 8.47 20.43 28.87 28.87 0 0 0 20.43 8.48h326.3c7.66 0 15.01-3.05 20.43-8.48a28.9 28.9 0 0 0 8.47-20.43v-198.3c.01-3.8-.73-7.56-2.19-11.07a28.8 28.8 0 0 0-6.26-9.38 29.1 29.1 0 0 0-9.38-6.26c-3.51-1.44-7.26-2.2-11.07-2.19Z\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"32\" fill=\"none\"/><path d=\"M144.06 80.21h224.02M112.07 128.21h288\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-miterlimit=\"10\" stroke-width=\"32\" fill=\"none\"/>",
+    "library": "<path d=\"M368.08 90.1h-224a15.993 15.993 0 0 1-16-16 15.993 15.993 0 0 1 16-16h224c4.23 0 8.31 1.69 11.31 4.69s4.69 7.07 4.69 11.31-1.69 8.31-4.69 11.31-7.08 4.69-11.31 4.69M400.07 138.1h-288c-4.24 0-8.3-1.68-11.3-4.69-3-3-4.7-7.07-4.7-11.31s1.7-8.31 4.7-11.31 7.06-4.69 11.3-4.69h288c4.25 0 8.32 1.69 11.32 4.69s4.69 7.07 4.69 11.31-1.69 8.31-4.69 11.31c-3 3.01-7.07 4.69-11.32 4.69M419.18 442.1H92.87a45.06 45.06 0 0 1-31.7-13.2 45.1 45.1 0 0 1-13.2-31.7V198.9c.04-11.88 4.8-23.29 13.2-31.69a45.02 45.02 0 0 1 31.7-13.2h326.31c5.89-.02 11.73 1.14 17.17 3.41a44.4 44.4 0 0 1 14.53 9.79 45.3 45.3 0 0 1 13.2 31.69v198.3a45.04 45.04 0 0 1-13.2 31.7 45.08 45.08 0 0 1-31.7 13.2\" fill=\"currentColor\"/>",
+    "add": "<path d=\"M256.1 112v288M400.1 256h-288\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"50\" fill=\"none\"/>",
+    "eye": "<path d=\"M256.1 320c14.7 0 29.2-5.13 40.6-14.52 11.4-9.4 19.3-22.47 22.2-36.99 2.9-14.53.7-29.61-6.3-42.67-7.1-13.06-18.3-23.3-32-28.97s-28.9-6.42-43.2-2.12c-14 4.29-26.4 13.37-34.5 25.69-8.2 12.31-11.9 27.1-10.5 41.84 1.5 14.74 8 28.51 18.4 38.99 5.9 5.95 13 10.66 20.8 13.88 7.7 3.22 16 4.87 24.5 4.87\" fill=\"currentColor\"/><path d=\"M490.8 238.6c-26.4-40.9-60.8-75.7-99.3-100.5C349 110.6 301.9 96 255.7 96c-42.6 0-84.3 12.09-124.3 36.1-40.8 24.39-77.6 60.1-109.7 106.1a32.06 32.06 0 0 0-5.7 17.71c-.1 6.34 1.7 12.56 5.1 17.89 26.4 41.3 60.4 76.09 98.2 100.7 42.8 27.6 88.5 41.6 136.4 41.6 46.6 0 93.8-14.4 136.1-41.71 38.5-24.79 72.8-59.69 99.1-100.89 3.4-5.24 5.1-11.3 5.1-17.46 0-6.19-1.8-12.23-5.2-17.44M256.1 352c-14.3.02-28.2-3.13-41.2-9.19a98.2 98.2 0 0 1-33.2-25.87c-8.9-10.98-15.4-23.81-18.8-37.59-3.6-13.77-3.9-28.15-1.1-42.08 2.8-13.94 8.6-27.08 17-38.49 8.4-11.4 19.4-20.79 31.9-27.5 12.6-6.69 26.4-10.52 40.6-11.2 14.2-.69 28.3 1.77 41.5 7.22 17.4 7.34 32.5 19.64 43 35.4 9.7 14.46 15.3 31.25 16.1 48.6.8 17.36-3 34.6-11.3 49.93-8.2 15.32-20.3 28.13-35.3 37.08-14.8 8.93-31.9 13.67-49.2 13.69\" fill=\"currentColor\"/>",
+    "checkmark": "<path d=\"M421 128 197 384l-96-96\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"60\" fill=\"none\"/>",
+    "thumbs-up-outline": "<path d=\"M319.49 102.03a372.6 372.6 0 0 0-26.39 83.67c-.51 4.6 3.04 11.56 7.67 11.56l115.54 9.36-.17.52a32.84 32.84 0 0 1 28.58 32.59v.21c-.04 8.13-3.3 15.9-9.07 21.64a30.77 30.77 0 0 1-21.71 8.96l-19.25-.48-.11.29 30.76 1.14c8.16 0 15.99 3.24 21.75 9.01a30.74 30.74 0 0 1 9.01 21.75c0 8.15-3.24 15.96-9.01 21.74-5.76 5.76-13.59 9-21.75 9l-41.49-.85h-1.73l24.51.87a30.743 30.743 0 0 1 30.76 30.74c0 8.16-3.24 15.97-9.01 21.74-5.77 5.76-13.59 9-21.75 9l-12.62-.24-29.29-1.26 11.17 1.5a30.8 30.8 0 0 1 21.07 9.4c5.54 5.73 8.63 13.4 8.61 21.37a30.77 30.77 0 0 1-8.68 21.36 30.77 30.77 0 0 1-21.1 9.32l-57.31-2.65c-15.6 1.95-31.31 2.83-47.03 2.65-33.42.96-66.1-9.91-92.27-30.72h-61.57a61.65 61.65 0 0 1-43.5-18.04 61.54 61.54 0 0 1-18.01-43.5v-46.09c0-16.3 6.48-31.95 18.01-43.48a61.57 61.57 0 0 1 43.5-18.04h28.88c5.28-.04 10.47-1.41 15.06-3.99 4.61-2.59 7.01-7.65 9.79-12.14 0 0 9.77-16.73 34.76-59.98 24.98-43.25 73.1-108.38 80.77-123.77 5.7-.62 11.46.29 16.69 2.65a32.15 32.15 0 0 1 13.06 10.72 32.3 32.3 0 0 1 5.85 15.84c.5 5.71-.52 11.44-2.98 16.63\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"40\" fill=\"none\"/>",
+    "thumbs-up": "<path d=\"M284.69 35.26c9.08-.99 18.29.47 26.69 4.25h-.01c8.39 3.77 15.74 9.77 21.23 17.48a53.8 53.8 0 0 1 9.65 25.55l.09.89v.04c.83 9.5-.84 19.02-4.84 27.6a350.5 350.5 0 0 0-22.23 66.27l102.48 8.31c2.25.18 4.43.77 6.46 1.7 9.92 2.44 19.06 7.78 26.2 15.54l.82.91.02.03c8.57 9.79 13.43 22.53 13.42 35.9v.32a52.64 52.64 0 0 1-5.67 23.49c.46.42.93.84 1.37 1.28l.45.44.02.03c9.61 9.62 15.22 22.88 15.22 36.95 0 14.08-5.6 27.34-15.22 36.96v.01a53 53 0 0 1-6.94 5.8 52.7 52.7 0 0 1 3.45 18.74c0 14.07-5.61 27.35-15.24 36.98-5.25 5.23-11.46 9.18-18.17 11.66 1.04 4.17 1.58 8.5 1.57 12.91-.01 13.34-5.07 25.96-13.8 35.42l-.87.9-.01.01c-8.95 9.23-20.88 14.59-33.34 15.29l-1.21.05c-.25.01-.49.01-.74.01l-.74-.02-55.73-2.57c-15.79 1.9-31.69 2.77-47.59 2.59-35.41.94-70.17-9.84-98.92-30.73h-55.07c-21.01-.01-41.33-8.22-56.61-23.14l-.73-.71c-15.39-15.39-24.22-36.5-24.22-58.71V317.6c0-22.23 8.84-43.32 24.22-58.71l.01-.02.73-.72c15.28-14.89 35.59-23.1 56.59-23.13h28.83c1.65-.01 3.27-.37 4.73-1.02.27-.4.63-.97 1.16-1.84.31-.52.59-.99.98-1.64.3-.52.65-1.11 1.03-1.72.01-.01.01-.03.02-.04.08-.13.19-.33.35-.6.31-.54.8-1.35 1.45-2.47 1.29-2.23 3.29-5.67 6.07-10.46 5.56-9.57 14.24-24.55 26.73-46.17l1.23-2.11c12.89-22.04 30.95-48.79 46.48-71.57 8.13-11.89 15.54-22.68 21.44-31.51 6.2-9.28 9.81-15.04 11-17.43l.3-.58c3.19-5.94 8.93-9.89 15.41-10.6m16.5 140.97c-.06 0-.12 0-.18-.01h-.35z\" fill=\"currentColor\"/>",
+    "heart-outline": "<path d=\"M356.96 56c-67.62 0-100.95 72.75-100.95 72.75S222.67 56 155.04 56c-26.44.47-51.66 12.27-70.19 32.86-18.54 20.6-28.89 48.32-28.85 77.17-1.14 124.37 90.35 212.61 190.62 286.83 2.77 2.05 6.03 3.15 9.37 3.15 3.35 0 6.61-1.1 9.38-3.15 100.27-74.22 191.75-162.65 190.61-286.83.05-28.85-10.31-56.56-28.85-77.16C408.61 68.28 383.4 56.48 356.96 56\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"40\" fill=\"none\"/>",
+    "heart": "<path d=\"M357.31 34.95c31.48.58 61.33 14.44 83.38 38.34l1.04 1.14h.01l1.03 1.17c21.42 24.39 33.28 56.72 33.29 90.23l.01 1.58c.44 135.21-99.51 228.9-199.13 302.63-6.12 4.53-13.43 6.99-20.94 6.99-7.56 0-14.85-2.47-20.96-7-100-74.01-200.35-167.96-199.1-304.2 0-34.05 12.24-66.88 34.32-91.41 22.15-24.62 52.47-38.89 84.44-39.47h.35c41.21 0 71.32 22.27 90.25 42.79 4.01 4.33 7.57 8.64 10.71 12.77 3.14-4.13 6.7-8.44 10.69-12.77 18.94-20.52 49.04-42.79 90.26-42.79z\" fill=\"currentColor\"/>"
+  };
+  function glyph(name, cls) { return '<svg class="' + cls + '" viewBox="0 0 512 512" aria-hidden="true">' + GLYPHS[name] + '</svg>'; }
+  var TOGGLES = { library: ['library-outline', 'library', 'add'], watched: ['eye', null, 'checkmark'] };
+  /**
+   * A round icon button that shows a state, as on Windows: the icon alone; with the focus it shrinks and a ring shows
+   * what OK does (+ or a check); once on, a yellow disc with a check (Library also fills its icon). Like and Love fill.
+   */
+  function toggleClass(variant, on) { return 'btn round tog' + (TOGGLES[variant] ? ' marks' : '') + (on ? ' on' : ''); }
+  function toggleArt(variant, on) {
+    var t = TOGGLES[variant];
+    var art = t ? glyph(t[0], 'base') + (t[1] ? glyph(t[1], 'full') : '') : glyph(variant + (on ? '' : '-outline'), 'base');
+    return '<span class="glyph"><span class="art">' + art + '</span>' +
+      (t ? '<span class="tg-ring">' + glyph(t[2], '') + '</span><span class="tg-disc">' + glyph('checkmark', '') + '</span>' : '') + '</span>';
+  }
+  function toggle(variant, act, k, v, on, label) {
+    return '<button class="' + toggleClass(variant, on) + '" title="' + label + '" aria-label="' + label + '" aria-pressed="' + on + '" data-act="' + act + '"' +
+      (v ? ' data-v="' + v + '"' : '') + ' data-k="' + k + '">' + toggleArt(variant, on) + '</button>';
+  }
+
   var S = {};            // latest core state per model
   var route = L.parseRoute(location.hash), view = null;
   var memo = {};         // hash -> data-k of the element that had the focus when that page was left
@@ -496,8 +526,12 @@
       }
       if (el._html === row.html) return;
       var k = el.contains(document.activeElement) ? document.activeElement.getAttribute('data-k') : null;
+      // A row drawn again (more titles came in) keeps where it was scrolled to and the title it gives the focus back to.
+      var old = el.querySelector('.strip'), left = old ? old.scrollLeft : 0, last = old && N.recall(old, document.body);
       el._html = row.html;
       el.innerHTML = row.html;
+      var strip = el.querySelector('.strip');
+      if (strip) { strip.scrollLeft = left; if (last) N.remember(byKey(strip, last.getAttribute('data-k'))); }
       if (k) N.focus(byKey(el, k));
     });
     Array.prototype.slice.call(container.children).forEach(function (el) {
@@ -660,7 +694,9 @@
       if (old) { void slide.offsetWidth; slide.classList.remove('enter'); }
     }
     if (changed) heroScore();
-    $('hlib').innerHTML = ico(item.inLibrary ? 'check' : 'plus') + (item.inLibrary ? 'In library' : 'Library');
+    $('hlib').className = toggleClass('library', item.inLibrary);
+    $('hlib').innerHTML = toggleArt('library', item.inLibrary);
+    $('hlib').title = $('hlib').ariaLabel = item.inLibrary ? 'Remove from library' : 'Add to library';
     showBackdrop(item);
   }
   function browsing() { return $('home').classList.contains('browse') || !heroOn(); }
@@ -859,10 +895,11 @@
   function setPage(html) {
     if (html === pageHtml) return ensureFocus();
     var page = $('page'), a = document.activeElement;
-    var k = page.contains(a) ? a.getAttribute('data-k') : null;
+    var k = page.contains(a) ? a.getAttribute('data-k') : null, left = k && a.closest('.detail .left');
     pageHtml = html;
     page.innerHTML = html;
-    if (k) N.focus(byKey(page, k));
+    // A button on the left of a title page that is gone for a moment: its main button, not the episode list.
+    if (k && !N.focus(byKey(page, k)) && left) N.focus(byKey(page, 'watch'));
     ensureFocus();
   }
   function grid(list, prefix, empty) {
@@ -1193,8 +1230,10 @@
     var rows = Array.prototype.slice.call($('page').querySelectorAll('.detail .left [data-row]'));
     var to = rows[rows.indexOf(a.closest('[data-row]')) + (key === 'Down' ? 1 : -1)];
     if (!to) return true;
-    var r = a.getBoundingClientRect(), x = r.left + r.width / 2, best = null, bestGap = Infinity;
+    // Back to where the row was left; else its pill on screen nearest the focused one.
+    var r = a.getBoundingClientRect(), x = r.left + r.width / 2, best = N.recall(to, a), bestGap = best ? -1 : Infinity;
     Array.prototype.forEach.call(to.children, function (el) {
+      if (N.cutOff(el, a)) return;
       var b = el.getBoundingClientRect(), d = Math.abs(b.left + b.width / 2 - x);
       if (d < bestGap) { bestGap = d; best = el; }
     });
@@ -1205,6 +1244,19 @@
   var epRated = { id: null, badges: [] }; // rating badges of the episode an episode page shows
   var credited = { id: null, people: null }; // cast and directors with photos, from the user's TMDB key
   var sideFocus = { left: null, panel: null }; // where the focus was on each side of the title page, for Left / Right
+  /** Like and Love as on the official title page: only once the core has the user's rating (not logged in: none). OK again takes it back. */
+  // The rating last shown, by title: while the core sends a new one (Loading), the buttons stay, so the focus stays on them.
+  var rating = { id: null, status: null };
+  function rateHtml(info, id) {
+    if (info && info.type === 'Ready') rating = { id: id, status: info.content && info.content.status };
+    else if (rating.id !== id || !info || info.type !== 'Loading') return '';
+    var status = rating.status;
+    var one = function (kind, done, todo) {
+      var on = status === kind;
+      return toggle(kind === 'liked' ? 'thumbs-up' : 'heart', 'rate', 'rate:' + kind, kind, on, on ? done : todo);
+    };
+    return one('liked', 'Liked', 'Like') + one('loved', 'Loved', 'Love');
+  }
   VIEWS.detail = {
     models: ['meta_details'],
     enter: function (r) {
@@ -1259,11 +1311,13 @@
       var left = (m.logo ? '<img class="logo" alt="" src="' + esc(m.logo) + '" onerror="this.hidden=true;this.nextElementSibling.hidden=false">' : '') +
         '<h1' + (m.logo ? ' hidden' : '') + '>' + esc(m.name) + '</h1>' +
         '<p class="meta">' + metaLine(m, true, badges || episode) + '</p>' + (badges ? '<p class="badges">' + badges + '</p>' : '') + (m.description ? '<p class="desc">' + esc(m.description) + '</p>' : '');
-      // A button that shows a state: a check mark and what is, or an icon and what OK does.
+      // A chip that shows a state: a check mark and what is, or an icon and what OK does.
       var state = function (cls, act, k, on, done, todo, icon) { return '<button class="' + cls + '" data-act="' + act + '" data-k="' + k + '">' + ico(on ? 'check' : icon) + (on ? done : todo) + '</button>'; };
       var actions = '<div class="actions btns" data-row>' +
         '<button class="btn main" data-act="watch" data-k="watch">' + ico('play') + (resume ? 'Resume' : 'Watch Now') + '</button>' +
-        state('btn', 'library', 'library', m.inLibrary, 'In library', 'Library', 'plus') + (episode ? state('btn', 'episode-watched', 'epw', episode.watched, 'Episode watched', 'Mark episode watched', 'eye') : state('btn', 'watched', 'watched', m.watched, 'Watched', 'Mark watched', 'eye')) + '</div>' +
+        toggle('library', 'library', 'library', null, m.inLibrary, m.inLibrary ? 'Remove from library' : 'Add to library') +
+        (episode ? toggle('watched', 'episode-watched', 'epw', null, episode.watched, episode.watched ? 'Mark episode unwatched' : 'Mark episode watched')
+          : toggle('watched', 'watched', 'watched', null, m.watched, m.watched ? 'Mark unwatched' : 'Mark watched')) + rateHtml(md.ratingInfo, id) + '</div>' +
         genresHtml(genres.slice(0, 8)) + peopleHtml('Directors', people(tm && tm.directors, 'Directors', 'Director').slice(0, 12), 'dir') +
         peopleHtml('Cast', people(tm && tm.cast, 'Cast', '').slice(0, 20), 'cast') + peopleHtml('Writers', people(tm && tm.writers, 'Writers', 'Writer').slice(0, 12), 'wri') +
         similarHtml(tm ? tm.similar : []);
@@ -1315,6 +1369,10 @@
       if (act === 'watch') { quickStart(m); watchNow(); }
       else if (act === 'library') C.dispatch({ action: 'Ctx', args: m.inLibrary ? { action: 'RemoveFromLibrary', args: m.id } : { action: 'AddToLibrary', args: m } });
       else if (act === 'watched') C.dispatch({ action: 'MetaDetails', args: { action: 'MarkAsWatched', args: !m.watched } }, 'meta_details');
+      else if (act === 'rate') {
+        var kind = el.getAttribute('data-v'), now = md.ratingInfo && md.ratingInfo.content && md.ratingInfo.content.status;
+        C.dispatch({ action: 'MetaDetails', args: { action: 'Rate', args: now === kind ? null : kind } }, 'meta_details');
+      }
       else if (act === 'season') { detailSeason = Number(el.getAttribute('data-v')); schedule(); }
       else if (act === 'season-watched') {
         var all = m.videos.filter(function (x) { return (x.season || 0) === detailSeason; }).every(function (x) { return x.watched; });

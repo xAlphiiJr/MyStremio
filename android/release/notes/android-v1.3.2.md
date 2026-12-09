@@ -1,6 +1,6 @@
 Title: MyStremio for Android 1.3.2
 Tag: android-v1.3.2 (Set as the latest release: OFF)
-Assets: android/apk/MyStremio-v1.3.2-universal.apk, MyStremio-v1.3.2-arm64-v8a.apk, MyStremio-v1.3.2-armeabi-v7a.apk, MyStremio-v1.3.2-x86_64.apk
+Assets: android/release/MyStremio-v1.3.2-universal.apk, MyStremio-v1.3.2-arm64-v8a.apk, MyStremio-v1.3.2-armeabi-v7a.apk, MyStremio-v1.3.2-x86_64.apk
 
 ---
 

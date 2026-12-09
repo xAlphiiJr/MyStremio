@@ -102,6 +102,18 @@ Aimed at webOS 6 (2021) and newer; the code keeps to what Chromium 79 knows. Uni
 
 Not tested: a real TV (hardware player, Dolby Vision, HDR, Atmos, track switching, the TV's own screensaver against the app's), the real servers, a real account with profiles, the service on a TV.
 
+## Patch Notes
+
+### 1.2.0
+- **Title page** — The remote moves through the episode list smoothly and no longer jumps into the cast row
+- **Title page** — Like and Love are back
+- **Navigation** — Rows remember where you were when you come back to them
+- **Player** — Your audio and subtitle language carries over to the next episode
+- **Player** — Subtitles no longer show stray tags like {\an8}
+- **Player** — Holding left or right seeks faster the longer you hold
+- **Discover and Library** — Large posters fill the whole width
+- **UI** — Library, Watched, Like and Love look like in the desktop app
+
 ## License
 
 Uses stremio-core (MIT) and stremio-video (MIT).
