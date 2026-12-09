@@ -1,6 +1,6 @@
 Title: MyStremio for webOS 1.2.0
 Tag: webos-v1.2.0 (Set as the latest release: OFF)
-Assets: webos/build/MyStremio-webOS-v1.2.0.ipk
+Assets: webos/release/MyStremio-webOS-v1.2.0.ipk
 
 ---
 

@@ -77,11 +77,11 @@ Needs Node.js 18+. The Windows app is taken from `../windows` (or wherever `MYST
 npm run build        # writes build/app and build/service
 npm test             # unit tests
 npm run simulator    # build, then: ares-launch -s 26 build/app
-npm run package      # build, then: ares-package --no-minify build/app build/service -o build   (the .ipk for a TV, renamed to MyStremio-webOS-v<version>.ipk)
+npm run package      # build, then: ares-package --no-minify build/app build/service -o build   (the .ipk for a TV, as release/MyStremio-webOS-v<version>.ipk; older .ipk files there are deleted)
 ```
 
 The first time, `ares-launch` wants to know where the simulator is: `ares-launch -s 26 -sp <simulator folder> build/app`.
-Install the `.ipk` on a TV in developer mode with `ares-install build/MyStremio-webOS-v<version>.ipk`.
+Install the `.ipk` on a TV in developer mode with `ares-install release/MyStremio-webOS-v<version>.ipk`.
 
 The simulator is a desktop Chromium: it plays MP4/WebM only, has no TV media service and no decoder for AC3, E-AC3 or DTS, so such streams play **without sound** there (the app says so) and MKV, HEVC, Dolby audio and track switching can only be judged on a TV.
 
