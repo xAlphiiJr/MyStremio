@@ -69,7 +69,7 @@ webos/     LG webOS app, uses stremio-core from windows/
 docs/      Screenshots and recordings used in these READMEs
 ```
 
-Each app has its own version and its own release tag (`windows-v…`, `android-v…`, `webos-v…`). Build steps are in each platform's README; release rules are in [`windows/release/README.md`](windows/release/README.md).
+Each app has its own version and its own release tag (`v…` for Windows, `android-v…`, `webos-v…`). Build steps are in each platform's README; release rules are in [`windows/release/README.md`](windows/release/README.md).
 
 ## Support and feedback
 
