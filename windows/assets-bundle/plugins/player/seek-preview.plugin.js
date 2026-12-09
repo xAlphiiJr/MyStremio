@@ -1,7 +1,7 @@
 /**
  * @name Seek Preview
- * @description Show a nearby frame when hovering or dragging the player seek bar
- * @version 1.0.14
+ * @description Show a nearby frame when hovering the player seek bar
+ * @version 1.0.13
  * @author MyStremio
  * @category player
  */
@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  const PLUGIN_VERSION = '1.0.14';
+  const PLUGIN_VERSION = '1.0.13';
   const PLUGIN_REF = 'player/seek-preview.plugin.js';
   const STYLE_ID = 'stremio-seek-preview-styles';
   const CARD_ID = 'stremio-seek-preview-card';
@@ -323,14 +323,10 @@
       }, DEBOUNCE_MS);
     };
 
-    // Pointer events cover the mouse and a finger alike: a finger dragging the bar sends no mouse events.
-    slider.addEventListener('pointerenter', showAt);
-    slider.addEventListener('pointerdown', showAt);
-    slider.addEventListener('pointermove', showAt);
+    slider.addEventListener('mouseenter', showAt);
+    slider.addEventListener('mousemove', showAt);
+    slider.addEventListener('mouseleave', hide);
     slider.addEventListener('pointerleave', hide);
-    slider.addEventListener('pointercancel', hide);
-    // A lifted finger ends the preview; a mouse keeps hovering.
-    slider.addEventListener('pointerup', (event) => { if (event.pointerType !== 'mouse') hide(); });
   }
 
   function stopLoop() {

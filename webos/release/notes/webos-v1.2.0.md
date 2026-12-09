@@ -4,13 +4,11 @@ Assets: webos/build/MyStremio-webOS-v1.2.0.ipk
 
 ---
 
-•Title page: the remote moves through the episode list smoothly and no longer jumps into the cast row
-•Title page: Like and Love are back
+•Smoother remote navigation in the episode list, the focus no longer jumps into the cast row
+•Like and Love are back on the title page
 •Rows remember where you were when you come back to them
-•Player: your audio and subtitle language carries over to the next episode
-•Player: subtitles no longer show stray tags like {\an8}
-•Player: holding left or right seeks faster the longer you hold
-•Discover and Library fill the whole width with large posters
-•Cleaner title page: Library, Watched, Like and Love look like in the desktop app
-
-Install with the Homebrew Channel or `ares-install MyStremio-webOS-v1.2.0.ipk`.
+•Your audio and subtitle language carries over to the next episode
+•Fixed subtitles showing tags like {\an8}
+•Holding left or right in the player seeks faster the longer you hold
+•Large posters fill the whole width in Discover and Library
+Install with the Homebrew Channel or ares-install MyStremio-webOS-v1.2.0.ipk.

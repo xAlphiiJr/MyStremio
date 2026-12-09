@@ -112,9 +112,7 @@ Without that file `gradlew assembleRelease` builds an unsigned APK.
 ### 1.3.3
 - **Discover** — Tapping a title opens its page again
 - **Settings** — All lists open again
-- **Player** — The controls stay centred on phones with a camera hole
-- **Player** — Seek Preview now shows a frame while you drag the seek bar
-- **Player** — The download button is gone. To download, hold a stream on the title page and pick Download
+- **Player** — The controls stay centred on phones with a camera hole- **Player** — The download button is gone. To download, hold a stream on the title page and pick Download
 - **Player** — Your audio and subtitle language carries over to the next episode
 - **Discover filters** — The sheet is readable again and no longer hidden by the tab bar
 - **UI** — Smaller layout fixes in the addon manager, the details page and the Add addon dialog
