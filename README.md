@@ -10,8 +10,8 @@ A community-built Stremio client with a calmer interface, a smarter player and t
 quick play, skip intro, profiles, stream groups, content ordering and more.
 
 [![Windows](https://img.shields.io/github/v/release/xAlphiiJr/MyStremio?label=windows&logo=windows)](https://github.com/xAlphiiJr/MyStremio/releases/latest)
-[![Android](https://img.shields.io/badge/android-1.3.2-3DDC84?logo=android&logoColor=white)](https://github.com/xAlphiiJr/MyStremio/releases?q=android-v&expanded=true)
-[![webOS](https://img.shields.io/badge/webOS-1.1.8-A50034?logo=lg&logoColor=white)](https://github.com/xAlphiiJr/MyStremio/releases?q=webos-v&expanded=true)
+[![Android](https://img.shields.io/github/v/release/xAlphiiJr/MyStremio?filter=android-v*&label=android&logo=android&logoColor=white&color=3DDC84)](https://github.com/xAlphiiJr/MyStremio/releases?q=android-v&expanded=true)
+[![webOS](https://img.shields.io/github/v/release/xAlphiiJr/MyStremio?filter=webos-v*&label=webOS&logo=lg&logoColor=white&color=A50034)](https://github.com/xAlphiiJr/MyStremio/releases?q=webos-v&expanded=true)
 [![Downloads](https://img.shields.io/github/downloads/xAlphiiJr/MyStremio/total)](https://github.com/xAlphiiJr/MyStremio/releases)
 
 [Windows](windows/README.md) · [Android](android/README.md) · [webOS](webos/README.md) · [Support on Ko-fi](https://ko-fi.com/xalphiijr)
