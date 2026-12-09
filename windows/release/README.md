@@ -4,7 +4,7 @@ One repo, three apps, each with its own version and its own tag prefix:
 
 | App | Version lives in | Tag | Assets |
 |---|---|---|---|
-| Windows | `version` in `windows/stremio-shell/stremio-shell-ng-main/Cargo.toml` | `windows-v{version}` | `MyStremioSetup-v{version}_x64.exe`, `SHA256SUMS.txt` |
+| Windows | `version` in `windows/stremio-shell/stremio-shell-ng-main/Cargo.toml` | `v{version}` | `MyStremioSetup-v{version}_x64.exe`, `SHA256SUMS.txt` |
 | Android | `mystremioVersion` in `android/gradle.properties` | `android-v{version}` | the APKs from `android/build-apk.bat` |
 | webOS | `version` in `webos/appinfo.json` | `webos-v{version}` | `MyStremio-webOS-v{version}.ipk` from `npm run package` in `webos/` |
 
@@ -18,16 +18,14 @@ Installer binaries (`.exe`, `.zip`, `.apk`, `.ipk`) are gitignored and must not 
 
 1. Bump `version` in `windows/stremio-shell/stremio-shell-ng-main/Cargo.toml`
 2. Run `windows/stremio-shell/stremio-shell-ng-main/package-release.ps1`
-3. Create a GitHub Release with tag `windows-v{version}` (example: `windows-v3.0.2`), marked as latest
+3. Create a GitHub Release with tag `v{version}` (example: `v3.0.2`), marked as latest
 4. Attach `MyStremioSetup-v{version}_x64.exe` and `SHA256SUMS.txt` from `windows/release/`
 
-### Transition from 3.0.0 (one time)
-
-MyStremio 3.0.0 and older ask GitHub for the *latest* release and only understand tags like `v3.0.1`. So **Windows 3.0.1 is released under the old tag `v3.0.1`**, marked as latest. 3.0.1 and later read all releases and take the newest `windows-v…` tag (old `v…` tags still count), so from 3.0.2 on every Windows release uses `windows-v{version}`.
+The `v{version}` tag marked as latest also keeps MyStremio 3.0.0 and older updating: they only read the *latest* release and only understand `v…` tags.
 
 ## In-app updater (Windows)
 
-The app reads `https://api.github.com/repos/xAlphiiJr/MyStremio/releases` and takes the highest version among the published `windows-v…` and `v…` tags (pre-releases only with the release-candidate option). Android and webOS releases are skipped.
+The app reads `https://api.github.com/repos/xAlphiiJr/MyStremio/releases` and takes the highest version among the published `v…` tags (`windows-v…` tags would count too) (pre-releases only with the release-candidate option). Android and webOS releases are skipped.
 
 For automatic updates to work:
 
