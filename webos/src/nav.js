@@ -74,6 +74,8 @@
     if (!sideways && cur.closest('.scroll')) list = list.filter(function (el) { var pane = el.closest('.scroll'); return !pane || pane.contains(cur); });
     var to = !row ? nearest(cur, key, list) : (sideways && nearest(cur, key, list.filter(function (el) { return row.contains(el); }))) ||
       nearest(cur, key, list.filter(function (el) { return !row.contains(el); }));
+    // Up into the top bar lands on the page's own tab, not on whichever tab happens to sit above.
+    if (!sideways && to && to.closest('#nav') && !cur.closest('#nav')) return document.querySelector('#nav a.on') || to;
     return sideways ? to : recall(to && to.closest('[data-row]'), cur) || to;
   }
   // Rows and panes that scroll: what they cut off is not on screen, so it is only reached from inside them.

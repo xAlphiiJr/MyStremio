@@ -43,6 +43,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
@@ -96,8 +97,6 @@ class MainActivity : ComponentActivity() {
     private var paused = false
     // What the web UI last asked for; applied only while a video plays (see applyWebBackground).
     private var webTransparent = false
-    // True from entering the picture-in-picture window until the app is back in the foreground.
-    private var inPipWindow = false
     private val seekPreview = SeekPreview()
     // Last position mpv reported, to notice jumps (seeks) for the media session.
     @Volatile private var position = 0.0
@@ -251,7 +250,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        inPipWindow = false
         routeChanged(webView.url)
     }
 
@@ -286,19 +284,18 @@ class MainActivity : ComponentActivity() {
         // Off screen the video stays paused: a headset button must not start its sound in the background.
         session.setOpen(false)
         resetBrightness()
-        // Stopped out of the picture-in-picture window = the user closed it (expanding it resumes instead).
-        // Like other video apps that ends playback: the web UI leaves the player and saves the position.
-        if (inPipWindow) {
-            inPipWindow = false
-            Log.i("MyStremio", "picture-in-picture closed, leaving the player")
-            webView.evaluateJavascript("if(/^#\\/player/.test(location.hash))history.back()", null)
-        }
     }
 
     override fun onPictureInPictureModeChanged(inPip: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(inPip, newConfig)
         Log.i("MyStremio", "picture-in-picture=$inPip")
-        if (inPip) inPipWindow = true
+        // The small window went away while the app is stopped = the user closed it (expanding it starts the app
+        // first). Turning the screen off stops the app too but keeps the window, so onStop cannot tell them apart.
+        // Like other video apps that ends playback: the web UI leaves the player and saves the position.
+        if (!inPip && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            Log.i("MyStremio", "picture-in-picture closed, leaving the player")
+            webView.evaluateJavascript("if(/^#\\/player/.test(location.hash))history.back()", null)
+        }
         // The brightness swipe belongs to the full-screen player: the small window must not dim the whole phone.
         if (inPip) resetBrightness()
         // The small window shows the video only. alpha, not visibility: the page keeps running unchanged.

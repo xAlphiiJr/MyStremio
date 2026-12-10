@@ -46,7 +46,7 @@ One system everywhere: the **top bar** switches pages, a **page** shows content,
 - **Watch Now** (quick play) opens its own loading screen, starts the stream that fits the quick play settings or the next better one and says what it took instead. Back cancels and returns to where it was started.
 - **A title**: logo, facts, ratings and plot, the buttons, genres with their icons, and Cast & Crew with photos (TMDB key) or initials; the panel on the right lists the streams in one group per addon (OK opens and closes a group, the state is remembered, the stream used last is marked), or seasons and episodes, with *Mark season watched*.
 - **Player**: left/right seek (hold to go further), OK plays or pauses, down reaches the bar of round icon buttons (the focused one names itself above it): Audio, Subtitles · seek back, play/pause, seek forward · Submit timestamp, Dim, Next episode. The audio and subtitle choice is remembered per series through the Stremio account, as on Windows 3.0.
-- **Search**: an on-screen keyboard with results as you type and the recent searches above it.
+- **Search**: one field as on Windows (OK opens the TV's keyboard, the LG ThinQ app types from the phone), the recent searches under it and results as you type.
 - **Profiles**: with more than one profile in the Stremio account, "Who's watching?" appears at the start (PIN with the number keys or on screen), and the account button switches profiles. Quick play settings, plugins and API keys are kept per profile on this TV. Profiles are created and edited in MyStremio on the PC.
 
 ## Settings
@@ -103,6 +103,14 @@ Aimed at webOS 6 (2021) and newer; the code keeps to what Chromium 79 knows. Uni
 Not tested: a real TV (hardware player, Dolby Vision, HDR, Atmos, track switching, the TV's own screensaver against the app's), the real servers, a real account with profiles, the service on a TV.
 
 ## Patch Notes
+
+### 1.2.1
+- **Player** — Widescreen films and series sit in the middle of the screen again, with even black bars above and below
+- **Player** — Subtitles sit at the bottom edge of the picture again
+- **Navigation** — Pressing up from a page lands on that page's tab in the top bar
+- **Title page** — Descriptions no longer start with a stray space
+- **UI** — Menus, dialogs and messages share the player's glass look and round buttons
+- **Search** — A single search field as on Windows instead of the on-screen keyboard; the TV's keyboard and the phone still type into it
 
 ### 1.2.0
 - **Title page** — The remote moves through the episode list smoothly and no longer jumps into the cast row

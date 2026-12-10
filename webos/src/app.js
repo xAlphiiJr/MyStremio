@@ -20,7 +20,6 @@
     plus: '<path d="M12 5v14M5 12h14"/>',
     check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.5"/>',
-    del: '<path d="M9 5h11v14H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/>',
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     down: '<path d="m6 9 6 6 6-6"/>',
     right: '<path d="m9 6 6 6-6 6"/>',
@@ -968,9 +967,8 @@
     act: function () {},
   };
 
-  // ---- search: an on-screen keyboard and results as you type ----
+  // ---- search: one field, the recent searches under it, results as you type (as on Windows) ----
 
-  var KEYS = 'abcdefghijklmnopqrstuvwxyz0123456789';
   function setQuery(q) {
     searchQuery = q;
     if ($('q').value !== q) $('q').value = q; // typing in the field itself keeps its cursor
@@ -998,11 +996,10 @@
       var query = new URLSearchParams(r.query).get('search');
       if (query) searchQuery = query;
       pageHtml = null;
-      memo[hashKey()] = memo[hashKey()] || 'key:a'; // the page opens on the keyboard, not on the recent searches above it
-      setPage('<div class="search"><div class="kb"><div id="recent" class="chips" data-row hidden></div><div class="keys"><div class="qfield" tabindex="0" data-k="q"><input id="q" tabindex="-1" placeholder="Search movies and series" autocomplete="off" spellcheck="false"></div>' + KEYS.split('').map(function (ch) {
-        return '<button data-act="key" data-v="' + ch + '" data-k="key:' + ch + '">' + ch + '</button>';
-      }).join('') + '<button class="wide" data-act="key" data-v=" " data-k="key:space">Space</button><button class="wide" data-act="key" data-v="del" data-k="key:del" aria-label="Delete">' + ico('del') + '</button><button class="wide" data-act="key" data-v="clear" data-k="key:clear">Clear</button></div></div>' +
-        '<div id="results" class="scroll"></div></div>');
+      memo[hashKey()] = memo[hashKey()] || 'q'; // the page opens on the field
+      setPage('<div class="search"><div class="qfield" tabindex="0" data-k="q"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>' +
+        '<input id="q" tabindex="-1" placeholder="Search movies and series" autocomplete="off" spellcheck="false"></div>' +
+        '<div id="recent" class="chips" data-row hidden></div><div id="results"></div></div>');
       $('q').value = searchQuery;
       // OK (or a pointer click) on the field types into a real input: the TV's keyboard and the LG ThinQ app's phone keyboard.
       $('q').closest('.qfield').addEventListener('click', function () { $('q').focus(); });
@@ -1018,18 +1015,17 @@
         var k = box.contains(document.activeElement) ? document.activeElement.getAttribute('data-k') : null;
         box._html = box.innerHTML = html;
         box.hidden = !html;
-        if (k && !N.focus(byKey(box, k))) N.focus(byKey($('page'), 'key:a'));
+        if (k && !N.focus(byKey(box, k))) N.focus(byKey($('page'), 'q'));
       }
       loadRows('search');
       var rows = catalogRows('search'), loading = !S.search || shownRows('search').slice(0, want.search).some(function (r) { return !r.c.content; });
-      if (!rows.length) rows.push({ order: 0, html: '<div class="note">' + (!searchQuery.trim() ? 'Type a title' : loading ? 'Searching…' : 'Nothing found') + '</div>' });
+      if (!rows.length) rows.push({ order: 0, html: '<div class="note">' + (!searchQuery.trim() ? 'Press OK on the field to type, with the remote or the LG ThinQ app on your phone' : loading ? 'Searching…' : 'Nothing found') + '</div>' });
       renderRows($('results'), rows);
     },
     act: function (act, el) {
       var v = el.getAttribute('data-v');
       if (act === 'clear-recent') return void C.dispatch({ action: 'Ctx', args: { action: 'ClearSearchHistory' } });
       if (act === 'recent') { setQuery(v); clearTimeout(searchTimer); return runSearch(); }
-      setQuery(v === 'del' ? searchQuery.slice(0, -1) : v === 'clear' ? '' : searchQuery + v);
     },
   };
   // A real keyboard (simulator, USB or Bluetooth keyboard) types into the search as well.
@@ -1310,7 +1306,7 @@
 
       var left = (m.logo ? '<img class="logo" alt="" src="' + esc(m.logo) + '" onerror="this.hidden=true;this.nextElementSibling.hidden=false">' : '') +
         '<h1' + (m.logo ? ' hidden' : '') + '>' + esc(m.name) + '</h1>' +
-        '<p class="meta">' + metaLine(m, true, badges || episode) + '</p>' + (badges ? '<p class="badges">' + badges + '</p>' : '') + (m.description ? '<p class="desc">' + esc(m.description) + '</p>' : '');
+        '<p class="meta">' + metaLine(m, true, badges || episode) + '</p>' + (badges ? '<p class="badges">' + badges + '</p>' : '') + (m.description ? '<p class="desc">' + esc(m.description.trim()) + '</p>' : '');
       // A chip that shows a state: a check mark and what is, or an icon and what OK does.
       var state = function (cls, act, k, on, done, todo, icon) { return '<button class="' + cls + '" data-act="' + act + '" data-k="' + k + '">' + ico(on ? 'check' : icon) + (on ? done : todo) + '</button>'; };
       var actions = '<div class="actions btns" data-row>' +
@@ -1924,8 +1920,6 @@
     if (key === 'Down' && a && $('nav').contains(a) && lastContent && lastContent.isConnected && !$('nav').contains(lastContent) && N.focus(lastContent)) return true;
     // Settings: down from the top bar lands on the menu, not on whatever row of the page is below the tab.
     if (route.name === 'settings' && key === 'Down' && a && $('nav').contains(a)) return N.focus($('page').querySelector('.cats .on')) || true;
-    // Search: up from the top row of the keyboard goes to the recent searches, when there are any.
-    if (route.name === 'search' && key === 'Up' && a && a.closest('.keys') && a.offsetTop === byKey($('page'), 'key:a').offsetTop && N.first($('recent'))) return true;
     // Settings: left from the options goes back to their category and right from a category to its first option,
     // not to whatever happens to be level with the row.
     if (route.name === 'settings' && key === 'Left' && a && a.closest('.options') && !(a.closest('[data-row]') && a.previousElementSibling)) { N.focus($('page').querySelector('.cats .on')); return true; }

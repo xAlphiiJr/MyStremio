@@ -71,21 +71,15 @@ begin
   end;
 end;
 
-// shortcut: unsigned mystremio-shell trips Defender Bearfoos.A!ml; drop when Authenticode-signed
-procedure ProtectFromDefender;
+// shortcut: unsigned mystremio-shell trips Defender Bearfoos.A!ml; drop when Authenticode-signed.
+// Defender flags any script that adds exclusions (Commando.B!ml), so the user adds them in Windows Security.
+procedure ShowDefenderExclusionHelp;
 var
   ResultCode: Integer;
-  AppDir, UpdatesDir, Cmd: string;
 begin
-  AppDir := ExpandConstant('{app}');
-  UpdatesDir := ExpandConstant('{userappdata}\MyStremio\updates');
-  Cmd :=
-    '-NoProfile -ExecutionPolicy Bypass -Command "' +
-    'New-Item -ItemType Directory -Force -Path ''' + UpdatesDir + ''' | Out-Null; ' +
-    'Add-MpPreference -ExclusionPath ''' + AppDir + '''; ' +
-    'Add-MpPreference -ExclusionPath ''' + UpdatesDir + '''; ' +
-    'Add-MpPreference -ExclusionProcess ''{#MyAppExeName}''"';
-  ShellExec('runas', 'powershell.exe', Cmd, '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  ShellExec('open', 'windowsdefender://threatsettings', '', '', SW_SHOW, ewNoWait, ResultCode);
+  MsgBox(FmtMessage(CustomMessage('DefenderExcludeHelp'), [ExpandConstant('{app}'),
+    ExpandConstant('{userappdata}\MyStremio\updates')]), mbInformation, MB_OK);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -93,7 +87,7 @@ var
   ResultCode: Integer;
 begin
   if (CurStep = ssPostInstall) and WizardIsTaskSelected('defenderexclude') then
-    ProtectFromDefender;
+    ShowDefenderExclusionHelp;
   if (CurStep = ssDone) and WizardIsTaskSelected('runapp') then
     ExecAsOriginalUser(ExpandConstant('{app}\{#MyAppExeName}'), '', '', SW_SHOW, ewNoWait, ResultCode);
 end;
@@ -112,14 +106,19 @@ Name: "german"; MessagesFile: "compiler:Languages\German.isl"
 [CustomMessages]
 english.RemoveDataFolder=Remove all MyStremio data and configuration from AppData?
 german.RemoveDataFolder=Alle MyStremio-Daten und Einstellungen aus AppData entfernen?
-english.DefenderExclude=Allow a Windows Defender exclusion (optional; stops a known false Trojan quarantine). Needs one admin prompt.
-german.DefenderExclude=Windows-Defender-Ausschluss erlauben (optional; verhindert bekannten Fehlalarm/Quarantäne). Einmal Admin-Bestätigung.
+english.DefenderExclude=Show how to add a Windows Defender exclusion (optional; stops a known false Trojan quarantine)
+german.DefenderExclude=Anleitung für einen Windows-Defender-Ausschluss zeigen (optional; verhindert bekannten Fehlalarm/Quarantäne)
+english.DefenderExcludeHelp=Windows Security is opening. Under "Exclusions", click "Add or remove exclusions", then add these two folders:%n%n%1%n%2
+german.DefenderExcludeHelp=Windows-Sicherheit wird geöffnet. Unter "Ausschlüsse" auf "Ausschlüsse hinzufügen oder entfernen" klicken und diese zwei Ordner hinzufügen:%n%n%1%n%2
 
 [Tasks]
 Name: "runapp"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"
 Name: "assoctorrent"; Description: "Associate {#MyAppName} with .torrent files"
 Name: "defenderexclude"; Description: "{cm:DefenderExclude}"; Flags: unchecked
+
+[Dirs]
+Name: "{userappdata}\MyStremio\updates"; Tasks: defenderexclude
 
 [Files]
 Source: "{#ReleaseDir}{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion

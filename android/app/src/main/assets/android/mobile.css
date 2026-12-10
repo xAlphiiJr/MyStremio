@@ -260,6 +260,7 @@ html.mystremio-phone:not(#mp):not(#mp) #stremio-custom-nav-transition-host {
   background: var(--mp-glass);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  /* A bar, not a panel (.agents/design-rules.md): darker and blurred, the page scrolls under it. */
   -webkit-backdrop-filter: blur(22px) saturate(1.4);
   backdrop-filter: blur(22px) saturate(1.4);
   overflow: hidden !important;
@@ -293,19 +294,25 @@ html.mystremio-phone:not(#mp):not(#mp) #stremio-custom-nav-transition-host a[cla
   border: 0 !important;
   background: none !important;
   box-shadow: none !important;
-  opacity: 0.62;
+  /* Dimmed by colour, not opacity: in the Android WebView a tab with opacity drew its masked icon at
+     less than half size inside the blurred bar (only the selected tab looked right). */
+  color: rgba(255, 255, 255, 0.62) !important;
+  opacity: 1 !important;
   transform: none !important;
 }
 html.mystremio-phone:not(#mp):not(#mp) #stremio-custom-nav-transition-host a[class*="nav-tab-button"].selected {
-  opacity: 1;
+  color: #fff !important;
   background: var(--mp-surface-2) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) #stremio-custom-nav-transition-host a[class*="nav-tab-button"] .nav-label {
+  color: inherit !important;
 }
 html.mystremio-phone:not(#mp):not(#mp) #stremio-custom-nav-transition-host a[class*="nav-tab-button"]::before {
   content: "";
   width: 22px;
   height: 22px;
   flex: none;
-  background: #fff;
+  background: currentColor;
   -webkit-mask: var(--mp-icon) center / contain no-repeat;
   mask: var(--mp-icon) center / contain no-repeat;
 }
@@ -448,10 +455,10 @@ html.mystremio-phone:not(#mp):not(#mp) div[class^="dropdown-"][class*=" open-"] 
   margin: 0 !important;
   padding: 8px 0 calc(var(--mp-safe-bottom, 0px) + 16px) !important;
   z-index: 1000 !important;
-  border-radius: 24px 24px 0 0 !important;
+  border-radius: var(--ms-sheet-radius) var(--ms-sheet-radius) 0 0 !important;
   border: 0 !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
-  background: rgb(28, 28, 28) !important;
+  border-top: 1px solid var(--ms-sheet-line) !important;
+  background: var(--ms-sheet-bg) !important;
   box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6) !important;
   transform: none !important;
   animation: mp-sheet-in 0.22s ease-out;
@@ -503,9 +510,9 @@ html.mystremio-phone:not(#mp):not(#mp):not(#mp) [class*="selectable-inputs-modal
   padding: 8px 0 calc(var(--mp-safe-bottom, 0px) + 16px) !important;
   box-sizing: border-box !important;
   border: 0 !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
-  border-radius: 24px 24px 0 0 !important;
-  background: rgb(28, 28, 28) !important;
+  border-top: 1px solid var(--ms-sheet-line) !important;
+  border-radius: var(--ms-sheet-radius) var(--ms-sheet-radius) 0 0 !important;
+  background: var(--ms-sheet-bg) !important;
   box-shadow: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
@@ -527,7 +534,7 @@ html.mystremio-phone:not(#mp):not(#mp):has([class*="bottom-sheet-"][class*="open
   pointer-events: none !important;
 }
 html.mystremio-phone:not(#mp):not(#mp) [class*="bottom-sheet-"] > [class*="container-"] {
-  background: rgb(28, 28, 28) !important;
+  background: var(--ms-sheet-bg) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   padding-bottom: var(--mp-safe-bottom, 0px) !important;
@@ -2510,12 +2517,12 @@ html.mystremio-phone:not(#mp):not(#mp) :is([class*="player-container"] [class*="
   box-sizing: border-box !important;
   transform: none !important;
   border: 0 !important;
-  border-left: 1px solid var(--mp-line) !important;
-  border-radius: 20px 0 0 20px !important;
-  background: rgba(20, 20, 20, 0.94) !important;
+  border-left: 1px solid var(--ms-sheet-line) !important;
+  border-radius: var(--ms-sheet-radius) 0 0 var(--ms-sheet-radius) !important;
+  background: var(--ms-sheet-bg) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.45) !important;
+  box-shadow: none !important;
   overflow-y: auto !important;
   z-index: 2147483600 !important;
 }
@@ -2544,6 +2551,139 @@ html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="menu
   height: auto !important;
   max-height: none !important;
   overflow: visible !important;
+}
+/* Menu titles start on the same line in every menu (speed centred its title, audio did not). */
+html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="menu-layer"] > [class*="title-"] {
+  text-align: left !important;
+}
+/* Speed: the desktop's 23 px text buttons wrapped "4x" onto a line of its own. Chips in a grid instead. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="menu-layer"] [class*="speed-title"] {
+  font-size: var(--mp-fs-h) !important;
+  font-weight: 500 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp):not(#mp) [class*="player-container"] [class*="menu-layer"] [class*="main-container"] > [class*="options-container"] {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px !important;
+  padding: 8px 14px 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp):not(#mp) [class*="player-container"] [class*="menu-layer"] [class*="speed-button"] {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  height: var(--mp-ctl) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--ms-btn-border) !important;
+  border-radius: 999px !important;
+  background: var(--ms-btn) !important;
+  color: var(--ms-text-btn) !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp):not(#mp) [class*="player-container"] [class*="menu-layer"] [class*="speed-button"][class*="active"] {
+  border-color: var(--ms-btn-active-border) !important;
+  background: var(--ms-btn-active) !important;
+  color: var(--ms-text) !important;
+}
+/* Next episode: not a menu but a floating panel (.agents/design-rules.md), bottom right like on Windows. The menu
+   sheet above squeezed its 38rem desktop row into 340px. Thumbnail and text on one line, the two pills below.
+   The web UI keeps the controls up while it is open, so it sits right above the seek bar, level with Skip intro. */
+html.mystremio-phone:not(#mp):not(#mp):not(#mp) [class*="player-container"] [class*="next-video-popup-container"] {
+  inset: auto var(--mp-player-x) 118px auto !important;
+  width: min(400px, calc(100vw - 2 * var(--mp-player-x))) !important;
+  min-height: 0 !important;
+  padding: 12px !important;
+  display: grid !important;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 12px;
+  border: 1px solid var(--ms-glass-border) !important;
+  border-radius: var(--ms-panel-radius) !important;
+  background: var(--ms-glass) !important;
+  box-shadow: var(--ms-glass-shadow) !important;
+  overflow: hidden !important;
+}
+/* The info column dissolves into the grid: its buttons span the whole width under the thumbnail. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="next-video-popup-container"] [class*="info-container"] {
+  display: contents !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="next-video-popup-container"] [class*="poster-container"] {
+  width: 112px !important;
+  aspect-ratio: 16 / 9;
+  align-self: center;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="next-video-popup-container"] [class*="details-container"] {
+  align-self: center;
+  min-width: 0;
+  padding: 0 !important;
+  gap: 4px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="next-video-popup-container"] [class*="details-container"] :is([class*="name-"], [class*="name-"] [class*="label-"]) {
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 18px;
+  color: var(--ms-text-2) !important;
+  max-height: none !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="next-video-popup-container"] [class*="details-container"] [class*="title-"] {
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  line-height: 20px;
+  color: #fff !important;
+  max-height: 40px !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="next-video-popup-container"] [class*="buttons-container"] {
+  grid-column: 1 / -1;
+  padding: 0 !important;
+  gap: 8px !important;
+}
+html.mystremio-phone:not(#mp):not(#mp):not(#mp) [class*="next-video-popup-container"] [class*="buttons-container"] [class*="button-container"] {
+  flex: 1 1 0 !important;
+  height: var(--mp-ctl) !important;
+  margin: 0 !important;
+  padding: 0 16px !important;
+  gap: 8px !important;
+  border: 1px solid var(--ms-btn-border) !important;
+  border-radius: 999px !important;
+  background: var(--ms-btn) !important;
+  outline: none !important;
+  opacity: 1 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp):not(#mp) [class*="next-video-popup-container"] [class*="buttons-container"] [class*="play-button"] {
+  border-color: var(--ms-btn-primary-border) !important;
+  background: var(--ms-btn-primary) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp):not(#mp) [class*="next-video-popup-container"] [class*="buttons-container"] [class*="button-container"]:active {
+  background: var(--ms-btn-active) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="next-video-popup-container"] [class*="buttons-container"] [class*="icon-"] {
+  width: 18px !important;
+  height: 18px !important;
+  margin: 0 !important;
+  color: currentColor !important;
+}
+/* The web UI hides the labels on narrow portrait screens; the pills are wide enough for them here. */
+html.mystremio-phone:not(#mp):not(#mp):not(#mp) [class*="next-video-popup-container"] [class*="buttons-container"] [class*="label-"] {
+  display: block !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  color: var(--ms-text-btn) !important;
+  white-space: nowrap;
+}
+html.mystremio-phone:not(#mp):not(#mp):not(#mp) [class*="next-video-popup-container"] [class*="buttons-container"] [class*="play-button"] :is([class*="label-"], [class*="icon-"]) {
+  color: #fff !important;
+  font-weight: 600 !important;
 }
 /* Cast: the sheet is the panel, the plugin's own box inside it is just content. */
 html.mystremio-phone:not(#mp):not(#mp) #mystremio-cast-overlay .mystremio-cast-dialog {
@@ -2819,7 +2959,12 @@ html.mystremio-phone:not(#mp):not(#mp) .meta-hover-panel {
   padding-bottom: calc(var(--mp-safe-bottom, 0px) + 12px) !important;
   /* Its translucent side and bottom border let the page show through as a thin gap at the screen edges. */
   border-width: 1px 0 0 !important;
-  border-radius: 20px 20px 0 0 !important;
+  border-color: var(--ms-sheet-line) !important;
+  border-radius: var(--ms-sheet-radius) var(--ms-sheet-radius) 0 0 !important;
+  background: var(--ms-sheet-bg) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   transform: none !important;
   z-index: 70 !important;
   box-sizing: border-box !important;
@@ -2837,9 +2982,10 @@ html.mystremio-phone:not(#mp):not(#mp) [class*="streams-list-container"] [class*
   margin: 0 !important;
   padding: 12px var(--mp-pad) calc(var(--mp-safe-bottom, 0px) + 12px) !important;
   gap: 8px !important;
-  border-radius: 16px 16px 0 0 !important;
+  border-top: 1px solid var(--ms-sheet-line) !important;
+  border-radius: var(--ms-sheet-radius) var(--ms-sheet-radius) 0 0 !important;
   /* Opaque: the stream list scrolls behind it. */
-  background: linear-gradient(var(--mp-surface-2), var(--mp-surface-2)), var(--mp-bg) !important;
+  background: var(--ms-sheet-bg) !important;
   font-size: var(--mp-fs-small) !important;
 }
 /* Room for it under the last stream. */
@@ -2865,6 +3011,15 @@ html.mystremio-phone:not(#mp):not(#mp) [class*="meta-item-container"] [class*="p
   width: 24px !important;
   height: 24px !important;
   opacity: 1 !important;
+  /* The web UI only lets it be clicked while hovered, so a tap went through and opened the title. */
+  pointer-events: auto !important;
+  overflow: visible !important;
+}
+/* A finger-sized hit area around the small X (the card clips it at its edges). */
+html.mystremio-phone:not(#mp):not(#mp) [class*="meta-item-container"] [class*="poster-container"] [class*="dismiss-icon-layer"]::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
 }
 html.mystremio-phone:not(#mp):not(#mp) [class*="meta-item-container"] [class*="dismiss-icon-layer"] [class*="dismiss-icon-backdrop"] {
   border-radius: 50% !important;
@@ -3349,9 +3504,9 @@ html.mystremio-phone:not(#mp):not(#mp) [class*="portal-menu-"]:has(> [class^="me
   padding: 8px 0 calc(var(--mp-safe-bottom, 0px) + 16px) !important;
   box-sizing: border-box !important;
   border: 0 !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
-  border-radius: 24px 24px 0 0 !important;
-  background: rgb(28, 28, 28) !important;
+  border-top: 1px solid var(--ms-sheet-line) !important;
+  border-radius: var(--ms-sheet-radius) var(--ms-sheet-radius) 0 0 !important;
+  background: var(--ms-sheet-bg) !important;
   box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6) !important;
   transform: none !important;
   visibility: visible !important;

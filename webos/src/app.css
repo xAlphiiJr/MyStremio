@@ -17,8 +17,20 @@
   --pill: rgba(70, 70, 70, .45);
   --pill-on: rgba(70, 70, 70, .55);
   --card: rgba(70, 70, 70, .22);
-  --panel: rgba(30, 30, 30, .92);
-  --panel-video: rgba(42, 42, 46, .88);
+  /* The floating panel of .agents/design-rules.md, same names and values as TOKENS_CSS on Windows and Android:
+     every menu, dialog, toast and panel uses it, over a page or over video. */
+  --ms-glass: rgba(42, 42, 46, .88);
+  --ms-glass-border: rgba(255, 255, 255, .14);
+  --ms-glass-shadow: 0 8px 32px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .18);
+  --ms-btn: rgba(255, 255, 255, .08);
+  --ms-btn-border: rgba(255, 255, 255, .14);
+  --ms-btn-active: rgba(255, 255, 255, .28);
+  --ms-btn-active-border: rgba(255, 255, 255, .4);
+  --glass-edge: inset 0 0 0 1px var(--ms-glass-border), var(--ms-glass-shadow);
+  /* The same glass laid over the page colour: it looks the same on a page, but no text shows through it. */
+  --glass-on-page: linear-gradient(var(--ms-glass), var(--ms-glass)), var(--bg);
+  --panel: var(--ms-glass);
+  --panel-video: var(--ms-glass);
   --line: rgba(255, 255, 255, .12);
   --hair: rgba(255, 255, 255, .08);
   --focus: rgba(255, 255, 255, .16);
@@ -54,7 +66,7 @@ a:focus, button:focus, input:focus, [tabindex]:focus { border-color: #fff; }
 .chip .dim { margin-right: 12px; color: var(--text-3); }
 .chip.quiet { background-color: transparent; box-shadow: none; color: var(--text-3); }
 .chip.quiet:focus { color: #fff; }
-#nav a:focus, #nav .icon:focus, .chip:focus, .btn:focus, .line:focus, .gear:focus, .fold:focus, .card.all:focus .img, .keys button:focus, #menu button:focus { background-image: linear-gradient(var(--focus), var(--focus)); }
+#nav a:focus, #nav .icon:focus, .chip:focus, .btn:focus, .line:focus, .gear:focus, .fold:focus, .card.all:focus .img, #menu button:focus { background-image: linear-gradient(var(--focus), var(--focus)); }
 /* The main action is the one solid white thing; its focus is a dark gap inside the white frame. */
 .btn.main { background-color: #fff; color: var(--bg); box-shadow: none; }
 .btn.main:focus { background-image: none; box-shadow: inset 0 0 0 4px var(--bg); }
@@ -203,7 +215,7 @@ body.posters-l .grid { --cw: calc(1760px / 7 - 16px); }
 /* Line icons: one size and stroke, in the colour of the text next to them. */
 .ico { width: 28px; height: 28px; margin: 0 8px 0 -4px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ico.end { margin: 0 -4px 0 8px; }
-.gear .ico, .disc .ico, .tick .ico, .keys .ico { margin: 0; }
+.gear .ico, .disc .ico, .tick .ico { margin: 0; }
 
 .chips, .btns { position: relative; display: flex; overflow-x: auto; margin: 0 0 16px; }
 .chips .chip, .btns .btn { margin-bottom: 0; }
@@ -252,21 +264,16 @@ b.alogo { display: block; font-size: 28px; line-height: 56px; font-weight: 600; 
 .withgear > :first-child { flex: 1; min-width: 0; }
 .gear { flex: none; display: flex; align-items: center; justify-content: center; width: 88px; margin: 0 0 8px 8px; border-radius: var(--r-row); background-color: var(--card); cursor: pointer; }
 
-/* Search: an on-screen keyboard left, results right. */
-.search { display: flex; position: absolute; top: 28px; left: 92px; right: 0; bottom: 0; }
-/* Recent searches: a row of chips above the keyboard. */
-/* Six keys of 80 x 64, each with 8 after it: 528, between the panel's 24 and 16; the panel stands 4 in, on the line of the chips' fill. */
-.kb { width: 572px; margin-right: 36px; flex: none; }
-#recent { margin: 0 0 8px; }
-#recent .chip { max-width: 264px; overflow: hidden; text-overflow: ellipsis; }
-.keys { margin: 4px 0 0 4px; padding: 24px 16px 16px 24px; border-radius: var(--r-panel); background: var(--panel); box-shadow: var(--edge); }
-.qfield { display: flex; align-items: center; margin: 0 8px 16px 0; padding: 0 24px; height: 56px; border-radius: 999px; background: var(--pill); box-shadow: var(--edge); cursor: text; }
-.qfield input { flex: 1; min-width: 0; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; }
+/* Search, as on Windows: one field (OK on it opens the TV's keyboard; the LG ThinQ app types from the phone), the
+   recent searches as chips under it, and the results as rows over the full width. */
+.qfield { display: flex; align-items: center; height: 72px; margin: 0 0 16px; padding: 0 28px; border-radius: 999px; background: var(--pill); box-shadow: var(--edge); color: var(--text-3); cursor: text; }
+.qfield .ico { flex: none; margin: 0 16px 0 0; }
+.qfield input { flex: 1; min-width: 0; padding: 0; border: 0; outline: none; background: none; color: #fff; font: inherit; }
 .qfield input::placeholder { color: var(--text-3); }
-.qfield:focus, .qfield:focus-within { border-color: #fff; background-image: linear-gradient(var(--focus), var(--focus)); }
-.keys button { display: inline-flex; align-items: center; justify-content: center; vertical-align: top; width: 80px; height: 64px; margin: 0 8px 8px 0; padding: 0; background-color: var(--pill); box-shadow: var(--edge); font-weight: 600; text-transform: uppercase; cursor: pointer; }
-.keys button.wide { width: 168px; text-transform: none; }
-#results { flex: 1; min-width: 0; padding-bottom: 300px; }
+.qfield:focus, .qfield:focus-within { border-color: #fff; background-image: linear-gradient(var(--focus), var(--focus)); color: #fff; }
+#recent { margin: 0 0 24px; }
+#recent .chip { max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
+#results { padding-bottom: 300px; } /* the page scrolls, field and chips go up with it */
 #results section h2 { margin-left: 8px; }
 #results .strip { padding-left: 0; }
 #results .note { padding-left: 8px; }
@@ -274,7 +281,7 @@ b.alogo { display: block; font-size: 28px; line-height: 56px; font-weight: 600; 
 /* Dialog: text entry. The field's holder takes the focus; OK on it starts typing. */
 #dialog { position: absolute; z-index: 8; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .6); }
 /* 40 all round; buttons and fields carry a 4 px focus frame, so their rows hang 4 px out to stand on the text's line. */
-#dialog .box { width: 896px; padding: 40px; border-radius: var(--r-panel); background: rgb(30, 30, 30); box-shadow: var(--edge), 0 8px 28px rgba(0, 0, 0, .45); }
+#dialog .box { width: 896px; padding: 40px; border-radius: var(--r-panel); background: var(--glass-on-page); box-shadow: var(--glass-edge); }
 #dialog h3 { margin: 0 0 16px; }
 #dialog p { margin-bottom: 16px; }
 #dialog p.dim { font-size: 24px; line-height: 32px; }
@@ -345,7 +352,7 @@ b.alogo { display: block; font-size: 28px; line-height: 56px; font-weight: 600; 
 .person small { display: block; max-width: 280px; font-size: 24px; line-height: 32px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 3.0's scrim colour; 88% because there is no blur behind it. 56 from the top and 96 from the right like every panel; it runs on to the
    bottom edge, so the list goes on past the screen instead of stopping at a box edge. Its bottom padding keeps the focus in the safe area. */
-.detail .panel { position: absolute; top: 56px; right: 96px; bottom: 0; width: 720px; padding: 20px 20px 76px; border-radius: var(--r-panel) var(--r-panel) 0 0; background: rgba(12, 11, 17, .88); box-shadow: var(--edge); }
+.detail .panel { position: absolute; top: 56px; right: 96px; bottom: 0; width: 720px; padding: 20px 20px 76px; border-radius: var(--r-panel) var(--r-panel) 0 0; background: var(--ms-glass); box-shadow: var(--glass-edge); }
 .panel h2 { font-size: 36px; line-height: 48px; font-weight: 500; margin: 0 0 12px 4px; }
 .panel p { margin: 16px 4px 8px; font-size: 24px; line-height: 32px; }
 .panel .chips, .panel .btns { margin-bottom: 8px; }
@@ -384,20 +391,23 @@ b.alogo { display: block; font-size: 28px; line-height: 56px; font-weight: 600; 
 .ep .still img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ep.watched .still { opacity: .6; }
 
-/* Menu: a panel to pick from, over everything. Solid, so the page's text does not show through it. */
-#menu { position: absolute; z-index: 8; top: 56px; right: 96px; bottom: 56px; width: 640px; padding: 32px 28px; border-radius: var(--r-panel); background: rgb(30, 30, 30); box-shadow: var(--edge), 0 8px 28px rgba(0, 0, 0, .45); overflow-y: auto; }
-#menu h3 { margin: 0 4px 16px; }
-#menu p { margin: 16px 4px 8px; font-size: 24px; line-height: 32px; }
+/* Menu: a panel to pick from, over everything, in the one floating-panel glass (as in the player). On a page it lies
+   over the page colour (--glass-on-page), so the page's text does not show through it. */
+#menu { position: absolute; z-index: 8; top: 56px; right: 96px; bottom: 56px; width: 640px; padding: 24px; border-radius: var(--r-panel); background: var(--glass-on-page); box-shadow: var(--glass-edge); overflow-y: auto; }
+#menu h3 { margin: 0 4px 16px 20px; font-size: 32px; line-height: 40px; }
+#menu p { margin: 20px 4px 8px 20px; font-size: 24px; line-height: 32px; color: var(--text-2); }
 #menu h3 + p { margin-top: 0; }
-/* Rows of 64: plain until they have the focus (ring + veil); the current choice is the lighter pill with its thin ring. */
-#menu button { display: flex; align-items: center; width: 100%; height: 64px; padding: 8px 20px; margin-bottom: 8px; background-color: var(--pill); box-shadow: var(--edge); font-weight: 600; white-space: nowrap; }
+/* A value sits right in the muted colour, as on the settings lines. */
+#menu button > em { flex: none; margin-left: auto; padding-left: 24px; font-style: normal; font-weight: 500; color: var(--text-3); }
+/* Pills of 64: plain until they have the focus (ring + veil); the current choice is the lighter pill with its ring. */
+#menu button { display: flex; align-items: center; width: 100%; height: 64px; padding: 0 24px; margin-bottom: 8px; border-radius: 999px; background-color: var(--ms-btn); box-shadow: inset 0 0 0 1px var(--ms-btn-border); font-weight: 600; white-space: nowrap; }
 #menu button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #menu .tick { flex: none; width: 28px; height: 28px; margin-right: 12px; }
 #menu .tick .ico { display: block; }
 #menu .mrow { display: flex; }
 #menu .mrow button { flex: none; width: auto; margin-right: 4px; }
 /* Cast Overlay: a person as on the title page (photo, name, role), one per line. */
-#menu .person { height: 88px; margin-right: 0; padding: 0 20px 0 4px; }
+#menu .person { height: 88px; margin-right: 0; padding: 0 24px 0 8px; text-align: left; }
 #menu .person b, #menu .person small { max-width: none; overflow: hidden; text-overflow: ellipsis; }
 /* A slider row: name and value on top, under them a track drawn like the player's seek bar (knob while focused). */
 /* The info window (OK held on a title): the Meta Hover Panel's facts, wrapped to the panel's width, more of the plot. */
@@ -411,12 +421,12 @@ b.alogo { display: block; font-size: 28px; line-height: 56px; font-weight: 600; 
 #menu .info .desc { -webkit-line-clamp: 8; margin: 16px 0 0; font-size: 28px; line-height: 40px; }
 #menu .info .pills { margin-top: 24px; align-items: center; }
 #menu .info .pills small { display: block; width: 100%; margin-top: 8px; color: var(--text-2); }
-#menu .mslider { flex-wrap: wrap; align-content: center; text-align: left; height: 128px; padding: 16px 24px; }
+#menu .mslider { flex-wrap: wrap; align-content: center; text-align: left; height: 128px; padding: 16px 32px; border-radius: 32px; }
 #menu .mslider > span { flex: 1; }
 #menu .mslider > em { flex: none; font-style: normal; font-weight: 500; color: var(--text-3); }
 #menu .mslider > i { position: relative; flex: none; width: 100%; height: 8px; margin-top: 20px; border-radius: 4px; background: rgba(255, 255, 255, .28); }
 #menu .mslider > i > b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #fff; }
 #menu .mslider:focus > i > b::after { content: ""; position: absolute; right: -12px; top: -8px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px rgba(0, 0, 0, .5); }
-#menu button.on { background-color: var(--pill-on); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5); }
-#toast { position: absolute; z-index: 9; left: 50%; bottom: 56px; transform: translateX(-50%); max-width: 1400px; padding: 16px 32px; border-radius: var(--r-panel); background: var(--panel); box-shadow: var(--edge), 0 8px 28px rgba(0, 0, 0, .45); font-size: 24px; line-height: 32px; font-weight: 600; }
+#menu button.on { background-color: var(--ms-btn-active); box-shadow: inset 0 0 0 2px var(--ms-btn-active-border); }
+#toast { position: absolute; z-index: 9; left: 50%; bottom: 56px; transform: translateX(-50%); max-width: 1400px; padding: 16px 32px; border-radius: var(--r-panel); background: var(--glass-on-page); box-shadow: var(--glass-edge); font-size: 24px; line-height: 32px; font-weight: 600; }
 #hbtns .btn.round { width: 56px; height: 56px; padding: 0; } /* circles as tall as Watch Now */

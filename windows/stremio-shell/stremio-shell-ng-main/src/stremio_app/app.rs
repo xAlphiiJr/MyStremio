@@ -5,7 +5,7 @@ use std::{
     io::Read,
     os::windows::process::CommandExt,
     path::{Path, PathBuf},
-    process::{self, Command},
+    process::Command,
     str,
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -36,24 +36,14 @@ use crate::stremio_app::{
 /// The resume handler must not show the window again before quit.
 static QUIT_AFTER_SLEEP: AtomicBool = AtomicBool::new(false);
 
-/// Installer starts only after this process is gone, and it is not silent.
-pub(crate) fn updater_wait_script(pid: u32, installer: &str) -> String {
-    let path = installer.replace('\'', "''");
-    format!(
-        "while (Get-Process -Id {pid} -ErrorAction SilentlyContinue) {{ Start-Sleep -Milliseconds 200 }}; Start-Process -LiteralPath '{path}' -ArgumentList '/TASKS=runapp'"
-    )
-}
-
-/// Runs the downloaded installer once this process exits. Returns false if it could not start.
+/// Starts the downloaded installer (not silent); the caller quits right after.
+/// No hidden PowerShell in between: antivirus kills that as a dropper, which
+/// looked like a crash. The installer's wizard and CloseApplications cover the exit.
 fn start_installer(file_path: &Path) -> bool {
     println!("Running the setup at {file_path:?}");
-    let script = updater_wait_script(process::id(), &file_path.to_string_lossy());
-    let command = Command::new("powershell.exe")
-        .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &script])
+    let command = Command::new(file_path)
+        .arg("/TASKS=runapp")
         .creation_flags(CREATE_BREAKAWAY_FROM_JOB)
-        .stdin(process::Stdio::null())
-        .stdout(process::Stdio::null())
-        .stderr(process::Stdio::null())
         .spawn();
     match command {
         Ok(process) => {
@@ -1138,20 +1128,5 @@ impl MainWindow {
         self.close_pip(false);
         self.save_window_settings();
         nwg::stop_thread_dispatch();
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::updater_wait_script;
-
-    #[test]
-    fn updater_does_not_force_close() {
-        let script = updater_wait_script(42, r"C:\Users\a\MyStremioSetup.exe");
-        assert!(!script.contains("/SILENT"));
-        assert!(!script.contains("/NOCANCEL"));
-        assert!(!script.contains("/FORCECLOSEAPPLICATIONS"));
-        assert!(script.contains("Get-Process -Id 42"));
-        assert!(script.contains("/TASKS=runapp"));
     }
 }

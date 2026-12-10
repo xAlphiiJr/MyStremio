@@ -1,6 +1,8 @@
 /* The player screen: everything shown over video uses --panel-video. Tokens are in app.css. */
 #player { position: absolute; z-index: 5; top: 0; left: 0; right: 0; bottom: 0; background: #000; }
-#pvideo { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
+/* stremio-video sets the container to position: relative inline, which drops top/bottom: without the height the box
+   shrinks to the picture, a 2:1 film sits at the top and the TV fills the rest black. */
+#pvideo { position: absolute; top: 0; left: 0; right: 0; bottom: 0; height: 100%; }
 /* Dim: over the video, under the subtitles (which the player puts on z-index 1). */
 #pvideo::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #000; opacity: var(--dim, 0); pointer-events: none; }
 /* Bold subtitles: stremio-video 0.0.105 has no prop for it. Its HTML renderer (addon subtitles) draws into a div
@@ -53,19 +55,9 @@
 #pskip { position: absolute; right: 96px; bottom: 216px; height: 72px; padding: 0 28px; border-radius: 999px; background: var(--panel-video); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); font-size: 28px; line-height: 40px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 #pskip:focus { background: linear-gradient(var(--focus), var(--focus)), var(--panel-video); background-clip: padding-box; color: #fff; }
 
-/* While the player is open, the side panel is the Windows player panel: a glass bubble above the right end of the
-   controls (they stay in view), as tall as its content. Its rows are the pills of the rest of the app; a value sits
-   right in the muted colour, as on the settings lines; a row of choices shares the width evenly. */
-#player:not([hidden]) ~ #menu { top: auto; bottom: 192px; max-height: 832px; padding: 24px; background: var(--panel-video); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 8px 32px rgba(0, 0, 0, .38); }
-#player:not([hidden]) ~ #menu h3 { margin: 0 4px 16px 20px; font-size: 32px; line-height: 40px; }
-#player:not([hidden]) ~ #menu p { margin: 20px 4px 8px 20px; color: var(--text-2); }
-#player:not([hidden]) ~ #menu h3 + p { margin-top: 0; }
-#player:not([hidden]) ~ #menu button { height: 64px; padding: 0 24px; border-radius: 999px; background-color: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
-#player:not([hidden]) ~ #menu button.on { background-color: rgba(255, 255, 255, .24); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5); }
-#player:not([hidden]) ~ #menu button:focus { background-image: linear-gradient(var(--focus), var(--focus)); }
-#player:not([hidden]) ~ #menu button > em { flex: none; margin-left: auto; padding-left: 24px; font-style: normal; font-weight: 500; color: var(--text-3); }
+/* While the player is open, the side panel (the same glass and pills as everywhere, app.css #menu) is a bubble above
+   the right end of the controls (they stay in view), as tall as its content; a row of choices shares the width evenly. */
+#player:not([hidden]) ~ #menu { top: auto; bottom: 192px; max-height: 832px; background: var(--ms-glass); }
 #player:not([hidden]) ~ #menu .mrow { gap: 8px; margin-bottom: 8px; }
 #player:not([hidden]) ~ #menu .mrow button { flex: 1 1 0; min-width: max-content; justify-content: center; margin: 0; padding: 0 16px; }
-#player:not([hidden]) ~ #menu .mslider { height: 128px; padding: 16px 32px; border-radius: 32px; }
-#player:not([hidden]) ~ #menu .person { height: 88px; padding: 0 24px 0 8px; text-align: left; }
-#player:not([hidden]) ~ #toast { left: 96px; right: 96px; bottom: 312px; width: fit-content; max-width: none; margin: 0 auto; transform: none; background: var(--panel-video); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+#player:not([hidden]) ~ #toast { left: 96px; right: 96px; bottom: 312px; width: fit-content; max-width: none; margin: 0 auto; transform: none; background: var(--ms-glass); }

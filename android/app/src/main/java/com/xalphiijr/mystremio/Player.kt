@@ -31,8 +31,7 @@ class Player(
             "time-pos", "mute", "volume", "brightness", "contrast", "gamma", "saturation", "duration",
             "sub-delay", "sub-scale", "cache-buffering-state", "demuxer-cache-time", "sub-pos", "speed", "panscan",
         )
-        val JSON = setOf("track-list", "video-params", "metadata")
-        // Re-applied around loadfile like player.rs does, so shaders and subtitle style survive the next file.
+        val JSON = setOf("track-list", "video-params", "metadata")        // Re-applied around loadfile like player.rs does, so shaders and subtitle style survive the next file.
         val STICKY = setOf(
             "glsl-shaders", "glsl-shader-opts", "sub-scale", "sub-pos", "sub-delay",
             "sub-ass-override", "sub-color", "sub-back-color", "sub-border-color",
@@ -134,9 +133,14 @@ class Player(
 
     private fun lib(): MPVLib = mpv ?: MPVLib.create(context)!!.also { m ->
         val configDir = File(context.filesDir, "mpv").apply { mkdirs() }
-        // shortcut: libass falls back to ~~/subfont.ttf; Roboto covers Latin/Cyrillic/Greek, not CJK. Bundle Noto if users ask.
-        File(configDir, "subfont.ttf").takeUnless { it.exists() }?.let { font ->
-            File("/system/fonts/Roboto-Regular.ttf").takeIf { it.exists() }?.copyTo(font)
+        // Subtitles get one fixed font. The system's "sans-serif" differs per phone maker and is a variable font
+        // since Android 12; libass drew it with missing spaces between words and digits in another size.
+        // System fonts still fill in scripts this one lacks (CJK, Arabic). Roboto, Apache License 2.0.
+        // libmpv runs without a config, so "~~/subfont.ttf" and "~~/fonts" are never read: the folder is named below.
+        File(configDir, "subfont.ttf").delete() // unused copy of the system Roboto left by 1.3.3 and older
+        val fontsDir = File(configDir, "fonts").apply { mkdirs() }
+        File(fontsDir, "RobotoStatic-Regular.ttf").takeUnless { it.exists() }?.let { font ->
+            context.assets.open("mpv/RobotoStatic-Regular.ttf").use { input -> font.outputStream().use { input.copyTo(it) } }
         }
         mapOf(
             // mpv's own preset for weak GPUs (what mpv-android uses): plain scalers, no HDR peak detection.
@@ -155,6 +159,11 @@ class Player(
             "osd-level" to "0",
             "osd-bar" to "no",
             "volume-max" to "200",
+            "sub-fonts-dir" to fontsDir.absolutePath,
+            "sub-font" to "RobotoStatic",
+            // mpv's default (38) is sized for a desktop monitor; on a phone held at arm's length it reads too small.
+            // The size setting scales from here.
+            "sub-font-size" to if (tv) "38" else "55",
             // The preload setting overrides these at runtime, within the limits in handle().
             "cache" to "yes",
             "cache-secs" to "60",
@@ -412,9 +421,18 @@ class Player(
     }
 
     private fun attach(m: MPVLib, h: SurfaceHolder) {
+        // Queued on the worker: the surface may be gone by now (screen off, picture-in-picture closed).
+        if (holder !== h || !h.surface.isValid) return
         m.attachSurface(h.surface)
         m.setOptionString("force-window", "yes")
         m.setPropertyString("vo", vo)
+        // A video output that failed earlier (made for a surface that was gone by then) leaves mpv with
+        // "Video: no video": the sound plays on and the picture stays black. Take the video track back.
+        if (fileActive && m.getPropertyString("vid") == "no") {
+            val video = (0 until (m.getPropertyInt("track-list/count") ?: 0))
+                .firstOrNull { m.getPropertyString("track-list/$it/type") == "video" }
+            if (video != null) m.setPropertyInt("vid", m.getPropertyInt("track-list/$video/id")!!)
+        }
         val frame = h.surfaceFrame
         landscape = frame.width() > frame.height()
         m.setPropertyString("android-surface-size", "${frame.width()}x${frame.height()}")

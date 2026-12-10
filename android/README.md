@@ -109,10 +109,19 @@ Without that file `gradlew assembleRelease` builds an unsigned APK.
 
 ## Patch Notes
 
+### 1.3.4
+- **Continue Watching** — Tapping the X on a title removes it instead of opening the title
+- **Player** — The picture no longer stays black after turning the screen off or leaving picture-in-picture
+- **Player** — Next Episode is a floating panel at the bottom right with round buttons, like on Windows
+- **Player** — The speed menu shows its values as round buttons, and all menu titles line up
+- **Tab bar** — Icons of the tabs you are not on show at full size again
+- **Player** — Subtitles are larger and easier to read, with proper spaces between words
+
 ### 1.3.3
 - **Discover** — Tapping a title opens its page again
 - **Settings** — All lists open again
-- **Player** — The controls stay centred on phones with a camera hole- **Player** — The download button is gone. To download, hold a stream on the title page and pick Download
+- **Player** — The controls stay centred on phones with a camera hole
+- **Player** — The download button is gone. To download, hold a stream on the title page and pick Download
 - **Player** — Your audio and subtitle language carries over to the next episode
 - **Discover filters** — The sheet is readable again and no longer hidden by the tab bar
 - **UI** — Smaller layout fixes in the addon manager, the details page and the Add addon dialog

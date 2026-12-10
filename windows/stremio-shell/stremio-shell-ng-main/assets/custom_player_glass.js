@@ -3,10 +3,10 @@
 
   const STYLE_ID = 'stremio-custom-player-glass';
 
-  const PLAYER_GLASS_BG = 'rgba(42, 42, 46, 0.88)';
-  const PLAYER_GLASS_BORDER = 'rgba(255, 255, 255, 0.14)';
-  const PLAYER_GLASS_SHADOW =
-    '0 8px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18)';
+  // The design tokens (TOKENS_CSS below) are the one place these values live.
+  const PLAYER_GLASS_BG = 'var(--ms-glass)';
+  const PLAYER_GLASS_BORDER = 'var(--ms-glass-border)';
+  const PLAYER_GLASS_SHADOW = 'var(--ms-glass-shadow)';
 
   const GLASS_CSS = `
     :root {
@@ -194,7 +194,32 @@
 
   // One look for every player plugin panel and control-bar button. Needed with and without a theme:
   // the web UI resets every element to 1rem, no outline and overflow hidden.
-  const PANEL_CSS = `
+  // Design tokens for every panel, button and menu, Windows and Android (mobile.css reads them too).
+  // The rules behind them: .agents/design-rules.md. Change a value here and it changes everywhere.
+  const TOKENS_CSS = `
+    :root {
+      --ms-glass: rgba(42, 42, 46, 0.88);
+      --ms-glass-border: rgba(255, 255, 255, 0.14);
+      --ms-glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      --ms-panel-radius: 20px;
+      --ms-sheet-bg: rgb(28, 28, 28);
+      --ms-sheet-line: rgba(255, 255, 255, 0.12);
+      --ms-sheet-radius: 24px;
+      --ms-btn: rgba(255, 255, 255, 0.08);
+      --ms-btn-border: rgba(255, 255, 255, 0.14);
+      --ms-btn-hover: rgba(255, 255, 255, 0.16);
+      --ms-btn-primary: rgba(255, 255, 255, 0.18);
+      --ms-btn-primary-border: rgba(255, 255, 255, 0.2);
+      --ms-btn-active: rgba(255, 255, 255, 0.28);
+      --ms-btn-active-border: rgba(255, 255, 255, 0.4);
+      --ms-text: #fff;
+      --ms-text-2: rgba(255, 255, 255, 0.72);
+      --ms-text-btn: rgba(255, 255, 255, 0.88);
+      --ms-focus: 2px solid rgba(255, 255, 255, 0.9);
+    }
+  `;
+
+  const PANEL_CSS = TOKENS_CSS + `
     :is(${PLUGIN_BUTTONS}) {
       display: flex !important;
       align-items: center !important;
@@ -221,10 +246,10 @@
       max-width: calc(var(--dynamic-viewport-width, 100vw) - 2rem);
       max-height: calc(var(--dynamic-viewport-height, 100vh) - 13rem);
       padding: 1.25rem;
-      border-radius: 20px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(42, 42, 46, 0.88);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      border-radius: var(--ms-panel-radius);
+      border: 1px solid var(--ms-glass-border);
+      background: var(--ms-glass);
+      box-shadow: var(--ms-glass-shadow);
       color: #fff;
       line-height: 1.4;
       overflow-y: auto;
@@ -292,19 +317,19 @@
       height: 2.25rem;
       padding: 0 0.5rem;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.08);
-      color: rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--ms-btn-border);
+      background: var(--ms-btn);
+      color: var(--ms-text-btn);
       font-size: 0.875rem;
       font-weight: 500;
       white-space: nowrap;
       cursor: pointer;
       transition: background-color 150ms ease, border-color 150ms ease;
     }
-    .mystremio-panel-chip:hover { background: rgba(255, 255, 255, 0.16); }
+    .mystremio-panel-chip:hover { background: var(--ms-btn-hover); }
     .mystremio-panel-chip:is(.is-active, .active) {
-      border-color: rgba(255, 255, 255, 0.4);
-      background: rgba(255, 255, 255, 0.28);
+      border-color: var(--ms-btn-active-border);
+      background: var(--ms-btn-active);
       color: #fff;
     }
     .mystremio-panel-chip:is(.is-active, .active):hover { background: rgba(255, 255, 255, 0.34); }
@@ -327,23 +352,78 @@
       height: 2.5rem;
       margin-top: 1.25rem;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid var(--ms-btn-primary-border);
+      background: var(--ms-btn-primary);
       color: #fff;
       font-size: 0.875rem;
       font-weight: 600;
       cursor: pointer;
       transition: background-color 150ms ease;
     }
-    .mystremio-panel-primary:hover:not(:disabled) { background: rgba(255, 255, 255, 0.28); }
+    .mystremio-panel-primary:hover:not(:disabled) { background: var(--ms-btn-active); }
     .mystremio-panel-primary:disabled {
       opacity: 0.55;
       cursor: default;
     }
     :is(.mystremio-player-panel, .tidb-skip-btn) :is(button, input):focus-visible,
     .tidb-skip-btn:focus-visible {
-      outline: 2px solid rgba(255, 255, 255, 0.9);
+      outline: var(--ms-focus);
       outline-offset: -2px;
+    }
+
+    /* Next episode: same glass and pills as the panels above, also without a theme (no Stremio purple). */
+    html body [class*="player-container"] [class*="next-video-popup-container"] {
+      border: 1px solid var(--ms-glass-border) !important;
+      border-radius: var(--ms-panel-radius) !important;
+      background: var(--ms-glass) !important;
+      box-shadow: var(--ms-glass-shadow) !important;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+      overflow: hidden !important;
+    }
+    html body [class*="next-video-popup-container"] [class*="details-container"] :is([class*="name-"], [class*="name-"] [class*="label-"]) {
+      color: var(--ms-text-2) !important;
+      font-weight: 500 !important;
+    }
+    html body [class*="next-video-popup-container"] [class*="buttons-container"] {
+      gap: 0.5rem !important;
+      padding: 0 2rem 1.5rem !important;
+    }
+    html body [class*="next-video-popup-container"] [class*="buttons-container"] [class*="button-container"] {
+      height: 2.5rem !important;
+      padding: 0 1rem !important;
+      gap: 0.5rem !important;
+      border: 1px solid var(--ms-btn-border) !important;
+      border-radius: 999px !important;
+      background: var(--ms-btn) !important;
+      outline: none !important;
+      opacity: 1 !important;
+      transition: background-color 150ms ease !important;
+    }
+    html body [class*="next-video-popup-container"] [class*="buttons-container"] [class*="play-button"] {
+      border-color: var(--ms-btn-primary-border) !important;
+      background: var(--ms-btn-primary) !important;
+    }
+    html body [class*="next-video-popup-container"] [class*="buttons-container"] [class*="button-container"]:is(:hover, :active) {
+      background: var(--ms-btn-active) !important;
+    }
+    html body [class*="next-video-popup-container"] [class*="buttons-container"] [class*="button-container"]:focus-visible {
+      outline: var(--ms-focus) !important;
+      outline-offset: -2px !important;
+    }
+    html body [class*="next-video-popup-container"] [class*="buttons-container"] [class*="icon-"] {
+      width: 1.125rem !important;
+      height: 1.125rem !important;
+      color: var(--ms-text) !important;
+    }
+    html body [class*="next-video-popup-container"] [class*="buttons-container"] [class*="label-"] {
+      font-size: 0.875rem !important;
+      font-weight: 500 !important;
+      color: var(--ms-text-btn) !important;
+    }
+    html body [class*="next-video-popup-container"] [class*="buttons-container"] [class*="play-button"] [class*="label-"] {
+      color: var(--ms-text) !important;
+      font-weight: 600 !important;
     }
   `;
 

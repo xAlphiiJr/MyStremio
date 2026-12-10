@@ -189,6 +189,11 @@ MyStremio also adds **On/Off toggles** on the Addons page: Disabled addons stay 
 
 ## Patch Notes
 
+### 3.0.3
+- **Player** — The Next Episode panel shares the glass look and round buttons of the other player panels, also without a theme
+- **Updates** — Updating from the update banner or Settings no longer closes the app without starting the installer
+- **Installer** — The optional Defender exclusion now opens Windows Security with a short guide, so Defender no longer flags the installer
+
 ### 3.0.2
 - **Player** — Your audio and subtitle language carries over to the next episode again
 ### 3.0.1
