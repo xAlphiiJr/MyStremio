@@ -71,8 +71,16 @@
     liftSubtitles();
     wake();
     clearTimeout(hideTimer);
-    // Paused or failed, the display stays; while playing it goes away by itself.
-    hideTimer = setTimeout(function () { if (opened && !props.paused && !failed && $('menu').hidden) hideOsd(); }, 5000);
+    hideTimer = setTimeout(autoHide, 8000);
+  }
+  /**
+   * Paused or failed, the display stays; while playing it goes away by itself. A side panel (Cast, Submit timestamp)
+   * keeps it up: it waits for the panel to close and then stays the full time again.
+   */
+  function autoHide() {
+    if (!opened || props.paused || failed) return;
+    if ($('menu').hidden) return hideOsd();
+    hideTimer = setTimeout(function () { if ($('menu').hidden) showOsd(); else autoHide(); }, 500);
   }
   /** Subtitles stand above the display while it is up, not behind its buttons. */
   function liftSubtitles() {
@@ -157,8 +165,9 @@
    */
   function loadSegments(meta) {
     var r = route, anime = L.animeIds(r.seg[4], r.seg[5]);
+    // The meta may name the IMDb id the video id lacks: Submit needs it even when the services were asked already.
+    if (meta || !segmentsAsked) ids = L.mediaIds(r.seg[4], r.seg[5], meta);
     if (segmentsAsked) return;
-    ids = L.mediaIds(r.seg[4], r.seg[5], meta);
     if (!app.pref('skipIntro') || !(meta || ids.imdb || ids.tmdb || anime.kitsu || anime.mal)) return;
     segmentsAsked = true;
     var genres = meta ? (meta.links || []).filter(function (l) { return l.category === 'Genres'; }).map(function (l) { return String(l.name).toLowerCase(); }) : [];
@@ -167,8 +176,10 @@
       anime: !!meta && (meta.type === 'anime' || genres.indexOf('anime') >= 0),
     }, app.pref('keys'), function (list, tmdb) {
       if (!opened || route !== r) return;
-      segments = list;
+      // A time the user just submitted stays until a service knows that segment itself.
+      segments = list.concat(segments.filter(function (s) { return s.mine && !list.some(function (x) { return x.type === s.type; }); }));
       tmdbId = tmdb || tmdbId;
+      updateBar();
     });
   }
   function skip() {
@@ -210,8 +221,13 @@
 
   // "Submit timestamp", as on the desktop: mark start and end at the playhead, pick the segment, send. The
   // side panel stays open meanwhile; the media keys of the remote still play, pause and seek behind it.
-  var mark = { segment: 'intro', start: null, end: null }, markPaused = false;
+  var mark = { segment: 'intro', start: null, end: null }, markPaused = false, markSet = false;
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  /** The desktop's default times: intro and recap from the beginning to now, credits and preview from now to the end. */
+  function markDefaults(type) {
+    var now = Math.round(props.time || 0), opening = type === 'intro' || type === 'recap';
+    mark = { segment: type, start: opening ? null : now, end: opening ? now : null };
+  }
   function markMenu(focusValue) {
     var keys = app.pref('keys'), r = route;
     var targets = [keys.theintrodb && 'TheIntroDB', keys.introdb && 'IntroDB'].filter(Boolean);
@@ -219,7 +235,11 @@
     if (!targets.length) return app.toast('Submitting timestamps needs a TheIntroDB or IntroDB key: Settings > Plugins.');
     var opening = mark.segment === 'intro' || mark.segment === 'recap', types = Object.keys(SKIP_LABELS);
     // The video stands still while times are set, as on the desktop; it goes on when the panel closes.
-    if ($('menu').hidden) { markPaused = !props.paused; if (markPaused) setProp('paused', true); }
+    if ($('menu').hidden) {
+      markPaused = !props.paused;
+      if (markPaused) setProp('paused', true);
+      if (!markSet) markDefaults(mark.segment); // nothing set by hand yet: start from the defaults at the playhead
+    }
     var time = function (which, unset) {
       return [{ heading: cap(which) + ': ' + (mark[which] == null ? unset : L.formatTime(mark[which])) },
         { row: [{ label: '−', value: which + '-' }, { label: 'Set to now', value: which }, { label: '+', value: which + '+' },
@@ -233,17 +253,29 @@
       { label: 'Submit', value: 'submit' },
     ]), function (v) {
       var step = /^(start|end)([-+0])$/.exec(v);
-      if (/^seg:/.test(v)) mark = { segment: v.slice(4), start: mark.start, end: mark.end };
-      else if (v === 'start' || v === 'end') mark[v] = Math.round(props.time || 0);
+      if (/^seg:/.test(v)) { markDefaults(v.slice(4)); markSet = false; }
+      else if (v === 'start' || v === 'end') { mark[v] = Math.round(props.time || 0); markSet = true; }
       // A time that is not set yet is stepped from where the video is; "0" takes the time away again (beginning / end of the episode).
-      else if (step) mark[step[1]] = step[2] === '0' ? null : Math.max(0, (mark[step[1]] == null ? Math.round(props.time || 0) : mark[step[1]]) + (step[2] === '+' ? 1000 : -1000));
+      else if (step) {
+        mark[step[1]] = step[2] === '0' ? null : Math.max(0, (mark[step[1]] == null ? Math.round(props.time || 0) : mark[step[1]]) + (step[2] === '+' ? 1000 : -1000));
+        markSet = true;
+      }
       else {
         app.toast('Submitting…');
+        var sent0 = mark;
         D.submit({ segment: mark.segment, start: mark.start, end: mark.end, duration: props.duration || 0, imdb: ids.imdb, tmdb: tmdbId || ids.tmdb, type: r.seg[3],
           season: ids.season, episode: ids.episode }, keys).then(function (results) {
           app.toast(results.map(function (x) { return (x.label ? x.label + ': ' : '') + x.message; }).join(' · '));
-          if (results.some(function (x) { return x.ok; })) mark = { segment: mark.segment, start: null, end: null };
-          if (opened && route === r && !$('menu').hidden) markMenu('submit');
+          if (!opened || route !== r) return;
+          if (!results.some(function (x) { return x.ok; })) { if (!$('menu').hidden) markMenu('submit'); return; }
+          // Shown on the bar and skippable right away; the services may only publish it after review.
+          var sent = { type: sent0.segment, start: sent0.start == null ? 0 : sent0.start, end: sent0.end, mine: true };
+          segments = segments.filter(function (s) { return s.type !== sent.type; }).concat(sent);
+          segment = null;
+          autoSkipped[sent.type + sent.start] = true; // just watched: AutoSkip must not jump away from under the user
+          updateBar();
+          markSet = false;
+          if (!$('menu').hidden) app.closeMenu();
         });
         return true;
       }
@@ -464,10 +496,10 @@
     var wanted = app.settings().subtitlesLanguage;
     var first = function (a, b) { return (sameLang(b, wanted) ? 1 : 0) - (sameLang(a, wanted) ? 1 : 0); };
     var inFile = (props.subtitlesTracks || []).slice().sort(first), fromAddons = (props.extraSubtitlesTracks || []).slice().sort(first).slice(0, 60);
-    // The look first: under a long list of tracks nobody finds it.
+    // Two columns, tracks | look: the look is reached with one press to the right, not under a long list of tracks.
     var s = Object.assign({}, app.settings(), look), colour = String(s.subtitlesTextColor).toUpperCase();
     var top = props.selectedSubtitlesTrackId && manifest && /WebOs/i.test(manifest.name) ? 20 : 40;
-    var list = [{ heading: 'Look' },
+    var lookList = [{ heading: 'Look' },
       { label: 'Size', slider: { value: s.subtitlesSize || 100, min: 50, max: 200, step: 25, text: function (n) { return n + ' %'; },
         pick: function (n) { setLook('subtitlesSize', n); } } },
       // The TV draws the tracks of the file no higher than 20 %.
@@ -478,13 +510,15 @@
       { label: 'Colour', note: ((app.colours.filter(function (c) { return c[0] === colour; })[0] || [])[1] || 'Custom'), value: 'colour' },
       { label: 'Background', note: /00$/.test(String(s.subtitlesBackgroundColor)) ? 'Off' : 'On', value: 'background' }];
     // The TV draws the tracks of the file itself and has no bold.
-    if (!props.selectedSubtitlesTrackId) list.push({ label: 'Bold', note: s.subtitlesBold ? 'On' : 'Off', value: 'bold' });
-    list.push({ heading: 'Track' },
-      { label: 'Off', value: { off: true }, on: !props.selectedSubtitlesTrackId && !props.selectedExtraSubtitlesTrackId });
+    if (!props.selectedSubtitlesTrackId) lookList.push({ label: 'Bold', note: s.subtitlesBold ? 'On' : 'Off', value: 'bold' });
+    var list = [{ heading: 'Track' },
+      { label: 'Off', value: { off: true }, on: !props.selectedSubtitlesTrackId && !props.selectedExtraSubtitlesTrackId }];
     if (inFile.length) list.push({ heading: 'In the file' });
     inFile.forEach(function (t) { list.push({ label: trackLabel(t), value: { file: t.id }, on: t.id === props.selectedSubtitlesTrackId }); });
     if (fromAddons.length) list.push({ heading: 'From addons' });
     fromAddons.forEach(function (t) { list.push({ label: trackLabel(t, true), value: { addon: t.id }, on: t.id === props.selectedExtraSubtitlesTrackId }); });
+    list.push({ column: true });
+    list = list.concat(lookList);
     if (props.selectedExtraSubtitlesTrackId) {
       list.push({ heading: 'Timing' }, { label: 'Subtitles 0.25 s earlier', value: { delay: -250 } }, { label: 'Subtitles 0.25 s later', value: { delay: 250 } });
     }
@@ -512,7 +546,9 @@
 
   $('osd').addEventListener('click', function (e) {
     var act = e.target.closest('[data-act]');
-    if (!act || !video) return;
+    if (!video) return;
+    // Pointer click on the picture (the OSD lies over it while shown): pause or play, as on the bare video.
+    if (!act) { if (!e.target.closest('button') && $('menu').hidden && !failed) togglePause(); return; }
     act = act.getAttribute('data-act');
     if (act === 'pause') togglePause();
     else if (act === 'rew' || act === 'fwd') seekBy((act === 'fwd' ? 1 : -1) * (app.settings().seekTimeDuration || 10000));
@@ -523,7 +559,7 @@
     else if (act === 'picture') pictureMenu();
     else if (act === 'cast') castMenu();
   });
-  // Pointer (Magic Remote): a click on the bar jumps there, a click on the picture pauses.
+  // Pointer (Magic Remote): a click on the bar jumps there, a click on the picture pauses or plays.
   $('seek').addEventListener('click', function (e) {
     if (!e.detail || !props.duration) return;
     var r = $('seek').getBoundingClientRect();
@@ -545,7 +581,7 @@
       seekTarget = null; lastReport = 0; subtitlesSent = 0; subsPicked = false; audioPicked = false; playingSince = 0;
       lifted = false; soundWarned = false; tracksBase = null; fileTracks = [];
       segments = []; segment = null; autoSkipped = {}; segmentsAsked = false; tmdbId = null; skipAt = 0;
-      mark = { segment: 'intro', start: null, end: null };
+      mark = { segment: 'intro', start: null, end: null }; markSet = false;
       $('pskip').hidden = true;
       $('pmark').hidden = !app.pref('skipIntro');
       $('ppic').hidden = !app.pref('picture');

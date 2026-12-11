@@ -138,7 +138,9 @@
       // IntroDB: episodes, by IMDb id.
       episode && use.introdb !== false ? imdbId(ids, o.type, keys).then(function (imdb) { return imdb ? get('https://api.introdb.app/segments?imdb_id=' + imdb + numbers) : null; }) : NONE,
       // TheIntroDB: films and episodes, by IMDb or TMDB id.
-      (ids.imdb || ids.tmdb) && use.theintrodb !== false ? get('https://api.theintrodb.org/v3/media?' + (ids.imdb ? 'imdb_id=' + ids.imdb : 'tmdb_id=' + ids.tmdb) + numbers) : NONE,
+      // With the user's key, as on the desktop, TheIntroDB also answers with the user's own submissions that are not public yet.
+      (ids.imdb || ids.tmdb) && use.theintrodb !== false ? get('https://api.theintrodb.org/v3/media?' + (ids.imdb ? 'imdb_id=' + ids.imdb : 'tmdb_id=' + ids.tmdb) + numbers,
+        keys.theintrodb ? { Authorization: 'Bearer ' + keys.theintrodb } : undefined) : NONE,
       use.aniskip !== false ? aniskip(o) : NONE,
     ].forEach(function (source, i) {
       source.then(function (answer) {

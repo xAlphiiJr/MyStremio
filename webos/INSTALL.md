@@ -182,6 +182,16 @@ A Developer Mode session lasts **1000 hours** (about 41 days). The remaining tim
 
 > 💡 Set yourself a monthly reminder to press **Extend**.
 
+**Extend automatically (Windows):** [`tools/extend-devmode.ps1`](tools/extend-devmode.ps1) presses Extend for you. It reads the TV's session token with the webOS CLI and keeps it only on your PC (`%LOCALAPPDATA%\MyStremio`), so it also works while the TV is off. Install it once as a daily task:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\extend-devmode.ps1 -Install
+```
+
+It needs the TV set up as `tv` (section 4) and switched on the first time. The last result is in `%LOCALAPPDATA%\MyStremio\extend-devmode.log`.
+
+**Alternative without a PC:** the Homebrew Channel app **Auto Dev Token Refresh** by [LucifersCircle](https://github.com/LucifersCircle) ([source](https://github.com/LucifersCircle/WebOS-Token-Refresh-App), [Homebrew page](https://repo.webosbrew.org/apps/com.pirate.refresh/)) extends the session from the TV itself, no root needed. It hands the token to its author's refresh service ([lg.pirate.vodka](https://github.com/LucifersCircle/webOS-Token-Refresh)), while the script above keeps it on your PC. Credit and thanks to LucifersCircle.
+
 ---
 
 ## 8. Update MyStremio
@@ -199,6 +209,12 @@ Check which version is installed:
 ```bash
 ares-install --device tv --list
 ```
+
+**Or with the Homebrew Channel:** if the [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel) is installed on the TV, add MyStremio's repository once and install and update from the TV itself:
+
+1. Open **Homebrew Channel** > **Settings** (gear icon) > **Add repository**.
+2. Enter `https://raw.githubusercontent.com/xAlphiiJr/MyStremio/main/webos/homebrew/apps.json`.
+3. Go back to the app list, open **MyStremio** and press **Install** (or **Update**).
 
 ---
 

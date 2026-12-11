@@ -70,6 +70,8 @@ Push-Location $webDir
 try {
     Remove-Item -Recurse -Force "wasm_build" -ErrorAction SilentlyContinue
     Write-Host "Building stremio-core-web wasm (release, $RustChannel)..."
+    # Panic messages embed source paths; hide the user profile (cargo registry) so no user name ships.
+    $env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$env:USERPROFILE=~"
     wasm-pack build --no-typescript --no-pack --out-dir wasm_build --release --target web --mode no-install
     if ($LASTEXITCODE -ne 0) {
         throw "wasm-pack build failed with exit code $LASTEXITCODE"

@@ -162,7 +162,8 @@
    * The side panel: a list to pick from. items: [{ label, value, on, tick }] or { heading }; tick (true / false) makes
    * the entry a switch with a check mark. pick(value) returns true
    * to keep it open. focusValue: the entry that gets the focus (default: the current choice, else the first).
-   * { row: [items] } puts several entries side by side. closed() runs when the panel goes away.
+   * { row: [items] } puts several entries side by side. { column: true } starts a new column: the panel grows wide and
+   * each column scrolls on its own (left / right move between them). closed() runs when the panel goes away.
    */
   function openMenu(title, list, pick, focusValue, closed) {
     if ($('menu').hidden) menuBack = document.activeElement;
@@ -179,11 +180,14 @@
         '</i><span><b>' + esc(p.name) + '</b>' + (p.role ? '<small>' + esc(p.role) + '</small>' : '') + '</span></button>';
       return '<button data-i="' + i + '"' + (it.on ? ' class="on"' : '') + '>' + (it.tick === undefined ? '' : '<i class="tick">' + (it.tick ? ico('check') : '') + '</i>') + '<span>' + esc(it.label) + '</span>' + (it.note ? '<em>' + esc(it.note) + '</em>' : '') + '</button>';
     };
-    $('menu').innerHTML = '<h3>' + esc(title) + '</h3>' + menuItems.map(function (it, i) {
+    var cols = menuItems.some(function (it) { return it.column; });
+    $('menu').classList.toggle('cols', cols);
+    $('menu').innerHTML = '<h3>' + esc(title) + '</h3>' + (cols ? '<div class="mcols"><div class="mcol scroll">' : '') + menuItems.map(function (it, i) {
       var before = menuItems[i - 1], after = menuItems[i + 1];
+      if (it.column) return '</div><div class="mcol scroll">';
       if (it.inRow === undefined) return it.heading ? '<p class="dim">' + esc(it.heading) + '</p>' : button(it, i);
       return (before && before.inRow === it.inRow ? '' : '<div class="mrow" data-row>') + button(it, i) + (after && after.inRow === it.inRow ? '' : '</div>');
-    }).join('');
+    }).join('') + (cols ? '</div></div>' : '');
     $('menu').hidden = false;
     var at = menuItems.map(function (it) { return it.value; }).indexOf(focusValue);
     if (!(focusValue !== undefined && N.focus($('menu').querySelector('[data-i="' + at + '"]'))) && !N.focus($('menu').querySelector('button.on'))) N.first($('menu'));
@@ -233,6 +237,14 @@
     if (b && b.classList.contains('mslider')) return closeMenu();
     if (b && !menuPick(menuItems[b.getAttribute('data-i')].value)) closeMenu();
   });
+  // A pointer click outside an open panel or dialog closes it and does nothing else, as a mouse click on Windows.
+  document.addEventListener('click', function (e) {
+    if (!e.detail) return; // OK on the focus, not the pointer
+    var dialog = !$('dialog').hidden && !e.target.closest('#dialog .box'), menu = !$('menu').hidden && !e.target.closest('#menu');
+    if (!(dialog ? closeDialog() : menu && closeMenu())) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
 
   var dialogAct = null, dialogClosed = null, dialogBack = null;
   /** A dialog for text entry. act(name) gets the data-act of a pressed button; closed() runs when it goes away. */
@@ -713,7 +725,7 @@
   function placeBoard(el) {
     var section = el && $('rows').contains(el) ? el.closest('section') : null;
     Array.prototype.forEach.call($('rows').children, function (s) { s.classList.toggle('past', !!section && s.offsetTop < section.offsetTop); });
-    $('board').style.transform = section ? 'translateY(' + ((pref('metaPanel') ? 420 : 56) - section.offsetTop) + 'px)' : '';
+    $('board').style.transform = section ? 'translateY(' + ((pref('metaPanel') ? 560 : 56) - section.offsetTop) + 'px)' : '';
   }
   function showFeatured(step) {
     if (!featured.length) return;
@@ -724,7 +736,7 @@
   }
   /**
    * The 8 seconds of the shown title start (over): its dot fills while they run, then the next title comes. Every
-   * key press starts them over, so "Watch Now" starts the title the user is looking at.
+   * key press but left and right starts them over, so "Watch Now" starts the title the user is looking at.
    */
   var heroNext = 0;
   function heroCountdown() {
@@ -1732,7 +1744,7 @@
     models: ['player'],
     enter: function (r) {
       S.player = null;
-      P.open(r, { state: S, settings: settings, updateSettings: updateSettings, colours: COLOURS, pref: pref, setPref: setPref, hasServer: hasServer, toast: toast, openMenu: openMenu, leave: leavePlayer, replaceHash: replaceHash, autoPlayAt: function (videoId) {
+      P.open(r, { state: S, settings: settings, updateSettings: updateSettings, colours: COLOURS, pref: pref, setPref: setPref, hasServer: hasServer, toast: toast, openMenu: openMenu, closeMenu: closeMenu, leave: leavePlayer, replaceHash: replaceHash, autoPlayAt: function (videoId) {
         // Next episode: the player has already put that episode's page in its own place.
         quickStart(L.readyContent(S.player && S.player.metaItem) || {});
         autoPlay = { videoId: videoId, until: Date.now() + 8000, chained: true }; // its page replaces the next episode's player in the history
@@ -1896,7 +1908,8 @@
     if (Loader.key(key)) return true;
     parked = false; // from here on the focus is where the user put it
     lastKeyAt = Date.now();
-    if (route.name === 'home' && !browsing()) heroCountdown();
+    // Left and right only move between the buttons (or switch the title, which starts its own 8 seconds): the timer runs on.
+    if (route.name === 'home' && !browsing() && key !== 'Left' && key !== 'Right') heroCountdown();
     if (key === 'Back') {
       if (closeDialog() || closeMenu()) return true;
       if (P.active()) return P.key(key, e);
@@ -1999,6 +2012,19 @@
       return !(a && a.tagName === 'INPUT') && !$('link') && (P.active() ? P.paused() : true);
     },
   });
+
+  // A newer webOS release: one notice, closed with OK or Back, and not shown again for that version.
+  // It waits until nothing else is open (profile picker, player, a panel).
+  var update = null;
+  function offerUpdate() {
+    if (!update || !$('dialog').hidden || !$('menu').hidden || P.active() || Profiles.isOpen() || Loader.active()) return;
+    var v = update;
+    update = null;
+    openDialog('<h3>MyStremio webOS ' + esc(v) + ' available</h3><p class="dim">Install it with the Homebrew Channel or ares-install.</p>' +
+      '<div class="btns" data-row><button class="btn main" data-act="ok">OK</button></div>', closeDialog, function () { Update.seen(v); });
+  }
+  setInterval(offerUpdate, 30000);
+  Update.check(C.version,function (v) { update = v; offerUpdate(); });
 
   applyPrefs();
   C.init().then(function () {

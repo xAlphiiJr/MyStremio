@@ -100,8 +100,9 @@ a:focus, button:focus, input:focus, [tabindex]:focus { border-color: #fff; }
 #home .shade, #home .veil { position: absolute; top: 0; left: 0; right: 0; bottom: 0; transition: opacity .3s; }
 /* The scrims of 3.0: soft from the left behind the text, light from the top behind the menu; the bottom fades into the page. */
 #home .shade { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(90deg, rgba(0, 0, 0, .62), rgba(0, 0, 0, .36) 22%, rgba(0, 0, 0, .1) 44%, rgba(0, 0, 0, 0) 60%), linear-gradient(rgba(0, 0, 0, .42), rgba(0, 0, 0, .2) 16%, rgba(0, 0, 0, .06) 30%, rgba(0, 0, 0, 0) 40%), linear-gradient(0deg, var(--bg) 4%, rgba(20, 20, 20, .7) 16%, rgba(20, 20, 20, .3) 28%, rgba(20, 20, 20, 0) 40%); }
-/* In the rows the backdrop keeps to the top of the screen, behind the facts, and is page colour from the focused row down. */
-#home .veil { opacity: 0; background: linear-gradient(90deg, rgba(20, 20, 20, .86), rgba(20, 20, 20, .5) 32%, rgba(20, 20, 20, 0) 60%), linear-gradient(0deg, var(--bg) 60%, rgba(20, 20, 20, .7) 70%, rgba(20, 20, 20, 0) 88%); }
+/* In the rows the backdrop stays a hero behind the facts: soft from the left behind the text, page colour from the
+   focused row (y = 560) down. */
+#home .veil { opacity: 0; background: linear-gradient(90deg, rgba(20, 20, 20, .7), rgba(20, 20, 20, .36) 32%, rgba(20, 20, 20, 0) 60%), linear-gradient(0deg, var(--bg) 42%, rgba(20, 20, 20, .7) 50%, rgba(20, 20, 20, 0) 72%); }
 #home.browse .veil { opacity: 1; }
 #home.browse.nopanel #hart { opacity: 0; }
 #board { position: absolute; top: 0; left: 0; right: 0; transition: transform .3s var(--ease); will-change: transform; }
@@ -129,19 +130,19 @@ a:focus, button:focus, input:focus, [tabindex]:focus { border-color: #fff; }
 /* The top bar belongs to the hero: it goes with it when the focus enters the rows and comes back with it. */
 #nav { transition: opacity .3s, transform .3s var(--ease); }
 #nav.away { opacity: 0; transform: translateY(-24px); pointer-events: none; }
-/* Meta Hover Panel, the TV way: no box, the facts of the focused title stand over its backdrop above the row,
-   once the focus rests (app.js showPanel). 56 to 388: logo 120, facts 44, plot 80, tags 40, 16 between;
-   the focused row's title follows on 420. */
-#hpanel { position: absolute; z-index: 1; top: 56px; left: 96px; width: 1100px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+/* Meta Hover Panel, the TV way: no box, the facts of the focused title stand over its backdrop above the row like
+   the hero's, once the focus rests (app.js showPanel). Its text stands on y = 512, 48 over the focused row's title
+   (560), so a logo grows it upwards as in the hero: logo up to 168, 24, facts 44, 16, plot 80, 24, tags 40. */
+#hpanel { position: absolute; z-index: 1; bottom: 568px; left: 96px; width: 1100px; opacity: 0; transition: opacity .3s; pointer-events: none; }
 #home.browse #hpanel.show { opacity: 1; }
 #home.nopanel #hpanel { display: none; }
-#hpanel .logo { display: block; max-width: 480px; height: 120px; object-fit: contain; object-position: left bottom; }
-#hpanel h2 { height: 120px; padding-top: 48px; font-size: 64px; line-height: 72px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#hpanel .facts { display: flex; align-items: center; height: 44px; margin-top: 16px; white-space: nowrap; overflow: hidden; color: var(--text-2); }
+#hpanel .logo { display: block; max-width: 560px; max-height: 168px; margin-bottom: 24px; object-fit: contain; object-position: left bottom; }
+#hpanel h2 { margin-bottom: 16px; font-size: 64px; line-height: 72px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hpanel .facts { display: flex; align-items: center; height: 44px; white-space: nowrap; overflow: hidden; color: var(--text-2); }
 #hpanel .facts span { margin-right: 24px; }
 #hpanel .facts .badge { margin: 0 8px 0 0; }
 #hpanel .desc { -webkit-line-clamp: 2; height: 80px; margin-top: 16px; }
-#hpanel .pills { flex-wrap: nowrap; align-items: center; height: 40px; overflow: hidden; }
+#hpanel .pills { margin-top: 24px; flex-wrap: nowrap; align-items: center; height: 40px; overflow: hidden; }
 #hpanel .pills span { flex: none; margin-bottom: 0; }
 #hpanel .pills small { width: auto; margin: 0 0 0 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); }
 /* Ratings: a pill per source; the colour lives in the source's mark only (the brand colours of 3.0), the score is white. */
@@ -164,7 +165,7 @@ a:focus, button:focus, input:focus, [tabindex]:focus { border-color: #fff; }
 #hslides .logo, .detail .logo { display: block; max-width: 560px; max-height: 168px; margin-bottom: 24px; object-fit: contain; object-position: left center; }
 h1 { font-size: 64px; line-height: 72px; font-weight: 500; margin-bottom: 16px; max-height: 144px; overflow: hidden; }
 .meta { margin-bottom: 12px; color: var(--text-2); }
-.meta span { margin-right: 24px; }
+.meta span { margin-right: 24px; white-space: nowrap; } /* a fact wraps as a whole: "IMDb 7.2" never splits */
 .meta b { color: #f5c518; font-weight: 600; } /* IMDb's yellow: rating marks are the one place with brand colour */
 .desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: var(--text-2); }
 section h2 { font-size: 36px; line-height: 48px; font-weight: 500; margin: 0 0 4px 96px; }
@@ -411,6 +412,12 @@ b.alogo { display: block; font-size: 28px; line-height: 56px; font-weight: 600; 
 #menu .person b, #menu .person small { max-width: none; overflow: hidden; text-overflow: ellipsis; }
 /* A slider row: name and value on top, under them a track drawn like the player's seek bar (knob while focused). */
 /* The info window (OK held on a title): the Meta Hover Panel's facts, wrapped to the panel's width, more of the plot. */
+/* A panel in columns (the player's subtitles: tracks | look): each column scrolls by itself, so the settings never sit under a long list. */
+#menu.cols { display: flex; flex-direction: column; width: 1312px; overflow: hidden; }
+#menu .mcols { display: flex; flex: 1; min-height: 0; }
+#menu .mcol { flex: 1; min-width: 0; }
+#menu .mcol + .mcol { margin-left: 24px; }
+#menu .mcol > p:first-child { margin-top: 0; }
 #menu.info { width: 880px; bottom: auto; max-height: 968px; } /* as tall as what it shows, not an empty box to the bottom */
 #menu .info { margin: 0 4px 24px; }
 #menu .info .logo { display: block; max-width: 100%; height: 120px; object-fit: contain; object-position: left bottom; }

@@ -30,3 +30,7 @@ local.properties
 # Tests stay on this PC only, never on GitHub
 webos/test/
 android/app/src/test/
+
+# Source maps and linker byproducts embed local paths (C:\Users\<name>)
+windows/stremio-shell/stremio-shell-ng-main/webui/**/*.map
+windows/stremio-shell/stremio-shell-ng-main/mpv-x64/mpv.exp

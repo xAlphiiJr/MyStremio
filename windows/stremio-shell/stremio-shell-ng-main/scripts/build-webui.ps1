@@ -182,6 +182,8 @@ if (Test-Path $WebUiOut) {
 }
 New-Item -ItemType Directory -Path $WebUiOut -Force | Out-Null
 Copy-Item -Path (Join-Path $WebUiBuild "*") -Destination $WebUiOut -Recurse -Force
+# Source maps embed absolute build paths (C:\Users\<name>\...) and are not needed at runtime.
+Get-ChildItem $WebUiOut -Recurse -Filter *.map | Remove-Item -Force
 
 Repair-WebUiLanguageEmbeds -WebUiDirectory $WebUiOut
 
