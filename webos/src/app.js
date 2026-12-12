@@ -248,13 +248,14 @@
   document.addEventListener('click', function (e) {
     if (!e.detail) return; // OK on the focus, not the pointer
     var dialog = !$('dialog').hidden && !e.target.closest('#dialog .box'), menu = !$('menu').hidden && !e.target.closest('#menu');
-    if (!(dialog ? closeDialog() : menu && closeMenu())) return;
+    if (!(dialog ? closeDialog(true) : menu && closeMenu())) return;
     e.preventDefault();
     e.stopPropagation();
   }, true);
 
   var dialogAct = null, dialogClosed = null, dialogBack = null;
-  /** A dialog for text entry. act(name) gets the data-act of a pressed button; closed() runs when it goes away. */
+  /** A dialog for text entry. act(name) gets the data-act of a pressed button; closed(byUser) runs when it goes away,
+   *  byUser true when Back, OK or a click outside closed it (not a page change or a login). */
   function openDialog(html, act, closed) {
     closeMenu();
     if ($('dialog').hidden) dialogBack = document.activeElement;
@@ -264,11 +265,11 @@
     $('dialog').hidden = false;
     N.first($('dialog'));
   }
-  function closeDialog() {
+  function closeDialog(byUser) {
     if ($('dialog').hidden) return false;
     $('dialog').hidden = true;
     $('dialog').innerHTML = '';
-    if (dialogClosed) dialogClosed();
+    if (dialogClosed) dialogClosed(byUser === true);
     dialogClosed = null;
     focusBack(dialogBack);
     return true;
@@ -1923,7 +1924,7 @@
     // Left and right only move between the buttons (or switch the title, which starts its own 8 seconds): the timer runs on.
     if (route.name === 'home' && !browsing() && key !== 'Left' && key !== 'Right') heroCountdown();
     if (key === 'Back') {
-      if (closeDialog() || closeMenu()) return true;
+      if (closeDialog(true) || closeMenu()) return true;
       if (P.active()) return P.key(key, e);
       // Back climbs one level: rows -> hero -> out of the app; a tab -> the board; anything deeper -> where it was opened from.
       if (route.name === 'home' && heroOn() && a && $('rows').contains(a)) { heroState(true); N.first($('hbtns')); }
@@ -2033,7 +2034,10 @@
     var v = update;
     update = null;
     openDialog('<h3>' + msT('MyStremio webOS {version} available', { version: esc(v) }) + '</h3><p class="dim">' + esc(msT('Install it with the Homebrew Channel or ares-install.')) + '</p>' +
-      '<div class="btns" data-row><button class="btn main" data-act="ok">' + esc(msT('OK')) + '</button></div>', closeDialog, function () { Update.seen(v); });
+      '<div class="btns" data-row><button class="btn main" data-act="ok">' + esc(msT('OK')) + '</button></div>', function () { closeDialog(true); }, function (byUser) {
+      // Closed by the start of the app (the first page replaces it) or a login: offer it again, not seen yet.
+      if (byUser) Update.seen(v); else { update = v; setTimeout(offerUpdate, 1000); }
+    });
   }
   setInterval(offerUpdate, 30000);
   Update.check(C.version,function (v) { update = v; offerUpdate(); });

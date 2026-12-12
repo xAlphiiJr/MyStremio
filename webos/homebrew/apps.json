@@ -15,9 +15,9 @@
         "sourceUrl": "https://github.com/xAlphiiJr/MyStremio",
         "rootRequired": false,
         "ipkUrl": "https://github.com/xAlphiiJr/MyStremio/releases/download/webos-v1.2.3/MyStremio-webOS-v1.2.3.ipk",
-        "ipkSize": 3699472,
+        "ipkSize": 3699574,
         "ipkHash": {
-          "sha256": "5e5b0b97b7211d7df269335a5f4fa6d4dcb741ce1626d724056c50dd0a58df1f"
+          "sha256": "aefe9a0703b2baf2af47f80399f1a9c75e8cc83d385a1e9600588fc00d480fc1"
         }
       }
     }
