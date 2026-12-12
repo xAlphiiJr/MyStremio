@@ -689,8 +689,8 @@ html.mystremio-phone:not(#mp):not(#mp) [class*="board-content"] > [class*="board
 html.mystremio-phone:not(#mp):not(#mp) .hero-container .hero-image {
   object-fit: cover !important;
   object-position: center 20% !important;
-  -webkit-mask-image: linear-gradient(to bottom, #000 50%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 50%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 50%, rgba(0, 0, 0, .738) 59.5%, rgba(0, 0, 0, .541) 67%, rgba(0, 0, 0, .382) 73.5%, rgba(0, 0, 0, .194) 82.5%, rgba(0, 0, 0, .075) 90%, rgba(0, 0, 0, .021) 95.5%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 50%, rgba(0, 0, 0, .738) 59.5%, rgba(0, 0, 0, .541) 67%, rgba(0, 0, 0, .382) 73.5%, rgba(0, 0, 0, .194) 82.5%, rgba(0, 0, 0, .075) 90%, rgba(0, 0, 0, .021) 95.5%, transparent 100%);
 }
 html.mystremio-phone:not(#mp):not(#mp) .hero-container .hero-overlay {
   position: absolute !important;
@@ -974,8 +974,8 @@ html.mystremio-phone:not(#mp):not(#mp) [class*="selectable-inputs-container"] > 
   overflow-x: auto !important;
   margin: 0 !important;
   padding: 0 !important;
-  -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
-  mask-image: linear-gradient(to right, #000 85%, transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 85%, rgba(0, 0, 0, .738) 87.85%, rgba(0, 0, 0, .541) 90.1%, rgba(0, 0, 0, .382) 92.05%, rgba(0, 0, 0, .194) 94.75%, rgba(0, 0, 0, .075) 97%, rgba(0, 0, 0, .021) 98.65%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 85%, rgba(0, 0, 0, .738) 87.85%, rgba(0, 0, 0, .541) 90.1%, rgba(0, 0, 0, .382) 92.05%, rgba(0, 0, 0, .194) 94.75%, rgba(0, 0, 0, .075) 97%, rgba(0, 0, 0, .021) 98.65%, transparent 100%);
 }
 html.mystremio-phone:not(#mp):not(#mp) [class*="selectable-inputs-container"] [class*="chips"] > [class*="chip"] {
   flex: none !important;
@@ -1097,8 +1097,8 @@ html.mystremio-phone:not(#mp):not(#mp) [class*="metadetails-container"] > [class
   right: 0 !important;
   height: 58vh !important;
   bottom: auto !important;
-  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 40%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 40%, rgba(0, 0, 0, .738) 51.4%, rgba(0, 0, 0, .541) 60.4%, rgba(0, 0, 0, .382) 68.2%, rgba(0, 0, 0, .194) 79%, rgba(0, 0, 0, .075) 88%, rgba(0, 0, 0, .021) 94.6%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 40%, rgba(0, 0, 0, .738) 51.4%, rgba(0, 0, 0, .541) 60.4%, rgba(0, 0, 0, .382) 68.2%, rgba(0, 0, 0, .194) 79%, rgba(0, 0, 0, .075) 88%, rgba(0, 0, 0, .021) 94.6%, transparent 100%);
 }
 html.mystremio-phone:not(#mp):not(#mp) [class*="metadetails-container"] > [class*="background"] img {
   object-fit: cover !important;
@@ -1117,7 +1117,7 @@ html.mystremio-phone:not(#mp):not(#mp) [class*="metadetails-content"] {
      that left a dead strip of the same height at the bottom of the screen. */
   margin: 0 !important;
   /* scrolls with the content: once past the artwork, text always sits on the solid page colour */
-  background: linear-gradient(to bottom, transparent 0, transparent calc(40vh - 73px), var(--mp-bg) calc(56vh - 73px)) local !important;
+  background: linear-gradient(to bottom, transparent 0, rgba(20, 20, 20, 0) calc(40vh - 73px), rgba(20, 20, 20, .021) calc(41.44vh - 73px), rgba(20, 20, 20, .075) calc(43.2vh - 73px), rgba(20, 20, 20, .194) calc(45.6vh - 73px), rgba(20, 20, 20, .382) calc(48.48vh - 73px), rgba(20, 20, 20, .541) calc(50.56vh - 73px), rgba(20, 20, 20, .738) calc(52.96vh - 73px), var(--mp-bg) calc(56vh - 73px)) local !important;
   overflow-y: auto !important;
   overflow-x: hidden !important;
 }
@@ -2814,7 +2814,7 @@ html.mystremio-phone:not(#mp):not(#mp) [class*="selectable-inputs-container"] > 
 
 /* Player: title and back button float over the video; no bar. */
 html.mystremio-phone:not(#mp):not(#mp)[data-mp-route="player"] [class*="horizontal-nav-bar-container"] {
-  background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0)) !important;
+  background-image: linear-gradient(to bottom, rgba(0, 0, 0, .6) 0%, rgba(0, 0, 0, .443) 19%, rgba(0, 0, 0, .325) 34%, rgba(0, 0, 0, .229) 47%, rgba(0, 0, 0, .116) 65%, rgba(0, 0, 0, .045) 80%, rgba(0, 0, 0, .013) 91%, rgba(0, 0, 0, 0) 100%) !important;
   background-color: transparent !important;
   /* The back button lines up with the control bar's left end (Player, --mp-player-x). */
   padding-left: var(--mp-player-x) !important;
@@ -3093,8 +3093,8 @@ html.mystremio-phone.mp-episode:not(#mp):not(#mp) [class^="hero-art-"] > [class^
 html.mystremio-phone.mp-episode:not(#mp):not(#mp) [class^="hero-art-"] [class^="art-"] {
   height: 100% !important;
   opacity: 1 !important;
-  mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%) !important;
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%) !important;
+  mask-image: linear-gradient(180deg, #000 72%, rgba(0, 0, 0, .738) 77.32%, rgba(0, 0, 0, .541) 81.52%, rgba(0, 0, 0, .382) 85.16%, rgba(0, 0, 0, .194) 90.2%, rgba(0, 0, 0, .075) 94.4%, rgba(0, 0, 0, .021) 97.48%, transparent 100%) !important;
+  -webkit-mask-image: linear-gradient(180deg, #000 72%, rgba(0, 0, 0, .738) 77.32%, rgba(0, 0, 0, .541) 81.52%, rgba(0, 0, 0, .382) 85.16%, rgba(0, 0, 0, .194) 90.2%, rgba(0, 0, 0, .075) 94.4%, rgba(0, 0, 0, .021) 97.48%, transparent 100%) !important;
 }
 /* Only the still: the series backdrop behind it showed through its fade. */
 html.mystremio-phone.mp-episode:not(#mp):not(#mp) [class^="hero-art-"] [class^="art-"]:has(> img[class*=" still-"]) > img:not([class*=" still-"]) {

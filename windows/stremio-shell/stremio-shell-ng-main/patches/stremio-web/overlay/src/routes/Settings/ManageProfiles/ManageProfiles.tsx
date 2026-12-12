@@ -3,6 +3,7 @@ import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import Icon from '@stremio/stremio-icons/react';
 import { useToast } from 'stremio/common';
+import { msT } from 'stremio/common/mystremioI18n';
 import { Button } from 'stremio/components';
 import { createProfile, deleteProfile, getAvatarUrl, getProfilesAddons, removeProfileAddon, updateProfile, useProfiles } from 'stremio/common/Profiles';
 import type { AddonDescriptor, ProfileFields } from 'stremio/common/Profiles';
@@ -46,7 +47,7 @@ const ManageProfiles = () => {
         } catch (error) {
             toast.show({
                 type: 'error',
-                title: `Could not save profile: ${error instanceof Error ? error.message : error}`,
+                title: msT('Could not save profile: {error}', { error: error instanceof Error ? error.message : error }),
                 timeout: 4000,
             });
             return false;

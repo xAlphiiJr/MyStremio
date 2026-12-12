@@ -6,6 +6,7 @@ import Icon from '@stremio/stremio-icons/react';
 import { useProfile, useTranslate } from 'stremio/common';
 import { Image, SegmentedControl, Toggle } from 'stremio/components';
 import { catalogKey, importLegacyBoardHides, Section, SHOWS_ON, sortByOrder, updateSection, useContentPrefs } from 'stremio/common/mystremioContent';
+import { useMsT } from 'stremio/common/mystremioI18n';
 import { Group } from '../components';
 import styles from './Content.less';
 
@@ -41,6 +42,7 @@ const GRIP = (
 );
 
 const Content = () => {
+    const msT = useMsT();
     const t = useTranslate();
     const profile = useProfile();
     const prefs = useContentPrefs();
@@ -121,14 +123,14 @@ const Content = () => {
 
     return (
         <Group
-            title={'Organize content'}
-            description={'Rearrange catalogs with drag and drop. Hide or show any of them on each page they are available.'}
+            title={msT('Organize content')}
+            description={msT('Rearrange catalogs with drag and drop. Hide or show any of them on each page they are available.')}
             padded
         >
-            <SegmentedControl options={TABS} value={tab} ariaLabel={'Page'} stretch onSelect={onSelectTab} />
+            <SegmentedControl options={TABS.map(({ value, label }) => ({ value, label: msT(label) }))} value={tab} ariaLabel={msT('Page')} stretch onSelect={onSelectTab} />
             {
                 list.length === 0 ?
-                    <div className={styles['empty']}>{EMPTY[tab]}</div>
+                    <div className={styles['empty']}>{msT(EMPTY[tab])}</div>
                     :
                     <ul ref={listRef} className={styles['list']} role={'list'}>
                         {list.map((entry, index) => {
@@ -149,8 +151,8 @@ const Content = () => {
                                         data-handle
                                         role={'button'}
                                         tabIndex={0}
-                                        title={'Drag to reorder, or use the arrow keys'}
-                                        aria-label={`Move ${entry.label}, position ${index + 1} of ${list.length}`}
+                                        title={msT('Drag to reorder, or use the arrow keys')}
+                                        aria-label={msT('Move {name}, position {position} of {count}', { name: entry.label, position: index + 1, count: list.length })}
                                         onKeyDown={(event) => onHandleKeyDown(event, index)}
                                     >
                                         {GRIP}
@@ -164,7 +166,7 @@ const Content = () => {
                                     />
                                     <div className={styles['label']} title={entry.label}>{entry.label}</div>
                                     <Toggle className={styles['toggle']} checked={shown} onClick={() => toggle(entry.key)}>
-                                        <span className={styles['sr-only']}>{shown ? `Hide ${entry.label}` : `Show ${entry.label}`}</span>
+                                        <span className={styles['sr-only']}>{shown ? msT('Hide {name}', { name: entry.label }) : msT('Show {name}', { name: entry.label })}</span>
                                     </Toggle>
                                 </li>
                             );

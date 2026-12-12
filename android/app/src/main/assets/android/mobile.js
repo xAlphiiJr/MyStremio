@@ -14,6 +14,9 @@
     return scrollIntoView.apply(this, arguments);
   };
 
+  // Our texts in the Stremio interface language (shim.js).
+  function msT(text, vars) { return window.__mystremioAndroidT ? window.__mystremioAndroidT(text, vars) : text; }
+
   function onReady(fn) {
     if (document.body) fn();
     else document.addEventListener('DOMContentLoaded', fn);
@@ -42,7 +45,7 @@
 
   // ---------------- Search: an Android search screen instead of the hover-expanding desktop bar ----------------
 
-  var searchBar, searchInput, searchTimer, suggestBox, suggestSeq = 0;
+  var searchBar, searchInput, searchBack, searchClear, searchTimer, suggestBox, suggestSeq = 0;
 
   // The core can only clear the whole search history, so single entries the user removes are kept in a
   // list here and left out of the display. Searching for one again brings it back (applySearch).
@@ -82,7 +85,7 @@
           if (!q) {
             var remove = el('button', 'mp-suggest-remove', ICON_CLEAR);
             remove.type = 'button';
-            remove.setAttribute('aria-label', 'Remove ' + item.query + ' from search history');
+            remove.setAttribute('aria-label', msT('Remove {query} from search history', { query: item.query }));
             remove.onclick = function () {
               saveHiddenSearches(hiddenSearches().concat(item.query));
               showSuggestions();
@@ -100,19 +103,16 @@
 
   function buildSearch() {
     searchBar = el('div', 'mp-search-bar');
-    var back = el('button', 'mp-icon-btn', ICON_BACK);
+    var back = searchBack = el('button', 'mp-icon-btn', ICON_BACK);
     back.type = 'button';
-    back.setAttribute('aria-label', 'Back');
     back.onclick = function () { history.back(); };
     var field = el('label', 'mp-search-field', ICON_SEARCH);
     searchInput = el('input');
     searchInput.type = 'search';
     searchInput.enterKeyHint = 'search';
     searchInput.autocomplete = 'off';
-    searchInput.placeholder = 'Search movies & series';
-    var clear = el('button', 'mp-icon-btn mp-search-clear', ICON_CLEAR);
+    var clear = searchClear = el('button', 'mp-icon-btn mp-search-clear', ICON_CLEAR);
     clear.type = 'button';
-    clear.setAttribute('aria-label', 'Clear');
     clear.onclick = function () { searchInput.value = ''; searchInput.focus(); applySearch(''); };
     field.appendChild(searchInput);
     field.appendChild(clear);
@@ -167,7 +167,7 @@
 
   // ---------------- Settings: category list, then one category per screen ----------------
 
-  var settingsNav, settingsHead, settingsTitle, sectionCount = 0;
+  var settingsNav, settingsHead, settingsTitle, settingsBack, sectionCount = 0;
   var SETTINGS_ICONS = {
     account: '<path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/>',
     quick: '<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>',
@@ -193,6 +193,7 @@
     return '';
   }
   function sectionTitle(sec, i) {
+    // Our own titles stay English here (iconFor reads them) and are translated where they are shown.
     if (i === 0) return 'Account';
     if (/info/.test(sec.className)) return 'About';
     var label = sec.querySelector(':scope > [class*="label-"]');
@@ -217,9 +218,8 @@
   function buildSettings() {
     settingsNav = el('div', 'mp-settings-nav');
     settingsHead = el('div', 'mp-page-head');
-    var back = el('button', 'mp-icon-btn', ICON_BACK);
+    var back = settingsBack = el('button', 'mp-icon-btn', ICON_BACK);
     back.type = 'button';
-    back.setAttribute('aria-label', 'Back');
     back.onclick = function () { history.back(); };
     settingsTitle = el('div', 'mp-page-title');
     settingsHead.appendChild(back);
@@ -238,18 +238,18 @@
     var sc = sectionsContainer();
     if (!sc) return;
     var secs = Array.prototype.filter.call(sc.children, function (c) { return /section/.test(c.className); });
-    var sig = secs.map(function (s, i) { return sectionTitle(s, i); }).join('|');
+    var sig = msT('Settings') + '|' + secs.map(function (s, i) { return sectionTitle(s, i); }).join('|');
     if (settingsNav.getAttribute('data-sig') === sig) return;
     settingsNav.setAttribute('data-sig', sig);
     sectionCount = secs.length;
-    settingsNav.innerHTML = '<div class="mp-settings-heading">Settings</div>';
+    settingsNav.innerHTML = '<div class="mp-settings-heading">' + msT('Settings') + '</div>';
     var list = el('div', 'mp-settings-list');
     secs.forEach(function (sec, i) {
       var title = sectionTitle(sec, i);
       var sub = i === 0 ? firstText(sec) : '';
       var row = el('button', 'mp-settings-row',
         '<span class="mp-settings-icon">' + iconFor(title, i, sec) + '</span>' +
-        '<span class="mp-settings-label"><span>' + title + '</span>' +
+        '<span class="mp-settings-label"><span>' + msT(title) + '</span>' +
         (sub ? '<small>' + sub.replace(/</g, '&lt;') + '</small>' : '') + '</span>' +
         '<span class="mp-settings-chevron">' + ICON_CHEVRON + '</span>');
       row.type = 'button';
@@ -272,7 +272,7 @@
     root.classList.toggle('mp-settings-home', inSettings && !n);
     if (n) {
       root.setAttribute('data-mp-section', String(n));
-      settingsTitle.textContent = st.mpTitle || '';
+      settingsTitle.textContent = msT(st.mpTitle || '');
       var sc = sectionsContainer();
       if (sc) sc.scrollTop = 0;
     } else {
@@ -336,7 +336,7 @@
     if (genres) {
       if (!genres.length) return;
       var type = key.split('/')[2];
-      own = el('div', 'mp-genres', '<div class="mp-genres-label">Genres</div>');
+      own = el('div', 'mp-genres', '<div class="mp-genres-label">' + msT('Genres') + '</div>');
       own.setAttribute('data-key', key);
       var list = el('div', 'mp-genres-list');
       genres.forEach(function (name) {
@@ -464,7 +464,7 @@
     if (!menu || !m || !core || menu.querySelector('.mp-library-remove')) return;
     var btn = el('button', 'mp-library-remove');
     btn.type = 'button';
-    btn.textContent = 'Remove from Library';
+    btn.textContent = msT('Remove from Library');
     // The menu closes itself on any click.
     btn.addEventListener('click', function () {
       core.dispatch({ action: 'Ctx', args: { action: 'RemoveFromLibrary', args: decodeURIComponent(m[1]) } });
@@ -650,7 +650,16 @@
     })();
   }
 
+  // Texts of the parts built once, again on every route change: the interface language may have changed.
+  function texts() {
+    searchBack.setAttribute('aria-label', msT('Back'));
+    searchClear.setAttribute('aria-label', msT('Clear'));
+    searchInput.placeholder = msT('Search movies & series');
+    settingsBack.setAttribute('aria-label', msT('Back'));
+  }
+
   function sync() {
+    texts();
     var r = route();
     root.setAttribute('data-mp-route', r || 'board');
     root.classList.toggle('mp-episode', episodeRoute());

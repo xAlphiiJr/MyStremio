@@ -65,10 +65,10 @@ object Downloads {
     fun start(c: Context, request: JSONObject, replaces: String? = null): String {
         try {
             val url = request.optString("url")
-            if (entries(c).any { it.optString("url") == url && it.optString("uid") != replaces }) return "Already in Downloads"
-            val dir = dir(c) ?: return "Storage is not available"
+            if (entries(c).any { it.optString("url") == url && it.optString("uid") != replaces }) return I18n.msT("Already in Downloads")
+            val dir = dir(c) ?: return I18n.msT("Storage is not available")
             val size = request.optLong("size")
-            if (size > dir.usableSpace) return "Not enough free space: ${gb(size)} needed, ${gb(dir.usableSpace)} free"
+            if (size > dir.usableSpace) return I18n.msT("Not enough free space: {needed} needed, {free} free", mapOf("needed" to gb(size), "free" to gb(dir.usableSpace)))
             // Keeps the films out of the gallery on Android 8-10, which scan this folder.
             File(dir, ".nomedia").createNewFile()
             val uid = generateSequence(System.currentTimeMillis()) { it + 1 }.map { it.toString(36) }.first { !prefs(c).contains(it) }
@@ -95,7 +95,7 @@ object Downloads {
             return STARTED
         } catch (e: Exception) {
             Log.w("MyStremio", "download not started", e)
-            return "Could not start the download"
+            return I18n.msT("Could not start the download")
         }
     }
 
@@ -161,7 +161,7 @@ object Downloads {
             val uid = entry.getString("uid")
             // Gone from DownloadManager without finishing, e.g. its data was cleared in the system settings.
             if (row == null) {
-                states[uid] = JSONObject().put("state", "failed").put("note", "The download was removed").put("bytes", 0L)
+                states[uid] = JSONObject().put("state", "failed").put("note", I18n.msT("The download was removed")).put("bytes", 0L)
                 continue
             }
             val state = JSONObject().put("bytes", row.bytes)
@@ -177,14 +177,14 @@ object Downloads {
                 DownloadManager.STATUS_PAUSED -> state.put("state", "paused").put(
                     "note",
                     when (row.reason) {
-                        DownloadManager.PAUSED_QUEUED_FOR_WIFI -> "Waiting for Wi-Fi"
-                        DownloadManager.PAUSED_WAITING_FOR_NETWORK -> "Waiting for network"
-                        DownloadManager.PAUSED_WAITING_TO_RETRY -> "Connection lost, trying again"
-                        else -> "Paused"
+                        DownloadManager.PAUSED_QUEUED_FOR_WIFI -> I18n.msT("Waiting for Wi-Fi")
+                        DownloadManager.PAUSED_WAITING_FOR_NETWORK -> I18n.msT("Waiting for network")
+                        DownloadManager.PAUSED_WAITING_TO_RETRY -> I18n.msT("Connection lost, trying again")
+                        else -> I18n.msT("Paused")
                     },
                 )
                 DownloadManager.STATUS_RUNNING -> state.put("state", "running")
-                else -> state.put("state", "queued").put("note", "Waiting to start")
+                else -> state.put("state", "queued").put("note", I18n.msT("Waiting to start"))
             }
             states[uid] = state
         }
@@ -210,7 +210,7 @@ object Downloads {
             val item = states[uid] ?: when {
                 File(entry.optString("path")).exists() -> JSONObject().put("state", "done")
                 // Deleted from outside the app (file manager, storage cleaner).
-                else -> JSONObject().put("state", "failed").put("note", "The file is gone")
+                else -> JSONObject().put("state", "failed").put("note", I18n.msT("The file is gone"))
             }
             if (!item.has("size")) item.put("size", entry.optLong("size"))
             for (key in listOf("uid", "url", "title", "detail", "stream", "route", "type", "metaId", "videoId", "episodeTitle", "year")) {
@@ -252,7 +252,7 @@ object Downloads {
     /** A failed download again, from the start. The old entry stays if the new attempt cannot even begin. */
     @Synchronized
     fun retry(c: Context, uid: String): String {
-        val old = entry(c, uid) ?: return "This download no longer exists"
+        val old = entry(c, uid) ?: return I18n.msT("This download no longer exists")
         return start(c, old, replaces = uid).also { if (it == STARTED) remove(c, uid) }
     }
 
@@ -331,7 +331,7 @@ object Downloads {
         fun setWifiOnly(on: Boolean) = Downloads.setWifiOnly(context, on)
 
         private fun toast(text: String) {
-            Handler(Looper.getMainLooper()).post { Toast.makeText(context, text, Toast.LENGTH_LONG).show() }
+            Handler(Looper.getMainLooper()).post { Toast.makeText(context, I18n.msT(text), Toast.LENGTH_LONG).show() }
         }
     }
 }
@@ -341,7 +341,7 @@ object Downloads {
  * "Dune (2021)" for a film.
  */
 internal fun notificationTitle(entry: JSONObject): String {
-    val title = entry.optString("title").ifEmpty { "Download" }
+    val title = entry.optString("title").ifEmpty { I18n.msT("Download") }
     if (entry.has("season") && !entry.isNull("season") && entry.has("episode") && !entry.isNull("episode")) {
         val code = "S%02dE%02d".format(entry.optInt("season"), entry.optInt("episode"))
         return listOf(title, code, entry.optString("episodeTitle")).filter { it.isNotEmpty() }.joinToString(" · ")
@@ -352,12 +352,12 @@ internal fun notificationTitle(entry: JSONObject): String {
 
 /** Why DownloadManager gave up, in words. It reports its own codes or the server's HTTP status. */
 internal fun failure(reason: Int) = when (reason) {
-    DownloadManager.ERROR_INSUFFICIENT_SPACE -> "Not enough free space"
-    DownloadManager.ERROR_CANNOT_RESUME -> "Connection lost and the server cannot resume"
-    DownloadManager.ERROR_DEVICE_NOT_FOUND -> "Storage is not available"
-    DownloadManager.ERROR_FILE_ERROR -> "Could not write the file"
-    in 400..599 -> "The server refused (HTTP $reason), the link may have expired"
-    else -> "Download failed"
+    DownloadManager.ERROR_INSUFFICIENT_SPACE -> I18n.msT("Not enough free space")
+    DownloadManager.ERROR_CANNOT_RESUME -> I18n.msT("Connection lost and the server cannot resume")
+    DownloadManager.ERROR_DEVICE_NOT_FOUND -> I18n.msT("Storage is not available")
+    DownloadManager.ERROR_FILE_ERROR -> I18n.msT("Could not write the file")
+    in 400..599 -> I18n.msT("The server refused (HTTP {code}), the link may have expired", mapOf("code" to reason))
+    else -> I18n.msT("Download failed")
 }
 
 /** The video's file extension, from the stream's file name or else its address. mpv reads the format from the content anyway. */

@@ -1,0 +1,14 @@
+diff --git a/src/index.js b/src/index.js
+index 6523cd7..a67f77c 100755
+--- a/src/index.js
++++ b/src/index.js
+@@ -39,6 +39,9 @@ i18n
+         }
+     });
+ 
++// MyStremio strings follow the interface language; also exposes window.MyStremioI18n for shell plugins.
++require('./common/mystremioI18n');
++
+ const appInfo = {
+     appVersion: process.env.VERSION,
+     shellVersion: null,

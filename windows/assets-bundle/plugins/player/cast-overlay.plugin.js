@@ -20,6 +20,7 @@
   const OVERLAY_LOCK_CLASS = 'mystremio-cast-overlay-lock';
   /** Series Cast on TMDB uses aggregate_credits; keep a generous list for the bubble. */
   const MAX_CAST = 40;
+  const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
   const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p/w185';
 
   let overlayOpen = false;
@@ -597,7 +598,7 @@
    */
   function renderCastGridHtml(cast) {
     if (!cast.length) {
-      return '<div class="mystremio-cast-status">No cast information found</div>';
+      return `<div class="mystremio-cast-status">${msT('No cast information found')}</div>`;
     }
 
     const cards = cast
@@ -634,14 +635,14 @@
     overlay.className = 'mystremio-player-panel';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', 'Cast');
+    overlay.setAttribute('aria-label', msT('Cast'));
     overlay.innerHTML = `
       <div class="mystremio-panel-header">
-        <span class="mystremio-panel-title">Cast</span>
-        <button type="button" class="mystremio-panel-icon-btn" data-mystremio-cast-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="M6 6l12 12"></path></svg></button>
+        <span class="mystremio-panel-title">${msT('Cast')}</span>
+        <button type="button" class="mystremio-panel-icon-btn" data-mystremio-cast-close aria-label="${msT('Close')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="M6 6l12 12"></path></svg></button>
       </div>
       <div class="mystremio-cast-body" data-mystremio-cast-body>
-        <div class="mystremio-cast-status">Loading cast…</div>
+        <div class="mystremio-cast-status">${msT('Loading cast…')}</div>
       </div>
     `;
 
@@ -668,12 +669,12 @@
    */
   async function loadOverlayContent() {
     const generation = ++fetchGeneration;
-    setOverlayBodyHtml('<div class="mystremio-cast-status">Loading cast…</div>');
+    setOverlayBodyHtml(`<div class="mystremio-cast-status">${msT('Loading cast…')}</div>`);
 
     const imdbId = extractImdbFromRoute();
     if (!imdbId) {
       setOverlayBodyHtml(
-        '<div class="mystremio-cast-status error">Could not find an IMDb id in the player route.</div>'
+        `<div class="mystremio-cast-status error">${msT('Could not find an IMDb id in the player route.')}</div>`
       );
       return;
     }
@@ -681,7 +682,7 @@
     const apiKey = await getTmdbApiKey();
     if (!apiKey) {
       setOverlayBodyHtml(
-        '<div class="mystremio-cast-status error">Add a TMDB API key in Settings → MyStremio → Plugins</div>'
+        `<div class="mystremio-cast-status error">${msT('Add a TMDB API key in Settings → MyStremio → Plugins')}</div>`
       );
       return;
     }
@@ -693,7 +694,7 @@
     } catch (error) {
       if (generation !== fetchGeneration || !overlayOpen) return;
       setOverlayBodyHtml(
-        `<div class="mystremio-cast-status error">${escapeHtml(error.message || 'Failed to load cast.')}</div>`
+        `<div class="mystremio-cast-status error">${escapeHtml(error.message ? msT(error.message) : msT('Failed to load cast.'))}</div>`
       );
     }
   }
@@ -891,8 +892,8 @@
       }
 
       button.id = BTN_ID;
-      button.title = 'Cast';
-      button.setAttribute('aria-label', 'Cast');
+      button.title = msT('Cast');
+      button.setAttribute('aria-label', msT('Cast'));
       replaceButtonIcon(button);
       placeCastButton(button, container);
     } else if (!isCastButtonPlaced(button, container)) {

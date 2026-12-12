@@ -29,7 +29,9 @@
     if (!(bytes > 0)) return '0 MB';
     return bytes >= 1e9 ? (bytes / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(bytes / 1e6)) + ' MB';
   }
-  function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+  // Our texts in the Stremio interface language (shim.js).
+  function msT(text, vars) { return window.__mystremioAndroidT ? window.__mystremioAndroidT(text, vars) : text; }
+  function episodes(n) { return msT(n === 1 ? '{count} episode' : '{count} episodes', { count: n }); }
   function percent(it) { return it.size > 0 ? Math.min(99, Math.floor(it.bytes / it.size * 100)) : 0; }
   function route() { var m = (location.hash || '#/').match(/^#\/([a-z-]*)/i); return (m && m[1]) || ''; }
   function core() { return window.core || (window.services && window.services.core && window.services.core.transport); }
@@ -52,10 +54,10 @@
   // playlists of live or adaptive streams (many small files that expire).
   function blockReason(stream) {
     var url = stream && stream.url;
-    if (stream && (stream.infoHash || /^magnet:/i.test(url || ''))) return 'Torrents can\'t be downloaded';
-    if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return 'This stream is not a video file';
-    if (/^https?:\/\/(127\.0\.0\.1|localhost)[:/]/i.test(url)) return 'Torrents can\'t be downloaded';
-    if (/\.(m3u8|mpd)([?#]|$)/i.test(url)) return 'Live streams can\'t be downloaded';
+    if (stream && (stream.infoHash || /^magnet:/i.test(url || ''))) return msT('Torrents can\'t be downloaded');
+    if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return msT('This stream is not a video file');
+    if (/^https?:\/\/(127\.0\.0\.1|localhost)[:/]/i.test(url)) return msT('Torrents can\'t be downloaded');
+    if (/\.(m3u8|mpd)([?#]|$)/i.test(url)) return msT('Live streams can\'t be downloaded');
     return null;
   }
 
@@ -69,7 +71,7 @@
     return {
       url: stream.url,
       headers: (hints.proxyHeaders && hints.proxyHeaders.request) || {},
-      title: meta.name || hints.filename || 'Download',
+      title: meta.name || hints.filename || msT('Download'),
       detail: season != null ? 'S' + season + ' E' + episode + (episodeTitle ? ' · ' + episodeTitle : '') : '',
       season: season,
       episode: episode,
@@ -131,10 +133,10 @@
     var reason = blockReason(found.stream);
     if (reason) return { label: reason, state: 'blocked' };
     var it = entryFor(found.stream.url);
-    if (!it) return { label: 'Download' + (found.stream.behaviorHints && found.stream.behaviorHints.videoSize ? ' · ' + size(found.stream.behaviorHints.videoSize) : ''), state: 'new' };
-    if (it.state === 'done') return { label: 'Downloaded · Show in Downloads', state: 'have' };
-    if (it.state === 'failed') return { label: 'Download failed · Show in Downloads', state: 'have' };
-    return { label: 'Downloading · ' + percent(it) + '% · Show in Downloads', state: 'have' };
+    if (!it) return { label: msT('Download') + (found.stream.behaviorHints && found.stream.behaviorHints.videoSize ? ' · ' + size(found.stream.behaviorHints.videoSize) : ''), state: 'new' };
+    if (it.state === 'done') return { label: msT('Downloaded · Show in Downloads'), state: 'have' };
+    if (it.state === 'failed') return { label: msT('Download failed · Show in Downloads'), state: 'have' };
+    return { label: msT('Downloading · {percent}% · Show in Downloads', { percent: percent(it) }), state: 'have' };
   }
 
   function addMenuOption(menu) {
@@ -210,6 +212,7 @@
     root.classList.toggle('mdl-on', on);
     clearInterval(timer);
     if (!on) return;
+    texts();
     render();
     timer = setInterval(function () { if (!document.hidden) render(); }, 1500);
   }
@@ -230,10 +233,10 @@
   function stateText(it) {
     if (it.state === 'done') {
       var left = it.duration > 0 && it.position > 0 ? Math.ceil((it.duration - it.position) / 60) : 0;
-      return size(it.size) + (left ? ' · ' + left + ' min left' : '');
+      return size(it.size) + (left ? ' · ' + msT('{minutes} min left', { minutes: left }) : '');
     }
-    if (it.state === 'failed') return it.note + ' · Tap to try again';
-    if (it.state === 'running') return percent(it) + '% · ' + size(it.bytes) + (it.size > 0 ? ' of ' + size(it.size) : '');
+    if (it.state === 'failed') return it.note + ' · ' + msT('Tap to try again');
+    if (it.state === 'running') return percent(it) + '% · ' + (it.size > 0 ? msT('{done} of {total}', { done: size(it.bytes), total: size(it.size) }) : size(it.bytes));
     return it.note + (it.bytes > 0 ? ' · ' + size(it.bytes) : '');
   }
   // One bar: how much is downloaded, and once it is, how much is watched.
@@ -309,7 +312,7 @@
     var part = barPart(it);
     body.appendChild(bar(part, !(it.state !== 'done' && it.state !== 'failed') && !(part > 0)));
     row.appendChild(body);
-    row.appendChild(deleteButton([it.uid], 'Delete download'));
+    row.appendChild(deleteButton([it.uid], msT('Delete download')));
     return row;
   }
 
@@ -323,9 +326,9 @@
     var done = g.items.filter(function (it) { return it.state === 'done'; });
     var loading = g.items.filter(function (it) { return it.state !== 'done' && it.state !== 'failed'; });
     var total = g.items.reduce(function (sum, it) { return sum + (it.state === 'done' ? it.size : 0); }, 0);
-    body.appendChild(text('mdl-detail', plural(g.items.length, 'episode') + (total ? ' · ' + size(total) : '')));
-    body.appendChild(text('mdl-state', loading.length ? 'Downloading ' + loading.length + ' of ' + g.items.length
-      : done.length < g.items.length ? (g.items.length - done.length) + ' failed · open to try again' : 'Ready to watch'));
+    body.appendChild(text('mdl-detail', episodes(g.items.length) + (total ? ' · ' + size(total) : '')));
+    body.appendChild(text('mdl-state', loading.length ? msT('Downloading {count} of {total}', { count: loading.length, total: g.items.length })
+      : done.length < g.items.length ? msT('{count} failed · open to try again', { count: g.items.length - done.length }) : msT('Ready to watch')));
     head.appendChild(body);
     head.appendChild(el('span', 'mdl-chevron', ICON_CHEVRON));
     card.appendChild(head);
@@ -335,25 +338,38 @@
       var ep = episodeOf(it);
       if (ep && ep.season !== season) {
         season = ep.season;
-        list.appendChild(text('mdl-season', 'Season ' + season));
+        list.appendChild(text('mdl-season', msT('Season {season}', { season: season })));
       }
       var row = el('div', 'mdl-item mdl-episode mdl-' + it.state);
       row.__item = it;
       row.appendChild(text('mdl-ep-no', ep ? String(ep.episode) : '·'));
       var b = el('div', 'mdl-text');
-      b.appendChild(text('mdl-title', ep ? (ep.title || 'Episode ' + ep.episode) : (it.detail || it.title)));
+      b.appendChild(text('mdl-title', ep ? (ep.title || msT('Episode {episode}', { episode: ep.episode })) : (it.detail || it.title)));
       b.appendChild(text('mdl-state', stateText(it)));
       var part = barPart(it);
       b.appendChild(bar(part, !(it.state !== 'done' && it.state !== 'failed') && !(part > 0)));
       row.appendChild(b);
-      row.appendChild(deleteButton([it.uid], 'Delete episode'));
+      row.appendChild(deleteButton([it.uid], msT('Delete episode')));
       list.appendChild(row);
     });
-    list.appendChild(deleteButton(g.items.map(function (it) { return it.uid; }), 'Delete all episodes'));
+    list.appendChild(deleteButton(g.items.map(function (it) { return it.uid; }), msT('Delete all episodes')));
     list.lastChild.className = 'mdl-del mdl-del-all';
-    list.lastChild.textContent = 'Delete all ' + plural(g.items.length, 'episode');
+    list.lastChild.textContent = msT('Delete all {episodes}', { episodes: episodes(g.items.length) });
     card.appendChild(list);
     return card;
+  }
+
+  // The texts of the parts built once (build), again whenever the page opens: the interface language may have changed.
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function texts() {
+    if (!page) return;
+    document.querySelector('.mdl-open').setAttribute('aria-label', msT('Downloads'));
+    page.querySelector('.mdl-head .mp-icon-btn').setAttribute('aria-label', msT('Back'));
+    page.querySelector('.mdl-head .mp-page-title').textContent = msT('Downloads');
+    offlineLine.innerHTML = ICON_OFFLINE + '<span><b>' + esc(msT('You\'re offline')) + '</b>' + esc(msT('Everything here plays without internet.')) + '</span>';
+    emptyBox.innerHTML = ICON_DOWNLOAD + '<b>' + esc(msT('No downloads yet')) + '</b><span>' + esc(msT('On a movie or episode, press and hold a stream and choose Download.')) + '</span>';
+    wifiSwitch.innerHTML = '<span>' + esc(msT('Download on Wi-Fi only')) + '</span><i></i>';
+    lastSig = '';
   }
 
   var lastSig = '';
@@ -361,7 +377,7 @@
     if (!page) return;
     var data = read();
     offlineLine.hidden = data.online && navigator.onLine !== false;
-    spaceLine.textContent = size(data.used) + ' used · ' + size(data.free) + ' free on this device';
+    spaceLine.textContent = msT('{used} used · {free} free on this device', { used: size(data.used), free: size(data.free) });
     wifiSwitch.setAttribute('aria-checked', String(!!data.wifiOnly));
     emptyBox.hidden = data.items.length > 0;
     spaceLine.hidden = !data.items.length;
@@ -378,7 +394,7 @@
   var sure = '', sureTimer = 0;
   function arm(del) {
     del.classList.add('mdl-sure');
-    if (!del.classList.contains('mdl-del-all')) del.textContent = 'Delete';
+    if (!del.classList.contains('mdl-del-all')) del.textContent = msT('Delete');
   }
 
   function play(it) {
@@ -390,7 +406,6 @@
   function build() {
     var open = el('button', 'mdl-open', ICON_DOWNLOAD + '<i></i>');
     open.type = 'button';
-    open.setAttribute('aria-label', 'Downloads');
     open.onclick = show;
     document.body.appendChild(open);
 
@@ -398,16 +413,15 @@
     var head = el('div', 'mdl-head');
     var back = el('button', 'mp-icon-btn', ICON_BACK);
     back.type = 'button';
-    back.setAttribute('aria-label', 'Back');
     back.onclick = hide;
     head.appendChild(back);
-    head.appendChild(el('div', 'mp-page-title', 'Downloads'));
+    head.appendChild(el('div', 'mp-page-title'));
     var body = el('div', 'mdl-body');
-    offlineLine = el('div', 'mdl-offline', ICON_OFFLINE + '<span><b>You\'re offline</b>Everything here plays without internet.</span>');
+    offlineLine = el('div', 'mdl-offline');
     listBox = el('div', 'mdl-list');
-    emptyBox = el('div', 'mdl-empty', ICON_DOWNLOAD + '<b>No downloads yet</b><span>On a movie or episode, press and hold a stream and choose Download.</span>');
+    emptyBox = el('div', 'mdl-empty');
     spaceLine = el('div', 'mdl-space');
-    wifiSwitch = el('button', 'mdl-wifi', '<span>Download on Wi-Fi only</span><i></i>');
+    wifiSwitch = el('button', 'mdl-wifi');
     wifiSwitch.type = 'button';
     wifiSwitch.setAttribute('role', 'switch');
     wifiSwitch.onclick = function () {
@@ -418,6 +432,7 @@
     page.appendChild(head);
     page.appendChild(body);
     document.body.appendChild(page);
+    texts();
 
     listBox.addEventListener('click', function (e) {
       if (!(e.target instanceof Element)) return;
@@ -461,12 +476,14 @@
   var offlineBar = null;
   function updateOfflineBar() {
     if (!offlineBar) {
-      offlineBar = el('button', 'mdl-offline-bar', ICON_OFFLINE + '<span>You\'re offline</span><b>Downloads</b>');
+      offlineBar = el('button', 'mdl-offline-bar');
       offlineBar.type = 'button';
       offlineBar.onclick = show;
       document.body.appendChild(offlineBar);
     }
     var off = !online();
+    var bar = ICON_OFFLINE + '<span>' + esc(msT('You\'re offline')) + '</span><b>' + esc(msT('Downloads')) + '</b>';
+    if (offlineBar.__html !== bar) offlineBar.innerHTML = offlineBar.__html = bar;
     root.classList.toggle('mdl-offline-now', off);
     offlineBar.hidden = !off;
   }

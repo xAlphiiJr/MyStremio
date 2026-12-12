@@ -10,6 +10,7 @@
   'use strict';
 
   const PLUGIN_VERSION = '2.3.0';
+  const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
 
   const CONFIG = {
     HOVER_DELAY: 450,
@@ -1267,7 +1268,7 @@
       parts.push(String(meta.year));
     }
     if (type === 'series' && Array.isArray(meta.videos) && meta.videos.length) {
-      parts.push(`${meta.videos.length} episode${meta.videos.length === 1 ? '' : 's'}`);
+      parts.push(meta.videos.length === 1 ? msT('1 episode') : msT('{count} episodes', { count: meta.videos.length }));
     }
     if (meta.runtime) parts.push(meta.runtime);
     return parts.filter(Boolean).join(' · ');
@@ -1621,8 +1622,8 @@
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'meta-hover-panel-play';
-    button.title = 'Play';
-    button.setAttribute('aria-label', 'Play');
+    button.title = msT('Play');
+    button.setAttribute('aria-label', msT('Play'));
     button.innerHTML = '<svg viewBox="8 5 11 14" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>';
     const stop = (event) => {
       event.preventDefault();
@@ -1742,14 +1743,14 @@
         tag.textContent = genre;
         tags.appendChild(tag);
       });
-      sections.appendChild(createSection('Tags', tags));
+      sections.appendChild(createSection(msT('Tags'), tags));
     }
 
     if (meta.description) {
       const plot = document.createElement('div');
       plot.className = 'meta-hover-panel-plot';
       plot.textContent = meta.description;
-      sections.appendChild(createSection('Plot', plot));
+      sections.appendChild(createSection(msT('Plot'), plot));
     }
 
     const director = getDirector(meta);
@@ -1763,7 +1764,7 @@
       name.textContent = director;
       text.appendChild(name);
       person.appendChild(text);
-      sections.appendChild(createSection('Director', person));
+      sections.appendChild(createSection(msT('Director'), person));
     }
 
     const cast = getCast(meta);
@@ -1788,7 +1789,7 @@
         item.appendChild(text);
         grid.appendChild(item);
       });
-      sections.appendChild(createSection('Cast', grid));
+      sections.appendChild(createSection(msT('Cast'), grid));
     }
 
     if (sections.childElementCount) panel.appendChild(sections);
@@ -2245,7 +2246,7 @@
     const loading = document.createElement('div');
     loading.className = 'meta-hover-panel visible';
     loading.id = 'meta-hover-panel-active';
-    loading.innerHTML = '<div class="meta-hover-panel-loading">Loading</div>';
+    loading.innerHTML = `<div class="meta-hover-panel-loading">${msT('Loading')}</div>`;
     document.body.appendChild(loading);
     positionPanel(loading, panelAnchorRect(anchor));
     activePanel = loading;
@@ -2273,7 +2274,7 @@
     }
     if (!result) {
       if (activePanel) {
-        activePanel.innerHTML = '<div class="meta-hover-panel-loading">No metadata</div>';
+        activePanel.innerHTML = `<div class="meta-hover-panel-loading">${msT('No metadata')}</div>`;
         setTimeout(() => {
           if (generation !== showGeneration) return;
           removePanel();

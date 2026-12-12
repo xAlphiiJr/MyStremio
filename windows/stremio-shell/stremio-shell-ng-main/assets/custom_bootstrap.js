@@ -1,8 +1,17 @@
 (function () {
+  // English fallback until the web UI registers MyStremio's translations (patches/stremio-web overlay src/common/mystremioI18n).
+  if (!window.MyStremioI18n) {
+    window.MyStremioI18n = {
+      t: (text, vars) => (vars ? String(text).replace(/\{(\w+)\}/g, (match, key) => (key in vars ? String(vars[key]) : match)) : text),
+      language: () => 'en-US',
+      onChange: () => {},
+    };
+  }
   // ContentLoading injects into every WebView frame; only the top frame may own bootstrap IPC.
   if (window.self !== window.top) return;
   if (window.__stremioCustomBootstrap) return;
   window.__stremioCustomBootstrap = true;
+  const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
 
   const PLUGIN_EXT = '.plugin.js';
   const pending = new Map();
@@ -2070,9 +2079,9 @@
     notice.innerHTML = `
       <span class="stremio-custom-native-toast-icon">&#10003;</span>
       <div class="stremio-custom-native-toast-message">
-        Data Enrichment needs a TMDB API key. Add it in Settings > MyStremio > API Keys.
+        ${msT('Data Enrichment needs a TMDB API key. Add it in Settings > MyStremio > API Keys.')}
       </div>
-      <button type="button" class="stremio-custom-native-toast-close" aria-label="Close">&#10005;</button>
+      <button type="button" class="stremio-custom-native-toast-close" aria-label="${msT('Close')}">&#10005;</button>
     `;
     const closeBtn = notice.querySelector('.stremio-custom-native-toast-close');
     closeBtn?.addEventListener('click', () => notice.remove());

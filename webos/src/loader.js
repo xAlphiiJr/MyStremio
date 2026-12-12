@@ -10,7 +10,7 @@
     el = document.createElement('div');
     el.id = 'loader';
     el.hidden = true;
-    el.innerHTML = '<img class="ld-bg" alt=""><div class="ld-mid"><img class="ld-logo" alt=""><h1 class="ld-name"></h1><p class="ld-status"></p><div class="ld-lines"></div></div><button class="ld-cancel">Cancel</button>';
+    el.innerHTML = '<img class="ld-bg" alt=""><div class="ld-mid"><img class="ld-logo" alt=""><h1 class="ld-name"></h1><p class="ld-status"></p><div class="ld-lines"></div></div><button class="ld-cancel"></button>';
     document.body.insertBefore(el, document.getElementById('toast')); // before the toast, so loader.css can lift the toast over the button
     // The plain name when the title has no logo or it does not load.
     part('ld-logo').onerror = function () { part('ld-logo').hidden = true; part('ld-name').hidden = false; };
@@ -48,6 +48,7 @@
       part('ld-bg').hidden = !title.background;
       if (title.logo) part('ld-logo').src = title.logo;
       if (title.background) part('ld-bg').src = title.background;
+      part('ld-cancel').textContent = msT('Cancel');
       window.Loader.status('', []);
       el.hidden = false;
       void el.offsetWidth; // commit the hidden state so the fade runs

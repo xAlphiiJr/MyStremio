@@ -12,6 +12,7 @@
 
 	const PLUGIN_VERSION = "2.2.0";
 	const LOG_PREFIX = "[IntroSkip]";
+	const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
 	const CONTRIBUTE_TOAST_ID = "tidb-contribute-toast";
 	const PLUGIN_ID = "tidb";
 	const THEINTRODB_SERVER_URL = "https://api.theintrodb.org/v3";
@@ -460,7 +461,7 @@
 	}
 
 	function formatTheIntroDbApiKeyHint() {
-		return "Copy the full key from theintrodb.org Docs/API (theintrodb:user_…:…). Do not paste only the part after the colon.";
+		return msT("Copy the full key from theintrodb.org Docs/API (theintrodb:user_…:…). Do not paste only the part after the colon.");
 	}
 
 	/**
@@ -471,17 +472,17 @@
 	 */
 	function sanitizeProxyError(message) {
 		const text = String(message || "").trim();
-		if (!text) return "Network error.";
+		if (!text) return msT("Network error.");
 		const cleaned = text
 			.replace(/error sending request for url \([^)]+\)(?::\s*)?/gi, "")
 			.replace(/https?:\/\/\S+/gi, "")
 			.replace(/\s+/g, " ")
 			.trim();
-		return cleaned || "TheIntroDB could not be reached. Try again.";
+		return cleaned || msT("TheIntroDB could not be reached. Try again.");
 	}
 
 	function formatIntroDbApiKeyHint() {
-		return "Copy your API key from introdb.app (format: idb_…).";
+		return msT("Copy your API key from introdb.app (format: idb_…).");
 	}
 
 	/**
@@ -742,20 +743,22 @@
 	function formatSubmissionSuccessMessage(result, targetLabel) {
 		const pending = result.statuses.filter((status) => String(status).toLowerCase() === "pending").length;
 		if (pending > 0) {
-			return `Submitted to ${targetLabel} (${pending} pending).`;
+			return msT("Submitted to {target} ({pending} pending).", { target: targetLabel, pending });
 		}
-		return `Timestamp submitted successfully to ${targetLabel}.`;
+		return msT("Timestamp submitted successfully to {target}.", { target: targetLabel });
 	}
 
 	function formatCombinedSubmissionSuccessMessage(results) {
-		const labels = results.map((entry) => entry.label).join(" and ");
+		const labels = results.length === 2
+			? msT("{first} and {second}", { first: results[0].label, second: results[1].label })
+			: results.map((entry) => entry.label).join(" and ");
 		const pending = results.reduce((count, entry) => {
 			return count + entry.statuses.filter((status) => String(status).toLowerCase() === "pending").length;
 		}, 0);
 		if (pending > 0) {
-			return `Submitted to ${labels} (${pending} pending).`;
+			return msT("Submitted to {target} ({pending} pending).", { target: labels, pending });
 		}
-		return `Timestamp submitted successfully to ${labels}.`;
+		return msT("Timestamp submitted successfully to {target}.", { target: labels });
 	}
 
 	function parseIntroDbSubmissionResponse(responseJson) {
@@ -3146,7 +3149,13 @@
 
 		getSkippingLabel(segment) {
 			const name = SEGMENT_SUBMIT_LABELS[segment?.type] || capitalize(segment?.type || "segment");
-			return `Skipping ${name.toLowerCase()}`;
+			const skipping = {
+				intro: msT("Skipping intro"),
+				recap: msT("Skipping recap"),
+				credits: msT("Skipping credits"),
+				preview: msT("Skipping preview")
+			}[segment?.type];
+			return skipping || `Skipping ${name.toLowerCase()}`;
 		}
 
 		cancelPendingAutoSkip(segment) {
@@ -3157,7 +3166,7 @@
 			const btn = document.getElementById(ACTIVE_BTN_ID);
 			btn?.querySelector(".tidb-skip-cancel")?.remove();
 			const label = btn?.querySelector(".tidb-skip-label");
-			if (label) label.textContent = SEGMENT_LABELS[segment.type] || "Skip segment";
+			if (label) label.textContent = msT(SEGMENT_LABELS[segment.type] || "Skip segment");
 			btn?.classList.remove("tidb-skip-grace");
 			this.syncSkipButtonChromeVisibility();
 		}
@@ -3364,7 +3373,7 @@
 			labelEl.className = "tidb-skip-label";
 			labelEl.textContent = autoSkip
 				? this.getSkippingLabel(segment)
-				: (SEGMENT_LABELS[segmentType] || "Skip segment");
+				: msT(SEGMENT_LABELS[segmentType] || "Skip segment");
 
 			Object.assign(skipBtn.style, {
 				background: theme.background,
@@ -3380,7 +3389,7 @@
 				const cancelBtn = document.createElement("button");
 				cancelBtn.type = "button";
 				cancelBtn.className = "tidb-skip-cancel";
-				cancelBtn.setAttribute("aria-label", "Keep watching");
+				cancelBtn.setAttribute("aria-label", msT("Keep watching"));
 				cancelBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="M6 6l12 12"></path></svg>';
 				cancelBtn.addEventListener("click", (event) => {
 					event.preventDefault();
@@ -3497,10 +3506,10 @@
 				if (end == null || !Number.isFinite(end)) end = null;
 			}
 			if (start != null && end != null && Number.isFinite(start) && Number.isFinite(end) && end < start) {
-				return { error: "End time must be after start time." };
+				return { error: msT("End time must be after start time.") };
 			}
 			if (durationSec != null && start != null && Number.isFinite(start) && start > durationSec) {
-				return { error: "Start time is beyond the episode duration." };
+				return { error: msT("Start time is beyond the episode duration.") };
 			}
 			return { start, end };
 		}
@@ -3882,7 +3891,7 @@
 				fields.markHint.textContent = "";
 				return;
 			}
-			fields.markHint.textContent = `Start marked at ${formatClockTime(this.contributeMarkedStartSec)}. Keep watching, then press "Set as end".`;
+			fields.markHint.textContent = msT("Start marked at {time}. Keep watching, then press \"Set as end\".", { time: formatClockTime(this.contributeMarkedStartSec) });
 			this.positionContributePanel();
 		}
 
@@ -3918,54 +3927,54 @@
 				panel.id = CONTRIBUTE_PANEL_ID;
 				panel.className = "mystremio-player-panel";
 				panel.setAttribute("role", "dialog");
-				panel.setAttribute("aria-label", "Submit timestamp");
+				panel.setAttribute("aria-label", msT("Submit timestamp"));
 				panel.innerHTML = `
 					<div class="mystremio-panel-header">
-						<span class="mystremio-panel-title">Submit timestamp</span>
-						<button type="button" class="mystremio-panel-icon-btn" data-tidb-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="M6 6l12 12"></path></svg></button>
+						<span class="mystremio-panel-title">${msT('Submit timestamp')}</span>
+						<button type="button" class="mystremio-panel-icon-btn" data-tidb-close aria-label="${msT('Close')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="M6 6l12 12"></path></svg></button>
 					</div>
 					<div data-tidb-target-row hidden>
-						<span class="mystremio-panel-label">Submit to</span>
-						<div class="mystremio-panel-row" role="group" aria-label="Submit target">
+						<span class="mystremio-panel-label">${msT('Submit to')}</span>
+						<div class="mystremio-panel-row" role="group" aria-label="${msT('Submit target')}">
 							<button type="button" class="mystremio-panel-chip active" data-tidb-target-value="theintrodb">TheIntroDB</button>
 							<button type="button" class="mystremio-panel-chip" data-tidb-target-value="introdb">IntroDB</button>
-							<button type="button" class="mystremio-panel-chip" data-tidb-target-value="both">Both</button>
+							<button type="button" class="mystremio-panel-chip" data-tidb-target-value="both">${msT('Both')}</button>
 						</div>
 						<input type="hidden" data-tidb-target value="theintrodb" />
 					</div>
-					<span class="mystremio-panel-label">Segment</span>
-					<div class="mystremio-panel-row" data-tidb-segment-row role="group" aria-label="Segment">
-						<button type="button" class="mystremio-panel-chip active" data-tidb-segment-value="intro">Intro</button>
-						<button type="button" class="mystremio-panel-chip" data-tidb-segment-value="recap">Recap</button>
-						<button type="button" class="mystremio-panel-chip" data-tidb-segment-value="credits">Credits</button>
-						<button type="button" class="mystremio-panel-chip" data-tidb-segment-value="preview">Preview</button>
+					<span class="mystremio-panel-label">${msT('Segment')}</span>
+					<div class="mystremio-panel-row" data-tidb-segment-row role="group" aria-label="${msT('Segment')}">
+						<button type="button" class="mystremio-panel-chip active" data-tidb-segment-value="intro">${msT('Intro')}</button>
+						<button type="button" class="mystremio-panel-chip" data-tidb-segment-value="recap">${msT('Recap')}</button>
+						<button type="button" class="mystremio-panel-chip" data-tidb-segment-value="credits">${msT('Credits')}</button>
+						<button type="button" class="mystremio-panel-chip" data-tidb-segment-value="preview">${msT('Preview')}</button>
 					</div>
 					<input type="hidden" id="tidb-contribute-segment" data-tidb-segment value="intro" />
-					<label class="mystremio-panel-label" for="tidb-contribute-start">Start time</label>
+					<label class="mystremio-panel-label" for="tidb-contribute-start">${msT('Start time')}</label>
 					<div class="mystremio-panel-stepper">
-						<button type="button" class="mystremio-panel-chip" data-tidb-start-minus aria-label="Decrease start by 1 second"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
-						<input id="tidb-contribute-start" data-tidb-start type="text" placeholder="0:00 or 90" />
-						<button type="button" class="mystremio-panel-chip" data-tidb-start-plus aria-label="Increase start by 1 second"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
+						<button type="button" class="mystremio-panel-chip" data-tidb-start-minus aria-label="${msT('Decrease start by 1 second')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+						<input id="tidb-contribute-start" data-tidb-start type="text" placeholder="${msT('0:00 or 90')}" />
+						<button type="button" class="mystremio-panel-chip" data-tidb-start-plus aria-label="${msT('Increase start by 1 second')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
 					</div>
 					<div class="mystremio-panel-row">
-						<button type="button" class="mystremio-panel-chip" data-tidb-start-current>Current position</button>
-						<button type="button" class="mystremio-panel-chip" data-tidb-start-begin>Episode start</button>
-						<button type="button" class="mystremio-panel-chip" data-tidb-mark-start>Mark start</button>
+						<button type="button" class="mystremio-panel-chip" data-tidb-start-current>${msT('Current position')}</button>
+						<button type="button" class="mystremio-panel-chip" data-tidb-start-begin>${msT('Episode start')}</button>
+						<button type="button" class="mystremio-panel-chip" data-tidb-mark-start>${msT('Mark start')}</button>
 					</div>
-					<label class="mystremio-panel-label" for="tidb-contribute-end">End time</label>
+					<label class="mystremio-panel-label" for="tidb-contribute-end">${msT('End time')}</label>
 					<div class="mystremio-panel-stepper">
-						<button type="button" class="mystremio-panel-chip" data-tidb-end-minus aria-label="Decrease end by 1 second"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
-						<input id="tidb-contribute-end" data-tidb-end type="text" placeholder="Empty = until episode end" />
-						<button type="button" class="mystremio-panel-chip" data-tidb-end-plus aria-label="Increase end by 1 second"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
+						<button type="button" class="mystremio-panel-chip" data-tidb-end-minus aria-label="${msT('Decrease end by 1 second')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+						<input id="tidb-contribute-end" data-tidb-end type="text" placeholder="${msT('Empty = until episode end')}" />
+						<button type="button" class="mystremio-panel-chip" data-tidb-end-plus aria-label="${msT('Increase end by 1 second')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
 					</div>
 					<div class="mystremio-panel-row">
-						<button type="button" class="mystremio-panel-chip" data-tidb-end-current>Current position</button>
-						<button type="button" class="mystremio-panel-chip" data-tidb-end-finish>Episode end</button>
-						<button type="button" class="mystremio-panel-chip" data-tidb-end-marked>Set as end</button>
+						<button type="button" class="mystremio-panel-chip" data-tidb-end-current>${msT('Current position')}</button>
+						<button type="button" class="mystremio-panel-chip" data-tidb-end-finish>${msT('Episode end')}</button>
+						<button type="button" class="mystremio-panel-chip" data-tidb-end-marked>${msT('Set as end')}</button>
 					</div>
 					<div class="tidb-contribute-mark-hint"></div>
 					<div class="tidb-contribute-status"></div>
-					<button type="button" class="mystremio-panel-primary" data-tidb-submit>Submit</button>
+					<button type="button" class="mystremio-panel-primary" data-tidb-submit>${msT('Submit')}</button>
 				`;
 				document.body.appendChild(panel);
 
@@ -4167,8 +4176,8 @@
 				}
 				button.id = CONTRIBUTE_BTN_ID;
 				button.classList.add(CONTRIBUTE_BTN_CLASS);
-				button.title = "Submit intro timestamp";
-				button.setAttribute("aria-label", "Submit intro timestamp");
+				button.title = msT("Submit intro timestamp");
+				button.setAttribute("aria-label", msT("Submit intro timestamp"));
 				replaceContributeIcon(button);
 				button.addEventListener("click", (event) => {
 					event.preventDefault();
@@ -4203,10 +4212,10 @@
 					ok: false,
 					label: "TheIntroDB",
 					message: badSeason
-						? "Could not resolve season/episode for this title. Pause playback briefly and try again."
+						? msT("Could not resolve season/episode for this title. Pause playback briefly and try again.")
 						: hasTmdbKey
-							? "Could not resolve TMDB ID for this episode (required for TheIntroDB submit). Wait a moment and try again."
-							: "Could not resolve TMDB ID. Add a TMDB API key in Settings > MyStremio > Plugins or use a Cinemeta/IMDB source."
+							? msT("Could not resolve TMDB ID for this episode (required for TheIntroDB submit). Wait a moment and try again.")
+							: msT("Could not resolve TMDB ID. Add a TMDB API key in Settings > MyStremio > Plugins or use a Cinemeta/IMDB source.")
 				};
 			}
 
@@ -4220,7 +4229,7 @@
 						label: "TheIntroDB",
 						message: apiMessage
 							? this.formatSubmitAuthError(String(apiMessage), SUBMIT_TARGET_THEINTRODB)
-							: `TheIntroDB submission failed (${status || "unknown"}).`
+							: msT("TheIntroDB submission failed ({status}).", { status: status || "unknown" })
 					};
 				}
 				const submissionResult = parseSubmissionResponse(responseJson);
@@ -4231,7 +4240,7 @@
 						label: "TheIntroDB",
 						message: apiMessage
 							? String(apiMessage)
-							: "TheIntroDB accepted the request but did not return a submission."
+							: msT("TheIntroDB accepted the request but did not return a submission.")
 					};
 				}
 				return {
@@ -4299,20 +4308,20 @@
 					return {
 						ok: false,
 						label: "IntroDB",
-						message: "Preview segments can only be submitted to TheIntroDB."
+						message: msT("Preview segments can only be submitted to TheIntroDB.")
 					};
 				}
 				if (!mediaContext || mediaContext.type !== "tv") {
 					return {
 						ok: false,
 						label: "IntroDB",
-						message: "IntroDB submissions require a TV episode with a valid IMDb ID."
+						message: msT("IntroDB submissions require a TV episode with a valid IMDb ID.")
 					};
 				}
 				return {
 					ok: false,
 					label: "IntroDB",
-					message: "Could not build an IntroDB submission for this episode."
+					message: msT("Could not build an IntroDB submission for this episode.")
 				};
 			}
 
@@ -4348,7 +4357,7 @@
 					label: "IntroDB",
 					message: apiMessage
 						? this.formatSubmitAuthError(apiMessage, SUBMIT_TARGET_INTRODB)
-						: `IntroDB submission failed (${status || "unknown"}).`
+						: msT("IntroDB submission failed ({status}).", { status: status || "unknown" })
 				};
 			}
 
@@ -4357,7 +4366,7 @@
 				return {
 					ok: false,
 					label: "IntroDB",
-					message: "IntroDB accepted the request but did not return a submission."
+					message: msT("IntroDB accepted the request but did not return a submission.")
 				};
 			}
 
@@ -4379,7 +4388,7 @@
 			);
 			if (!submitTarget) {
 				this.setContributeStatus(
-					"Enable at least one provider and add its API key in the plugin settings.",
+					msT("Enable at least one provider and add its API key in the plugin settings."),
 					"error"
 				);
 				return;
@@ -4392,14 +4401,14 @@
 
 			if (wantsTheIntroDb && !this.canSubmitToTheIntroDb()) {
 				this.setContributeStatus(
-					"TheIntroDB is disabled or missing an API key in the plugin settings.",
+					msT("TheIntroDB is disabled or missing an API key in the plugin settings."),
 					"error"
 				);
 				return;
 			}
 			if (wantsIntroDb && !this.canSubmitToIntroDb()) {
 				this.setContributeStatus(
-					"IntroDB is disabled or missing an API key in the plugin settings.",
+					msT("IntroDB is disabled or missing an API key in the plugin settings."),
 					"error"
 				);
 				return;
@@ -4409,7 +4418,7 @@
 			const durationSec = this.getPlaybackDurationSec();
 			const durationMs = getVideoDurationMs(this.getPlaybackVideo());
 			if (durationMs == null) {
-				this.setContributeStatus("Episode duration not available yet — please wait a moment.", "error");
+				this.setContributeStatus(msT("Episode duration not available yet — please wait a moment."), "error");
 				return;
 			}
 
@@ -4419,19 +4428,19 @@
 			let endSec = endRaw ? parseTimeInput(endRaw) : null;
 
 			if (startRaw && startSec == null) {
-				this.setContributeStatus("Invalid start time. Use seconds or mm:ss.", "error");
+				this.setContributeStatus(msT("Invalid start time. Use seconds or mm:ss."), "error");
 				return;
 			}
 			if (endRaw && endSec == null) {
-				this.setContributeStatus("Invalid end time. Use seconds or mm:ss.", "error");
+				this.setContributeStatus(msT("Invalid end time. Use seconds or mm:ss."), "error");
 				return;
 			}
 			if ((segment === "intro" || segment === "recap") && (endSec == null || !Number.isFinite(endSec))) {
-				this.setContributeStatus("Intro and recap require an end time.", "error");
+				this.setContributeStatus(msT("Intro and recap require an end time."), "error");
 				return;
 			}
 			if ((segment === "credits" || segment === "preview") && (startSec == null || !Number.isFinite(startSec))) {
-				this.setContributeStatus("Credits and preview require a start time.", "error");
+				this.setContributeStatus(msT("Credits and preview require a start time."), "error");
 				return;
 			}
 
@@ -4445,7 +4454,7 @@
 
 			if (wantsIntroDb && !this.isSegmentSupportedByIntroDb(segment)) {
 				if (!wantsTheIntroDb) {
-					this.setContributeStatus("Preview segments can only be submitted to TheIntroDB.", "error");
+					this.setContributeStatus(msT("Preview segments can only be submitted to TheIntroDB."), "error");
 					return;
 				}
 				wantsIntroDb = false;
@@ -4453,13 +4462,13 @@
 
 			this.contributeSubmitting = true;
 			fields.submitBtn.disabled = true;
-			this.setContributeStatus("Submitting…");
+			this.setContributeStatus(msT("Submitting…"));
 
 			try {
 				const mediaContext = await this.prepareSubmissionMediaContext(durationMs);
 				if (!mediaContext || (!mediaContext.imdbId && !mediaContext.tmdbId)) {
 					this.setContributeStatus(
-						"Could not resolve a valid IMDB or TMDB ID for this title. Use a Cinemeta/IMDB-linked source.",
+						msT("Could not resolve a valid IMDB or TMDB ID for this title. Use a Cinemeta/IMDB-linked source."),
 						"error"
 					);
 					return;
@@ -4485,7 +4494,7 @@
 				}
 
 				if (results.length === 0) {
-					this.setContributeStatus(errors[0] || "Submission failed.", "error");
+					this.setContributeStatus(errors[0] || msT("Submission failed."), "error");
 					return;
 				}
 
@@ -4500,7 +4509,7 @@
 						: formatCombinedSubmissionSuccessMessage(results);
 
 				if (errors.length > 0) {
-					this.setContributeStatus(`${successMessage} However: ${errors.join(" ")}`, "success");
+					this.setContributeStatus(msT("{success} However: {errors}", { success: successMessage, errors: errors.join(" ") }), "success");
 				} else {
 					this.setContributeStatus(successMessage, "success");
 					this.contributeFormDraft = null;
@@ -4512,7 +4521,7 @@
 				});
 			} catch (error) {
 				console.error(`${LOG_PREFIX} Submit failed:`, error);
-				this.setContributeStatus("Network error while submitting.", "error");
+				this.setContributeStatus(msT("Network error while submitting."), "error");
 			} finally {
 				this.contributeSubmitting = false;
 				fields.submitBtn.disabled = false;

@@ -114,7 +114,15 @@ diff --git a/src/routes/Settings/useSettingsPages.ts b/src/routes/Settings/useSe
 index 1be359c4b..92c783a92 100644
 --- a/src/routes/Settings/useSettingsPages.ts
 +++ b/src/routes/Settings/useSettingsPages.ts
-@@ -30,6 +30,16 @@ const useSettingsPages = () => {
+@@ -6,6 +6,7 @@
+ import usePWA from 'stremio/common/usePWA';
+ import { useProfiles } from 'stremio/common/Profiles';
+ import { PAGES } from './constants';
++import { msT } from 'stremio/common/mystremioI18n';
+ 
+ type SettingsPage = {
+     id: string,
+@@ -30,6 +31,16 @@ const useSettingsPages = () => {
          const savedScope = installed ? t('SETTINGS_SCOPE_SAVED_ON_DEVICE') : t('SETTINGS_SCOPE_SAVED_IN_BROWSER');
  
          return [
@@ -122,10 +130,10 @@ index 1be359c4b..92c783a92 100644
 +                id: 'mystremio',
 +                label: 'MyStremio',
 +                pages: [
-+                    { id: PAGES.QUICK, icon: 'settings-outline', label: 'Quick Settings', scope: null },
-+                    { id: PAGES.CONTENT, icon: 'list', label: 'Content', scope: savedScope },
-+                    { id: PAGES.PLUGINS, icon: 'addons-outline', label: 'Plugins', scope: null },
-+                    { id: PAGES.EXTRAS, icon: 'cloud-library', label: 'Extras', scope: null },
++                    { id: PAGES.QUICK, icon: 'settings-outline', label: msT('Quick Settings'), scope: null },
++                    { id: PAGES.CONTENT, icon: 'list', label: msT('Content'), scope: savedScope },
++                    { id: PAGES.PLUGINS, icon: 'addons-outline', label: msT('Plugins'), scope: null },
++                    { id: PAGES.EXTRAS, icon: 'cloud-library', label: msT('Extras'), scope: null },
 +                ],
 +            },
              {
@@ -135,16 +143,17 @@ diff --git a/src/routes/Settings/useSettingsSearch.ts b/src/routes/Settings/useS
 index 08e3e07b7..b0bd10cab 100644
 --- a/src/routes/Settings/useSettingsSearch.ts
 +++ b/src/routes/Settings/useSettingsSearch.ts
-@@ -2,7 +2,7 @@
+@@ -2,7 +2,8 @@
  
  import { useMemo } from 'react';
  import { useTranslation } from 'react-i18next';
 -import { useDiscord, usePlatform, useShortcuts } from 'stremio/common';
 +import { usePlatform, useShortcuts } from 'stremio/common';
++import { msT } from 'stremio/common/mystremioI18n';
  import { PAGES } from './constants';
  import isTraktAuthenticated from './isTraktAuthenticated';
  import { isCacheLocationSupported } from './Streaming/useCacheLocation';
-@@ -40,7 +40,6 @@ const toWords = (text: string) => text.toLowerCase().split(/[^\p{L}\p{N}%]+/u).f
+@@ -40,7 +41,6 @@ const toWords = (text: string) => text.toLowerCase().split(/[^\p{L}\p{N}%]+/u).f
  const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Profile, streamingServer: StreamingServer, spotlightPicks: number) => {
      const { t } = useTranslation();
      const platform = usePlatform();
@@ -152,37 +161,37 @@ index 08e3e07b7..b0bd10cab 100644
      const { grouped: shortcutGroups } = useShortcuts();
  
      const candidates = useMemo(() => {
-@@ -53,6 +52,29 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
+@@ -53,6 +53,29 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
          const row = (page: string, rowId: string, label: string, keys = '', button = ''): Candidate => ({ terms: [`${label} ${keys} ${button}`], label, page, row: rowId });
  
          const byPage: Record<string, Candidate[]> = {
 +            [PAGES.QUICK]: [
-+                row(PAGES.QUICK, 'msQuickSubs', 'Quick select subtitles', 'language captions favorite'),
-+                row(PAGES.QUICK, 'msQuickAudio', 'Quick select audio', 'language dub favorite'),
-+                row(PAGES.QUICK, 'msFavSubs', 'Favorite subtitle languages', 'captions'),
-+                row(PAGES.QUICK, 'msFavAudio', 'Favorite audio languages', 'dub'),
-+                row(PAGES.QUICK, 'msQuickPlayRes', 'Quick Play resolution', 'watch now 4k 1080p'),
-+                row(PAGES.QUICK, 'msQuickPlayQuality', 'Quick Play quality', 'watch now hdr remux bluray'),
-+                row(PAGES.QUICK, 'msAutoskip', 'Autoskip', 'skip intro credits recap preview'),
-+                row(PAGES.QUICK, 'msReload', 'Reload MyStremio', 'restart refresh'),
++                row(PAGES.QUICK, 'msQuickSubs', msT('Quick select subtitles'), 'language captions favorite'),
++                row(PAGES.QUICK, 'msQuickAudio', msT('Quick select audio'), 'language dub favorite'),
++                row(PAGES.QUICK, 'msFavSubs', msT('Favorite subtitle languages'), 'captions'),
++                row(PAGES.QUICK, 'msFavAudio', msT('Favorite audio languages'), 'dub'),
++                row(PAGES.QUICK, 'msQuickPlayRes', msT('Quick Play resolution'), 'watch now 4k 1080p'),
++                row(PAGES.QUICK, 'msQuickPlayQuality', msT('Quick Play quality'), 'watch now hdr remux bluray'),
++                row(PAGES.QUICK, 'msAutoskip', msT('Autoskip'), 'skip intro credits recap preview'),
++                row(PAGES.QUICK, 'msReload', msT('Reload MyStremio'), 'restart refresh'),
 +            ],
 +            [PAGES.CONTENT]: [
-+                { terms: ['Organize content catalogs board discover search streams addons order hide show drag'], label: 'Organize content', page: PAGES.CONTENT },
++                { terms: ['Organize content catalogs board discover search streams addons order hide show drag'], label: msT('Organize content'), page: PAGES.CONTENT },
 +            ],
 +            [PAGES.PLUGINS]: [
-+                row(PAGES.PLUGINS, 'msApiKeys', 'API Keys', 'tmdb rpdb mdblist introdb token'),
-+                row(PAGES.PLUGINS, 'msPluginsFolder', 'Plugins folder', 'open plugin.js'),
++                row(PAGES.PLUGINS, 'msApiKeys', msT('API Keys'), 'tmdb rpdb mdblist introdb token'),
++                row(PAGES.PLUGINS, 'msPluginsFolder', msT('Plugins folder'), 'open plugin.js'),
 +            ],
 +            [PAGES.EXTRAS]: [
-+                row(PAGES.EXTRAS, 'msPreload', 'Buffer ahead', 'preload cache seconds'),
-+                row(PAGES.EXTRAS, 'msStreamCache', 'Stream cache', 'clear'),
-+                row(PAGES.EXTRAS, 'msLibraryCsv', 'Library export', 'backup export import csv collections movies series'),
-+                row(PAGES.EXTRAS, 'msDiscord', 'Discord Rich Presence', 'rpc status'),
++                row(PAGES.EXTRAS, 'msPreload', msT('Buffer ahead'), 'preload cache seconds'),
++                row(PAGES.EXTRAS, 'msStreamCache', msT('Stream cache'), 'clear'),
++                row(PAGES.EXTRAS, 'msLibraryCsv', msT('Library export'), 'backup export import csv collections movies series'),
++                row(PAGES.EXTRAS, 'msDiscord', msT('Discord Rich Presence'), 'rpc status'),
 +            ],
              [PAGES.INTERFACE]: [
                  row(PAGES.INTERFACE, 'lang', t('SETTINGS_UI_LANGUAGE'), 'language translation locale'),
                  row(PAGES.INTERFACE, 'zoom', t('SETTINGS_UI_ZOOM'), 'scale size bigger smaller'),
-@@ -94,7 +116,6 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
+@@ -94,7 +117,6 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
                      row(PAGES.DEVICE, 'quit', t('SETTINGS_QUIT_ON_CLOSE'), 'tray window'),
                      row(PAGES.DEVICE, 'esc', t('SETTINGS_FULLSCREEN_EXIT'), 'esc keyboard fullscreen'),
                  ] : []),
@@ -190,16 +199,16 @@ index 08e3e07b7..b0bd10cab 100644
              ],
              [PAGES.STREAMING]: [
                  { terms: [`${t('SETTINGS_GROUP_STREAMING_SERVER')} url address`], label: t('SETTINGS_GROUP_STREAMING_SERVER'), page: PAGES.STREAMING, row: 'urls' },
-@@ -133,6 +154,8 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
+@@ -133,6 +155,8 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
                  { terms: [t('TERMS_OF_SERVICE')], label: t('TERMS_OF_SERVICE'), page: PAGES.HELP },
                  { terms: [t('PRIVACY_POLICY')], label: t('PRIVACY_POLICY'), page: PAGES.HELP },
                  { terms: [t('SETTINGS_SOURCE_CODE')], label: t('SETTINGS_SOURCE_CODE'), page: PAGES.HELP },
-+                { terms: ['MyStremio on GitHub repository'], label: 'MyStremio on GitHub', page: PAGES.HELP },
-+                ...(shell.active ? [row(PAGES.HELP, 'msUpdate', 'Update MyStremio', 'update now upgrade version')] : []),
++                { terms: ['MyStremio on GitHub repository'], label: msT('MyStremio on GitHub'), page: PAGES.HELP },
++                ...(shell.active ? [row(PAGES.HELP, 'msUpdate', msT('Update MyStremio'), 'update now upgrade version')] : []),
              ],
          };
  
-@@ -145,7 +168,7 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
+@@ -145,7 +169,7 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
                  ...(byPage[page.id] ?? []).map((candidate) => ({ ...candidate, crumb })),
              ];
          }));

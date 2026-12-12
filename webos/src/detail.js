@@ -69,9 +69,9 @@
     if (series) cast.sort(function (a, b) { return b.episodes - a.episodes || a.order - b.order; });
     var crew = ((d.credits || d).crew || []).filter(Boolean), seen = {};
     var once = function (p) { return p && p.name && !seen[p.name] && (seen[p.name] = true); };
-    var directors = series ? (d.created_by || []).filter(once).map(function (p) { return { name: p.name, role: 'Creator', photo: photo(p) }; })
-      : crew.filter(function (p) { return p.job === 'Director' && once(p); }).map(function (p) { return { name: p.name, role: 'Director', photo: photo(p) }; });
-    var writers = series ? [] : crew.filter(function (p) { return p.department === 'Writing' && once(p); }).map(function (p) { return { name: p.name, role: p.job || 'Writer', photo: photo(p) }; });
+    var directors = series ? (d.created_by || []).filter(once).map(function (p) { return { name: p.name, role: msT('Creator'), photo: photo(p) }; })
+      : crew.filter(function (p) { return p.job === 'Director' && once(p); }).map(function (p) { return { name: p.name, role: msT('Director'), photo: photo(p) }; });
+    var writers = series ? [] : crew.filter(function (p) { return p.department === 'Writing' && once(p); }).map(function (p) { return { name: p.name, role: p.job || msT('Writer'), photo: photo(p) }; });
     var related = ((d.recommendations || {}).results || []).length ? d.recommendations.results : (d.similar || {}).results || [];
     return {
       genres: (d.genres || []).map(function (g) { return g && g.name; }).filter(Boolean),

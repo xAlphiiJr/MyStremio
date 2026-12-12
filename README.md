@@ -71,6 +71,10 @@ docs/      Screenshots and recordings used in these READMEs
 
 Each app has its own version and its own release tag (`v…` for Windows, `android-v…`, `webos-v…`). Build steps are in each platform's README; release rules are in [`windows/release/README.md`](windows/release/README.md).
 
+## AI transparency
+
+MyStremio is developed with AI assistance. Most of the code, patches and documentation are written together with Anthropic's Claude, then reviewed, tested on real devices and released by me. If something looks off, please [open an issue](https://github.com/xAlphiiJr/MyStremio/issues).
+
 ## Support and feedback
 
 MyStremio started as a fun personal project, is built with the help of AI and grows step by step. If you find a bug or have an idea, please [open an issue](https://github.com/xAlphiiJr/MyStremio/issues). If you would like to support the work, a small tip on [Ko-fi](https://ko-fi.com/xalphiijr) is very much appreciated.

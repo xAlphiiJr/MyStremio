@@ -45,7 +45,7 @@ const wasm = fs.readFileSync(path.join(webui, hash, 'binaries', 'stremio_core_we
 const worker = read(path.join(webui, hash, 'scripts', 'worker.js'));
 fs.writeFileSync(path.join(out, 'core.js'), 'window.__mystremioCore={version:"' + version + '",wasm:"' + wasm + '",worker:' + JSON.stringify(worker) + '};');
 
-for (const name of fs.readdirSync(path.join(root, 'src'))) fs.copyFileSync(path.join(root, 'src', name), path.join(out, name));
+fs.cpSync(path.join(root, 'src'), out, { recursive: true }); // with src/locales (one script per interface language)
 for (const name of ['vendor/stremio-video.js', 'icon.png', 'largeIcon.png', 'splash.png']) fs.copyFileSync(path.join(root, name), path.join(out, path.basename(name)));
 // The font and the logo of MyStremio.
 fs.copyFileSync(path.join(webui, 'fonts', 'PlusJakartaSans.ttf'), path.join(out, 'PlusJakartaSans.ttf'));

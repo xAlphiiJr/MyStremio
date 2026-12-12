@@ -4,6 +4,8 @@
   if (window.__stremioCustomLiquidGlassNav) return;
   window.__stremioCustomLiquidGlassNav = true;
 
+  const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
+
   let fixTimer = null;
   let observer = null;
   let started = false;
@@ -428,7 +430,7 @@
       clear.type = 'button';
       clear.hidden = true;
       clear.tabIndex = -1;
-      clear.setAttribute('aria-label', 'Clear search');
+      clear.setAttribute('aria-label', msT('Clear search'));
       clear.innerHTML =
         '<svg viewBox="0 0 24 24"><path d="M6 6 L18 18 M18 6 L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
       clear.addEventListener('click', () => {
@@ -462,7 +464,7 @@
       bar.dataset.kind = kind;
       input.value = '';
       if (clear) clear.hidden = true;
-      input.placeholder = kind === 'library' ? 'Search Library' : 'Search Discover';
+      input.placeholder = kind === 'library' ? msT('Search Library') : msT('Search Discover');
       input.setAttribute('aria-label', input.placeholder);
     }
     bar.hidden = false;
@@ -507,7 +509,7 @@
     if (!root) return '';
     return Array.from(root.querySelectorAll('a[href^="#"]'))
       .filter((link) => !link.closest('[class*="nav-menu-container"]'))
-      .map((link) => link.getAttribute('href') || '')
+      .map((link) => `${link.getAttribute('href') || ''}=${link.textContent}`) // label text too, so a language switch re-clones the tabs
       .join('|');
   }
 

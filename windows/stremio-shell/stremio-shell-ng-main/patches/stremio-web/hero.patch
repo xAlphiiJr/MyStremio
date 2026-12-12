@@ -49,12 +49,20 @@ diff --git a/src/routes/Board/Spotlight/Slide.tsx b/src/routes/Board/Spotlight/S
 index 93cfe6ae..b6adf6a3 100644
 --- a/src/routes/Board/Spotlight/Slide.tsx
 +++ b/src/routes/Board/Spotlight/Slide.tsx
-@@ -30,13 +30,22 @@ const Slide = ({ id, item, active, onToggleLibrary }: Props) => {
+@@ -11,6 +11,7 @@ import { Facts } from 'stremio/components/MetaPreview';
+ import { Tooltip } from 'stremio/common/Tooltips';
+ import getMetaDetailsHref from 'stremio/common/getMetaDetailsHref';
+ import getReleaseYear from 'stremio/common/getReleaseYear';
++import { msT } from 'stremio/common/mystremioI18n';
+ import useMetaLinks from 'stremio/common/useMetaLinks';
+ import CONSTANTS from 'stremio/common/CONSTANTS';
+ import styles from './Slide.less';
+@@ -30,13 +31,22 @@ const Slide = ({ id, item, active, onToggleLibrary }: Props) => {
      const watchHref = item.deepLinks.player ?? item.deepLinks.metaDetailsStreams ?? item.deepLinks.metaDetailsVideos;
      const trailerHref = item.trailerStreams[0]?.deepLinks.player ?? null;
      const libraryLabel = item.inLibrary ? t('REMOVE_FROM_LIB') : t('ADD_TO_LIB');
 +    // MyStremio: say whether it is a movie or a series, as the TV app does ("movie" -> "Movie").
-+    const typeLabel = item.type ? item.type.charAt(0).toUpperCase() + item.type.slice(1) : null;
++    const typeLabel = item.type ? msT(item.type.charAt(0).toUpperCase() + item.type.slice(1)) : null;
 +    // MyStremio: Watch Now plays the stream matching the Quick Play settings instead of opening the stream list.
 +    const onWatch = (event: React.MouseEvent) => {
 +        if (window.StremioCustomQuickPlay) {
@@ -73,7 +81,7 @@ index 93cfe6ae..b6adf6a3 100644
                  {
                      genres !== null ?
                          <div className={styles['genres']}>{genres}</div>
-@@ -53,7 +62,7 @@ const Slide = ({ id, item, active, onToggleLibrary }: Props) => {
+@@ -53,7 +63,7 @@ const Slide = ({ id, item, active, onToggleLibrary }: Props) => {
              <div className={styles['actions']}>
                  {
                      watchHref !== null ?
@@ -82,14 +90,14 @@ index 93cfe6ae..b6adf6a3 100644
                              <Icon className={styles['icon']} name={'play'} />
                              <div className={styles['label']}>{t('BOARD_SPOTLIGHT_WATCH')}</div>
                          </Button>
-@@ -67,6 +76,15 @@ const Slide = ({ id, item, active, onToggleLibrary }: Props) => {
+@@ -67,6 +77,15 @@ const Slide = ({ id, item, active, onToggleLibrary }: Props) => {
                      label={libraryLabel}
                      onClick={() => onToggleLibrary(item)}
                  />
 +                {
 +                    detailsHref !== null ?
-+                        <Button className={styles['round']} href={detailsHref} aria-label={'More Info'}>
-+                            <Tooltip label={'More Info'} position={'top'} />
++                        <Button className={styles['round']} href={detailsHref} aria-label={msT('More Info')}>
++                            <Tooltip label={msT('More Info')} position={'top'} />
 +                            <Icon className={styles['icon']} name={'about'} />
 +                        </Button>
 +                        :

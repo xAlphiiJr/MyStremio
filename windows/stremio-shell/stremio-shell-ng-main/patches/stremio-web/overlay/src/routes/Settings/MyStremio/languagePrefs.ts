@@ -1,6 +1,7 @@
 // MyStremio: favorite and quick-select languages (shared with the player scripts via localStorage).
 
 import { languageNames } from 'stremio/common';
+import { msT } from 'stremio/common/mystremioI18n';
 import { persist } from './bridge';
 
 const LANGUAGE_KEYS = {
@@ -27,7 +28,7 @@ const getLanguageOptions = (withNone: boolean): LanguageOption[] => {
     const options = Object.entries(names)
         .map(([code, label]) => ({ code, label: String(label || code) }))
         .sort((a, b) => a.label.localeCompare(b.label));
-    return withNone ? [{ code: NONE_VALUE, label: 'None' }, ...options] : options;
+    return withNone ? [{ code: NONE_VALUE, label: msT('None') }, ...options] : options;
 };
 
 const normalizeLanguageCode = (value: unknown): string | null => {

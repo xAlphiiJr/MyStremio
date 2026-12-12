@@ -4,6 +4,7 @@ import { useCore } from 'stremio/core';
 // this file, and the import cycle leaves the barrel empty here (black screen on start).
 import useProfile from 'stremio/common/useProfile';
 import useToast from 'stremio/common/Toast/useToast';
+import { msT } from 'stremio/common/mystremioI18n';
 import { type StoredProfiles, type UserProfile, fetchStored, logout, readSettings, readStored, toProfiles, writeSettings, writeStored } from './api';
 import useProfileLock from './useProfileLock';
 import ProfilePicker from './ProfilePicker';
@@ -151,7 +152,7 @@ const ProfilesProvider = ({ children }: Props) => {
             setFailures((count) => count + 1);
             toast.show({
                 type: 'error',
-                title: `Could not switch profile: ${error.message}`,
+                title: msT('Could not switch profile: {error}', { error: error.message }),
                 timeout: 4000,
             });
         };

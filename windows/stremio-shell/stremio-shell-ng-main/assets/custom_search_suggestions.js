@@ -10,6 +10,8 @@
   if (window.__mystremioSearchSuggestionsReady) return;
   window.__mystremioSearchSuggestionsReady = true;
 
+  const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
+
   const STYLE_ID = 'mystremio-search-suggestions-styles-v5';
   const ROOT_ID = 'mystremio-search-suggestions';
   const IMDB_SUGGEST = 'https://v3.sg.media-imdb.com/suggestion/titles';
@@ -1365,14 +1367,14 @@
       if (hadItems) return;
       currentMetas = [];
       activeIndex = -1;
-      root.innerHTML = `<div class="mss-empty">Keine Treffer</div>`;
+      root.innerHTML = `<div class="mss-empty">${esc(msT('No results'))}</div>`;
       root.classList.add('open');
       return;
     }
     currentMetas = metas;
     activeIndex = -1;
     const section = opts?.recent
-      ? `<div class="mss-section">History</div>`
+      ? `<div class="mss-section">${esc(msT('History'))}</div>`
       : '';
     root.innerHTML =
       section +
@@ -1381,7 +1383,7 @@
           const type = String(meta.type || 'movie');
           const year = meta.releaseInfo || meta.year || '';
           const remove = opts?.recent
-            ? `<button type="button" class="mss-remove" data-remove-id="${esc(meta.id)}" aria-label="Remove">×</button>`
+            ? `<button type="button" class="mss-remove" data-remove-id="${esc(meta.id)}" aria-label="${esc(msT('Remove'))}">×</button>`
             : '';
           return `<div class="mss-item" role="option" data-id="${esc(meta.id)}" data-type="${esc(type)}">
           <button type="button" class="mss-pick">
@@ -1596,8 +1598,8 @@
     input = document.createElement('input');
     input.className = 'mystremio-dock-search';
     input.type = 'text';
-    input.placeholder = 'Search or paste link';
-    input.setAttribute('aria-label', 'Search');
+    input.placeholder = msT('Search or paste link');
+    input.setAttribute('aria-label', msT('Search'));
     input.value = dockQuery;
     document.documentElement.style.setProperty('--mystremio-search-width', searchBarWidth(dockQuery));
     input.addEventListener('input', () => {

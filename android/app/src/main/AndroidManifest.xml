@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Sleep timer option "Do not disturb"; the user still has to allow it once in the system settings. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- Auto updater (Updater.kt): installs the newer APK from the GitHub release; Android asks the user to confirm. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Android TV home screen: the "Continue watching" row (WatchNext.kt). -->
     <uses-permission android:name="com.android.providers.tv.permission.WRITE_EPG_DATA" />

@@ -170,14 +170,14 @@
   /** Why the stream that plays is not the one asked for, in words for the screen. */
   function explain(picked, langs, resolutionIds, qualityIds) {
     var reasons = [], hs = heights(resolutionIds), qs = ranks(qualityIds);
-    if (picked.langIndex > 0) reasons.push('No ' + langName(langs[0]) + ' audio, using ' + langName(langs[picked.langIndex]));
-    if (hs.length && picked.height !== max(hs)) reasons.push('No ' + resolutionLabel(max(hs)) + ', playing ' + resolutionLabel(picked.height));
-    if (qs.length && picked.qualTier) reasons.push('No ' + QUALITIES[min(qs)].label + ', playing ' + QUALITIES[picked.qualityIndex].label);
-    if (picked.cam) reasons.push('Only CAM/TS releases');
-    if (picked.uncached) reasons.push('No cached stream');
-    if (picked.silent) reasons.push('Only audio this TV cannot play');
-    if (picked.dv7) reasons.push('Only Dolby Vision profile 7, may play as HDR or fail');
-    if (picked.dvAsHdr) reasons.push('Dolby Vision in MKV plays as HDR on this TV');
+    if (picked.langIndex > 0) reasons.push(msT('No {language} audio, using {other}', { language: langName(langs[0]), other: langName(langs[picked.langIndex]) }));
+    if (hs.length && picked.height !== max(hs)) reasons.push(msT('No {wanted}, playing {used}', { wanted: resolutionLabel(max(hs)), used: resolutionLabel(picked.height) }));
+    if (qs.length && picked.qualTier) reasons.push(msT('No {wanted}, playing {used}', { wanted: QUALITIES[min(qs)].label, used: QUALITIES[picked.qualityIndex].label }));
+    if (picked.cam) reasons.push(msT('Only CAM/TS releases'));
+    if (picked.uncached) reasons.push(msT('No cached stream'));
+    if (picked.silent) reasons.push(msT('Only audio this TV cannot play'));
+    if (picked.dv7) reasons.push(msT('Only Dolby Vision profile 7, may play as HDR or fail'));
+    if (picked.dvAsHdr) reasons.push(msT('Dolby Vision in MKV plays as HDR on this TV'));
     return reasons;
   }
 
@@ -196,12 +196,17 @@
     pol: 'Polish', tur: 'Turkish', rus: 'Russian', jpn: 'Japanese', kor: 'Korean', chi: 'Chinese', ara: 'Arabic', hin: 'Hindi',
     swe: 'Swedish', nor: 'Norwegian', dan: 'Danish', fin: 'Finnish', cze: 'Czech', hun: 'Hungarian', rum: 'Romanian', gre: 'Greek',
     hrv: 'Croatian', srp: 'Serbian' };
+  // What the user reads: each language in its own name (Stremio's languageNames.json), whatever the interface language.
+  var NATIVE_NAMES = { eng: 'English', ger: 'Deutsch', fre: 'Français', spa: 'Español', ita: 'Italiano', por: 'Português', dut: 'Nederlands',
+    pol: 'Polski', tur: 'Türkçe', rus: 'Русский язык', jpn: '日本語 (にほんご)', kor: '한국어 (韓國語)', chi: '中文 (Zhōngwén)', ara: 'العربية', hin: 'हिन्दी',
+    swe: 'Svenska', nor: 'Norsk', dan: 'Dansk', fin: 'Suomi', cze: 'Čeština', hun: 'Magyar', rum: 'Limba română', gre: 'Ελληνικά',
+    hrv: 'Hrvatski jezik', srp: 'Српски језик' };
   function lang(code) {
     var c = String(code || '').toLowerCase().split(/[-_]/)[0];
     return LANG[c] || c;
   }
   function langName(code) {
-    return LANG_NAMES[lang(code)] || String(code || 'Unknown');
+    return NATIVE_NAMES[lang(code)] || String(code || msT('Unknown'));
   }
 
   /** "#/player/<stream>/<streamTransportUrl>/<metaTransportUrl>/<type>/<id>/<videoId>?x" -> { name, seg[], query }. */
@@ -290,10 +295,10 @@
    */
   function submitBodies(c) {
     var opening = c.segment === 'intro' || c.segment === 'recap', episode = c.season > 0 && c.episode > 0;
-    if (opening && c.end == null) return { error: 'Mark where the ' + c.segment + ' ends.' };
-    if (!opening && c.start == null) return { error: 'Mark where the ' + c.segment + ' starts.' };
+    if (opening && c.end == null) return { error: msT('Mark where the {segment} ends.', { segment: msT(c.segment) }) };
+    if (!opening && c.start == null) return { error: msT('Mark where the {segment} starts.', { segment: msT(c.segment) }) };
     var start = c.start == null ? 0 : c.start, end = c.end == null ? c.duration : c.end;
-    if (!(end > start)) return { error: 'The end must be after the start.' };
+    if (!(end > start)) return { error: msT('The end must be after the start.') };
     var tidb = null, idb = null;
     if (c.tmdb) {
       tidb = { type: episode ? 'tv' : 'movie', segment: c.segment, video_duration_ms: Math.round(c.duration), tmdb_id: c.tmdb };
@@ -524,7 +529,7 @@
 
   var api = { RESOLUTIONS: RESOLUTIONS, QUALITIES: QUALITIES, resolution: resolution, resolutionLabel: resolutionLabel, streamKind: streamKind, pickStream: pickStream,
     isPerfect: isPerfect, explain: explain, skipSegments: skipSegments, segmentAt: segmentAt, animeIds: animeIds, pickMal: pickMal, submitBodies: submitBodies,
-    ratingBadges: ratingBadges, imdbScore: imdbScore, imdbAddonScore: imdbAddonScore, mediaIds: mediaIds, formatTime: formatTime, lang: lang, langName: langName, LANG_NAMES: LANG_NAMES, parseRoute: parseRoute,
+    ratingBadges: ratingBadges, imdbScore: imdbScore, imdbAddonScore: imdbAddonScore, mediaIds: mediaIds, formatTime: formatTime, lang: lang, langName: langName, LANG_NAMES: LANG_NAMES, NATIVE_NAMES: NATIVE_NAMES, parseRoute: parseRoute,
     contentPrefs: contentPrefs, catalogKey: catalogKey, arrange: arrange, moveContent: moveContent, toggleContent: toggleContent, showsOn: showsOn,
     firstDiscoverRequest: firstDiscoverRequest, migrateBoardRows: migrateBoardRows, groupOpen: groupOpen, pickAudioTrack: pickAudioTrack,
     pickSubtitleTrack: pickSubtitleTrack, streamStatePatch: streamStatePatch, streamTags: streamTags, audioCaps: audioCaps, readyContent: readyContent,

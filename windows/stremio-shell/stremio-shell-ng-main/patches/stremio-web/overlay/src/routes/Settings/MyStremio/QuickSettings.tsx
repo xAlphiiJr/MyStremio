@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import classNames from 'classnames';
 import { useCore } from 'stremio/core';
+import { useMsT } from 'stremio/common/mystremioI18n';
 import { Button } from 'stremio/components';
 import { Group, Row, RowButton } from '../components';
 import { getCustom } from './bridge';
@@ -69,6 +70,7 @@ type Props = {
 };
 
 const QuickSettings = ({ profile }: Props) => {
+    const msT = useMsT();
     const core = useCore();
     const languages = useMemo(() => getLanguageOptions(true).map(({ code, label }) => ({ id: code, label })), []);
     const labelOf = useCallback((code: string) => languages.find(({ id }) => id === code)?.label ?? code, [languages]);
@@ -144,17 +146,17 @@ const QuickSettings = ({ profile }: Props) => {
                         onToggle={(code) => quickSelect(kind, code)}
                     />
                     :
-                    <div className={styles['empty']}>Pick favorite languages below</div>
+                    <div className={styles['empty']}>{msT('Pick favorite languages below')}</div>
             }
         </Row>
     );
 
     const favoriteRow = (kind: Kind, rowId: string, label: string) => (
-        <Row rowId={rowId} label={label} description={`Up to ${MAX_FAVORITES} languages`} control={'wide'}>
+        <Row rowId={rowId} label={label} description={msT('Up to {count} languages', { count: MAX_FAVORITES })} control={'wide'}>
             <ChecklistMenu
                 items={kind === 'subs' ? languages : languages.filter(({ id }) => id !== NONE_VALUE)}
                 selected={favorites[kind]}
-                emptyLabel={'None'}
+                emptyLabel={msT('None')}
                 onToggle={(code, checked) => toggleFavorite(kind, code, checked)}
             />
         </Row>
@@ -162,38 +164,38 @@ const QuickSettings = ({ profile }: Props) => {
 
     return (
         <React.Fragment>
-            <Group title={'Languages'} description={'Tap a favorite to make it the default for the next playback. Tap it again to clear it.'}>
-                {quickRow('subs', 'msQuickSubs', 'Subtitles')}
-                {quickRow('audio', 'msQuickAudio', 'Audio')}
-                {favoriteRow('subs', 'msFavSubs', 'Favorite subtitle languages')}
-                {favoriteRow('audio', 'msFavAudio', 'Favorite audio languages')}
+            <Group title={msT('Languages')} description={msT('Tap a favorite to make it the default for the next playback. Tap it again to clear it.')}>
+                {quickRow('subs', 'msQuickSubs', msT('Subtitles'))}
+                {quickRow('audio', 'msQuickAudio', msT('Audio'))}
+                {favoriteRow('subs', 'msFavSubs', msT('Favorite subtitle languages'))}
+                {favoriteRow('audio', 'msFavAudio', msT('Favorite audio languages'))}
             </Group>
-            <Group title={'Quick Play'} description={'Watch Now picks the first stream that matches these filters'}>
-                <Row rowId={'msQuickPlayRes'} label={'Resolution'} control={'wide'}>
+            <Group title={msT('Quick Play')} description={msT('Watch Now picks the first stream that matches these filters')}>
+                <Row rowId={'msQuickPlayRes'} label={msT('Resolution')} control={'wide'}>
                     <ChecklistMenu
                         items={quickPlay()?.RESOLUTIONS ?? []}
                         selected={resolutions}
-                        emptyLabel={'Any'}
+                        emptyLabel={msT('Any')}
                         onToggle={(id, checked) => toggleQuickPlay('resolution', id, checked)}
                     />
                 </Row>
-                <Row rowId={'msQuickPlayQuality'} label={'Quality'} control={'wide'}>
+                <Row rowId={'msQuickPlayQuality'} label={msT('Quality')} control={'wide'}>
                     <ChecklistMenu
                         items={quickPlay()?.QUALITIES ?? []}
                         selected={qualities}
-                        emptyLabel={'Any'}
+                        emptyLabel={msT('Any')}
                         onToggle={(id, checked) => toggleQuickPlay('quality', id, checked)}
                     />
                 </Row>
             </Group>
-            <Group title={'Autoskip'}>
-                <Row rowId={'msAutoskip'} label={'Skip automatically'} stackOnPhone={true}>
-                    <Pills items={AUTOSKIP} isActive={(id) => autoskip[id]} onToggle={toggleAutoskip} />
+            <Group title={msT('Autoskip')}>
+                <Row rowId={'msAutoskip'} label={msT('Skip automatically')} stackOnPhone={true}>
+                    <Pills items={AUTOSKIP.map(({ id, label }) => ({ id, label: msT(label) }))} isActive={(id) => autoskip[id]} onToggle={toggleAutoskip} />
                 </Row>
             </Group>
             <Group>
-                <Row rowId={'msReload'} label={'Reload MyStremio'} description={'Restarts the interface, for example after changing plugins'}>
-                    <RowButton label={'Reload'} icon={'replay'} onClick={() => location.reload()} />
+                <Row rowId={'msReload'} label={msT('Reload MyStremio')} description={msT('Restarts the interface, for example after changing plugins')}>
+                    <RowButton label={msT('Reload')} icon={'replay'} onClick={() => location.reload()} />
                 </Row>
             </Group>
         </React.Fragment>

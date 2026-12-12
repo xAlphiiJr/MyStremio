@@ -38,7 +38,7 @@
     if (!stored || !currentId || !(currentId === stored.masterId || currentId in stored.profiles)) return [];
     // Accounts that never used profiles have no entry for the admin yet.
     var entries = {};
-    entries[stored.masterId] = { name: 'Master Profile' };
+    entries[stored.masterId] = { name: msT('Master Profile') };
     Object.assign(entries, stored.profiles);
     return Object.keys(entries).map(function (id) {
       var p = entries[id];
@@ -73,8 +73,8 @@
   /** The PIN and its repeat as typed in a profile form: null when fine (both empty = no PIN), else what is wrong. */
   function pinProblem(pin, repeat) {
     if (!pin && !repeat) return null;
-    if (!new RegExp('^\\d{' + PIN_LENGTH + '}$').test(pin)) return 'The PIN must be ' + PIN_LENGTH + ' digits';
-    return pin === repeat ? null : 'PINs do not match';
+    if (!new RegExp('^\\d{' + PIN_LENGTH + '}$').test(pin)) return msT('The PIN must be {n} digits', { n: PIN_LENGTH });
+    return pin === repeat ? null : msT('PINs do not match');
   }
 
   var pure = { LOCK_TIMEOUTS: LOCK_TIMEOUTS, PIN_LENGTH: PIN_LENGTH, AVATAR_COUNT: AVATAR_COUNT, parseUser: parseUser, avatarUrl: avatarUrl, toProfiles: toProfiles, isAvailable: isAvailable,
@@ -96,7 +96,7 @@
     return fetch(API_URL + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (response) { return response.json(); })
       .then(function (answer) {
-        if (answer.error) throw new Error(answer.error.message || 'Request failed');
+        if (answer.error) throw new Error(answer.error.message || msT('Request failed'));
         return answer.result;
       });
   }
@@ -136,7 +136,7 @@
   /** One change to the account with the admin key; then the list is read back. authKey: the session on this TV now. */
   function manage(path, type, fields, authKey) {
     var stored = readStored();
-    if (!stored) return Promise.reject(new Error('Not logged in'));
+    if (!stored) return Promise.reject(new Error(msT('Not logged in')));
     return request('premiumPrefs/' + path, Object.assign({ type: type, authKey: stored.masterKey }, fields)).then(function () { return refresh(authKey); });
   }
   /** fields: { name, pin?, avatar?, canManageAddons, cloneAddons }. */
@@ -209,7 +209,7 @@
     if (!isOpen()) return false;
     layer.classList.remove('busy');
     buffer = '';
-    paint(s.pin ? 'Wrong PIN' : 'Could not switch profile');
+    paint(s.pin ? msT('Wrong PIN') : msT('Could not switch profile'));
     return true;
   }
   /** Logs out of the core and, as a member profile, also of the admin session kept for switching. */
@@ -258,7 +258,7 @@
     layer.id = 'profiles';
     layer.hidden = true;
     layer.setAttribute('role', 'dialog');
-    layer.setAttribute('aria-label', 'Who\'s watching?');
+    layer.setAttribute('aria-label', msT('Who\'s watching?'));
     // Before the toast: same z-index as menu and dialog, later in the page, so above them and under the toast.
     document.body.insertBefore(layer, document.getElementById('toast'));
     layer.addEventListener('click', function (e) {
@@ -288,12 +288,12 @@
       var cells = '', digits = '';
       for (var i = 0; i < PIN_LENGTH; i++) cells += '<i></i>';
       for (var d = 0; d <= 9; d++) digits += '<button data-d="' + d + '">' + d + '</button>';
-      html = '<div class="pin">' + avatar(pinFor) + '<span class="name">' + esc(pinFor.name) + '</span><h2>Enter 4-digit PIN</h2>' +
+      html = '<div class="pin">' + avatar(pinFor) + '<span class="name">' + esc(pinFor.name) + '</span><h2>' + msT('Enter 4-digit PIN') + '</h2>' +
         '<div class="cells">' + cells + '</div><p class="msg"></p><div class="digits" data-row>' + digits +
-        '<button data-d="Delete" aria-label="Delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12zM12 9.5l5 5M17 9.5l-5 5"/></svg></button></div></div>';
+        '<button data-d="Delete" aria-label="' + msT('Delete') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12zM12 9.5l5 5M17 9.5l-5 5"/></svg></button></div></div>';
     } else {
-      html = '<h1>Who\'s watching?</h1><div class="tiles" data-row>' + list().map(function (p) {
-        var role = [p.isAdmin && 'Admin', p.hasPin && 'PIN'].filter(Boolean).join(', ');
+      html = '<h1>' + msT('Who\'s watching?') + '</h1><div class="tiles" data-row>' + list().map(function (p) {
+        var role = [p.isAdmin && msT('Admin'), p.hasPin && msT('PIN')].filter(Boolean).join(', ');
         return '<button class="tile' + (p.selected ? ' on' : '') + '" data-id="' + esc(p.id) + '">' + avatar(p) +
           '<span class="name">' + esc(p.name) + '</span><small>' + role + '</small></button>';
       }).join('') + '</div><p class="msg"></p>';

@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -69,6 +70,7 @@ class MainActivity : ComponentActivity() {
             """"btHandshakeTimeout":20000,"btRequestTimeout":4000,"btDownloadSpeedSoftLimit":2621440,""" +
             """"btDownloadSpeedHardLimit":3670016,"btMinPeersForStable":5}}"""
         const val PIP_TOGGLE = "com.xalphiijr.mystremio.PIP_TOGGLE"
+        const val INSTALL_STATUS = "com.xalphiijr.mystremio.INSTALL_STATUS"
         const val CORS_HOSTS = "corsHosts"
         // Chromium's console text for an answer it discarded because that header was missing.
         val CORS_BLOCKED = Regex("""^Access to fetch at 'https://([^/':]+)[^']*' from origin .* No 'Access-Control-Allow-Origin' header""")
@@ -140,6 +142,24 @@ class MainActivity : ComponentActivity() {
     private val pipToggle = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = player.togglePause()
     }
+    private val updater by lazy { Updater(this) }
+    // Answers of the install session that "Update now" commits (see updateNow).
+    private val installStatus = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+                // Android's own "Do you want to update this app?" dialog (it first asks to allow installs from MyStremio).
+                PackageInstaller.STATUS_PENDING_USER_ACTION -> @Suppress("DEPRECATION") intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+                    ?.let { runCatching { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+                // On success Android replaces and closes the app, so nothing to do.
+                PackageInstaller.STATUS_SUCCESS -> {}
+                PackageInstaller.STATUS_FAILURE_ABORTED -> updateStatus("")
+                else -> {
+                    Log.w("MyStremio", "Update not installed: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
+                    updateStatus("error")
+                }
+            }
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -148,6 +168,7 @@ class MainActivity : ComponentActivity() {
         // never loaded. A fresh process always loads, so a recreated Activity restarts the process instead.
         if (hadActivity) return restartProcess()
         hadActivity = true
+        I18n.init(applicationContext)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) WebView.setWebContentsDebuggingEnabled(true)
 
@@ -168,6 +189,7 @@ class MainActivity : ComponentActivity() {
         pendingRoute = routeOf(intent)
         corsHosts += getPreferences(MODE_PRIVATE).getStringSet(CORS_HOSTS, emptySet()).orEmpty()
         ContextCompat.registerReceiver(this, pipToggle, IntentFilter(PIP_TOGGLE), ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(this, installStatus, IntentFilter(INSTALL_STATUS), ContextCompat.RECEIVER_NOT_EXPORTED)
         surface = SurfaceView(this).apply { holder.addCallback(player) }
         webView = WebView(this).apply {
             setBackgroundColor(BACKGROUND)
@@ -305,6 +327,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         destroyed = true
         unregisterReceiver(pipToggle)
+        unregisterReceiver(installStatus)
         session.release()
         player.destroy()
         webView.destroy()
@@ -403,6 +426,14 @@ class MainActivity : ComponentActivity() {
             }
             return brightness.toDouble()
         }
+
+        /** The Stremio interface language, for the Android-only texts (I18n). */
+        @JavascriptInterface
+        fun setLanguage(code: String) = I18n.setLanguage(code)
+
+        /** An Android-only text of the page (assets/android) in that language. */
+        @JavascriptInterface
+        fun translate(text: String): String = I18n.msT(text)
     }
 
     private fun rpc(msg: JSONObject) {
@@ -422,7 +453,15 @@ class MainActivity : ComponentActivity() {
                 }
                 player.onMessage(args)
             }
-            method == "app-ready" -> deliver(visibilityChanged())
+            method == "app-ready" -> {
+                deliver(visibilityChanged())
+                // Like Windows: a newer Android release shows the web UI's update banner.
+                customApi.execute {
+                    runCatching { updater.check(versionName()) }
+                        .onFailure { Log.w("MyStremio", "Update check failed", it) }
+                        .getOrNull()?.let { deliver(transport(JSONArray().put("autoupdater-show-notif"))) }
+                }
+            }
             // The Windows shell hides its splash here and must clear the web UI's boot seal, or the screen stays dark.
             method == "mystremio-ui-ready" -> webView.post {
                 webView.evaluateJavascript(DISMISS_BOOT, null)
@@ -440,17 +479,14 @@ class MainActivity : ComponentActivity() {
             }
             method == "open-external" -> openUrl(params as? String)
             method == "play-external" -> playExternal(params as? String)
-            // No in-app updater: "Update now" (Settings > Help) opens the Android releases (tags android-v...); the empty status resets its button.
-            method == "mystremio-update-now" -> {
-                openUrl("https://github.com/xAlphiiJr/MyStremio/releases?q=android-v&expanded=true")
-                deliver(transport(JSONArray().put("mystremio-update-status").put("")))
-            }
+            // The update banner's button and "Update now" (Settings > Help).
+            method == "autoupdater-notif-clicked" || method == "mystremio-update-now" -> customApi.execute { updateNow() }
             method == "quit" || method == "win-close" -> runOnUiThread { finishAndRemoveTask() }
             method == "app-error" -> {
                 Log.e("MyStremio", "Web App Error: $params")
                 webView.post { webView.evaluateJavascript(DISMISS_BOOT, null) }
             }
-            // win-minimize, win-maximize, win-focus, autoupdater, discord-*: nothing to do on Android.
+            // win-minimize, win-maximize, win-focus, discord-*: nothing to do on Android.
             // pick-cache-directory, pick-mpv-config, win-set-interface-scale never arrive: the handshake does not offer them.
         }
     }
@@ -480,6 +516,25 @@ class MainActivity : ComponentActivity() {
         ).toString()
 
     private fun versionName() = packageManager.getPackageInfo(packageName, 0).versionName ?: "0"
+
+    /** Statuses as on Windows: latest, installing, error; "" resets the Settings button. Runs off the UI thread. */
+    private fun updateStatus(status: String) = deliver(transport(JSONArray().put("mystremio-update-status").put(status)))
+
+    private fun updateNow() {
+        runCatching {
+            val release = updater.check(versionName()) ?: return updateStatus("latest")
+            updateStatus("installing")
+            val status = PendingIntent.getBroadcast(
+                this, 1, Intent(INSTALL_STATUS).setPackage(packageName),
+                // Mutable: the installer adds its status extras.
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+            )
+            updater.install(release, status.intentSender)
+        }.onFailure {
+            Log.w("MyStremio", "Update failed", it)
+            updateStatus("error")
+        }
+    }
 
     private fun customRequest(msg: JSONObject, raw: String) {
         val id = msg.opt("id")
@@ -620,7 +675,7 @@ class MainActivity : ComponentActivity() {
 
     /** Android adds close, settings and expand to the window itself; the app adds play/pause. */
     private fun pipParams(): PictureInPictureParams {
-        val label = if (paused) "Play" else "Pause"
+        val label = if (paused) I18n.msT("Play") else I18n.msT("Pause")
         val icon = Icon.createWithResource(this, if (paused) android.R.drawable.ic_media_play else android.R.drawable.ic_media_pause)
         val toggle = PendingIntent.getBroadcast(this, 0, Intent(PIP_TOGGLE).setPackage(packageName), PendingIntent.FLAG_IMMUTABLE)
         return PictureInPictureParams.Builder()
@@ -642,7 +697,7 @@ class MainActivity : ComponentActivity() {
         val notifications = getSystemService(NotificationManager::class.java)
         if ("dnd-access" in actions) {
             if (notifications.isNotificationPolicyAccessGranted) return
-            Toast.makeText(this, "Allow MyStremio to switch on Do not disturb", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, I18n.msT("Allow MyStremio to switch on Do not disturb"), Toast.LENGTH_LONG).show()
             runCatching { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
             return
         }

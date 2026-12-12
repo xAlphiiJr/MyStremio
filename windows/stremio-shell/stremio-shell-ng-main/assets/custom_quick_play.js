@@ -9,6 +9,7 @@
 
   const RES_KEY = 'stremio-custom-quick-play-resolution';
   const QUAL_KEY = 'stremio-custom-quick-play-quality';
+  const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
 
   const RESOLUTIONS = [
     { id: '4320p', label: '8K (4320p)', height: 4320 },
@@ -263,34 +264,36 @@
   function explain(picked, langs, prefs) {
     const reasons = [];
     if (langs.length && picked.langIndex > 0) {
-      reasons.push('No ' + langName(langs[0]) + ' audio, using ' + langName(langs[picked.langIndex]));
+      reasons.push(msT('No {language} audio, using {fallback}', { language: langName(langs[0]), fallback: langName(langs[picked.langIndex]) }));
     } else if (langs.length && picked.langTier > 0) {
-      reasons.push('No ' + langName(langs[0]) + ' audio, using a multi-audio release');
+      reasons.push(msT('No {language} audio, using a multi-audio release', { language: langName(langs[0]) }));
     }
     if (prefs.resolution.length && picked.height) {
       const best = Math.max(...prefs.resolution.map((id) => RES_HEIGHT[id] || 0));
       if (picked.height !== best) {
-        reasons.push('No ' + heightLabel(best) + ' available, playing ' + heightLabel(picked.height));
+        reasons.push(msT('No {wanted} available, playing {playing}', { wanted: heightLabel(best), playing: heightLabel(picked.height) }));
       }
     }
     if (prefs.quality.length && picked.qualTier) {
       const best = Math.min(...prefs.quality.map((id) => QUAL_INDEX[id]).filter((index) => index != null));
       const found = QUALITIES[picked.qualityIndex];
-      reasons.push('No ' + QUALITIES[best].label + ' available, playing ' + (found ? found.label : 'another quality'));
+      reasons.push(found
+        ? msT('No {wanted} available, playing {playing}', { wanted: QUALITIES[best].label, playing: found.label })
+        : msT('No {wanted} available, playing another quality', { wanted: QUALITIES[best].label }));
     }
-    if (picked.cam) reasons.push('Only CAM/TS releases available');
-    if (picked.uncached) reasons.push('No cached stream available');
+    if (picked.cam) reasons.push(msT('Only CAM/TS releases available'));
+    if (picked.uncached) reasons.push(msT('No cached stream available'));
     return reasons;
   }
 
   function criteriaLabel(prefs, langs) {
     const res = prefs.resolution.length
       ? prefs.resolution.map((id) => RESOLUTIONS.find((item) => item.id === id).label).join(', ')
-      : 'Any resolution';
+      : msT('Any resolution');
     const qual = prefs.quality.length
       ? prefs.quality.map((id) => QUALITIES.find((item) => item.id === id).label).join(', ')
-      : 'Any quality';
-    const lang = langs.length ? langs.map(langName).join(', ') : 'Any language';
+      : msT('Any quality');
+    const lang = langs.length ? langs.map(langName).join(', ') : msT('Any language');
     return res + ' · ' + qual + ' · ' + lang;
   }
 
@@ -509,7 +512,7 @@
   async function resolve(title, isCancelled, onStatus) {
     const core = typeof window !== 'undefined' ? window.core : null;
     if (!core || !core.dispatch || !core.getState || !title || !title.id) {
-      return { miss: true, label: 'No playable stream found', reasons: [], hold: 4000 };
+      return { miss: true, label: msT('No playable stream found'), reasons: [], hold: 4000 };
     }
     const cancelled = () => (typeof isCancelled === 'function' ? isCancelled() : false);
     const status = (info) => {
@@ -559,7 +562,7 @@
         .filter((video) => !video.upcoming)
         .sort((a, b) => (a.season || 1000) - (b.season || 1000) || (a.episode || 0) - (b.episode || 0));
       const picked = pickEpisode(videos, await resumePromise);
-      if (!picked) return { miss: true, label: 'No episode to play', criteria, reasons: [], hold: 4000 };
+      if (!picked) return { miss: true, label: msT('No episode to play'), criteria, reasons: [], hold: 4000 };
       videoId = picked;
     }
 
@@ -583,14 +586,14 @@
     const list = collect(state);
     const picked = pickStream(list.map((entry) => entry.stream), langs, prefs.resolution, prefs.quality);
     if (!picked) {
-      return { miss: true, label: list.length ? MISS : 'No playable stream found', criteria, reasons: [], hold: 4000 };
+      return { miss: true, label: list.length ? msT(MISS) : msT('No playable stream found'), criteria, reasons: [], hold: 4000 };
     }
 
     const entry = list.find((item) => item.stream === picked.stream);
     const reasons = explain(picked, langs, prefs);
     const left = pendingCount(state, type, id);
     if (left && !isPerfect(picked, prefs)) {
-      reasons.push(left + (left === 1 ? ' addon' : ' addons') + ' did not respond in time');
+      reasons.push(left === 1 ? msT('{count} addon did not respond in time', { count: left }) : msT('{count} addons did not respond in time', { count: left }));
     }
     const link = picked.stream.deepLinks.player;
     const stepped = picked.resTier || picked.qualTier;
@@ -601,7 +604,7 @@
       addon: entry && entry.addon,
       reasons,
       criteria,
-      label: stepped ? 'Playing the closest match' : (entry && entry.addon ? 'Playing via ' + entry.addon : 'Starting playback'),
+      label: stepped ? msT('Playing the closest match') : (entry && entry.addon ? msT('Playing via {addon}', { addon: entry.addon }) : msT('Starting playback')),
       hold: reasons.length ? 4000 : 600,
       miss: false,
     };
@@ -658,7 +661,7 @@
     }
     const label = document.createElement('p');
     label.className = 'mystremio-hero-watch-loader-label';
-    label.textContent = 'Finding the best stream…';
+    label.textContent = msT('Finding the best stream…');
     const meta = document.createElement('p');
     meta.className = 'mystremio-hero-watch-loader-meta';
     const file = document.createElement('p');
@@ -668,7 +671,7 @@
     const cancel = document.createElement('button');
     cancel.type = 'button';
     cancel.className = 'mystremio-hero-watch-loader-cancel';
-    cancel.textContent = 'Cancel';
+    cancel.textContent = msT('Cancel');
     rootEl.append(label, meta, file, reasons, cancel);
     document.body.appendChild(rootEl);
     cancel.focus({ preventScroll: true });
@@ -684,7 +687,7 @@
     if (info.label) ui.label.textContent = info.label;
     if (info.criteria) ui.meta.textContent = info.criteria;
     if (info.progress && !info.file) {
-      ui.meta.textContent = info.criteria ? info.criteria + ' · ' + info.progress + ' addons' : info.progress + ' addons';
+      ui.meta.textContent = info.criteria ? info.criteria + ' · ' + msT('{progress} addons', { progress: info.progress }) : msT('{progress} addons', { progress: info.progress });
     }
     if (info.file) ui.file.textContent = info.file;
     ui.reasons.replaceChildren();
@@ -731,7 +734,7 @@
     unload();
     if (!result || result.miss || !result.hash) {
       paint(ui, {
-        label: (result && result.label) || MISS,
+        label: (result && result.label) || msT(MISS),
         criteria: result && result.criteria,
         reasons: (result && result.reasons) || [],
       });

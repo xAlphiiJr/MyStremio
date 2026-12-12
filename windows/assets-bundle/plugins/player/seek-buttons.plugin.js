@@ -37,6 +37,7 @@
 	const STYLE_ID = "stremio-seek-buttons-styles";
 
 	const GROUP_ID = "stremio-seek-buttons-group";
+	const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
 
 	const BACK_ID = "stremio-seek-back-btn";
 
@@ -580,7 +581,7 @@
 
 	function applyAccessibleLabel(button, direction) {
 
-		const label = direction === "back" ? "Skip backward" : "Skip forward";
+		const label = direction === "back" ? msT("Skip backward") : msT("Skip forward");
 
 		button.removeAttribute("title");
 
@@ -741,7 +742,7 @@
 
 			group.setAttribute("role", "group");
 
-			group.setAttribute("aria-label", "Skip controls");
+			group.setAttribute("aria-label", msT("Skip controls"));
 
 			group.appendChild(createSeekButton(BACK_ID, "back", ICON_BACK, false));
 

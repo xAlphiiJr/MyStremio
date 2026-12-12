@@ -15,6 +15,7 @@
   const PLUGIN_ID = 'anime4k';
   const PLUGIN_REF = 'player/anime4k.plugin.js';
   const LOG_PREFIX = '[Anime4K]';
+  const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
 
   if (window.__stremioAnime4kPluginReady === PLUGIN_VERSION) return;
 
@@ -326,7 +327,7 @@
     const playerBtn = document.getElementById(BTN_ID);
     if (playerBtn) {
       playerBtn.classList.toggle('active', panelOpen);
-      playerBtn.title = mode === 'Off' ? 'Anime4K (Off)' : `Anime4K (${mode})`;
+      playerBtn.title = mode === 'Off' ? msT('Anime4K (Off)') : `Anime4K (${mode})`;
     }
   }
 
@@ -578,16 +579,16 @@
     panel.innerHTML = `
       <div class="mystremio-panel-header">
         <span class="mystremio-panel-title">Anime4K</span>
-        <button type="button" class="mystremio-panel-icon-btn" data-mystremio-anime4k-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="M6 6l12 12"></path></svg></button>
+        <button type="button" class="mystremio-panel-icon-btn" data-mystremio-anime4k-close aria-label="${msT('Close')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="M6 6l12 12"></path></svg></button>
       </div>
-      <div id="${PLAYER_CHIPS_ID}" class="mystremio-panel-row" role="group" aria-label="Anime4K mode"></div>
+      <div id="${PLAYER_CHIPS_ID}" class="mystremio-panel-row" role="group" aria-label="${msT('Anime4K mode')}"></div>
     `;
     const chips = panel.querySelector(`#${PLAYER_CHIPS_ID}`);
     for (const option of MODE_OPTIONS) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'mystremio-panel-chip';
-      btn.textContent = option.label;
+      btn.textContent = option.value === 'Off' ? msT('Off') : option.label;
       btn.setAttribute('data-mode', option.value);
       btn.addEventListener('click', (event) => {
         event.preventDefault();

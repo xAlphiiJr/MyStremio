@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { usePlatform } from 'stremio/common';
+import { useMsT } from 'stremio/common/mystremioI18n';
 import { Group, LinkRow, Row, RowButton } from '../components';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -12,6 +13,7 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const AboutMyStremio = () => {
+    const msT = useMsT();
     const { shell } = usePlatform();
     const [status, setStatus] = useState('');
     const busy = status === 'checking' || status === 'installing';
@@ -31,11 +33,11 @@ const AboutMyStremio = () => {
 
     return (
         <Group title={'MyStremio'}>
-            <LinkRow label={'MyStremio on GitHub'} href={'https://github.com/xAlphiiJr/MyStremio'} />
+            <LinkRow label={msT('MyStremio on GitHub')} href={'https://github.com/xAlphiiJr/MyStremio'} />
             {
                 shell.active &&
-                    <Row rowId={'msUpdate'} label={'Update MyStremio'}>
-                        <RowButton label={STATUS_LABELS[status] ?? 'Update now'} variant={'primary'} disabled={busy} onClick={onUpdate} />
+                    <Row rowId={'msUpdate'} label={msT('Update MyStremio')}>
+                        <RowButton label={STATUS_LABELS[status] ? msT(STATUS_LABELS[status]) : msT('Update now')} variant={'primary'} disabled={busy} onClick={onUpdate} />
                     </Row>
             }
         </Group>

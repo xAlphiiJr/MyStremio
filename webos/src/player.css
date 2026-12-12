@@ -17,9 +17,7 @@
    The scrims are light (the picture stays the picture); text carries its own shadow so it reads on a bright frame. */
 #osd { position: absolute; top: 0; left: 0; right: 0; bottom: 0; transition: opacity .2s; }
 #osd.hide { opacity: 0; pointer-events: none; }
-/* OLED: paused for a while, the display steps back (player.js) */
-#osd.rest { opacity: .4; }
-#ptop { position: absolute; top: 0; left: 0; right: 0; padding: 56px 96px 72px; background: linear-gradient(180deg, rgba(0, 0, 0, .5) 0, rgba(0, 0, 0, .3) 55%, rgba(0, 0, 0, 0) 100%); }
+#ptop { position: absolute; top: 0; left: 0; right: 0; padding: 56px 96px 72px; background: linear-gradient(180deg, rgba(0, 0, 0, .5) 0%, rgba(0, 0, 0, .369) 19%, rgba(0, 0, 0, .271) 34%, rgba(0, 0, 0, .191) 47%, rgba(0, 0, 0, .097) 65%, rgba(0, 0, 0, .037) 80%, rgba(0, 0, 0, .011) 91%, rgba(0, 0, 0, 0) 100%); }
 #pbot { position: absolute; bottom: 0; left: 0; right: 0; padding: 136px 96px 56px; background: linear-gradient(0deg, rgba(0, 0, 0, .35) 0, rgba(0, 0, 0, .35) 60%, rgba(0, 0, 0, .2) 78%, rgba(0, 0, 0, .07) 92%, rgba(0, 0, 0, 0) 100%); }
 #ptop h2 { height: 48px; font-size: 36px; line-height: 48px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, .8), 0 0 12px rgba(0, 0, 0, .6); }
 #psub { height: 32px; margin-top: 4px; font-size: 24px; line-height: 32px; font-weight: 500; color: rgba(255, 255, 255, .8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, .8), 0 0 12px rgba(0, 0, 0, .6); }

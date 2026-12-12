@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from 'stremio/common';
+import { useMsT } from 'stremio/common/mystremioI18n';
 import { MultiselectMenu, Toggle } from 'stremio/components';
 import { Group, Row, RowButton } from '../components';
 import { persist, readBool, writeBool } from './bridge';
@@ -36,6 +37,7 @@ const CSV_SCOPE_OPTIONS = [
 const libraryCsv = () => (window as any).StremioCustomLibraryFolders;
 
 const Extras = () => {
+    const msT = useMsT();
     const toast = useToast();
     const [preload, setPreload] = useState(() => localStorage.getItem(PRELOAD_KEY) || '10');
     const [customPreload, setCustomPreload] = useState(() => !isPreset(preload));
@@ -80,11 +82,11 @@ const Extras = () => {
         return () => clearTimeout(timer);
     }, [customPicked]);
 
-    const preloadOptions = [...PRELOAD_OPTIONS, { value: 'custom', label: customPreload && !isPreset(preload) ? `Custom (${preload} seconds)` : 'Custom' }];
+    const preloadOptions = [...PRELOAD_OPTIONS.map(({ value, label }) => ({ value, label: msT(label) })), { value: 'custom', label: customPreload && !isPreset(preload) ? msT('Custom ({seconds} seconds)', { seconds: preload }) : msT('Custom') }];
 
     const clearStreamCache = useCallback(async () => {
         await (window as any).StremioCustomStreamCache?.clearStreamCache?.();
-        toast.show({ type: 'success', title: 'Stream cache cleared', timeout: 2500 });
+        toast.show({ type: 'success', title: msT('Stream cache cleared'), timeout: 2500 });
     }, [toast]);
 
     const onCsvScopeSelect = useCallback((value: string) => {
@@ -103,13 +105,13 @@ const Extras = () => {
 
     return (
         <React.Fragment>
-            <Group title={'Preload'}>
-                <Row rowId={'msPreload'} label={'Buffer ahead'} description={'How much of a stream to load before you reach it'} control={'wide'}>
+            <Group title={msT('Preload')}>
+                <Row rowId={'msPreload'} label={msT('Buffer ahead')} description={msT('How much of a stream to load before you reach it')} control={'wide'}>
                     <MultiselectMenu className={'multiselect'} portal={true} options={preloadOptions} value={customPreload ? 'custom' : preload} onSelect={onPreloadSelect} />
                 </Row>
                 {
                     customPreload &&
-                        <Row rowId={'msPreloadCustom'} label={'Custom duration'} description={`${PRELOAD_MIN} to ${PRELOAD_MAX} seconds`}>
+                        <Row rowId={'msPreloadCustom'} label={msT('Custom duration')} description={msT('{min} to {max} seconds', { min: PRELOAD_MIN, max: PRELOAD_MAX })}>
                             <input
                                 ref={customInputRef}
                                 className={styles['seconds-input']}
@@ -118,7 +120,7 @@ const Extras = () => {
                                 min={PRELOAD_MIN}
                                 max={PRELOAD_MAX}
                                 step={1}
-                                aria-label={'Custom buffer duration in seconds'}
+                                aria-label={msT('Custom buffer duration in seconds')}
                                 value={preloadDraft}
                                 onChange={(event) => setPreloadDraft(event.target.value)}
                                 onBlur={commitCustomPreload}
@@ -126,32 +128,32 @@ const Extras = () => {
                             />
                         </Row>
                 }
-                <Row rowId={'msStreamCache'} label={'Stream cache'} description={'Remembered stream lists for titles you opened before'}>
-                    <RowButton label={'Clear'} onClick={clearStreamCache} />
+                <Row rowId={'msStreamCache'} label={msT('Stream cache')} description={msT('Remembered stream lists for titles you opened before')}>
+                    <RowButton label={msT('Clear')} onClick={clearStreamCache} />
                 </Row>
             </Group>
-            <Group title={'Library'}>
-                <Row rowId={'msLibraryCsv'} label={'Library titles'} description={'Export or import the titles in your library as a CSV file'} stackOnPhone={true}>
-                    <RowButton label={'Export'} icon={'download'} onClick={() => libraryCsv()?.exportLibraryCsv()} />
-                    <RowButton label={'Import'} icon={'local-import'} onClick={() => libraryCsv()?.importLibraryCsv()} />
+            <Group title={msT('Library')}>
+                <Row rowId={'msLibraryCsv'} label={msT('Library titles')} description={msT('Export or import the titles in your library as a CSV file')} stackOnPhone={true}>
+                    <RowButton label={msT('Export')} icon={'download'} onClick={() => libraryCsv()?.exportLibraryCsv()} />
+                    <RowButton label={msT('Import')} icon={'local-import'} onClick={() => libraryCsv()?.importLibraryCsv()} />
                 </Row>
-                <Row rowId={'msLibraryCsvScope'} label={'Include'} description={'Which titles the library export and import cover'} control={'wide'}>
-                    <MultiselectMenu className={'multiselect'} portal={true} options={CSV_SCOPE_OPTIONS} value={csvScope} onSelect={onCsvScopeSelect} />
+                <Row rowId={'msLibraryCsvScope'} label={msT('Include')} description={msT('Which titles the library export and import cover')} control={'wide'}>
+                    <MultiselectMenu className={'multiselect'} portal={true} options={CSV_SCOPE_OPTIONS.map(({ value, label }) => ({ value, label: msT(label) }))} value={csvScope} onSelect={onCsvScopeSelect} />
                 </Row>
-                <Row rowId={'msCollectionsCsv'} label={'Collections'} description={'Export or import your library collections as a CSV file'} stackOnPhone={true}>
-                    <RowButton label={'Export'} icon={'download'} onClick={() => libraryCsv()?.exportCollectionsCsv()} />
-                    <RowButton label={'Import'} icon={'local-import'} onClick={() => libraryCsv()?.importCollectionsCsv()} />
+                <Row rowId={'msCollectionsCsv'} label={msT('Collections')} description={msT('Export or import your library collections as a CSV file')} stackOnPhone={true}>
+                    <RowButton label={msT('Export')} icon={'download'} onClick={() => libraryCsv()?.exportCollectionsCsv()} />
+                    <RowButton label={msT('Import')} icon={'local-import'} onClick={() => libraryCsv()?.importCollectionsCsv()} />
                 </Row>
             </Group>
-            <Group title={'Discord Rich Presence'}>
-                <Row rowId={'msDiscord'} label={'Show what you watch on Discord'}>
-                    <Toggle aria-label={'Discord Rich Presence'} checked={discord.enabled} tabIndex={0} onClick={() => setDiscordOption('enabled', !discord.enabled)} />
+            <Group title={msT('Discord Rich Presence')}>
+                <Row rowId={'msDiscord'} label={msT('Show what you watch on Discord')}>
+                    <Toggle aria-label={msT('Discord Rich Presence')} checked={discord.enabled} tabIndex={0} onClick={() => setDiscordOption('enabled', !discord.enabled)} />
                 </Row>
-                <Row rowId={'msDiscordPaused'} label={'Show paused state'}>
-                    <Toggle aria-label={'Show paused state'} checked={discord.showPaused} disabled={!discord.enabled} tabIndex={0} onClick={() => setDiscordOption('showPaused', !discord.showPaused)} />
+                <Row rowId={'msDiscordPaused'} label={msT('Show paused state')}>
+                    <Toggle aria-label={msT('Show paused state')} checked={discord.showPaused} disabled={!discord.enabled} tabIndex={0} onClick={() => setDiscordOption('showPaused', !discord.showPaused)} />
                 </Row>
-                <Row rowId={'msDiscordMenu'} label={'Show browsing state'}>
-                    <Toggle aria-label={'Show browsing state'} checked={discord.showMenu} disabled={!discord.enabled} tabIndex={0} onClick={() => setDiscordOption('showMenu', !discord.showMenu)} />
+                <Row rowId={'msDiscordMenu'} label={msT('Show browsing state')}>
+                    <Toggle aria-label={msT('Show browsing state')} checked={discord.showMenu} disabled={!discord.enabled} tabIndex={0} onClick={() => setDiscordOption('showMenu', !discord.showMenu)} />
                 </Row>
             </Group>
         </React.Fragment>

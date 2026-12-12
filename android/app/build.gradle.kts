@@ -22,6 +22,7 @@ fun props(name: String): Properties? =
 val appVersion = property("mystremioVersion") as String
 
 // APK file names like the Windows installer's: MyStremio-v<version>-arm64-v8a-release.apk
+// Updater.kt finds the release asset by the "-<abi>.apk" ending: keep it when renaming.
 base { archivesName = "MyStremio-v$appVersion" }
 
 android {
@@ -155,8 +156,8 @@ val syncUpstream by tasks.registering(Sync::class) {
         // Settings > Help names the platform it runs on.
         patch(
             tv.resolve("app.js"),
-            "'MyStremio for webOS '" to "'MyStremio for Android TV '",
-            "'webOS SDK'" to "'System'",
+            "msT('MyStremio for webOS {version}'" to "msT('MyStremio for Android TV {version}'",
+            "info('webOS SDK'," to "info(msT('System'),",
         )
 
         // Script order and the IPC bridge are read from the Windows shell so both stay in step.
@@ -187,8 +188,8 @@ val syncUpstream by tasks.registering(Sync::class) {
       console.warn('[CastOverlay] TMDB answered HTTP ' + response.status);
       return null;
     }""",
-            "error.message || 'Failed to load cast.'" to
-                "(error.message || 'Failed to load cast.') + (window.__mystremioCastTmdbStatus === 401 ? ' TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.' : window.__mystremioCastTmdbStatus ? ' (HTTP ' + window.__mystremioCastTmdbStatus + ')' : '')",
+            "error.message ? msT(error.message) : msT('Failed to load cast.')" to
+                "(error.message ? msT(error.message) : msT('Failed to load cast.')) + (window.__mystremioCastTmdbStatus === 401 ? ' ' + msT('TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.') : window.__mystremioCastTmdbStatus ? ' (HTTP ' + window.__mystremioCastTmdbStatus + ')' : '')",
             // The first TMDB call (IMDb id -> TMDB id) failed without saying why either.
             "if (!findResponse.ok) throw new Error('TMDB find request failed');" to
                 """if (!findResponse.ok) {
@@ -208,7 +209,6 @@ val syncUpstream by tasks.registering(Sync::class) {
         // The addon page re-reads the addon list every 2 s and each time downloaded the manifest of every
         // addon without its own metadata (all stream-only addons). Once per addon and app start is enough;
         // ensureRemoteManifest is upstream's own cache for exactly that download.
-        patch(shellOut.resolve("custom_search_suggestions.js"), ">Keine Treffer<" to ">No results<")
         patch(
             shellOut.resolve("custom_addon_manager.js"),
             "fetchAddonManifest(addon).then((manifest) => {" to "ensureRemoteManifest(addon).then((manifest) => {",

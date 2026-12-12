@@ -14,6 +14,7 @@
   const PLUGIN_ID = 'sleep-timer';
   const PLUGIN_REF = 'player/sleep-timer.plugin.js';
   const LOG_PREFIX = '[Sleep Timer]';
+  const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
 
   if (window.__stremioSleepTimerPluginReady === PLUGIN_VERSION) return;
 
@@ -260,8 +261,8 @@
    * @returns {string}
    */
   function remainingDisplayText() {
-    if (!armed) return 'Idle';
-    return badgeText() || 'Running';
+    if (!armed) return msT('Idle');
+    return badgeText() || msT('Running');
   }
 
   function persistPluginSettings() {
@@ -401,7 +402,8 @@
     const text = remainingDisplayText();
     const labels = document.querySelectorAll('[class*="plugin-setting-label"]');
     for (const label of labels) {
-      if (String(label.textContent || '').trim() !== 'Remaining') continue;
+      const labelText = String(label.textContent || '').trim();
+      if (labelText !== 'Remaining' && labelText !== msT('Remaining')) continue;
       const row =
         label.closest('[class*="plugin-setting-row"]') ||
         label.closest('[class*="plugin-setting"]') ||
@@ -752,7 +754,7 @@
     const text = badgeText();
     if (button) {
       button.classList.toggle('is-armed', armed);
-      button.title = armed ? `Sleep Timer · ${text}` : 'Sleep Timer';
+      button.title = armed ? msT('Sleep Timer · {text}', { text }) : msT('Sleep Timer');
     }
     positionBadge();
     syncSettingsRemainingDom();
@@ -762,7 +764,7 @@
     const panel = document.getElementById(PANEL_ID);
     if (!panel) return;
     const startBtn = panel.querySelector('[data-sleep-start]');
-    if (startBtn) startBtn.textContent = armed ? 'Cancel' : 'Start';
+    if (startBtn) startBtn.textContent = armed ? msT('Cancel') : msT('Start');
     panel.classList.toggle('is-armed', armed);
     const timeRow = panel.querySelector('[data-sleep-time]');
     if (timeRow) timeRow.hidden = prefs.trigger === 'episode';
@@ -1119,30 +1121,30 @@
     panel.className = 'mystremio-player-panel';
     panel.dataset.mystremioSleepVersion = PANEL_VERSION;
     panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-label', 'Sleep Timer');
+    panel.setAttribute('aria-label', msT('Sleep Timer'));
     panel.innerHTML = `
       <div class="mystremio-panel-header">
-        <span class="mystremio-panel-title">Sleep timer</span>
-        <button type="button" class="mystremio-panel-icon-btn" data-sleep-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="M6 6l12 12"></path></svg></button>
+        <span class="mystremio-panel-title">${msT('Sleep timer')}</span>
+        <button type="button" class="mystremio-panel-icon-btn" data-sleep-close aria-label="${msT('Close')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="M6 6l12 12"></path></svg></button>
       </div>
-      <span class="mystremio-panel-label">Actions</span>
-      <div class="mystremio-panel-row" data-sleep-actions role="group" aria-label="Actions"></div>
-      <span class="mystremio-panel-label">When</span>
-      <div class="mystremio-panel-row" data-sleep-triggers role="group" aria-label="Trigger"></div>
+      <span class="mystremio-panel-label">${msT('Actions')}</span>
+      <div class="mystremio-panel-row" data-sleep-actions role="group" aria-label="${msT('Actions')}"></div>
+      <span class="mystremio-panel-label">${msT('When')}</span>
+      <div class="mystremio-panel-row" data-sleep-triggers role="group" aria-label="${msT('Trigger')}"></div>
       <div data-sleep-time>
         <div class="mystremio-panel-stepper">
-          <button type="button" class="mystremio-panel-chip" data-h-minus aria-label="Decrease hours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+          <button type="button" class="mystremio-panel-chip" data-h-minus aria-label="${msT('Decrease hours')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
           <span data-sleep-hours>00</span>
-          <button type="button" class="mystremio-panel-chip" data-h-plus aria-label="Increase hours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
+          <button type="button" class="mystremio-panel-chip" data-h-plus aria-label="${msT('Increase hours')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
         </div>
         <span>:</span>
         <div class="mystremio-panel-stepper">
-          <button type="button" class="mystremio-panel-chip" data-m-minus aria-label="Decrease minutes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+          <button type="button" class="mystremio-panel-chip" data-m-minus aria-label="${msT('Decrease minutes')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
           <span data-sleep-minutes>30</span>
-          <button type="button" class="mystremio-panel-chip" data-m-plus aria-label="Increase minutes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
+          <button type="button" class="mystremio-panel-chip" data-m-plus aria-label="${msT('Increase minutes')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
         </div>
       </div>
-      <button type="button" class="mystremio-panel-primary" data-sleep-start>Start</button>
+      <button type="button" class="mystremio-panel-primary" data-sleep-start>${msT('Start')}</button>
     `;
 
     const actions = panel.querySelector('[data-sleep-actions]');
@@ -1150,7 +1152,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'mystremio-panel-chip';
-      btn.textContent = option.label;
+      btn.textContent = msT(option.label);
       btn.setAttribute('data-value', option.value);
       btn.addEventListener('click', (event) => {
         event.preventDefault();
@@ -1167,7 +1169,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'mystremio-panel-chip';
-      btn.textContent = option.label;
+      btn.textContent = msT(option.label);
       btn.setAttribute('data-value', option.value);
       btn.addEventListener('click', (event) => {
         event.preventDefault();
@@ -1424,8 +1426,8 @@
         button.className = 'control-bar-button';
       }
       button.id = BTN_ID;
-      button.title = 'Sleep Timer';
-      button.setAttribute('aria-label', 'Sleep Timer');
+      button.title = msT('Sleep Timer');
+      button.setAttribute('aria-label', msT('Sleep Timer'));
       replaceButtonIcon(button);
       placeSleepButton(button, container);
     } else if (!isSleepButtonPlaced(button, container)) {

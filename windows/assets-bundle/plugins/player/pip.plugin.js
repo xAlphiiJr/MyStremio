@@ -18,6 +18,8 @@
 
   if (window.__stremioPipPluginReady === PLUGIN_VERSION) return;
 
+  const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
+
   let active = Boolean(window.__stremioCustomPipMode);
   let busy = false;
   let ensureTries = 0;
@@ -127,8 +129,8 @@
       button.className = 'control-bar-button';
     }
     button.id = BTN_ID;
-    button.title = 'Picture in Picture';
-    button.setAttribute('aria-label', 'Picture in Picture');
+    button.title = msT('Picture in Picture');
+    button.setAttribute('aria-label', msT('Picture in Picture'));
     replaceIcon(button);
     button.addEventListener('pointerdown', (event) => {
       if (event.button != null && event.button !== 0) return;

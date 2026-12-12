@@ -379,7 +379,7 @@ class Player(
                     return
                 }
                 val ended = JSONObject().put("reason", reason)
-                if (reason == "error") ended.put("error", JSONObject().put("message", "Unknown error").put("critical", false))
+                if (reason == "error") ended.put("error", JSONObject().put("message", I18n.msT("Unknown error")).put("critical", false))
                 send(JSONArray().put("mpv-event-ended").put(ended))
             }
         }

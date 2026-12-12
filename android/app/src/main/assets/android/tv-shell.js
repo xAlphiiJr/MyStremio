@@ -2,6 +2,20 @@
 // Its player then plays through mpv, like on the phone, instead of the TV browser's own video element.
 (function () {
   'use strict';
+  // Android-only texts in the Stremio interface language; the app looks them up (I18n.kt, assets/android/i18n).
+  function msT(text, vars) {
+    var s = text;
+    try { s = MyStremioNative.translate(text) || text; } catch (e) {}
+    return vars ? s.replace(/\{(\w+)\}/g, function (m, k) { return k in vars ? String(vars[k]) : m; }) : s;
+  }
+  function syncLanguage() {
+    if (!window.Core) return;
+    window.Core.getState('ctx').then(function (ctx) {
+      var code = ctx && ctx.profile && ctx.profile.settings && ctx.profile.settings.interfaceLanguage;
+      if (code) MyStremioNative.setLanguage(code);
+    }).catch(function () {});
+  }
+
   function send(event, args) {
     // The pages paint the player black (the webOS video sits inside the page); mpv draws behind the page, so
     // from the moment a video is asked for the page has to be see-through there (the style is added below).
@@ -37,9 +51,11 @@
     var box = document.getElementById('pdiag');
     if (!box) return;
     var started = seen.duration > 0 && seen['video-params'] && seen['paused-for-cache'] === false;
-    box.textContent = !waited || started ? '' : ['Still loading. Asked mpv to play: ' + (asked ? 'yes' : 'no') + ' · answers from mpv: ' + answers +
-      ' (version ' + (seen['mpv-version'] || 'none') + ') · file opened: ' + (seen.duration > 0 ? 'yes' : 'no') + ' · picture: ' + (seen['video-params'] ? 'yes' : 'no') +
-      ' · waiting for data: ' + (seen['paused-for-cache'] === false ? 'no' : 'yes')].concat(errors).join('\n');
+    var yes = msT('yes'), no = msT('no');
+    box.textContent = !waited || started ? '' : [msT('Still loading. Asked mpv to play: {asked} · answers from mpv: {answers} (version {version}) · file opened: {opened} · picture: {picture} · waiting for data: {waiting}', {
+      asked: asked ? yes : no, answers: answers, version: seen['mpv-version'] || msT('none'), opened: seen.duration > 0 ? yes : no,
+      picture: seen['video-params'] ? yes : no, waiting: seen['paused-for-cache'] === false ? no : yes,
+    })].concat(errors).join('\n');
   }
   function playerOpened(open) {
     clearTimeout(waitTimer);
@@ -106,16 +122,16 @@
     }).catch(function () {});
   }
   // The list changes when a video was watched, i.e. after leaving the player; the two timers cover the start.
-  window.addEventListener('hashchange', function () { clearTimeout(watchNextTimer); watchNextTimer = setTimeout(syncWatchNext, 3000); });
-  setTimeout(syncWatchNext, 8000);
+  // The interface language is read at the same moments.
+  window.addEventListener('hashchange', function () { clearTimeout(watchNextTimer); watchNextTimer = setTimeout(function () { syncWatchNext(); syncLanguage(); }, 3000); });
+  setTimeout(function () { syncWatchNext(); syncLanguage(); }, 8000);
   setTimeout(syncWatchNext, 30000);
 
   document.addEventListener('DOMContentLoaded', function () {
     // stremio-core needs a WebView from 2021 or later; older ones stop with an error nobody can read on a TV.
     var chrome = /Chrome\/(\d+)/.exec(navigator.userAgent);
     if (chrome && +chrome[1] < 96) {
-      document.body.innerHTML = '<p style="margin:200px;font-size:40px">This TV\'s "Android System WebView" is too old (version ' + chrome[1] +
-        ', needed: 96). Update it in the Play Store, or install a newer one from a USB stick, and start MyStremio again.</p>';
+      document.body.innerHTML = '<p style="margin:200px;font-size:40px">' + msT('This TV\'s "Android System WebView" is too old (version {version}, needed: 96). Update it in the Play Store, or install a newer one from a USB stick, and start MyStremio again.', { version: chrome[1] }) + '</p>';
       return;
     }
     // The video is drawn behind the page: the app makes the page see-through while the player is open.

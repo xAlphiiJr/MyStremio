@@ -60,18 +60,7 @@
   let nativeDialogOpen = false;
   let metadataTouchedThisSession = false;
 
-  function getUiLanguage() {
-    try {
-      const htmlLang = String(document.documentElement.lang || '').toLowerCase();
-      if (htmlLang.startsWith('de')) return 'de';
-      if (htmlLang.startsWith('en')) return 'en';
-    } catch (_) {}
-    return 'en';
-  }
-
-  function t(en, de) {
-    return getUiLanguage() === 'de' ? de : en;
-  }
+  const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
 
   function getCore() {
     return window.core || window.services?.core?.transport || null;
@@ -1280,11 +1269,11 @@
       actions.className = 'mystremio-am-confirm-actions';
       const cancel = document.createElement('button');
       cancel.type = 'button';
-      cancel.textContent = t('Cancel', 'Abbrechen');
+      cancel.textContent = msT('Cancel');
       const ok = document.createElement('button');
       ok.type = 'button';
       ok.dataset.role = 'ok';
-      ok.textContent = t('Uninstall', 'Deinstallieren');
+      ok.textContent = msT('Uninstall');
       const finish = (value) => {
         overlay.remove();
         resolve(value);
@@ -1450,10 +1439,10 @@
 
   function paintSyncButton() {
     const text = persistBusy
-      ? t('Syncing…', 'Synchronisiere…')
+      ? msT('Syncing…')
       : dirty
-        ? t('Sync to Stremio', 'Mit Stremio synchronisieren')
-        : t('Synced', 'Synchron');
+        ? msT('Sync to Stremio')
+        : msT('Synced');
     const dirtyFlag = dirty ? 'true' : 'false';
     const disabled = persistBusy || !dirty;
     document.querySelectorAll(`#${TOOLBAR_ID} .mystremio-am-sync`).forEach((sync) => {
@@ -1475,7 +1464,7 @@
     const all = [
       {
         value: '',
-        label: t('Default (Cinemeta)', 'Standard (Cinemeta)'),
+        label: msT('Default (Cinemeta)'),
       },
       ...metaAddonOptions(addons).filter((option) => option.value),
     ].filter(
@@ -1501,7 +1490,7 @@
     if (!chip) return;
     const chosen = metadataOptions(workingAddons()).filter((option) => option.selected);
     const value = chip.querySelector('[data-role="value"]');
-    let label = t('Default (Cinemeta)', 'Standard (Cinemeta)');
+    let label = msT('Default (Cinemeta)');
     if (chosen.length === 1) label = chosen[0].label;
     else if (chosen.length > 1) label = `${chosen[0].label} + ${chosen.length - 1}`;
     if (value) value.textContent = label;
@@ -1563,8 +1552,8 @@
           const up = document.createElement('button');
           up.type = 'button';
           up.className = 'mystremio-am-order';
-          up.title = t('Higher priority', 'Höhere Priorität');
-          up.setAttribute('aria-label', t('Higher priority', 'Höhere Priorität'));
+          up.title = msT('Higher priority');
+          up.setAttribute('aria-label', msT('Higher priority'));
           up.innerHTML = ICON_UP;
           up.disabled = index === 0;
           up.addEventListener('click', (event) => {
@@ -1575,8 +1564,8 @@
           const down = document.createElement('button');
           down.type = 'button';
           down.className = 'mystremio-am-order';
-          down.title = t('Lower priority', 'Niedrigere Priorität');
-          down.setAttribute('aria-label', t('Lower priority', 'Niedrigere Priorität'));
+          down.title = msT('Lower priority');
+          down.setAttribute('aria-label', msT('Lower priority'));
           down.innerHTML = ICON_DOWN;
           down.disabled = index === selectedCount - 1;
           down.addEventListener('click', (event) => {
@@ -1653,8 +1642,8 @@
     chip.className = 'mystremio-am-chip';
     chip.setAttribute('aria-haspopup', 'menu');
     chip.setAttribute('aria-expanded', sourceMenuOpen ? 'true' : 'false');
-    chip.setAttribute('aria-label', t('Metadata source', 'Metadatenquelle'));
-    chip.title = t('Metadata source', 'Metadatenquelle');
+    chip.setAttribute('aria-label', msT('Metadata source'));
+    chip.title = msT('Metadata source');
     chip.innerHTML = `<span data-role="value"></span><span class="mystremio-am-chip-caret" aria-hidden="true">${ICON_EXPAND}</span>`;
     chip.addEventListener('click', toggleSourceMenu);
     bar.replaceChildren(chip, sync);
@@ -1723,11 +1712,11 @@
 
   function typeLabel(type) {
     const labels = {
-      movie: t('Movies', 'Filme'),
-      series: t('Series', 'Serien'),
-      channel: t('Channels', 'Kanäle'),
-      tv: t('TV', 'TV'),
-      anime: t('Anime', 'Anime'),
+      movie: msT('Movies'),
+      series: msT('Series'),
+      channel: msT('Channels'),
+      tv: msT('TV'),
+      anime: msT('Anime'),
     };
     return labels[type] || type;
   }
@@ -1756,7 +1745,7 @@
       .map((addon) => ({
         value: isCinemeta(addon) ? '' : addonTransport(addon),
         label: isCinemeta(addon)
-          ? t('Default (Cinemeta)', 'Standard (Cinemeta)')
+          ? msT('Default (Cinemeta)')
           : String(addon?.manifest?.name || addonTransport(addon)),
       }))
       .filter((option, index, list) => list.findIndex((item) => item.value === option.value) === index);
@@ -1801,7 +1790,7 @@
 
   async function uninstallAddon(addon) {
     const name = String(addon?.manifest?.name || addonTransport(addon));
-    const ok = await confirmUninstall(t(`Uninstall “${name}”?`, `„${name}“ deinstallieren?`));
+    const ok = await confirmUninstall(msT('Uninstall “{name}”?', { name }));
     if (!ok) return;
     const transport = addonTransport(addon);
     if (transport) locallyRemoved.add(transport);
@@ -1838,7 +1827,7 @@
     if (!authKey) {
       if (!silent) {
         showToast(
-          t('Sign in to Stremio to sync addon changes', 'Melde dich bei Stremio an, um Addons zu synchronisieren')
+          msT('Sign in to Stremio to sync addon changes')
         );
       }
       return false;
@@ -1895,7 +1884,7 @@
         writeDisabledAddonSearch(new Set());
       }
       writeBackup(cleaned);
-      if (!silent) showToast(t('Addons synced', 'Addons synchronisiert'));
+      if (!silent) showToast(msT('Addons synced'));
       paintSyncButton();
       if (!silent || isInstalledAddonsRoute()) {
         ensureExtraToolbar(true);
@@ -1905,7 +1894,7 @@
     } catch (error) {
       console.warn('[StremioCustom] Addon collection save failed:', error);
       if (!silent) {
-        showToast(t('Could not sync addon changes', 'Addon-Änderungen konnten nicht synchronisiert werden'));
+        showToast(msT('Could not sync addon changes'));
       }
       return false;
     } finally {
@@ -1924,7 +1913,7 @@
 
   async function syncDraft() {
     if (!dirty) {
-      showToast(t('Nothing to sync', 'Nichts zu synchronisieren'));
+      showToast(msT('Nothing to sync'));
       return;
     }
     await persistAddons(workingAddons());
@@ -2563,11 +2552,11 @@
     const restore = document.createElement('button');
     restore.type = 'button';
     restore.className = 'mystremio-am-textbtn';
-    restore.textContent = t('Restore original catalogs', 'Original-Kataloge wiederherstellen');
+    restore.textContent = msT('Restore original catalogs');
     restore.addEventListener('click', async () => {
       const manifest = await ensureRemoteManifest(workingAddons()[index]);
       if (!Array.isArray(manifest?.catalogs)) {
-        showToast(t('Could not load the addon manifest', 'Addon-Manifest konnte nicht geladen werden'));
+        showToast(msT('Could not load the addon manifest'));
         return;
       }
       mutateDraft((addons) => {
@@ -2579,7 +2568,7 @@
     if (!catalogs.length) {
       const empty = document.createElement('div');
       empty.className = 'mystremio-am-desc';
-      empty.textContent = t('No catalogs', 'Keine Kataloge');
+      empty.textContent = msT('No catalogs');
       panel.appendChild(empty);
       return;
     }
@@ -2588,7 +2577,7 @@
       row.className = 'mystremio-catalog-row';
       const kindTag = document.createElement('span');
       kindTag.className = 'mystremio-catalog-kind';
-      kindTag.textContent = catalogKind(catalog) === 'search' ? t('Search', 'Suche') : t('Catalog', 'Katalog');
+      kindTag.textContent = catalogKind(catalog) === 'search' ? msT('Search') : msT('Catalog');
       const name = document.createElement('input');
       name.className = 'mystremio-catalog-name';
       name.value = String(catalog?.name || catalog?.id || '');
@@ -2613,7 +2602,7 @@
           METADATA_SELECTION_ENABLED &&
           hasExplicitMetadataSelection() &&
           !getMetadataAddons().some((item) => item === ''),
-        label: t('Remove Cinemeta metadata', 'Cinemeta-Metadaten entfernen'),
+        label: msT('Remove Cinemeta metadata'),
         apply: null,
       },
     ];
@@ -2655,7 +2644,7 @@
     const reset = document.createElement('button');
     reset.type = 'button';
     reset.className = 'mystremio-am-textbtn';
-    reset.textContent = t('Reset Cinemeta', 'Cinemeta zurücksetzen');
+    reset.textContent = msT('Reset Cinemeta');
     reset.addEventListener('click', async () => {
       try {
         const next = cloneAddons(workingAddons());
@@ -2663,10 +2652,10 @@
         if (!target) return;
         await resetCinemetaAddon(target);
         markDirty(next);
-        showToast(t('Cinemeta reset in draft. Sync to apply.', 'Cinemeta im Entwurf zurückgesetzt. Sync speichert.'));
+        showToast(msT('Cinemeta reset in draft. Sync to apply.'));
       } catch (error) {
         console.warn('[StremioCustom] Cinemeta reset failed:', error);
-        showToast(t('Could not reset Cinemeta', 'Cinemeta konnte nicht zurückgesetzt werden'));
+        showToast(msT('Could not reset Cinemeta'));
       }
     });
     wrap.appendChild(reset);
@@ -2707,7 +2696,7 @@
     actions.className = 'mystremio-am-actions';
 
     if (isConfigurable(addon)) {
-      const configure = iconButton(t('Configure', 'Konfigurieren'), ICON_SETTINGS);
+      const configure = iconButton(msT('Configure'), ICON_SETTINGS);
       configure.classList.add('mystremio-am-configure');
       configure.addEventListener('click', () => {
         const url = configureUrl(addon);
@@ -2721,19 +2710,19 @@
       const share = document.createElement('button');
       share.type = 'button';
       share.className = 'mystremio-am-share';
-      share.title = t('Share', 'Teilen');
-      share.setAttribute('aria-label', t('Share', 'Teilen'));
-      share.innerHTML = `${ICON_SHARE}<span class="mystremio-am-share-label">${t('Share', 'Teilen')}</span>`;
+      share.title = msT('Share');
+      share.setAttribute('aria-label', msT('Share'));
+      share.innerHTML = `${ICON_SHARE}<span class="mystremio-am-share-label">${msT('Share')}</span>`;
       share.addEventListener('click', () => {
         const url = addonTransportUrl(addon);
         if (!url) return;
-        const done = () => showToast(t('Addon URL copied', 'Addon-URL kopiert'));
+        const done = () => showToast(msT('Addon URL copied'));
         if (navigator.clipboard?.writeText) {
           navigator.clipboard.writeText(url).then(done).catch(() => {
-            window.prompt(t('Copy addon URL', 'Addon-URL kopieren'), url);
+            window.prompt(msT('Copy addon URL'), url);
           });
         } else {
-          window.prompt(t('Copy addon URL', 'Addon-URL kopieren'), url);
+          window.prompt(msT('Copy addon URL'), url);
         }
       });
       actions.appendChild(share);
@@ -2743,12 +2732,12 @@
       const uninstall = document.createElement('button');
       uninstall.type = 'button';
       uninstall.className = 'mystremio-am-textbtn';
-      uninstall.textContent = t('Uninstall', 'Deinstallieren');
+      uninstall.textContent = msT('Uninstall');
       uninstall.addEventListener('click', () => void uninstallAddon(addon));
       actions.appendChild(uninstall);
     }
 
-    const expand = iconButton(t('Catalogs', 'Kataloge'), ICON_EXPAND);
+    const expand = iconButton(msT('Catalogs'), ICON_EXPAND);
     const open = expanded.has(transport);
     expand.setAttribute('aria-expanded', open ? 'true' : 'false');
     expand.addEventListener('click', (event) => {
@@ -2781,8 +2770,8 @@
     const disabled = isSoftDisabled(addon);
     toggle.setAttribute('aria-checked', disabled ? 'false' : 'true');
     toggle.title = disabled
-      ? t('Enable addon (stays installed)', 'Addon aktivieren (bleibt installiert)')
-      : t('Disable addon without uninstalling', 'Addon deaktivieren ohne Deinstallation');
+      ? msT('Enable addon (stays installed)')
+      : msT('Disable addon without uninstalling');
     toggle.innerHTML = '<span class="mystremio-addon-soft-knob" aria-hidden="true"></span>';
     toggle.addEventListener('click', () => {
       setSoftDisabled(addon, toggle.getAttribute('aria-checked') !== 'false');
@@ -2819,7 +2808,7 @@
     if (!visible.length) {
       const empty = document.createElement('div');
       empty.className = 'mystremio-am-desc';
-      empty.textContent = t('No installed addons match this filter', 'Keine installierten Addons passen zum Filter');
+      empty.textContent = msT('No installed addons match this filter');
       list.replaceChildren(empty);
       return;
     }

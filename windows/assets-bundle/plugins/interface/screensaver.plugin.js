@@ -15,6 +15,7 @@
 
   const PLUGIN_ID = 'screensaver';
   const PLUGIN_REF = 'interface/screensaver.plugin.js';
+  const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
   const ROOT_ID = 'mystremio-screensaver';
   const STYLE_ID = 'mystremio-screensaver-styles';
   const HERO_CACHE_KEY = 'mystremio_hero_titles_v1'; // written by the board Spotlight
@@ -120,7 +121,7 @@
     if (title.duration && title.duration !== 'Unknown') details.push(title.duration);
     if (title.seasons && title.seasons !== 'Unknown') details.push(title.seasons);
     // Movie or series, as the board hero and the TV app show it.
-    if (title.type) details.push(title.type.charAt(0).toUpperCase() + title.type.slice(1));
+    if (title.type) details.push(msT(title.type.charAt(0).toUpperCase() + title.type.slice(1)));
     if (title.rating && title.rating !== 'na') details.push(`★ ${title.rating}/10`);
 
     const image = document.createElement('img');

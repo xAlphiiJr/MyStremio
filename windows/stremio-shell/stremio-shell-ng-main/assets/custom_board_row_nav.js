@@ -13,6 +13,8 @@
   if (window.__stremioCustomBoardRowNav) return;
   window.__stremioCustomBoardRowNav = true;
 
+  const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
+
   const STYLE_ID = 'mystremio-board-row-nav-styles';
   const CHEVRON_RIGHT = 'mystremio-board-row-chevron-right';
   const CHEVRON_LEFT = 'mystremio-board-row-chevron-left';
@@ -932,7 +934,7 @@
     let rightBtn = host.querySelector(`:scope > .${CHEVRON_RIGHT}`);
 
     if (!(leftBtn instanceof HTMLButtonElement)) {
-      leftBtn = createChevron(CHEVRON_LEFT, 'Scroll catalog row left', '15 6 9 12 15 18', () => {
+      leftBtn = createChevron(CHEVRON_LEFT, msT('Scroll catalog row left'), '15 6 9 12 15 18', () => {
         scrollRowBack(rowItems);
         window.setTimeout(() => refreshChevrons(rowItems, leftBtn, rightBtn), 320);
       });
@@ -942,7 +944,7 @@
     if (!(rightBtn instanceof HTMLButtonElement)) {
       rightBtn = createChevron(
         CHEVRON_RIGHT,
-        'Scroll catalog row right',
+        msT('Scroll catalog row right'),
         '9 6 15 12 9 18',
         () => {
           Promise.resolve(scrollRowForward(rowItems)).finally(() => {

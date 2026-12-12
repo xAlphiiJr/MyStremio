@@ -1,1 +1,1 @@
-c27c4bd1c34ef2a1f2bce09825733a73c21a03b7ae9ce724df4528bd052b0a6b  MyStremioSetup-v3.0.3_x64.exe
+d619d75eae6d86f343f399ceb940671a2addacfdec064add82339c26d09ca8f5  MyStremioSetup-v3.0.4_x64.exe

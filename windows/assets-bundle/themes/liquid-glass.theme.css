@@ -3193,15 +3193,33 @@ html body #app [class*="updater-banner-container"] {
     z-index: 40 !important;
 }
 
-html body #app [class*="updater-banner"]:not([class*="container"]) {
-    position: relative !important;
-    height: 3.75rem !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 1rem !important;
-    padding: 0 4.5rem 0 1.25rem !important;
-    font-size: 0.95rem !important;
+/* Inner element is "update-banner-<hash>" (no "r"); the container is "updater-banner-container-<hash>". */
+@media (min-width: 641px) {
+    html body #app [class*="updater-banner-container"] [class*="update-banner"] {
+        position: relative !important;
+        height: 3.75rem !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 1rem !important;
+        padding: 0 4.5rem 0 1.25rem !important;
+        font-size: 0.95rem !important;
+    }
+
+    html body #app [class*="updater-banner"] [class*="button"] {
+        height: 2.35rem !important;
+        padding: 0 1.15rem !important;
+        font-size: 0.9rem !important;
+    }
+
+    html body #app [class*="updater-banner"] [class*="close"] {
+        height: 3.75rem !important;
+        width: 3.75rem !important;
+        border-radius: 0 !important;
+    }
+}
+
+html body #app [class*="updater-banner-container"] [class*="update-banner"] {
     font-weight: 500 !important;
     letter-spacing: 0.01em !important;
     color: rgba(255, 255, 255, 0.92) !important;
@@ -3214,15 +3232,12 @@ html body #app [class*="updater-banner"]:not([class*="container"]) {
         inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
 }
 
-html body #app [class*="updater-banner"]:not([class*="container"]) > :not([class*="button"]):not([class*="close"]) {
+html body #app [class*="updater-banner-container"] [class*="update-banner"] > :not([class*="button"]):not([class*="close"]) {
     color: rgba(255, 255, 255, 0.92) !important;
 }
 
 html body #app [class*="updater-banner"] [class*="button"] {
-    height: 2.35rem !important;
-    padding: 0 1.15rem !important;
     border-radius: 999px !important;
-    font-size: 0.9rem !important;
     font-weight: 600 !important;
     color: #fff !important;
     background: rgba(255, 255, 255, 0.12) !important;
@@ -3245,10 +3260,7 @@ html body #app [class*="updater-banner"] [class*="button"]:hover {
 }
 
 html body #app [class*="updater-banner"] [class*="close"] {
-    height: 3.75rem !important;
-    width: 3.75rem !important;
     color: rgba(255, 255, 255, 0.72) !important;
-    border-radius: 0 !important;
     transition: color 0.15s ease, background 0.15s ease !important;
 }
 
@@ -3342,13 +3354,13 @@ html body #app [class*="updater-banner"] [class*="close"] svg {
 
 /* Backdrop runs to the window top behind the nav; only the bottom fades into the board. */
 .spotlight-x1itn .art-p4FTB {
-    -webkit-mask-image: linear-gradient(180deg, #000 0, #000 72%, rgba(0, 0, 0, 0.55) 88%, transparent 100%) !important;
-    mask-image: linear-gradient(180deg, #000 0, #000 72%, rgba(0, 0, 0, 0.55) 88%, transparent 100%) !important;
+    -webkit-mask-image: linear-gradient(180deg, #000 72%, rgba(0, 0, 0, .738) 77.32%, rgba(0, 0, 0, .541) 81.52%, rgba(0, 0, 0, .382) 85.16%, rgba(0, 0, 0, .194) 90.2%, rgba(0, 0, 0, .075) 94.4%, rgba(0, 0, 0, .021) 97.48%, transparent 100%) !important;
+    mask-image: linear-gradient(180deg, #000 72%, rgba(0, 0, 0, .738) 77.32%, rgba(0, 0, 0, .541) 81.52%, rgba(0, 0, 0, .382) 85.16%, rgba(0, 0, 0, .194) 90.2%, rgba(0, 0, 0, .075) 94.4%, rgba(0, 0, 0, .021) 97.48%, transparent 100%) !important;
 }
 
 .spotlight-x1itn .scrim-BiY8m {
     background:
-        linear-gradient(to bottom, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.2) 14%, rgba(0, 0, 0, 0) 40%),
+        linear-gradient(to bottom, rgba(0, 0, 0, .42) 0%, rgba(0, 0, 0, .31) 7.6%, rgba(0, 0, 0, .227) 13.6%, rgba(0, 0, 0, .16) 18.8%, rgba(0, 0, 0, .081) 26%, rgba(0, 0, 0, .032) 32%, rgba(0, 0, 0, .009) 36.4%, rgba(0, 0, 0, 0) 40%),
         linear-gradient(to right, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.36) 22%, rgba(0, 0, 0, 0.1) 44%, rgba(0, 0, 0, 0) 60%) !important;
 }
 

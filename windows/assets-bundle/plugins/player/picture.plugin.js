@@ -13,6 +13,7 @@
   const PLUGIN_VERSION = '2.5.1';
   const PLUGIN_REF = 'player/picture.plugin.js';
   const LEGACY_PLUGIN_REF = 'player/brightness.plugin.js';
+  const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
   const RESET_ICON_PATHS = [
     'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8',
     'M3 3v5h5',
@@ -509,7 +510,7 @@
   }
 
   function eqResetButton(key, label) {
-    return `<button type="button" class="mystremio-panel-icon-btn" data-eq-reset="${key}" aria-label="Reset ${label}">${resetIconHtml()}</button>`;
+    return `<button type="button" class="mystremio-panel-icon-btn" data-eq-reset="${key}" aria-label="${label}">${resetIconHtml()}</button>`;
   }
 
   function persistAndApply() {
@@ -790,43 +791,43 @@
     panel.className = 'mystremio-player-panel';
     panel.dataset.mystremioBrightnessVersion = PANEL_VERSION;
     panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-label', 'Picture Settings');
+    panel.setAttribute('aria-label', msT('Picture Settings'));
     panel.innerHTML = `
       <div class="mystremio-panel-header">
-        <span class="mystremio-panel-title">Picture settings</span>
-        <button type="button" class="mystremio-panel-icon-btn" data-mystremio-brightness-reset aria-label="Reset all">${resetIconHtml()}</button>
-        <button type="button" class="mystremio-panel-icon-btn" data-mystremio-brightness-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="M6 6l12 12"></path></svg></button>
+        <span class="mystremio-panel-title">${msT('Picture settings')}</span>
+        <button type="button" class="mystremio-panel-icon-btn" data-mystremio-brightness-reset aria-label="${msT('Reset all')}">${resetIconHtml()}</button>
+        <button type="button" class="mystremio-panel-icon-btn" data-mystremio-brightness-close aria-label="${msT('Close')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="M6 6l12 12"></path></svg></button>
       </div>
       <div class="mystremio-eq-row">
-        <span class="mystremio-eq-label">Dim</span>
-        <input type="range" min="0" max="100" step="1" value="100" data-eq-key="dim" aria-label="Dim" />
+        <span class="mystremio-eq-label">${msT('Dim')}</span>
+        <input type="range" min="0" max="100" step="1" value="100" data-eq-key="dim" aria-label="${msT('Dim')}" />
         <span class="mystremio-eq-value" data-eq-value="dim">100%</span>
-        ${eqResetButton('dim', 'Dim')}
+        ${eqResetButton('dim', msT('Reset Dim'))}
       </div>
       <div class="mystremio-eq-divider"></div>
       <div class="mystremio-eq-row">
-        <span class="mystremio-eq-label">Contrast</span>
-        <input type="range" min="-100" max="100" step="1" value="0" data-eq-key="contrast" aria-label="Contrast" />
+        <span class="mystremio-eq-label">${msT('Contrast')}</span>
+        <input type="range" min="-100" max="100" step="1" value="0" data-eq-key="contrast" aria-label="${msT('Contrast')}" />
         <span class="mystremio-eq-value" data-eq-value="contrast">0</span>
-        ${eqResetButton('contrast', 'Contrast')}
+        ${eqResetButton('contrast', msT('Reset Contrast'))}
       </div>
       <div class="mystremio-eq-row">
-        <span class="mystremio-eq-label">Brightness</span>
-        <input type="range" min="-100" max="100" step="1" value="0" data-eq-key="brightness" aria-label="Brightness" />
+        <span class="mystremio-eq-label">${msT('Brightness')}</span>
+        <input type="range" min="-100" max="100" step="1" value="0" data-eq-key="brightness" aria-label="${msT('Brightness')}" />
         <span class="mystremio-eq-value" data-eq-value="brightness">0</span>
-        ${eqResetButton('brightness', 'Brightness')}
+        ${eqResetButton('brightness', msT('Reset Brightness'))}
       </div>
       <div class="mystremio-eq-row">
-        <span class="mystremio-eq-label">Gamma</span>
-        <input type="range" min="-100" max="100" step="1" value="0" data-eq-key="gamma" aria-label="Gamma" />
+        <span class="mystremio-eq-label">${msT('Gamma')}</span>
+        <input type="range" min="-100" max="100" step="1" value="0" data-eq-key="gamma" aria-label="${msT('Gamma')}" />
         <span class="mystremio-eq-value" data-eq-value="gamma">0</span>
-        ${eqResetButton('gamma', 'Gamma')}
+        ${eqResetButton('gamma', msT('Reset Gamma'))}
       </div>
       <div class="mystremio-eq-row">
-        <span class="mystremio-eq-label">Saturation</span>
-        <input type="range" min="-100" max="100" step="1" value="0" data-eq-key="saturation" aria-label="Saturation" />
+        <span class="mystremio-eq-label">${msT('Saturation')}</span>
+        <input type="range" min="-100" max="100" step="1" value="0" data-eq-key="saturation" aria-label="${msT('Saturation')}" />
         <span class="mystremio-eq-value" data-eq-value="saturation">0</span>
-        ${eqResetButton('saturation', 'Saturation')}
+        ${eqResetButton('saturation', msT('Reset Saturation'))}
       </div>
     `;
 
@@ -1032,8 +1033,8 @@
         button.type = 'button';
       }
       button.id = BTN_ID;
-      button.title = 'Picture Settings';
-      button.setAttribute('aria-label', 'Picture Settings');
+      button.title = msT('Picture Settings');
+      button.setAttribute('aria-label', msT('Picture Settings'));
       replaceButtonIcon(button);
       placeLeftBarButton(button, insertPoint);
     } else if (!isButtonCorrectlyPlaced(button)) {

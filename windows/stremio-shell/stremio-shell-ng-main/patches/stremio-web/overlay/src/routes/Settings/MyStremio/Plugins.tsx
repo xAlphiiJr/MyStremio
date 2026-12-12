@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import classNames from 'classnames';
 import Icon from '@stremio/stremio-icons/react';
 import { Button, MultiselectMenu, Toggle } from 'stremio/components';
+import { useMsT } from 'stremio/common/mystremioI18n';
 import { Group, Row, RowButton } from '../components';
 import { useCustom } from './bridge';
 import styles from './MyStremio.less';
@@ -88,17 +89,19 @@ const loadPlugins = async (api: any, previous: Plugin[]): Promise<Plugin[]> => {
 };
 
 const ApiKeyRow = ({ service, onSave }: { service: ApiKeyService, onSave: (id: string, value: string) => void }) => {
+    const msT = useMsT();
     const [revealed, setRevealed] = useState(false);
-    const usedBy = service.usedBy?.length ? `Used by ${service.usedBy.join(', ')}` : undefined;
+    const label = msT(service.label);
+    const usedBy = service.usedBy?.length ? msT('Used by {plugins}', { plugins: service.usedBy.map((name) => msT(name)).join(', ') }) : undefined;
 
     return (
-        <Row rowId={`msKey-${service.id}`} label={service.label} description={usedBy} control={'wide'} stackOnPhone={true}>
+        <Row rowId={`msKey-${service.id}`} label={label} description={usedBy} control={'wide'} stackOnPhone={true}>
             <input
                 className={styles['input']}
                 type={revealed ? 'text' : 'password'}
                 defaultValue={service.value ?? ''}
-                placeholder={'Missing'}
-                aria-label={`${service.label} API key`}
+                placeholder={msT('Missing')}
+                aria-label={msT('{service} API key', { service: label })}
                 autoComplete={'off'}
                 spellCheck={false}
                 tabIndex={0}
@@ -110,7 +113,7 @@ const ApiKeyRow = ({ service, onSave }: { service: ApiKeyService, onSave: (id: s
             />
             <Button
                 className={classNames(styles['icon-button'], { [styles['active']]: revealed })}
-                title={revealed ? 'Hide API key' : 'Show API key'}
+                title={revealed ? msT('Hide API key') : msT('Show API key')}
                 aria-pressed={revealed}
                 tabIndex={0}
                 onClick={() => setRevealed(!revealed)}
@@ -119,7 +122,7 @@ const ApiKeyRow = ({ service, onSave }: { service: ApiKeyService, onSave: (id: s
             </Button>
             {
                 service.docsUrl &&
-                    <Button className={styles['icon-button']} title={`Get a ${service.label} API key`} href={service.docsUrl} target={'_blank'} tabIndex={0}>
+                    <Button className={styles['icon-button']} title={msT('Get a {service} API key', { service: label })} href={service.docsUrl} target={'_blank'} tabIndex={0}>
                         <Icon className={styles['icon']} name={'open-in-browser'} />
                     </Button>
             }
@@ -128,6 +131,7 @@ const ApiKeyRow = ({ service, onSave }: { service: ApiKeyService, onSave: (id: s
 };
 
 const Plugins = () => {
+    const msT = useMsT();
     const { custom, version } = useCustom();
     const [plugins, setPlugins] = useState<Plugin[]>(readCache);
     const [enabled, setEnabled] = useState<string[]>([]);
@@ -203,7 +207,7 @@ const Plugins = () => {
     }, [plugins]);
 
     const renderField = (plugin: Plugin, field: Field) => {
-        const label = field.label || field.key;
+        const label = field.label ? msT(field.label) : field.key;
         const value = plugin.config[field.key] ?? field.defaultValue;
         const rowProps = { className: styles['setting'], label };
 
@@ -211,8 +215,8 @@ const Plugins = () => {
             const service = services.find(({ fieldKeys }) => fieldKeys?.includes(field.key));
             const set = service ? service.isSet : str(value).trim().length > 0;
             return (
-                <Row key={field.key} {...rowProps} variant={'thin'} description={'Set it under API Keys at the top of this page'}>
-                    <div className={classNames(styles['value'], { [styles['missing']]: !set })}>{set ? 'Set' : 'Missing'}</div>
+                <Row key={field.key} {...rowProps} variant={'thin'} description={msT('Set it under API Keys at the top of this page')}>
+                    <div className={classNames(styles['value'], { [styles['missing']]: !set })}>{set ? msT('Set') : msT('Missing')}</div>
                 </Row>
             );
         }
@@ -226,7 +230,7 @@ const Plugins = () => {
         }
 
         if (field.type === 'select' && field.options?.length) {
-            const options = field.options.map((option) => ({ value: String(option.value), label: str(option.label || option.value) }));
+            const options = field.options.map((option) => ({ value: String(option.value), label: option.label ? msT(option.label) : str(option.value) }));
             return (
                 <Row key={field.key} {...rowProps} control={'wide'}>
                     <MultiselectMenu
@@ -246,7 +250,7 @@ const Plugins = () => {
                     className={styles['input']}
                     type={field.inputType || 'text'}
                     defaultValue={str(value)}
-                    placeholder={field.placeholder || ''}
+                    placeholder={field.placeholder ? msT(field.placeholder) : ''}
                     aria-label={label}
                     autoComplete={'off'}
                     tabIndex={0}
@@ -264,24 +268,24 @@ const Plugins = () => {
         <React.Fragment>
             {
                 services.length > 0 &&
-                    <Group rowId={'msApiKeys'} title={'API Keys'} description={'Shared by every plugin that needs them. Keys are stored on this device.'}>
+                    <Group rowId={'msApiKeys'} title={msT('API Keys')} description={msT('Shared by every plugin that needs them. Keys are stored on this device.')}>
                         {services.map((service) => <ApiKeyRow key={service.id} service={service} onSave={saveApiKey} />)}
                     </Group>
             }
             {
                 groups.map((category) => (
-                    <Group key={category.id} title={category.label}>
+                    <Group key={category.id} title={msT(category.label)}>
                         {
                             category.plugins.map((plugin) => {
                                 const open = expanded === plugin.fileRef;
                                 return (
                                     <React.Fragment key={plugin.fileRef}>
-                                        <Row rowId={`msPlugin-${plugin.baseName}`} label={plugin.label} description={plugin.description || undefined}>
+                                        <Row rowId={`msPlugin-${plugin.baseName}`} label={msT(plugin.label)} description={plugin.description ? msT(plugin.description) : undefined}>
                                             {
                                                 plugin.schema.length > 0 &&
                                                     <Button
                                                         className={classNames(styles['icon-button'], { [styles['active']]: open })}
-                                                        title={open ? 'Hide settings' : `${plugin.label} settings`}
+                                                        title={open ? msT('Hide settings') : msT('{plugin} settings', { plugin: msT(plugin.label) })}
                                                         aria-expanded={open}
                                                         tabIndex={0}
                                                         onClick={() => setExpanded(open ? null : plugin.fileRef)}
@@ -289,7 +293,7 @@ const Plugins = () => {
                                                         <Icon className={styles['icon']} name={'settings-outline'} />
                                                     </Button>
                                             }
-                                            <Toggle aria-label={plugin.label} checked={isEnabled(plugin)} disabled={busy} tabIndex={0} onClick={() => togglePlugin(plugin)} />
+                                            <Toggle aria-label={msT(plugin.label)} checked={isEnabled(plugin)} disabled={busy} tabIndex={0} onClick={() => togglePlugin(plugin)} />
                                         </Row>
                                         {open && plugin.schema.map((field) => renderField(plugin, field))}
                                     </React.Fragment>
@@ -300,8 +304,8 @@ const Plugins = () => {
                 ))
             }
             <Group>
-                <Row rowId={'msPluginsFolder'} label={'Plugins folder'} description={'Drop .plugin.js files here, then reload MyStremio'}>
-                    <RowButton label={'Open folder'} onClick={openPluginsFolder} disabled={!custom} />
+                <Row rowId={'msPluginsFolder'} label={msT('Plugins folder')} description={msT('Drop .plugin.js files here, then reload MyStremio')}>
+                    <RowButton label={msT('Open folder')} onClick={openPluginsFolder} disabled={!custom} />
                 </Row>
             </Group>
         </React.Fragment>

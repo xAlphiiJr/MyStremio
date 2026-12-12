@@ -16,6 +16,21 @@
     window.MediaMetadata = function (init) { Object.assign(this, init || {}); };
   }
 
+  // Android-only texts (mobile.js, downloads.js) in the Stremio interface language: the English text is the key,
+  // the app looks it up (I18n.kt, assets/android/i18n). The web UI's msT says which language is chosen.
+  window.__mystremioAndroidT = function (text, vars) {
+    var s = text;
+    try { s = MyStremioNative.translate(text) || text; } catch (e) {}
+    return vars ? s.replace(/\{(\w+)\}/g, function (m, k) { return k in vars ? String(vars[k]) : m; }) : s;
+  };
+  window.addEventListener('load', function () {
+    var i18n = window.MyStremioI18n;
+    if (!i18n) return;
+    var tell = function () { try { MyStremioNative.setLanguage(i18n.language()); } catch (e) {} };
+    i18n.onChange(tell);
+    tell();
+  });
+
   // TMDB hands out two credentials. The plugins send whatever is stored as ?api_key=, which only works
   // for the short "API Key"; the long "API Read Access Token" (starts with eyJ) must go in a header.
   var plainFetch = window.fetch;

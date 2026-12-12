@@ -32,69 +32,41 @@
   let customRailBound = false;
   let suppressInjectUntil = 0;
 
-  function getUiLanguage() {
-    try {
-      const chips = Array.from(
-        document.querySelectorAll(
-          '[class*="library-container"] [class*="chip-"]:not([data-sc-custom-folder-tab])'
-        )
-      );
-      const labels = chips
-        .map((chip) => (chip.textContent || '').trim().toLowerCase())
-        .join('|');
-
-      if (/(last watched|not watched|most watched|\bwatched\b|a-z|z-a)/.test(labels)) {
-        return 'en';
-      }
-      if (/(zuletzt|nicht gesehen|meist gesehen|ungesehen)/.test(labels)) {
-        return 'de';
-      }
-
-      const htmlLang = String(document.documentElement.lang || '').toLowerCase();
-      if (htmlLang.startsWith('en')) return 'en';
-      if (htmlLang.startsWith('de')) return 'de';
-
-      return 'en';
-    } catch {
-      return 'en';
-    }
-  }
-
-  function t(en, de) {
-    return getUiLanguage() === 'de' ? de : en;
-  }
+  const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
 
   const TEXT = {
-    addToCollection: () => t('Add to collection', 'Zu Sammlung hinzufügen'),
-    createCollection: () => t('Create new collection…', 'Neue Sammlung erstellen…'),
-    newCollection: () => t('New collection…', 'Neue Sammlung…'),
-    activeCollection: () => t('Active collection', 'Aktive Sammlung'),
-    removeFromActive: () => t('Remove from active collection', 'Aus aktiver Sammlung entfernen'),
-    addedTo: (name) => t(`Added to “${name}”`, `Zu „${name}“ hinzugefügt`),
-    removedFrom: (name) => t(`Removed from “${name}”`, `Aus „${name}“ entfernt`),
-    removed: () => t('Removed', 'Entfernt'),
-    library: () => t('Library', 'Bibliothek'),
-    removeFromLibrary: () => t('Remove from library', 'Aus Bibliothek entfernen'),
-    removedFromLibrary: () => t('Removed from library', 'Aus Bibliothek entfernt'),
-    rename: () => t('Rename', 'Umbenennen'),
-    clearCollection: () => t('Clear collection', 'Sammlung leeren'),
-    deleteCollection: () => t('Delete collection', 'Sammlung löschen'),
-    newCollectionTitle: () => t('Name of new collection', 'Name der neuen Sammlung'),
-    renameTitle: () => t('New collection name', 'Neuer Name der Sammlung'),
-    cancel: () => t('Cancel', 'Abbrechen'),
-    confirm: () => t('OK', 'OK'),
-    plusTitle: () => t('New collection', 'Neue Sammlung'),
+    addToCollection: () => msT('Add to collection'),
+    createCollection: () => msT('Create new collection…'),
+    newCollection: () => msT('New collection…'),
+    activeCollection: () => msT('Active collection'),
+    removeFromActive: () => msT('Remove from active collection'),
+    addedTo: (name) => msT('Added to “{name}”', { name }),
+    removedFrom: (name) => msT('Removed from “{name}”', { name }),
+    removed: () => msT('Removed'),
+    library: () => msT('Library'),
+    removeFromLibrary: () => msT('Remove from library'),
+    removedFromLibrary: () => msT('Removed from library'),
+    rename: () => msT('Rename'),
+    clearCollection: () => msT('Clear collection'),
+    deleteCollection: () => msT('Delete collection'),
+    newCollectionTitle: () => msT('Name of new collection'),
+    renameTitle: () => msT('New collection name'),
+    cancel: () => msT('Cancel'),
+    confirm: () => msT('OK'),
+    plusTitle: () => msT('New collection'),
     plusTitleHint: () =>
-      t('New collection (Shift+click title to add)', 'Neue Sammlung (Shift+Klick auf Titel zum Hinzufügen)'),
-    exportedCsv: (count) => t(`Exported ${count} titles`, `${count} Titel exportiert`),
+      msT('New collection (Shift+click title to add)'),
+    exportedCsv: (count) => msT('Exported {count} titles', { count }),
     importedCsv: ({ added, already, skipped, folders }) =>
-      t(
-        `${added} new, ${already} already there, ${skipped} skipped, ${folders} collections`,
-        `${added} neu, ${already} schon da, ${skipped} übersprungen, ${folders} Sammlungen`
-      ),
-    importEmpty: () => t('CSV has no titles', 'CSV enthält keine Titel'),
-    importFailed: () => t('Could not import CSV', 'CSV konnte nicht importiert werden'),
-    libraryUnread: () => t('Could not read the library', 'Bibliothek konnte nicht gelesen werden'),
+      msT('{added} new, {already} already there, {skipped} skipped, {folders} collections', {
+        added,
+        already,
+        skipped,
+        folders,
+      }),
+    importEmpty: () => msT('CSV has no titles'),
+    importFailed: () => msT('Could not import CSV'),
+    libraryUnread: () => msT('Could not read the library'),
   };
 
   function isLibraryPage() {

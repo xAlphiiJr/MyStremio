@@ -13,6 +13,13 @@
   var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return ESC[c]; }); }
   function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+  // What Stremio translates itself, with its own texts (msS): types, its official catalogs, genres, filter names.
+  function typeName(type) { return msS('TYPE_' + type, cap(type)); }
+  function catalogName(c, addon) {
+    var id = addon && addon.manifest && addon.manifest.id;
+    return id ? msS('CATALOG_' + id.split('.').join('_') + '_' + c.id, c.name || c.id) : (c.name || c.id);
+  }
+  function genreName(name) { return msS(name, name); }
   // Line icons, one set at one size and stroke (see .ico), in place of characters like ▶ or ⚙.
   var ICONS = {
     play: '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/>',
@@ -307,20 +314,20 @@
   function loginWithPhone() {
     var timer = 0, shown = false, sent = false;
     C.dispatch({ action: 'Load', args: { model: 'Link' } }, 'auth_link');
-    openDialog('<h3>Log in with your phone</h3><div id="link"><p class="dim">Getting a code…</p></div><div class="btns" data-row><button class="btn" data-act="cancel">Cancel</button></div>',
+    openDialog('<h3>' + msT('Log in with your phone') + '</h3><div id="link"><p class="dim">' + msT('Getting a code…') + '</p></div><div class="btns" data-row><button class="btn" data-act="cancel">' + msT('Cancel') + '</button></div>',
       closeDialog, function () { clearInterval(timer); C.dispatch({ action: 'Unload' }, 'auth_link'); });
     // The core creates a code at link.stremio.com; once the account is confirmed there, it hands out the login.
     timer = setInterval(function () {
       C.getState('auth_link').then(function (st) {
         var box = $('link');
         if (!box || !st || !st.code) return;
-        if (st.code.type === 'Err') { box.innerHTML = '<p class="dim">No code could be created. Check the network, or log in with e-mail.</p>'; return; }
+        if (st.code.type === 'Err') { box.innerHTML = '<p class="dim">' + msT('No code could be created. Check the network, or log in with e-mail.') + '</p>'; return; }
         if (st.code.type !== 'Ready') return;
         var c = st.code.content;
         if (!shown) {
           shown = true;
           box.innerHTML = (/^(https?:|data:image)/.test(c.qrcode) ? '<img class="qr" alt="" src="' + esc(c.qrcode) + '" onerror="this.remove()">' : '') +
-            '<p>Scan the code, or open <b>' + esc(String(c.link).replace(/^https?:\/\//, '').replace(/[/?].*$/, '')) + '</b> on a phone or computer and enter this code</p><p class="code">' + esc(c.code) + '</p><p class="dim">This TV logs in by itself as soon as you have confirmed.</p>';
+            '<p>' + msT('Scan the code, or open {site} on a phone or computer and enter this code', { site: '<b>' + esc(String(c.link).replace(/^https?:\/\//, '').replace(/[/?].*$/, '')) + '</b>' }) + '</p><p class="code">' + esc(c.code) + '</p><p class="dim">' + msT('This TV logs in by itself as soon as you have confirmed.') + '</p>';
         }
         if (st.data && st.data.type === 'Ready' && st.data.content.authKey && !sent) {
           sent = true;
@@ -330,19 +337,19 @@
     }, 3000);
   }
   function loginWithEmail() {
-    openDialog('<h3>Log in with e-mail</h3>' + field('email', 'E-mail', '', 'email') + field('password', 'Password', '', 'password') +
-      '<div class="btns" data-row><button class="btn main" data-act="login">Log in</button><button class="btn" data-act="cancel">Cancel</button></div>', function (act) {
+    openDialog('<h3>' + msT('Log in with e-mail') + '</h3>' + field('email', msT('E-mail'), '', 'email') + field('password', msT('Password'), '', 'password') +
+      '<div class="btns" data-row><button class="btn main" data-act="login">' + msT('Log in') + '</button><button class="btn" data-act="cancel">' + msT('Cancel') + '</button></div>', function (act) {
       if (act === 'cancel') return closeDialog();
-      if (!fieldValue('email') || !byKey($('dialog'), 'password').value) return toast('Enter e-mail and password');
+      if (!fieldValue('email') || !byKey($('dialog'), 'password').value) return toast(msT('Enter e-mail and password'));
       C.dispatch({ action: 'Ctx', args: { action: 'Authenticate', args: { type: 'Login', email: fieldValue('email'), password: byKey($('dialog'), 'password').value, facebook: false } } });
-      toast('Logging in…');
+      toast(msT('Logging in…'));
     });
   }
   function accountMenu() {
     var a = auth(), many = Profiles.list(a).length > 1;
-    openMenu(a ? (many ? Profiles.current().name : a.user.email) : 'Stremio account', a
-      ? [{ heading: 'Addons, library and watch progress are synced with this account.' }].concat(many ? [{ label: 'Switch profile', value: 'switch' }] : [], [{ label: 'Log out', value: 'logout' }])
-      : [{ heading: 'Log in to bring your addons, library and watch progress to this TV.' }, { label: 'Log in with your phone', value: 'phone' }, { label: 'Log in with e-mail and password', value: 'email' }],
+    openMenu(a ? (many ? Profiles.current().name : a.user.email) : msT('Stremio account'), a
+      ? [{ heading: msT('Addons, library and watch progress are synced with this account.') }].concat(many ? [{ label: msT('Switch profile'), value: 'switch' }] : [], [{ label: msT('Log out'), value: 'logout' }])
+      : [{ heading: msT('Log in to bring your addons, library and watch progress to this TV.') }, { label: msT('Log in with your phone'), value: 'phone' }, { label: msT('Log in with e-mail and password'), value: 'email' }],
       function (v) {
         if (v === 'logout') Profiles.logout();
         // After the panel has closed, so the next layer returns the focus to the account button.
@@ -363,10 +370,10 @@
       $('nav').querySelector('a[href="#/addons"]').hidden = addonsLocked();
       schedule();
       return true;
-    }, function (e) { toast('Could not save profile: ' + e.message); return false; });
+    }, function (e) { toast(msT('Could not save profile: {error}', { error: e.message })); return false; });
   }
   function pinFields() {
-    return field('pin', 'PIN', '', 'password') + field('repeat', 'Repeat PIN', '', 'password');
+    return field('pin', msT('PIN'), '', 'password') + field('repeat', msT('Repeat PIN'), '', 'password');
   }
   /** The PIN pair of the open dialog, or undefined (and a toast) when it is not usable. */
   function pinTyped() {
@@ -376,17 +383,17 @@
   }
   function addProfile() {
     var clone = true;
-    openDialog('<h3>Add profile</h3><p class="dim">The PIN is optional: 4 digits that lock the profile.</p>' + field('name', 'Name', '') + pinFields() +
-      '<div class="btns" data-row><button class="btn" data-act="clone">Copy my addons: On</button></div>' +
-      '<div class="btns" data-row><button class="btn main" data-act="add">Add profile</button><button class="btn" data-act="cancel">Cancel</button></div>', function (act) {
+    openDialog('<h3>' + msT('Add profile') + '</h3><p class="dim">' + msT('The PIN is optional: 4 digits that lock the profile.') + '</p>' + field('name', msT('Name'), '') + pinFields() +
+      '<div class="btns" data-row><button class="btn" data-act="clone">' + msT('Copy my addons: On') + '</button></div>' +
+      '<div class="btns" data-row><button class="btn main" data-act="add">' + msT('Add profile') + '</button><button class="btn" data-act="cancel">' + msT('Cancel') + '</button></div>', function (act) {
       if (act === 'cancel') return closeDialog();
-      if (act === 'clone') { clone = !clone; $('dialog').querySelector('[data-act="clone"]').textContent = 'Copy my addons: ' + (clone ? 'On' : 'Off'); return; }
+      if (act === 'clone') { clone = !clone; $('dialog').querySelector('[data-act="clone"]').textContent = clone ? msT('Copy my addons: On') : msT('Copy my addons: Off'); return; }
       var name = fieldValue('name'), pin = pinTyped();
-      if (!name) return toast('Enter a name');
+      if (!name) return toast(msT('Enter a name'));
       if (pin === undefined) return;
       var fields = { name: name.slice(0, 40), cloneAddons: clone, canManageAddons: true };
       if (pin) fields.pin = pin;
-      saveProfile(function (key) { return Profiles.createProfile(fields, key); }).then(function (ok) { if (ok) { closeDialog(); toast('Added ' + fields.name); } });
+      saveProfile(function (key) { return Profiles.createProfile(fields, key); }).then(function (ok) { if (ok) { closeDialog(); toast(msT('Added {name}', { name: fields.name })); } });
     });
   }
   /** The side panel of one profile: what Windows' profile form offers. */
@@ -394,37 +401,37 @@
     var p = Profiles.list().filter(function (x) { return x.id === id; })[0];
     if (!p) return;
     var update = function (fields, done) { return saveProfile(function (key) { return Profiles.updateProfile(id, fields, key); }).then(function (ok) { if (ok && done) done(); }); };
-    var list = [{ label: 'Name: ' + p.name, value: 'name' }, { label: 'Avatar', value: 'avatar' }, { label: p.hasPin ? 'Change the PIN' : 'Set a PIN', value: 'pin' }]
-      .concat(p.hasPin ? [{ label: 'Remove PIN', value: 'pin-off' }] : [])
-      .concat(p.isAdmin ? [] : [{ label: 'Allow profile to manage addons', value: 'addons', tick: p.canManageAddons }, { label: 'Delete profile', value: 'delete' }]);
+    var list = [{ label: msT('Name: {name}', { name: p.name }), value: 'name' }, { label: msT('Avatar'), value: 'avatar' }, { label: p.hasPin ? msT('Change the PIN') : msT('Set a PIN'), value: 'pin' }]
+      .concat(p.hasPin ? [{ label: msT('Remove PIN'), value: 'pin-off' }] : [])
+      .concat(p.isAdmin ? [] : [{ label: msT('Allow profile to manage addons'), value: 'addons', tick: p.canManageAddons }, { label: msT('Delete profile'), value: 'delete' }]);
     openMenu(p.name, list, function (v) {
       if (v === 'addons') { update({ canManageAddons: !p.canManageAddons }, function () { if (!$('menu').hidden) profileMenu(id, 'addons'); }); return true; }
-      if (v === 'pin-off') return void update({ pin: '' }, function () { toast('PIN removed'); });
+      if (v === 'pin-off') return void update({ pin: '' }, function () { toast(msT('PIN removed')); });
       // After the panel has closed, so the dialog returns the focus to the profile's row.
       setTimeout(function () {
         if (v === 'name') {
-          openDialog('<h3>Name</h3>' + field('name', 'Name', p.name) + '<div class="btns" data-row><button class="btn main" data-act="save">Save</button><button class="btn" data-act="cancel">Cancel</button></div>', function (act) {
+          openDialog('<h3>' + msT('Name') + '</h3>' + field('name', msT('Name'), p.name) + '<div class="btns" data-row><button class="btn main" data-act="save">' + msT('Save') + '</button><button class="btn" data-act="cancel">' + msT('Cancel') + '</button></div>', function (act) {
             var name = fieldValue('name');
             if (act === 'cancel') return closeDialog();
-            if (!name) return toast('Enter a name');
+            if (!name) return toast(msT('Enter a name'));
             update({ name: name.slice(0, 40) }, closeDialog);
           });
         } else if (v === 'pin') {
-          openDialog('<h3>' + (p.hasPin ? 'Change the PIN' : 'Set a PIN') + '</h3><p class="dim">4 digits that lock ' + esc(p.name) + '.</p>' + pinFields() +
-            '<div class="btns" data-row><button class="btn main" data-act="save">Save PIN</button><button class="btn" data-act="cancel">Cancel</button></div>', function (act) {
+          openDialog('<h3>' + (p.hasPin ? msT('Change the PIN') : msT('Set a PIN')) + '</h3><p class="dim">' + msT('4 digits that lock {name}.', { name: esc(p.name) }) + '</p>' + pinFields() +
+            '<div class="btns" data-row><button class="btn main" data-act="save">' + msT('Save PIN') + '</button><button class="btn" data-act="cancel">' + msT('Cancel') + '</button></div>', function (act) {
             if (act === 'cancel') return closeDialog();
             var pin = pinTyped();
-            if (pin === '') return toast('Enter 4 digits');
-            if (pin !== undefined) update({ pin: pin }, function () { closeDialog(); toast('PIN saved'); });
+            if (pin === '') return toast(msT('Enter 4 digits'));
+            if (pin !== undefined) update({ pin: pin }, function () { closeDialog(); toast(msT('PIN saved')); });
           });
         } else if (v === 'avatar') {
           var tiles = '';
           for (var i = 0; i < Profiles.AVATAR_COUNT; i++) {
             var url = Profiles.avatarUrl({ avatar: i });
             tiles += (i % 6 ? '' : (i ? '</div>' : '') + '<div class="avatars" data-row>') +
-              '<button class="av' + (url === p.avatarUrl ? ' on' : '') + '" data-act="av' + i + '" aria-label="Avatar ' + (i + 1) + '"><img alt="" src="' + url + '"></button>';
+              '<button class="av' + (url === p.avatarUrl ? ' on' : '') + '" data-act="av' + i + '" aria-label="' + msT('Avatar {n}', { n: i + 1 }) + '"><img alt="" src="' + url + '"></button>';
           }
-          openDialog('<h3>Avatar of ' + esc(p.name) + '</h3>' + tiles + '</div><div class="btns" data-row><button class="btn" data-act="cancel">Cancel</button></div>', function (act) {
+          openDialog('<h3>' + msT('Avatar of {name}', { name: esc(p.name) }) + '</h3>' + tiles + '</div><div class="btns" data-row><button class="btn" data-act="cancel">' + msT('Cancel') + '</button></div>', function (act) {
             if (act === 'cancel') return closeDialog();
             var fields = { avatar: Number(act.slice(2)) };
             // A Gravatar set in the official app would otherwise keep winning over the picked avatar.
@@ -433,10 +440,10 @@
           });
           N.focus($('dialog').querySelector('.av.on'));
         } else if (v === 'delete') {
-          if (p.selected) return toast('Switch to another profile before deleting this one');
-          openMenu('Delete ' + p.name + '?', [{ heading: p.name + '\'s addons and preferences are removed, and its library and history can no longer be reached.' },
-            { label: 'Delete profile', value: 'yes' }, { label: 'Cancel', value: 'no' }], function (yes) {
-            if (yes === 'yes') saveProfile(function (key) { return Profiles.deleteProfile(id, key); }).then(function (ok) { if (ok) toast('Deleted ' + p.name); });
+          if (p.selected) return toast(msT('Switch to another profile before deleting this one'));
+          openMenu(msT('Delete {name}?', { name: p.name }), [{ heading: msT('{name}\'s addons and preferences are removed, and its library and history can no longer be reached.', { name: p.name }) },
+            { label: msT('Delete profile'), value: 'yes' }, { label: msT('Cancel'), value: 'no' }], function (yes) {
+            if (yes === 'yes') saveProfile(function (key) { return Profiles.deleteProfile(id, key); }).then(function (ok) { if (ok) toast(msT('Deleted {name}', { name: p.name })); });
           }, 'no');
         }
       }, 0);
@@ -470,15 +477,15 @@
         '<img class="logo" loading="lazy" alt="" src="' + art + 'logo/medium/' + imdb[0] + '/img" onerror="this.remove()">'
         : item.poster ? '<img loading="lazy" alt="" src="' + esc(item.poster) + '" onerror="this.remove()">' : '') +
       (progress ? '<i><u style="width:' + Math.round(progress) + '%"></u></i>' : '') +
-      (/^cw:/.test(k) ? '<b class="x" title="Remove from Continue watching">' + ico('close') + '</b>' : '') + '</div><span>' + esc(item.name) + '</span></a>';
+      (/^cw:/.test(k) ? '<b class="x" title="' + msT('Remove from Continue watching') + '">' + ico('close') + '</b>' : '') + '</div><span>' + esc(item.name) + '</span></a>';
   }
   function metaLine(m, withoutGenres, withoutRating) {
     var links = m.links || [], parts = [];
     var imdb = links.filter(function (l) { return l.category === 'imdb'; })[0];
-    var genres = links.filter(function (l) { return l.category === 'Genres'; }).slice(0, 3).map(function (l) { return esc(l.name); });
+    var genres = links.filter(function (l) { return l.category === 'Genres'; }).slice(0, 3).map(function (l) { return esc(genreName(l.name)); });
     if (m.releaseInfo) parts.push(esc(m.releaseInfo));
     if (m.runtime) parts.push(esc(m.runtime));
-    if (m.type) parts.push(esc(cap(m.type)));
+    if (m.type) parts.push(esc(typeName(m.type)));
     if (genres.length && !withoutGenres) parts.push(genres.join(', '));
     var score = imdb && L.imdbScore(imdb.name);
     if (score && !withoutRating) parts.push('<b>IMDb</b> ' + esc(score));
@@ -510,16 +517,16 @@
     rows.forEach(function (r, position) {
       var c = r.c;
       if (!c.content) return;
-      var title = '<h2>' + esc(c.name || c.id) + ' <span class="dim">' + esc(cap(c.type)) + '</span></h2>';
-      if (c.content.type === 'Loading') out.push({ order: position, html: title + '<div class="note">Loading…</div>' });
+      var title = '<h2>' + esc(catalogName(c, c.addon)) + ' <span class="dim">' + esc(typeName(c.type)) + '</span></h2>';
+      if (c.content.type === 'Loading') out.push({ order: position, html: title + '<div class="note">' + msT('Loading…') + '</div>' });
       else if (c.content.type === 'Ready' && c.content.content.length) {
         out.push({ order: position, html: title + '<div class="strip" data-row>' + c.content.content.map(function (it) {
           return card(it, model + ':' + r.i + ':' + it.id, link(it));
-        }).join('') + '<a class="card all ' + esc(c.content.content[0].posterShape || 'poster') + '" href="' + esc(c.deepLinks.discover) + '" data-k="all:' + r.i + '"><div class="img">See All' + ico('right', 'end') + '</div></a></div>' });
+        }).join('') + '<a class="card all ' + esc(c.content.content[0].posterShape || 'poster') + '" href="' + esc(c.deepLinks.discover) + '" data-k="all:' + r.i + '"><div class="img">' + msT('See All') + ico('right', 'end') + '</div></a></div>' });
       }
     });
     if (!out.length && rows.some(function (r) { return r.c.content && r.c.content.type === 'Err'; })) {
-      out.push({ order: 0, html: '<div class="note">The catalogs could not be loaded. Check the TV\'s network connection.</div>' });
+      out.push({ order: 0, html: '<div class="note">' + msT('The catalogs could not be loaded. Check the TV\'s network connection.') + '</div>' });
     }
     return out;
   }
@@ -601,9 +608,9 @@
   /** The facts above the focused row: logo (or name), year, runtime and ratings, two lines of plot, genres and cast. */
   function drawPanel() { $('hpanel').innerHTML = panelHtml(withFacts(panelItem), panelBadges); }
   function panelHtml(item, badges) {
-    var tags = names(item, 'Genres').slice(0, 3), cast = names(item, 'Cast').slice(0, 3);
+    var tags = names(item, 'Genres').slice(0, 3).map(genreName), cast = names(item, 'Cast').slice(0, 3);
     return (item.logo ? '<img class="logo" alt="" src="' + esc(item.logo) + '" onerror="this.nextSibling.hidden=false;this.remove()"><h2 hidden>' : '<h2>') + esc(item.name) + '</h2>' +
-      '<p class="facts">' + [item.releaseInfo, item.runtime, cap(item.type)].filter(Boolean).map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + badgesHtml(item, badges) + '</p>' +
+      '<p class="facts">' + [item.releaseInfo, item.runtime, typeName(item.type)].filter(Boolean).map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + badgesHtml(item, badges) + '</p>' +
       '<p class="desc">' + esc(item.description || '') + '</p>' +
       '<p class="pills">' + tags.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + (cast.length ? '<small>' + cast.map(esc).join(' · ') + '</small>' : '') + '</p>';
   }
@@ -707,7 +714,7 @@
     if (changed) heroScore();
     $('hlib').className = toggleClass('library', item.inLibrary);
     $('hlib').innerHTML = toggleArt('library', item.inLibrary);
-    $('hlib').title = $('hlib').ariaLabel = item.inLibrary ? 'Remove from library' : 'Add to library';
+    $('hlib').title = $('hlib').ariaLabel = item.inLibrary ? msT('Remove from library') : msT('Add to library');
     showBackdrop(item);
   }
   function browsing() { return $('home').classList.contains('browse') || !heroOn(); }
@@ -799,7 +806,7 @@
   /** The options of a Continue watching title (OK held on it). */
   function cwMenu(a) {
     var item = items[a.getAttribute('data-k')];
-    openMenu(item.name, [{ label: 'Remove from Continue watching', value: 'dismiss' }, { label: 'Open title', value: 'open' }], function (v) {
+    openMenu(item.name, [{ label: msT('Remove from Continue watching'), value: 'dismiss' }, { label: msT('Open title'), value: 'open' }], function (v) {
       closeMenu();
       if (v === 'dismiss') dismissCw(a);
       else location.hash = link(item);
@@ -817,7 +824,7 @@
   function infoMenu(a) {
     var item = infoItem = items[a.getAttribute('data-k')], id = item.id || item._id;
     infoBadges = [];
-    openMenu(item.name, [{ label: 'Open title', value: 'open' }], function () { closeMenu(); a.click(); return true; }, undefined, function () { infoItem = null; });
+    openMenu(item.name, [{ label: msT('Open title'), value: 'open' }], function () { closeMenu(); a.click(); return true; }, undefined, function () { infoItem = null; });
     $('menu').classList.add('info');
     $('menu').querySelector('h3').outerHTML = '<div class="info"></div>';
     drawInfo();
@@ -862,7 +869,7 @@
       if (location.hash !== quickFrom) history.back(); // started on the board: its title page was only passed through
       schedule();
     });
-    Loader.status('Finding a stream');
+    Loader.status(msT('Finding a stream'));
   }
   /** The result stays on the loader for a moment (longer when there is something to read, longest when nothing plays); then() goes on, without it the loader goes. */
   function quickEnd(text, lines, then) {
@@ -965,11 +972,11 @@
       loadRows('board');
       var rows = catalogRows('board'), cw = (S.continue_watching_preview || {}).items || [];
       if (cw.length) {
-        rows.unshift({ order: -1, html: '<h2>Continue watching</h2><div class="strip" data-row>' + cw.map(function (it) {
+        rows.unshift({ order: -1, html: '<h2>' + msT('Continue watching') + '</h2><div class="strip" data-row>' + cw.map(function (it) {
           return card(it, 'cw:' + it._id, (it.deepLinks || {}).player || link(it), it.progress, pref('covers'));
         }).join('') + '</div>' });
       }
-      if (!rows.length) rows.push({ order: 0, html: '<div class="note">Loading…</div>' });
+      if (!rows.length) rows.push({ order: 0, html: '<div class="note">' + msT('Loading…') + '</div>' });
       updateFeatured();
       renderRows($('rows'), rows);
       placeBoard(document.activeElement); // rows above the focus that loaded or changed move it
@@ -1010,7 +1017,7 @@
       pageHtml = null;
       memo[hashKey()] = memo[hashKey()] || 'q'; // the page opens on the field
       setPage('<div class="search"><div class="qfield" tabindex="0" data-k="q"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>' +
-        '<input id="q" tabindex="-1" placeholder="Search movies and series" autocomplete="off" spellcheck="false"></div>' +
+        '<input id="q" tabindex="-1" placeholder="' + esc(msT('Search movies and series')) + '" autocomplete="off" spellcheck="false"></div>' +
         '<div id="recent" class="chips" data-row hidden></div><div id="results"></div></div>');
       $('q').value = searchQuery;
       // OK (or a pointer click) on the field types into a real input: the TV's keyboard and the LG ThinQ app's phone keyboard.
@@ -1022,7 +1029,7 @@
       if (!$('results')) return;
       var box = $('recent'), recent = recentSearches(), html = recent.map(function (q, i) {
         return '<button class="chip" data-act="recent" data-v="' + esc(q) + '" data-k="recent:' + i + '">' + esc(q) + '</button>';
-      }).join('') + (recent.length ? '<button class="chip quiet" data-act="clear-recent" data-k="recent:clear">Clear recent</button>' : '');
+      }).join('') + (recent.length ? '<button class="chip quiet" data-act="clear-recent" data-k="recent:clear">' + esc(msT('Clear recent')) + '</button>' : '');
       if (box._html !== html) {
         var k = box.contains(document.activeElement) ? document.activeElement.getAttribute('data-k') : null;
         box._html = box.innerHTML = html;
@@ -1031,7 +1038,7 @@
       }
       loadRows('search');
       var rows = catalogRows('search'), loading = !S.search || shownRows('search').slice(0, want.search).some(function (r) { return !r.c.content; });
-      if (!rows.length) rows.push({ order: 0, html: '<div class="note">' + (!searchQuery.trim() ? 'Press OK on the field to type, with the remote or the LG ThinQ app on your phone' : loading ? 'Searching…' : 'Nothing found') + '</div>' });
+      if (!rows.length) rows.push({ order: 0, html: '<div class="note">' + (!searchQuery.trim() ? msT('Press OK on the field to type, with the remote or the LG ThinQ app on your phone') : loading ? msT('Searching…') : msT('Nothing found')) + '</div>' });
       renderRows($('results'), rows);
     },
     act: function (act, el) {
@@ -1060,16 +1067,16 @@
     },
     render: function () {
       var d = S.discover;
-      if (!d || !d.selectable) return setPage('<div class="note">Loading…</div>');
+      if (!d || !d.selectable) return setPage('<div class="note">' + esc(msT('Loading…')) + '</div>');
       var sel = d.selectable, shown = (d.catalog && d.catalog.content) || { type: 'Loading' };
       var href = function (o) { return o.deepLinks.discover; };
       // Catalogs in the order of Settings > Content, without the hidden ones (the open one stays in the list).
       var catalogs = L.arrange(sel.catalogs, catalogKeyOf, content().discover).filter(function (r) { return !r.hidden || r.item.selected; }).map(function (r) { return r.item; });
-      var html = '<div class="chips" data-row>' + filter('type', 'Type', sel.types, function (o) { return cap(o.type); }, href) +
-        filter('catalog', 'Catalog', catalogs, function (o) { return o.name; }, href) +
-        sel.extra.map(function (x, i) { return filter('extra' + i, cap(x.name), x.options, function (o) { return o.value || 'All'; }, href); }).join('') + '</div>';
-      html += shown.type === 'Ready' ? grid(shown.content, 'more:d:', emptyState('Nothing here', 'This catalog has no titles for these filters.'))
-        : shown.type === 'Loading' ? '<div class="note">Loading…</div>' : emptyState('This catalog could not be loaded', 'Check the TV\'s network connection, or pick another catalog.');
+      var html = '<div class="chips" data-row>' + filter('type', msT('Type'), sel.types, function (o) { return typeName(o.type); }, href) +
+        filter('catalog', msT('Catalog'), catalogs, function (o) { return catalogName(o, o.addon); }, href) +
+        sel.extra.map(function (x, i) { return filter('extra' + i, msS(x.name.toUpperCase(), cap(x.name)), x.options, function (o) { return o.value ? msS(o.value, o.value) : msT('All'); }, href); }).join('') + '</div>';
+      html += shown.type === 'Ready' ? grid(shown.content, 'more:d:', emptyState(msT('Nothing here'), msT('This catalog has no titles for these filters.')))
+        : shown.type === 'Loading' ? '<div class="note">' + esc(msT('Loading…')) + '</div>' : emptyState(msT('This catalog could not be loaded'), msT('Check the TV\'s network connection, or pick another catalog.'));
       setPage(html);
     },
     act: function (act, el) { openFilter(el.getAttribute('data-v')); },
@@ -1078,7 +1085,7 @@
     },
   };
 
-  var SORTS = { lastwatched: 'Last watched', name: 'A-Z', namereverse: 'Z-A', timeswatched: 'Most watched', watched: 'Watched', notwatched: 'Not watched' };
+  var SORTS = { lastwatched: msK('Last watched'), name: msK('A-Z'), namereverse: msK('Z-A'), timeswatched: msK('Most watched'), watched: msK('Watched'), notwatched: msK('Not watched') };
   VIEWS.library = {
     models: ['library'],
     enter: function (r) {
@@ -1089,12 +1096,12 @@
     },
     render: function () {
       var l = S.library;
-      if (!l || !l.selectable) return setPage('<div class="note">Loading…</div>');
+      if (!l || !l.selectable) return setPage('<div class="note">' + esc(msT('Loading…')) + '</div>');
       var href = function (o) { return o.deepLinks.library; };
-      setPage('<div class="chips" data-row>' + filter('type', 'Type', l.selectable.types, function (o) { return o.type ? cap(o.type) : 'All'; }, href) +
-        filter('sort', 'Sort', l.selectable.sorts, function (o) { return SORTS[o.sort] || cap(o.sort); }, href) + '</div>' +
-        grid(l.catalog, 'more:l:', auth() ? emptyState('Your library is empty', 'Add titles from their page and they show up here.')
-          : emptyState('Your library is empty', 'Log in to bring your Stremio library to this TV.', '<div class="btns" data-row><button class="btn main" data-act="login" data-k="login">Log in</button></div>')));
+      setPage('<div class="chips" data-row>' + filter('type', msT('Type'), l.selectable.types, function (o) { return o.type ? typeName(o.type) : msT('All'); }, href) +
+        filter('sort', msT('Sort'), l.selectable.sorts, function (o) { return SORTS[o.sort] ? msT(SORTS[o.sort]) : cap(o.sort); }, href) + '</div>' +
+        grid(l.catalog, 'more:l:', auth() ? emptyState(msT('Your library is empty'), msT('Add titles from their page and they show up here.'))
+          : emptyState(msT('Your library is empty'), msT('Log in to bring your Stremio library to this TV.'), '<div class="btns" data-row><button class="btn main" data-act="login" data-k="login">' + esc(msT('Log in')) + '</button></div>')));
     },
     act: function (act, el) { if (act === 'login') accountMenu(); else openFilter(el.getAttribute('data-v')); },
     more: function () {
@@ -1146,12 +1153,12 @@
           var kind = L.streamKind(x, server), tags = L.streamTags(x);
           return '<a class="stream' + (kind === 'server' ? ' off' : '') + (x.lastUsed === true ? ' last' : '') + '" href="' + esc(x.deepLinks.player) + '" data-k="s:' + r.index + ':' + i + '" data-kind="' + kind + '"' +
             (kind === 'external' ? ' data-url="' + esc(x.externalUrl) + '"' : '') + '><span><b>' + breakable(String(x.name || '').split('\n').join(' · ')) + '</b><small>' +
-            breakable(kind === 'server' ? 'Torrent: needs a streaming server (Settings)' : kind === 'external' ? 'Opens in the TV browser' : x.description || x.title || '') + '</small>' +
+            breakable(kind === 'server' ? msT('Torrent: needs a streaming server (Settings)') : kind === 'external' ? msT('Opens in the TV browser') : x.description || x.title || '') + '</small>' +
             (tags.length ? '<span class="tags">' + tags.map(function (t) { return '<em>' + esc(t) + '</em>'; }).join('') + '</span>' : '') + '</span><i class="disc">' + ico('play') + '</i></a>';
         }).join('') : '');
     }).join('');
-    if (shown.some(function (r) { return r.item.content.type === 'Loading'; })) html += '<p class="dim">Loading…</p>';
-    return (html || '<p class="dim">No addon has streams for this title</p>') + (failed.length ? '<p class="dim">No answer from: ' + esc(failed.join(', ')) + '</p>' : '');
+    if (shown.some(function (r) { return r.item.content.type === 'Loading'; })) html += '<p class="dim">' + esc(msT('Loading…')) + '</p>';
+    return (html || '<p class="dim">' + esc(msT('No addon has streams for this title')) + '</p>') + (failed.length ? '<p class="dim">' + msT('No answer from: {addons}', { addons: esc(failed.join(', ')) }) + '</p>' : '');
   }
   /** Escaped text of a stream; a long run without spaces (a file name) may break after . _ - instead of mid-word. */
   function breakable(text) {
@@ -1164,7 +1171,7 @@
     var last = md.libraryItem && md.libraryItem.state.video_id;
     var videos = m.videos.filter(function (v) { return v.season > 0 && !v.upcoming; });
     var v = videos.filter(function (x) { return x.id === last; })[0] || videos.filter(function (x) { return !x.watched; })[0] || videos[0];
-    if (!v) { Loader.hide(); schedule(); return toast('No episode to play'); }
+    if (!v) { Loader.hide(); schedule(); return toast(msT('No episode to play')); }
     // Started on the board: the series page is replaced, so one step back from the loader or the episode is the board again.
     if (location.hash !== quickFrom) replaceHash(v.deepLinks.metaDetailsStreams); else location.hash = v.deepLinks.metaDetailsStreams;
     autoPlayAt(v.id);
@@ -1191,10 +1198,10 @@
     var chained = autoPlay.chained;
     autoPlay = null;
     // Nothing to play: the loader says so and then gives way to the title page with its stream list.
-    if (!picked) return quickEnd(streams.length ? 'No stream fits the quick play settings' : 'No playable stream found', []);
+    if (!picked) return quickEnd(streams.length ? msT('No stream fits the quick play settings') : msT('No playable stream found'), []);
     var why = L.explain(picked, langs, res, qual);
     var from = md.streams.filter(function (g) { return g.content.type === 'Ready' && g.content.content.indexOf(picked.stream) >= 0; })[0];
-    quickEnd(why.length ? 'Playing the closest match' : 'Playing via ' + (from ? from.addon.manifest.name : 'addon'), why, function () {
+    quickEnd(why.length ? msT('Playing the closest match') : msT('Playing via {addon}', { addon: from ? from.addon.manifest.name : msT('addon') }), why, function () {
       // A page that was only passed through (the title page from the board, the episode page after the last episode) gives way to the player; the page quick play started on stays.
       if (location.hash !== quickFrom || chained) replaceHash(picked.stream.deepLinks.player); else location.hash = picked.stream.deepLinks.player;
     });
@@ -1202,10 +1209,10 @@
   var Facts = window.Detail;
   /** Genres as on Windows: a pill with the genre's line icon in a circle. OK opens the genre in Discover, as on the desktop. */
   function genresHtml(links) {
-    return links.length ? '<h3 class="label">Genres</h3><div class="facts" data-row>' + links.map(function (l, i) {
+    return links.length ? '<h3 class="label">' + esc(msT('Genres')) + '</h3><div class="facts" data-row>' + links.map(function (l, i) {
       var href = /^stremio:\/\/\//.test(l.url || '') ? '#/' + l.url.slice(11) : '#/search?search=' + encodeURIComponent(l.name);
       return '<a class="person" href="' + esc(href) + '" data-k="genre:' + i + '"><i><svg viewBox="0 0 24 24" aria-hidden="true">' + Facts.GENRE_ICONS[Facts.genreIcon(l.name)] +
-        '</svg></i><span><b>' + esc(l.name) + '</b></span></a>';
+        '</svg></i><span><b>' + esc(genreName(l.name)) + '</b></span></a>';
     }).join('') + '</div>' : '';
   }
   /** Cast and crew: a round photo (the initials until it loads, or when there is none), name and role. OK searches the person. */
@@ -1219,7 +1226,7 @@
 
   /** More like this, as on Windows: TMDB's recommendations as posters. OK finds the title's IMDb id and opens it. */
   function similarHtml(list) {
-    return list.length ? '<h3 class="label">More like this</h3><div class="facts posters" data-row>' + list.map(function (t, i) {
+    return list.length ? '<h3 class="label">' + esc(msT('More like this')) + '</h3><div class="facts posters" data-row>' + list.map(function (t, i) {
       return '<a class="card" tabindex="0" data-act="similar" data-v="' + esc(t.tmdb) + '" data-type="' + esc(t.type) + '" data-k="sim:' + i + '"><div class="img">' +
         (t.poster ? '<img alt="" loading="lazy" src="' + esc(t.poster) + '" onerror="this.remove()">' : '') + '</div><span>' + esc(t.name) + '</span></a>';
     }).join('') + '</div>' : '';
@@ -1263,7 +1270,7 @@
       var on = status === kind;
       return toggle(kind === 'liked' ? 'thumbs-up' : 'heart', 'rate', 'rate:' + kind, kind, on, on ? done : todo);
     };
-    return one('liked', 'Liked', 'Like') + one('loved', 'Loved', 'Love');
+    return one('liked', msT('Liked'), msT('Like')) + one('loved', msT('Loved'), msT('Love'));
   }
   VIEWS.detail = {
     models: ['meta_details'],
@@ -1278,12 +1285,12 @@
       if (!md || !md.selected || md.selected.metaPath.id !== id || !md.metaItem || md.metaItem.content.type === 'Loading') {
         var unknown = md && md.selected && md.selected.metaPath.id === id && !md.metaItem;
         // Quick play ends here too: no addon will answer for this title.
-        if (unknown && autoWatch === id) { autoWatch = null; quickEnd('No addon knows this title', []); }
-        return setPage('<div class="note">' + (unknown ? 'No addon knows this title' : 'Loading…') + '</div>');
+        if (unknown && autoWatch === id) { autoWatch = null; quickEnd(msT('No addon knows this title'), []); }
+        return setPage('<div class="note">' + (unknown ? msT('No addon knows this title') : msT('Loading…')) + '</div>');
       }
       if (md.metaItem.content.type !== 'Ready') {
-        if (autoWatch === id) { autoWatch = null; quickEnd('This title could not be loaded', []); }
-        return setPage('<div class="note">This title could not be loaded</div>');
+        if (autoWatch === id) { autoWatch = null; quickEnd(msT('This title could not be loaded'), []); }
+        return setPage('<div class="note">' + esc(msT('This title could not be loaded')) + '</div>');
       }
       var m = md.metaItem.content.content, videos = m.videos || [];
       var videoId = route.seg[2] || (m.behaviorHints || {}).defaultVideoId || (videos.length === 1 ? videos[0].id : type === 'movie' || !videos.length ? id : null);
@@ -1314,7 +1321,7 @@
       var genres = linksOf(m, 'Genres');
       if (!genres.length && tm) genres = tm.genres.map(function (g) { return { name: g }; });
       // The series page shows the series' scores, an episode page only the episode's own, under their label.
-      var badges = !episode ? badgesHtml(m, rated.badges) : epRated.id === videoId && epRated.badges.length ? '<small>Episode</small>' + epRated.badges.map(badgeHtml).join('') : '';
+      var badges = !episode ? badgesHtml(m, rated.badges) : epRated.id === videoId && epRated.badges.length ? '<small>' + esc(msT('Episode')) + '</small>' + epRated.badges.map(badgeHtml).join('') : '';
 
       var left = (m.logo ? '<img class="logo" alt="" src="' + esc(m.logo) + '" onerror="this.hidden=true;this.nextElementSibling.hidden=false">' : '') +
         '<h1' + (m.logo ? ' hidden' : '') + '>' + esc(m.name) + '</h1>' +
@@ -1322,17 +1329,17 @@
       // A chip that shows a state: a check mark and what is, or an icon and what OK does.
       var state = function (cls, act, k, on, done, todo, icon) { return '<button class="' + cls + '" data-act="' + act + '" data-k="' + k + '">' + ico(on ? 'check' : icon) + (on ? done : todo) + '</button>'; };
       var actions = '<div class="actions btns" data-row>' +
-        '<button class="btn main" data-act="watch" data-k="watch">' + ico('play') + (resume ? 'Resume' : 'Watch Now') + '</button>' +
-        toggle('library', 'library', 'library', null, m.inLibrary, m.inLibrary ? 'Remove from library' : 'Add to library') +
-        (episode ? toggle('watched', 'episode-watched', 'epw', null, episode.watched, episode.watched ? 'Mark episode unwatched' : 'Mark episode watched')
-          : toggle('watched', 'watched', 'watched', null, m.watched, m.watched ? 'Mark unwatched' : 'Mark watched')) + rateHtml(md.ratingInfo, id) + '</div>' +
-        genresHtml(genres.slice(0, 8)) + peopleHtml('Directors', people(tm && tm.directors, 'Directors', 'Director').slice(0, 12), 'dir') +
-        peopleHtml('Cast', people(tm && tm.cast, 'Cast', '').slice(0, 20), 'cast') + peopleHtml('Writers', people(tm && tm.writers, 'Writers', 'Writer').slice(0, 12), 'wri') +
+        '<button class="btn main" data-act="watch" data-k="watch">' + ico('play') + (resume ? msT('Resume') : msT('Watch Now')) + '</button>' +
+        toggle('library', 'library', 'library', null, m.inLibrary, m.inLibrary ? msT('Remove from library') : msT('Add to library')) +
+        (episode ? toggle('watched', 'episode-watched', 'epw', null, episode.watched, episode.watched ? msT('Mark episode unwatched') : msT('Mark episode watched'))
+          : toggle('watched', 'watched', 'watched', null, m.watched, m.watched ? msT('Mark unwatched') : msT('Mark watched'))) + rateHtml(md.ratingInfo, id) + '</div>' +
+        genresHtml(genres.slice(0, 8)) + peopleHtml(msT('Directors'), people(tm && tm.directors, 'Directors', msT('Director')).slice(0, 12), 'dir') +
+        peopleHtml(msT('Cast'), people(tm && tm.cast, 'Cast', '').slice(0, 20), 'cast') + peopleHtml(msT('Writers'), people(tm && tm.writers, 'Writers', msT('Writer')).slice(0, 12), 'wri') +
         similarHtml(tm ? tm.similar : []);
 
       var right;
       if (videoId) {
-        right = (episode ? '<h2>' + esc(video.season ? 'S' + video.season + ' E' + video.episode + ' · ' : '') + esc(video.title) + '</h2>' : '') + streamsHtml(md);
+        right = (episode ? '<h2>' + esc(video.season ? msT('S{season} E{episode}', { season: video.season, episode: video.episode }) + ' · ' : '') + esc(video.title) + '</h2>' : '') + streamsHtml(md);
       } else {
         var seasons = videos.map(function (v) { return v.season || 0; }).filter(function (s, i, a) { return a.indexOf(s) === i; }).sort(function (a, b) { return (a || 1e9) - (b || 1e9); });
         if (detailSeason === null || seasons.indexOf(detailSeason) < 0) {
@@ -1343,17 +1350,17 @@
         var episodes = videos.filter(function (v) { return (v.season || 0) === detailSeason; }).sort(function (a, b) { return (a.episode || 0) - (b.episode || 0); });
         var thumbs = episodes.some(function (v) { return v.thumbnail; });
         right = '<div class="chips" data-row>' + seasons.map(function (s) {
-          return '<button class="chip' + (s === detailSeason ? ' on' : '') + '" data-act="season" data-v="' + s + '" data-k="season:' + s + '">' + (s ? 'Season ' + s : 'Specials') + '</button>';
+          return '<button class="chip' + (s === detailSeason ? ' on' : '') + '" data-act="season" data-v="' + s + '" data-k="season:' + s + '">' + (s ? msT('Season {n}', { n: s }) : msT('Specials')) + '</button>';
         }).join('') + '</div><div class="btns" data-row>' +
-          state('chip', 'season-watched', 'seasonw', episodes.every(function (v) { return v.watched; }), 'Season watched', 'Mark season watched', 'eye') + '</div>' +
+          state('chip', 'season-watched', 'seasonw', episodes.every(function (v) { return v.watched; }), msT('Season watched'), msT('Mark season watched'), 'eye') + '</div>' +
           episodes.map(function (v) {
             // A still of the episode left of its name, when the addon has them; the slot stays for one without, so the names keep one line.
             var still = thumbs ? '<i class="still">' + (v.thumbnail ? '<img alt="" loading="lazy" src="' + esc(v.thumbnail) + '" onerror="this.remove()">' : '') + '</i>' : '';
             return '<a class="ep' + (v.watched ? ' watched' : '') + '" href="' + esc(v.deepLinks.metaDetailsStreams) + '" data-k="e:' + esc(v.id) + '">' + still + '<span><b>' +
-              esc((v.episode ? v.episode + '. ' : '') + (v.title || 'Episode ' + v.episode)) + '</b><small>' + esc(v.upcoming ? 'Not released yet' : (v.released || '').slice(0, 10)) + '</small></span>' +
+              esc((v.episode ? v.episode + '. ' : '') + (v.title || msT('Episode {n}', { n: v.episode }))) + '</b><small>' + esc(v.upcoming ? msT('Not released yet') : (v.released || '').slice(0, 10)) + '</small></span>' +
               (v.watched ? ico('check', 'end') : v.progress ? '<em>' + Math.round(v.progress) + '%</em>' : '') + '</a>';
           }).join('');
-        if (!videos.length) right = '<p class="dim">No episodes</p>';
+        if (!videos.length) right = '<p class="dim">' + esc(msT('No episodes')) + '</p>';
       }
       setPage((m.background ? '<img class="bg" alt="" src="' + esc(m.background) + '" onerror="this.remove()">' : '') + '<div class="bgshade"></div>' +
         '<div class="detail"><div class="left scroll">' + left + actions + '</div><div class="panel scroll">' + right + '</div></div>');
@@ -1362,7 +1369,7 @@
       if (act === 'similar') {
         var simType = el.getAttribute('data-type');
         D.imdbOf(Number(el.getAttribute('data-v')), simType, pref('keys')).then(function (imdb) {
-          if (!imdb) return toast('Stremio does not know this title');
+          if (!imdb) return toast(msT('Stremio does not know this title'));
           location.hash = '#/detail/' + simType + '/' + imdb + (simType === 'movie' ? '/' + imdb : '');
         });
         return;
@@ -1420,37 +1427,37 @@
       if (addonPending && remote && remote.content.type !== 'Loading') {
         addonPending = false;
         if (remote.content.type === 'Ready') { C.dispatch({ action: 'Ctx', args: { action: 'InstallAddon', args: remote.content.content } }); closeDialog(); }
-        else toast('No addon found at this address');
+        else toast(msT('No addon found at this address'));
       }
-      setPage('<div class="btns" data-row><button class="btn main" data-act="add" data-k="add">' + ico('plus') + 'Add an addon</button></div>' + list.map(function (a, i) {
+      setPage('<div class="btns" data-row><button class="btn main" data-act="add" data-k="add">' + ico('plus') + esc(msT('Add an addon')) + '</button></div>' + list.map(function (a, i) {
         var logo = /^https?:\/\//.test(a.manifest.logo || '') ? '<img class="alogo" alt="" src="' + esc(a.manifest.logo) + '" onerror="this.remove()">' : '<b class="alogo">' + esc(String(a.manifest.name || '?').charAt(0)) + '</b>';
-        return line('addon', 'a:' + a.transportUrl, logo + esc(a.manifest.name) + ' <span class="dim">' + esc(a.manifest.version) + '</span>', a.manifest.description, off.indexOf(a.transportUrl) >= 0 ? 'Off' : 'On', ' data-i="' + i + '"');
+        return line('addon', 'a:' + a.transportUrl, logo + esc(a.manifest.name) + ' <span class="dim">' + esc(a.manifest.version) + '</span>', a.manifest.description, off.indexOf(a.transportUrl) >= 0 ? msT('Off') : msT('On'), ' data-i="' + i + '"');
       }).join(''));
     },
     act: function (act, el) {
       if (act === 'add') {
-        return openDialog('<h3>Add an addon</h3><p class="dim">The address of the addon\'s manifest. Addons installed on another device arrive by themselves once you are logged in.</p>' +
-          field('url', 'Address', 'https://') + '<div class="btns" data-row><button class="btn main" data-act="install">Install</button><button class="btn" data-act="cancel">Cancel</button></div>', function (name) {
+        return openDialog('<h3>' + esc(msT('Add an addon')) + '</h3><p class="dim">' + esc(msT('The address of the addon\'s manifest. Addons installed on another device arrive by themselves once you are logged in.')) + '</p>' +
+          field('url', msT('Address'), 'https://') + '<div class="btns" data-row><button class="btn main" data-act="install">' + esc(msT('Install')) + '</button><button class="btn" data-act="cancel">' + esc(msT('Cancel')) + '</button></div>', function (name) {
           var url = fieldValue('url').replace(/^stremio:\/\//, 'https://');
           if (name === 'cancel') return closeDialog();
-          if (!/^https?:\/\/.+\..+/.test(url)) return toast('Enter the address of the addon');
+          if (!/^https?:\/\/.+\..+/.test(url)) return toast(msT('Enter the address of the addon'));
           addonPending = true;
           C.dispatch({ action: 'Load', args: { model: 'AddonDetails', args: { transportUrl: url } } }, 'addon_details');
-          toast('Looking for the addon…');
+          toast(msT('Looking for the addon…'));
         });
       }
       var a = S.installed_addons.catalog[el.getAttribute('data-i')], off = C.disabledAddons().indexOf(a.transportUrl) >= 0;
-      var list = [{ heading: a.manifest.description || '' }, { label: off ? 'Switch on' : 'Switch off on this TV', value: 'toggle' }];
+      var list = [{ heading: a.manifest.description || '' }, { label: off ? msT('Switch on') : msT('Switch off on this TV'), value: 'toggle' }];
       var descriptor = { manifest: a.manifest, transportUrl: a.transportUrl, flags: a.flags }, removable = !(a.flags && a.flags.protected);
       // The admin of an account with more profiles can pass the change on to all of them.
       var everyone = Profiles.isAdmin(auth()) && Profiles.list().length > 1;
-      var told = function (done) { return function (r) { toast(r.failed ? 'Not changed on ' + r.failed + (r.failed === 1 ? ' profile' : ' profiles') : done + ' on all profiles'); }; };
-      if (removable) list.push({ label: 'Remove from the account', value: 'remove' });
-      if (everyone) list.push({ label: 'Install on all profiles', value: 'add-all' });
-      if (everyone && removable) list.push({ label: 'Remove on all profiles', value: 'remove-all' });
+      var told = function (done) { return function (r) { toast(r.failed ? (r.failed === 1 ? msT('Not changed on {n} profile', { n: r.failed }) : msT('Not changed on {n} profiles', { n: r.failed })) : done); }; };
+      if (removable) list.push({ label: msT('Remove from the account'), value: 'remove' });
+      if (everyone) list.push({ label: msT('Install on all profiles'), value: 'add-all' });
+      if (everyone && removable) list.push({ label: msT('Remove on all profiles'), value: 'remove-all' });
       openMenu(a.manifest.name, list, function (v) {
-        if (v === 'add-all') return void Profiles.applyToAll('add', descriptor).then(told('Installed'));
-        if (v === 'remove-all') Profiles.applyToAll('remove', a.transportUrl).then(told('Removed'));
+        if (v === 'add-all') return void Profiles.applyToAll('add', descriptor).then(told(msT('Installed on all profiles')));
+        if (v === 'remove-all') Profiles.applyToAll('remove', a.transportUrl).then(told(msT('Removed on all profiles')));
         if (v === 'remove' || v === 'remove-all') return void C.dispatch({ action: 'Ctx', args: { action: 'UninstallAddon', args: descriptor } });
         // Off = installed but silent on this TV (the addon on/off switch of the Windows app).
         C.setAddonDisabled(a.transportUrl, !off);
@@ -1470,8 +1477,8 @@
   function pickLanguage(title, key, withOff, favourites) {
     var current = settings()[key], rest = Object.keys(L.LANG_NAMES).filter(function (c) { return favourites.indexOf(c) < 0; });
     var entry = function (code) { return { label: L.langName(code), value: code, on: code === current }; };
-    var list = withOff ? [{ label: 'Off', value: null, on: !current }] : [];
-    if (favourites.length) list = list.concat([{ heading: 'Favourites' }], favourites.map(entry), [{ heading: 'All languages' }]);
+    var list = withOff ? [{ label: msT('Off'), value: null, on: !current }] : [];
+    if (favourites.length) list = list.concat([{ heading: msT('Favourites') }], favourites.map(entry), [{ heading: msT('All languages') }]);
     openMenu(title, list.concat(rest.map(entry)), function (value) { var c = {}; c[key] = value; updateSettings(c); });
   }
   /**
@@ -1483,7 +1490,7 @@
     var has = function (v) { return isList ? chosen.indexOf(v) >= 0 : !!chosen[v]; };
     openMenu(title, options.map(function (o) { return { label: o[1], value: o[0], tick: has(o[0]) }; }), function (v) {
       var next = isList ? (has(v) ? chosen.filter(function (c) { return c !== v; }) : chosen.concat(v)) : Object.assign({}, chosen);
-      if (max && !has(v) && chosen.length >= max) { toast('Up to ' + max + '. Untick one first.'); return true; }
+      if (max && !has(v) && chosen.length >= max) { toast(msT('Up to {n}. Untick one first.', { n: max })); return true; }
       if (!isList) next[v] = !has(v);
       setPref(key, next);
       pickMany(title, options, key, v, max);
@@ -1496,14 +1503,16 @@
     var labels = options.filter(function (o) { return Array.isArray(chosen) ? chosen.indexOf(o[0]) >= 0 : chosen[o[0]]; }).map(function (o) { return o[1]; });
     return labels.length ? labels.join(', ') : none;
   }
+  /** A copy of [value, label] options with the labels (marked with msK; a third entry fills their placeholders) in the language of the UI. */
+  function translated(options) { return options.map(function (o) { return [o[0], msT(o[1], o[2])]; }); }
   function pick(title, options, current, set) {
     openMenu(title, options.map(function (o) { return { label: o[1], value: o[0], on: o[0] === current }; }), set);
   }
   // ---- Settings > Content: per page (and for the stream addons) what is shown and in which order ----
 
-  var CONTENT_TABS = [['board', 'Board'], ['discover', 'Discover'], ['search', 'Search'], ['streams', 'Streams']], contentTab = 'board';
-  var CONTENT_EMPTY = { board: 'None of your addons has catalogs for the Board', discover: 'None of your addons has catalogs for Discover',
-    search: 'None of your addons supports search', streams: 'None of your addons provides streams' };
+  var CONTENT_TABS = [['board', msK('Board')], ['discover', msK('Discover')], ['search', msK('Search')], ['streams', msK('Streams')]], contentTab = 'board';
+  var CONTENT_EMPTY = { board: msK('None of your addons has catalogs for the Board'), discover: msK('None of your addons has catalogs for Discover'),
+    search: msK('None of your addons supports search'), streams: msK('None of your addons provides streams') };
   /** What a tab lists, from the installed addons, as arranged: [{ item: { key, label, hint }, key, hidden }]. */
   function contentEntries(tab) {
     var list = [];
@@ -1513,7 +1522,7 @@
         return;
       }
       (a.manifest.catalogs || []).filter(function (c) { return L.showsOn(tab, c); }).forEach(function (c) {
-        list.push({ key: L.catalogKey(a.transportUrl, c.type, c.id), label: (c.name || c.id) + ' · ' + cap(c.type), hint: a.manifest.name });
+        list.push({ key: L.catalogKey(a.transportUrl, c.type, c.id), label: catalogName(c, a) + ' · ' + typeName(c.type), hint: a.manifest.name });
       });
     });
     return L.arrange(list, function (e) { return e.key; }, content()[tab]);
@@ -1521,7 +1530,7 @@
   /** OK on an entry: show or hide it, move it up or down. The panel stays open; Back closes it. */
   function contentMenu(key, focusValue) {
     var rows = contentEntries(contentTab), keys = rows.map(function (r) { return r.key; }), row = rows[keys.indexOf(key)];
-    openMenu(row.item.label, [{ label: row.hidden ? 'Show' : 'Hide', value: 'toggle' }, { label: 'Move up', value: -1 }, { label: 'Move down', value: 1 }], function (v) {
+    openMenu(row.item.label, [{ label: row.hidden ? msT('Show') : msT('Hide'), value: 'toggle' }, { label: msT('Move up'), value: -1 }, { label: msT('Move down'), value: 1 }], function (v) {
       saveContent(v === 'toggle' ? L.toggleContent(content(), contentTab, key) : L.moveContent(content(), contentTab, keys, key, v));
       contentMenu(key, v);
       return true;
@@ -1539,52 +1548,52 @@
   function spotlightMenu() {
     var all = (S.board_catalogs && S.board_catalogs.catalogs) || [], picks = spotlightPicks();
     var requests = function (list) { return list.map(function (c) { return c.request; }); };
-    if (!all.length) return toast('The catalogs are still loading');
+    if (!all.length) return toast(msT('The catalogs are still loading'));
     spotlightShown = spotlightTicks();
-    openMenu('Spotlight catalogs', [{ heading: 'Tick up to 3 catalogs.' }].concat(all.map(function (c, i) {
-      return { label: c.name + ' · ' + cap(c.type) + ' · ' + c.addon.manifest.name, value: i, tick: c.selected !== null };
-    }), [{ label: 'Reset to default', value: 'reset' }]), function (v) {
+    openMenu(msT('Spotlight catalogs'), [{ heading: msT('Tick up to 3 catalogs.') }].concat(all.map(function (c, i) {
+      return { label: catalogName(c, c.addon) + ' · ' + typeName(c.type) + ' · ' + c.addon.manifest.name, value: i, tick: c.selected !== null };
+    }), [{ label: msT('Reset to default'), value: 'reset' }]), function (v) {
       var c = all[v];
       spotlightFocus = v;
       if (v === 'reset') updateSpotlight({ catalogs: [] });
       else if (c.selected === null && picks.length < 3) updateSpotlight({ catalogs: requests(picks.concat(c)) });
       else if (c.selected !== null && picks.length > 1) updateSpotlight({ catalogs: requests(picks.filter(function (p) { return p !== c; })) });
-      else toast(c.selected === null ? 'Up to 3 catalogs. Untick one first.' : 'At least one catalog stays ticked');
+      else toast(c.selected === null ? msT('Up to 3 catalogs. Untick one first.') : msT('At least one catalog stays ticked'));
       return true;
     }, spotlightFocus, function () { spotlightShown = null; spotlightFocus = undefined; });
   }
 
   // The groups and order of the desktop settings; a string starts a group.
-  var CATEGORIES = ['MyStremio', ['quick', 'Quick Settings', 'sliders'], ['content', 'Content', 'list'], ['plugins', 'Plugins', 'puzzle'], ['extras', 'Extras', 'sparkle'],
-    'Preferences', ['interface', 'Interface', 'layout'], ['player', 'Player', 'film'],
-    'This device', ['server', 'Streaming server', 'server'], 'Account and help', ['account', 'Account', 'user'], ['help', 'Help', 'help']];
-  var SIZES = [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']];
-  var SAVER = [[0, 'Off'], [2, '2 min'], [5, '5 min'], [10, '10 min'], [15, '15 min']];
+  var CATEGORIES = ['MyStremio', ['quick', msK('Quick Settings'), 'sliders'], ['content', msK('Content'), 'list'], ['plugins', msK('Plugins'), 'puzzle'], ['extras', msK('Extras'), 'sparkle'],
+    msK('Preferences'), ['interface', msK('Interface'), 'layout'], ['player', msK('Player'), 'film'],
+    msK('This device'), ['server', msK('Streaming server'), 'server'], msK('Account and help'), ['account', msK('Account'), 'user'], ['help', msK('Help'), 'help']];
+  var SIZES = [['s', msK('Small')], ['m', msK('Medium')], ['l', msK('Large')]];
+  var SAVER = [[0, msK('Off')], [2, '2 min'], [5, '5 min'], [10, '10 min'], [15, '15 min']];
   // When "Who's watching?" comes back (Profiles.LOCK_TIMEOUTS: 0 = once per start, null = never, else milliseconds without input).
   var LOCKS = Profiles.LOCK_TIMEOUTS.map(function (t) {
     var min = t / 60000;
-    return [t, t === null ? 'Never' : !t ? 'Every start' : min < 60 ? 'After ' + min + ' minutes' : min === 60 ? 'After 1 hour' : 'After 1 day'];
+    return [t, t === null ? msK('Never') : !t ? msK('Every start') : min < 60 ? msK('After {n} minutes') : min === 60 ? msK('After 1 hour') : msK('After 1 day'), { n: min }];
   });
   // Only colours the TV's own subtitle renderer (tracks of the file) can draw too: it has no cyan.
-  var COLOURS = [['#FFFFFFFF', 'White'], ['#FFFF00FF', 'Yellow'], ['#00FF00FF', 'Green']];
-  var SEGMENTS = [['intro', 'Intro'], ['recap', 'Recap'], ['credits', 'Credits'], ['preview', 'Preview']];
+  var COLOURS = [['#FFFFFFFF', msK('White')], ['#FFFF00FF', msK('Yellow')], ['#00FF00FF', msK('Green')]];
+  var SEGMENTS = [['intro', msK('Intro')], ['recap', msK('Recap')], ['credits', msK('Credits')], ['preview', msK('Preview')]];
   // [pref, name as on the other platforms, what it does on the TV]
   var PLUGINS = [
-    ['metaPanel', 'Meta Hover Panel', 'Rating, tags, plot and cast of the title under the focus on the board.'],
-    ['covers', 'Enhanced Covers', 'Continue watching as wide backdrops with the title logo.'],
-    ['skipIntro', 'Skip Intro', 'Skip intro, recap, credits and preview (IntroDB, TheIntroDB, AniSkip); Submit timestamp in the player.', [['introdb', 'Use IntroDB'], ['theintrodb', 'Use TheIntroDB'], ['aniskip', 'Use AniSkip']]],
-    ['seekButtons', 'Seek Buttons', 'Jump back and forward buttons in the player bar.', []],
-    ['picture', 'Dim', 'Darken the picture from the player bar.'],
-    ['castOverlay', 'Cast Overlay', 'Who plays whom, with photos from TMDB, from the player bar (needs the TMDB key).'],
-    ['streamUi', 'Stream UI', 'How the title page lists streams; off: one plain list under addon names.', [['groupByAddon', 'Group streams by addon'], ['mergeDebrid', 'Merge Debrid Search addons']]],
+    ['metaPanel', msK('Meta Hover Panel'), msK('Rating, tags, plot and cast of the title under the focus on the board.')],
+    ['covers', msK('Enhanced Covers'), msK('Continue watching as wide backdrops with the title logo.')],
+    ['skipIntro', msK('Skip Intro'), msK('Skip intro, recap, credits and preview (IntroDB, TheIntroDB, AniSkip); Submit timestamp in the player.'), [['introdb', msK('Use IntroDB')], ['theintrodb', msK('Use TheIntroDB')], ['aniskip', msK('Use AniSkip')]]],
+    ['seekButtons', msK('Seek Buttons'), msK('Jump back and forward buttons in the player bar.'), []],
+    ['picture', msK('Dim'), msK('Darken the picture from the player bar.')],
+    ['castOverlay', msK('Cast Overlay'), msK('Who plays whom, with photos from TMDB, from the player bar (needs the TMDB key).')],
+    ['streamUi', msK('Stream UI'), msK('How the title page lists streams; off: one plain list under addon names.'), [['groupByAddon', msK('Group streams by addon')], ['mergeDebrid', msK('Merge Debrid Search addons')]]],
   ];
   /** A plugin's own settings (the gear beside it): the side panel with its switches. */
   function pluginMenu(p, focusValue) {
     var o = pref('options');
     var delays = [0, 3, 5, 10, 15], delay = pref('autoskipDelay');
-    var list = p[3].map(function (x) { return { label: x[1], value: x[0], tick: o[x[0]] !== false }; });
-    if (p[0] === 'skipIntro') list.push({ label: 'AutoSkip delay: ' + (delay ? delay + ' s' : 'none') + '  (OK changes)', value: 'delay' });
-    openMenu(p[1], list, function (v) {
+    var list = p[3].map(function (x) { return { label: msT(x[1]), value: x[0], tick: o[x[0]] !== false }; });
+    if (p[0] === 'skipIntro') list.push({ label: msT('AutoSkip delay: {delay}  (OK changes)', { delay: delay ? delay + ' s' : msT('none') }), value: 'delay' });
+    openMenu(msT(p[1]), list, function (v) {
       var next = Object.assign({}, o);
       next[v] = o[v] === false;
       if (v === 'delay') setPref('autoskipDelay', delays[(delays.indexOf(delay) + 1) % delays.length]); else setPref('options', next);
@@ -1592,14 +1601,14 @@
       return true;
     }, focusValue);
   }
-  var LANGUAGES = Object.keys(L.LANG_NAMES).map(function (code) { return [code, L.LANG_NAMES[code]]; });
+  var LANGUAGES = Object.keys(L.LANG_NAMES).map(function (code) { return [code, L.NATIVE_NAMES[code]]; });
   var RESOLUTIONS = L.RESOLUTIONS.map(function (r) { return [r.id, r.label]; }), QUALITIES = L.QUALITIES.map(function (q) { return [q.id, q.label]; });
   // [service, name, what the key is used for on the TV, where to get it]
   var API_KEYS = [
-    ['tmdb', 'TMDB', 'Photos of cast and crew, TMDB genres and More like this on the title page (as on Windows), the TMDB score; lets TheIntroDB take timestamps for titles it does not know yet.', 'themoviedb.org > Settings > API: the short "API Key".'],
-    ['mdblist', 'MDBList', 'Ratings from IMDb, Rotten Tomatoes, Metacritic, Trakt and Letterboxd.', 'mdblist.com > Preferences > API Access.'],
-    ['theintrodb', 'TheIntroDB', 'Submit timestamps to TheIntroDB from the player.', 'theintrodb.org > Docs/API: the full key (theintrodb:user_…:…).'],
-    ['introdb', 'IntroDB', 'Submit timestamps to IntroDB from the player.', 'introdb.app > Account: the key starting with idb_.'],
+    ['tmdb', 'TMDB', msK('Photos of cast and crew, TMDB genres and More like this on the title page (as on Windows), the TMDB score; lets TheIntroDB take timestamps for titles it does not know yet.'), msK('themoviedb.org > Settings > API: the short "API Key".')],
+    ['mdblist', 'MDBList', msK('Ratings from IMDb, Rotten Tomatoes, Metacritic, Trakt and Letterboxd.'), msK('mdblist.com > Preferences > API Access.')],
+    ['theintrodb', 'TheIntroDB', msK('Submit timestamps to TheIntroDB from the player.'), msK('theintrodb.org > Docs/API: the full key (theintrodb:user_…:…).')],
+    ['introdb', 'IntroDB', msK('Submit timestamps to IntroDB from the player.'), msK('introdb.app > Account: the key starting with idb_.')],
   ];
   VIEWS.settings = {
     models: ['board_catalogs'],
@@ -1608,80 +1617,82 @@
     render: function () {
       var s = settings(), a = auth(), keys = pref('keys'), right;
       var label = function (options, value) { var o = options.filter(function (x) { return x[0] === value; })[0]; return o ? o[1] : '—'; };
-      var languages = function (codes) { return codes.length ? codes.map(L.langName).join(', ') : 'None'; };
+      var languages = function (codes) { return codes.length ? codes.map(L.langName).join(', ') : msT('None'); };
       if (settingsCat === 'quick') {
-        right = group('Languages', line('audio-language', 'audio-language', 'Audio', 'Chosen by itself when a stream has it.', L.langName(s.audioLanguage)) +
-          line('subtitles-language', 'subtitles-language', 'Subtitles', 'Switched on by themselves; Off for none.', s.subtitlesLanguage ? L.langName(s.subtitlesLanguage) : 'Off') +
-          line('fav-audio', 'fav-audio', 'Favourite audio languages', 'Up to 6. Offered first above; used when a stream lacks the chosen one.', languages(pref('favAudio'))) +
-          line('fav-subs', 'fav-subs', 'Favourite subtitle languages', 'Up to 6', languages(pref('favSubs')))) +
-          group('Quick play', line('qp-resolution', 'qp-resolution', 'Resolution', 'Watch Now takes a stream in one of these; none ticked: the highest there is.', ticked(RESOLUTIONS, 'qpResolution', 'Any')) +
-          line('qp-quality', 'qp-quality', 'Quality', 'The release quality Watch Now prefers; none ticked: any.', ticked(QUALITIES, 'qpQuality', 'Any'))) +
-          group('Autoskip', line('autoskip', 'autoskip', 'Autoskip', pref('skipIntro') ? 'What the player skips without asking.' : 'Needs the Skip Intro plugin.', ticked(SEGMENTS, 'autoskip', 'Off')));
+        right = group(msT('Languages'), line('audio-language', 'audio-language', msT('Audio'), msT('Chosen by itself when a stream has it.'), L.langName(s.audioLanguage)) +
+          line('subtitles-language', 'subtitles-language', msT('Subtitles'), msT('Switched on by themselves; Off for none.'), s.subtitlesLanguage ? L.langName(s.subtitlesLanguage) : msT('Off')) +
+          line('fav-audio', 'fav-audio', msT('Favourite audio languages'), msT('Up to 6. Offered first above; used when a stream lacks the chosen one.'), languages(pref('favAudio'))) +
+          line('fav-subs', 'fav-subs', msT('Favourite subtitle languages'), msT('Up to 6'), languages(pref('favSubs')))) +
+          group(msT('Quick play'), line('qp-resolution', 'qp-resolution', msT('Resolution'), msT('Watch Now takes a stream in one of these; none ticked: the highest there is.'), ticked(RESOLUTIONS, 'qpResolution', msT('Any'))) +
+          line('qp-quality', 'qp-quality', msT('Quality'), msT('The release quality Watch Now prefers; none ticked: any.'), ticked(QUALITIES, 'qpQuality', msT('Any')))) +
+          group(msT('Autoskip'), line('autoskip', 'autoskip', msT('Autoskip'), pref('skipIntro') ? msT('What the player skips without asking.') : msT('Needs the Skip Intro plugin.'), ticked(translated(SEGMENTS), 'autoskip', msT('Off'))));
       } else if (settingsCat === 'content') {
         var entries = contentEntries(contentTab);
         right = '<div class="chips" data-row>' + CONTENT_TABS.map(function (t) {
-          return '<button class="chip' + (t[0] === contentTab ? ' on' : '') + '" data-act="content-tab" data-v="' + t[0] + '" data-k="tab:' + t[0] + '">' + t[1] + '</button>';
+          return '<button class="chip' + (t[0] === contentTab ? ' on' : '') + '" data-act="content-tab" data-v="' + t[0] + '" data-k="tab:' + t[0] + '">' + msT(t[1]) + '</button>';
         }).join('') + '</div>' + (entries.length ? group('', entries.map(function (r) {
-          return line('content', 'content:' + r.key, esc(r.item.label), r.item.hint, r.hidden ? 'Hidden' : '', ' data-v="' + esc(r.key) + '"' + (r.hidden ? ' data-off' : ''));
-        }).join('')) + '<p class="hint">OK on an entry shows or hides it, or moves it up or down.</p>' : '<p class="hint">' + CONTENT_EMPTY[contentTab] + '</p>');
+          return line('content', 'content:' + r.key, esc(r.item.label), r.item.hint, r.hidden ? msT('Hidden') : '', ' data-v="' + esc(r.key) + '"' + (r.hidden ? ' data-off' : ''));
+        }).join('')) + '<p class="hint">' + esc(msT('OK on an entry shows or hides it, or moves it up or down.')) + '</p>' : '<p class="hint">' + msT(CONTENT_EMPTY[contentTab]) + '</p>');
       } else if (settingsCat === 'plugins') {
-        right = group('API keys', API_KEYS.map(function (k) {
-          return line('key', 'key:' + k[0], k[1], k[2], keys[k[0]] ? '•••• ' + keys[k[0]].slice(-4) : 'Not set', ' data-v="' + k[0] + '"');
-        }).join('')) + '<p class="hint">The keys stay on this TV. A USB or Bluetooth keyboard makes typing them easier.</p>' +
-          group('Plugins', PLUGINS.map(function (p) {
-            var row = line('plugin', 'plugin:' + p[0], p[1], p[2], !!pref(p[0]), ' data-v="' + p[0] + '"');
+        right = group(msT('API keys'), API_KEYS.map(function (k) {
+          return line('key', 'key:' + k[0], k[1], msT(k[2]), keys[k[0]] ? '•••• ' + keys[k[0]].slice(-4) : msT('Not set'), ' data-v="' + k[0] + '"');
+        }).join('')) + '<p class="hint">' + esc(msT('The keys stay on this TV. A USB or Bluetooth keyboard makes typing them easier.')) + '</p>' +
+          group(msT('Plugins'), PLUGINS.map(function (p) {
+            var row = line('plugin', 'plugin:' + p[0], msT(p[1]), msT(p[2]), !!pref(p[0]), ' data-v="' + p[0] + '"');
             // OK on the line switches the plugin; the gear beside it opens the plugin's own settings.
-            return p[3] ? '<div class="withgear" data-row>' + row + '<button class="gear" data-act="plugin-settings" data-v="' + p[0] + '" data-k="gear:' + p[0] + '" aria-label="Settings of ' + p[1] + '">' + ico('gear') + '</button></div>' : row;
+            return p[3] ? '<div class="withgear" data-row>' + row + '<button class="gear" data-act="plugin-settings" data-v="' + p[0] + '" data-k="gear:' + p[0] + '" aria-label="' + msT('Settings of {name}', { name: msT(p[1]) }) + '">' + ico('gear') + '</button></div>' : row;
           }).join(''));
       } else if (settingsCat === 'extras') {
-        right = group('', line('screensaver', 'screensaver', 'Screensaver', 'Titles from the board, after this time without input.', label(SAVER, pref('screensaver')))) +
-          '<p class="hint">It also starts while a video is paused, so a still picture does not stay on the screen.</p>';
+        right = group('', line('screensaver', 'screensaver', msT('Screensaver'), msT('Titles from the board, after this time without input.'), label(translated(SAVER), pref('screensaver')))) +
+          '<p class="hint">' + esc(msT('It also starts while a video is paused, so a still picture does not stay on the screen.')) + '</p>';
       } else if (settingsCat === 'interface') {
         var spot = s.boardSpotlight || {}, picks = spotlightPicks();
-        right = group('Board', line('spotlight', 'spotlight', 'Show Spotlight', 'Featured titles on top of the board, with Watch Now, More Info and Library.', !!spot.enabled) +
-          line('spotlight-catalogs', 'spotlight-catalogs', 'Spotlight catalogs', 'Up to 3 catalogs the Spotlight takes its titles from.',
-            (spot.catalogs || []).length && picks.length ? picks.map(function (c) { return c.name + ' · ' + cap(c.type); }).join(', ') : 'Default') +
-          line('spotlight-rows', 'spotlight-rows', 'Show catalog rows', 'Keep the rows of the Spotlight catalogs on the board.', spot.showCatalogRows !== false)) +
-          group('Posters', line('posters', 'posters', 'Poster size', '', label(SIZES, pref('posters'))));
+        right = group(msT('Languages'), line('ui-language', 'ui-language', msS('SETTINGS_UI_LANGUAGE', msT('Interface language')), msT('Also changes Stremio on your other devices.'), label(MsI18n.languages(), MsI18n.code(s.interfaceLanguage)))) +
+          group(msT('Board'), line('spotlight', 'spotlight', msT('Show Spotlight'), msT('Featured titles on top of the board, with Watch Now, More Info and Library.'), !!spot.enabled) +
+          line('spotlight-catalogs', 'spotlight-catalogs', msT('Spotlight catalogs'), msT('Up to 3 catalogs the Spotlight takes its titles from.'),
+            (spot.catalogs || []).length && picks.length ? picks.map(function (c) { return catalogName(c, c.addon) + ' · ' + typeName(c.type); }).join(', ') : msT('Default')) +
+          line('spotlight-rows', 'spotlight-rows', msT('Show catalog rows'), msT('Keep the rows of the Spotlight catalogs on the board.'), spot.showCatalogRows !== false)) +
+          group(msT('Posters'), line('posters', 'posters', msT('Poster size'), '', label(translated(SIZES), pref('posters'))));
         // The core has answered a tick in the open catalog panel: draw it again with the new ticks.
         if (spotlightShown !== null && spotlightShown !== spotlightTicks()) spotlightMenu();
       } else if (settingsCat === 'player') {
-        right = group('Subtitles', line('subtitles-size', 'subtitles-size', 'Size', '', (s.subtitlesSize || 100) + ' %') +
-          line('subtitles-colour', 'subtitles-colour', 'Colour', '', label(COLOURS, String(s.subtitlesTextColor).toUpperCase())) +
-          line('subtitles-background', 'subtitles-background', 'Background', 'A dark box behind the text.', !/00$/.test(String(s.subtitlesBackgroundColor))) +
-          line('subtitles-bold', 'subtitles-bold', 'Bold subtitles', 'Subtitles from addons only.', !!s.subtitlesBold)) +
-          group('Playback', line('seek', 'seek', 'Seek step', 'How far left and right jump in the player.', (s.seekTimeDuration || 10000) / 1000 + ' s') +
-          line('binge', 'binge', 'Next episode', 'Play the next episode when one ends.', !!s.bingeWatching));
+        right = group(msT('Subtitles'), line('subtitles-size', 'subtitles-size', msT('Size'), '', (s.subtitlesSize || 100) + ' %') +
+          line('subtitles-colour', 'subtitles-colour', msT('Colour'), '', label(translated(COLOURS), String(s.subtitlesTextColor).toUpperCase())) +
+          line('subtitles-background', 'subtitles-background', msT('Background'), msT('A dark box behind the text.'), !/00$/.test(String(s.subtitlesBackgroundColor))) +
+          line('subtitles-bold', 'subtitles-bold', msT('Bold subtitles'), msT('Subtitles from addons only.'), !!s.subtitlesBold)) +
+          group(msT('Playback'), line('seek', 'seek', msT('Seek step'), msT('How far left and right jump in the player.'), (s.seekTimeDuration || 10000) / 1000 + ' s') +
+          line('binge', 'binge', msT('Next episode'), msT('Play the next episode when one ends.'), !!s.bingeWatching));
       } else if (settingsCat === 'server') {
-        right = group('', line('server', 'server', 'Address', 'Torrent streams need a Stremio streaming server, for example a PC running MyStremio.', s.streamingServerUrl) +
-          info('Status', hasServer() ? 'Connected' : 'Not connected'));
+        right = group('', line('server', 'server', msT('Address'), msT('Torrent streams need a Stremio streaming server, for example a PC running MyStremio.'), s.streamingServerUrl) +
+          info(msT('Status'), hasServer() ? msT('Connected') : msT('Not connected')));
       } else if (settingsCat === 'account') {
-        right = group('', a ? line('logout', 'logout', esc(a.user.email), 'Addons, library and watch progress are synced with this account.', 'Log out')
-          : line('phone', 'phone', 'Log in with your phone', 'Scan a code or enter it at link.stremio.com. No typing on the TV.') +
-            line('email', 'email', 'Log in with e-mail and password'));
+        right = group('', a ? line('logout', 'logout', esc(a.user.email), msT('Addons, library and watch progress are synced with this account.'), msT('Log out'))
+          : line('phone', 'phone', msT('Log in with your phone'), msT('Scan a code or enter it at link.stremio.com. No typing on the TV.')) +
+            line('email', 'email', msT('Log in with e-mail and password')));
         var me = Profiles.current(a), all = Profiles.list(), many = all.length > 1, most = Profiles.max();
         if (me) {
-          var rows = (many ? line('switch-profile', 'switch-profile', 'Switch profile', '', me.name) : '') +
-            (many || me.hasPin ? line('profile-lock', 'profile-lock', 'Profile lock', 'When this TV asks who\'s watching.', label(LOCKS, Profiles.lockTimeout())) : '');
+          var rows = (many ? line('switch-profile', 'switch-profile', msT('Switch profile'), '', me.name) : '') +
+            (many || me.hasPin ? line('profile-lock', 'profile-lock', msT('Profile lock'), msT('When this TV asks who\'s watching.'), label(translated(LOCKS), Profiles.lockTimeout())) : '');
           // Manage profiles, as on Windows: a row per profile (OK opens its settings), then Add profile while there is room.
           var manage = all.map(function (p) {
-            return line('profile', 'profile:' + p.id, esc(p.name), [p.isAdmin && 'Admin', p.hasPin && 'PIN', p.selected && 'Watching now'].filter(Boolean).join(' · '), 'Edit', ' data-v="' + esc(p.id) + '"');
-          }).join('') + (all.length < most ? line('profile-add', 'profile-add', 'Add profile', 'Up to ' + most + ' profiles on this account.') : '');
-          right += (rows ? group('Profiles', rows) : '') + group('Manage profiles', manage) +
-            (all.length < most ? '' : '<p class="hint">You have reached your limit of ' + most + (most === 1 ? ' profile.' : ' profiles. Delete one to add another.') + '</p>');
+            return line('profile', 'profile:' + p.id, esc(p.name), [p.isAdmin && msT('Admin'), p.hasPin && msT('PIN'), p.selected && msT('Watching now')].filter(Boolean).join(' · '), msT('Edit'), ' data-v="' + esc(p.id) + '"');
+          }).join('') + (all.length < most ? line('profile-add', 'profile-add', msT('Add profile'), msT('Up to {n} profiles on this account.', { n: most })) : '');
+          right += (rows ? group(msT('Profiles'), rows) : '') + group(msT('Manage profiles'), manage) +
+            (all.length < most ? '' : '<p class="hint">' + (most === 1 ? msT('You have reached your limit of {n} profile.', { n: most }) : msT('You have reached your limit of {n} profiles. Delete one to add another.', { n: most })) + '</p>');
         }
       } else {
         var tv = N.tv, silent = L.audioCaps(tv.edidType).undecodable;
-        right = group('About', info('Version', 'MyStremio for webOS ' + C.version) + info('MyStremio on GitHub', 'github.com/xAlphiiJr/MyStremio')) +
-          '<p class="hint">An independent community project, not affiliated with Stremio.</p>' +
-          group('This TV', info('Model', tv.model || 'Unknown') + info('webOS SDK', tv.sdk || 'Unknown') + info('Browser engine', tv.chrome ? 'Chrome ' + tv.chrome : 'Unknown') +
-            info('UHD', tv.uhd === null ? 'Unknown' : tv.uhd ? 'Yes' : 'No') +
-            info('Audio this TV cannot decode', !tv.edidType ? 'Unknown' : silent.length ? silent.join(', ').toUpperCase() : 'None'));
+        msK('MyStremio for Android TV {version}'); msK('System'); // what the Android TV build puts in place of the webOS lines below
+        right = group(msT('About'), info(msT('Version'), msT('MyStremio for webOS {version}', { version: C.version })) + info(msT('MyStremio on GitHub'), 'github.com/xAlphiiJr/MyStremio')) +
+          '<p class="hint">' + esc(msT('An independent community project, not affiliated with Stremio.')) + '</p>' +
+          group(msT('This TV'), info(msT('Model'), tv.model || msT('Unknown')) + info('webOS SDK', tv.sdk || msT('Unknown')) + info(msT('Browser engine'), tv.chrome ? 'Chrome ' + tv.chrome : msT('Unknown')) +
+            info('UHD', tv.uhd === null ? msT('Unknown') : tv.uhd ? msT('Yes') : msT('No')) +
+            info(msT('Audio this TV cannot decode'), !tv.edidType ? msT('Unknown') : silent.length ? silent.join(', ').toUpperCase() : msT('None')));
       }
-      var title = CATEGORIES.filter(function (c) { return c[0] === settingsCat; })[0][1];
+      var title = msT(CATEGORIES.filter(function (c) { return c[0] === settingsCat; })[0][1]);
       setPage('<div class="panes"><div class="cats scroll">' + CATEGORIES.map(function (c) {
-        return typeof c === 'string' ? '<p>' + c + '</p>'
-          : '<button class="chip' + (c[0] === settingsCat ? ' on' : '') + '" data-act="cat" data-v="' + c[0] + '" data-k="cat:' + c[0] + '">' + ico(c[2]) + c[1] + '</button>';
+        return typeof c === 'string' ? '<p>' + msT(c) + '</p>'
+          : '<button class="chip' + (c[0] === settingsCat ? ' on' : '') + '" data-act="cat" data-v="' + c[0] + '" data-k="cat:' + c[0] + '">' + ico(c[2]) + msT(c[1]) + '</button>';
       }).join('') + '</div><div class="options scroll"><h1>' + title + '</h1>' + right + '</div></div>');
     },
     act: function (act, el) {
@@ -1692,20 +1703,20 @@
       else if (act === 'switch-profile') switchProfile();
       else if (act === 'profile') profileMenu(v);
       else if (act === 'profile-add') addProfile();
-      else if (act === 'profile-lock') pick('Profile lock', LOCKS, Profiles.lockTimeout(), function (t) { Profiles.setTimeoutChoice(t); schedule(); });
-      else if (act === 'screensaver') pick('Screensaver', SAVER, pref('screensaver'), function (x) { setPref('screensaver', x); });
+      else if (act === 'profile-lock') pick(msT('Profile lock'), translated(LOCKS), Profiles.lockTimeout(), function (t) { Profiles.setTimeoutChoice(t); schedule(); });
+      else if (act === 'screensaver') pick(msT('Screensaver'), translated(SAVER), pref('screensaver'), function (x) { setPref('screensaver', x); });
       else if (act === 'plugin') setPref(v, !pref(v));
-      else if (act === 'plugin-settings' && v === 'seekButtons') pick('Seek Buttons: jump', [5, 10, 15, 30].map(function (n) { return [n * 1000, n + ' s']; }), s.seekTimeDuration, function (n) { updateSettings({ seekTimeDuration: n }); });
+      else if (act === 'plugin-settings' && v === 'seekButtons') pick(msT('Seek Buttons: jump'), [5, 10, 15, 30].map(function (n) { return [n * 1000, n + ' s']; }), s.seekTimeDuration, function (n) { updateSettings({ seekTimeDuration: n }); });
       else if (act === 'plugin-settings') pluginMenu(PLUGINS.filter(function (p) { return p[0] === v; })[0]);
-      else if (act === 'autoskip') pickMany('Autoskip', SEGMENTS, 'autoskip');
-      else if (act === 'qp-resolution') pickMany('Quick play resolution', RESOLUTIONS, 'qpResolution');
-      else if (act === 'qp-quality') pickMany('Quick play quality', QUALITIES, 'qpQuality');
+      else if (act === 'autoskip') pickMany(msT('Autoskip'), translated(SEGMENTS), 'autoskip');
+      else if (act === 'qp-resolution') pickMany(msT('Quick play resolution'), RESOLUTIONS, 'qpResolution');
+      else if (act === 'qp-quality') pickMany(msT('Quick play quality'), QUALITIES, 'qpQuality');
       else if (act === 'key') {
         var info = API_KEYS.filter(function (k) { return k[0] === v; })[0], saved = pref('keys');
-        openDialog('<h3>' + info[1] + ' key</h3><p class="dim">' + esc(info[2]) + '<br>' + esc(info[3]) + '</p>' + field('key', 'Key', saved[v]) +
-          '<div class="btns" data-row><button class="btn main" data-act="save">Save</button>' + (saved[v] ? '<button class="btn" data-act="remove">Remove</button>' : '') + '<button class="btn" data-act="cancel">Cancel</button></div>', function (name) {
+        openDialog('<h3>' + msT('{service} key', { service: info[1] }) + '</h3><p class="dim">' + esc(msT(info[2])) + '<br>' + esc(msT(info[3])) + '</p>' + field('key', msT('Key'), saved[v]) +
+          '<div class="btns" data-row><button class="btn main" data-act="save">' + esc(msT('Save')) + '</button>' + (saved[v] ? '<button class="btn" data-act="remove">' + esc(msT('Remove')) + '</button>' : '') + '<button class="btn" data-act="cancel">' + esc(msT('Cancel')) + '</button></div>', function (name) {
           var value = fieldValue('key').replace(/\s+/g, ''), next = Object.assign({}, saved);
-          if (name === 'save' && !value) return toast('Enter the key');
+          if (name === 'save' && !value) return toast(msT('Enter the key'));
           if (name === 'save') next[v] = value; else if (name === 'remove') delete next[v];
           if (name !== 'cancel') setPref('keys', next);
           closeDialog();
@@ -1713,26 +1724,27 @@
       }
       else if (act === 'content-tab') { contentTab = v; schedule(); }
       else if (act === 'content') contentMenu(v);
+      else if (act === 'ui-language') pick(msS('SETTINGS_UI_LANGUAGE', msT('Interface language')), MsI18n.languages(), MsI18n.code(settings().interfaceLanguage), function (v) { updateSettings({ interfaceLanguage: v }); });
       else if (act === 'spotlight') { var on = !heroOn(); setPref('hero', on); updateSpotlight({ enabled: on }); }
       else if (act === 'spotlight-catalogs') spotlightMenu();
       else if (act === 'spotlight-rows') updateSpotlight({ showCatalogRows: (s.boardSpotlight || {}).showCatalogRows === false });
       else if (act === 'subtitles-bold') updateSettings({ subtitlesBold: !s.subtitlesBold });
-      else if (act === 'posters') pick('Poster size', SIZES, pref('posters'), function (x) { setPref('posters', x); });
-      else if (act === 'audio-language') pickLanguage('Audio', 'audioLanguage', false, pref('favAudio'));
-      else if (act === 'subtitles-language') pickLanguage('Subtitles', 'subtitlesLanguage', true, pref('favSubs'));
-      else if (act === 'fav-audio') pickMany('Favourite audio languages', LANGUAGES, 'favAudio', undefined, 6);
-      else if (act === 'fav-subs') pickMany('Favourite subtitle languages', LANGUAGES, 'favSubs', undefined, 6);
-      else if (act === 'subtitles-size') pick('Subtitles size', [50, 75, 100, 125, 150, 175, 200].map(function (n) { return [n, n + ' %']; }), s.subtitlesSize, function (n) { updateSettings({ subtitlesSize: n }); });
-      else if (act === 'subtitles-colour') pick('Subtitles colour', COLOURS, String(s.subtitlesTextColor).toUpperCase(), function (c) { updateSettings({ subtitlesTextColor: c }); });
+      else if (act === 'posters') pick(msT('Poster size'), translated(SIZES), pref('posters'), function (x) { setPref('posters', x); });
+      else if (act === 'audio-language') pickLanguage(msT('Audio'), 'audioLanguage', false, pref('favAudio'));
+      else if (act === 'subtitles-language') pickLanguage(msT('Subtitles'), 'subtitlesLanguage', true, pref('favSubs'));
+      else if (act === 'fav-audio') pickMany(msT('Favourite audio languages'), LANGUAGES, 'favAudio', undefined, 6);
+      else if (act === 'fav-subs') pickMany(msT('Favourite subtitle languages'), LANGUAGES, 'favSubs', undefined, 6);
+      else if (act === 'subtitles-size') pick(msT('Subtitles size'), [50, 75, 100, 125, 150, 175, 200].map(function (n) { return [n, n + ' %']; }), s.subtitlesSize, function (n) { updateSettings({ subtitlesSize: n }); });
+      else if (act === 'subtitles-colour') pick(msT('Subtitles colour'), translated(COLOURS), String(s.subtitlesTextColor).toUpperCase(), function (c) { updateSettings({ subtitlesTextColor: c }); });
       else if (act === 'subtitles-background') updateSettings({ subtitlesBackgroundColor: /00$/.test(String(s.subtitlesBackgroundColor)) ? '#000000B3' : '#00000000' });
-      else if (act === 'seek') pick('Seek step', [5, 10, 15, 30].map(function (n) { return [n * 1000, n + ' s']; }), s.seekTimeDuration, function (n) { updateSettings({ seekTimeDuration: n }); });
+      else if (act === 'seek') pick(msT('Seek step'), [5, 10, 15, 30].map(function (n) { return [n * 1000, n + ' s']; }), s.seekTimeDuration, function (n) { updateSettings({ seekTimeDuration: n }); });
       else if (act === 'binge') updateSettings({ bingeWatching: !s.bingeWatching });
       else if (act === 'server') {
-        openDialog('<h3>Streaming server</h3>' + field('server', 'Address', s.streamingServerUrl) +
-          '<div class="btns" data-row><button class="btn main" data-act="save">Save</button><button class="btn" data-act="cancel">Cancel</button></div>', function (name) {
+        openDialog('<h3>' + esc(msT('Streaming server')) + '</h3>' + field('server', msT('Address'), s.streamingServerUrl) +
+          '<div class="btns" data-row><button class="btn main" data-act="save">' + esc(msT('Save')) + '</button><button class="btn" data-act="cancel">' + esc(msT('Cancel')) + '</button></div>', function (name) {
           var url = fieldValue('server');
           if (name === 'cancel') return closeDialog();
-          if (!/^https?:\/\/.+/.test(url)) return toast('The address must start with http:// or https://');
+          if (!/^https?:\/\/.+/.test(url)) return toast(msT('The address must start with http:// or https://'));
           updateSettings({ streamingServerUrl: url.replace(/\/?$/, '/') });
           closeDialog();
         });
@@ -1768,7 +1780,7 @@
     });
   }
   function fetchState(model) {
-    C.getState(model).then(function (state) { S[model] = state; if (model === 'ctx') askSpotlight(); if (model === 'meta_details') panelLoaded(); schedule(); });
+    C.getState(model).then(function (state) { S[model] = state; if (model === 'ctx') { askSpotlight(); MsI18n.use(settings().interfaceLanguage); } if (model === 'meta_details') panelLoaded(); schedule(); });
   }
 
   // Every history entry remembers the address under it (history.state.below), so Back can tell whether the
@@ -1857,8 +1869,8 @@
       var kind = el.getAttribute('data-kind');
       if (kind === 'play') return;
       e.preventDefault();
-      if (kind === 'server') toast('Torrent streams need a streaming server. Set one up under Settings.');
-      else if (!N.openUrl(el.getAttribute('data-url'))) toast('This stream opens a web page; that needs the TV browser');
+      if (kind === 'server') toast(msT('Torrent streams need a streaming server. Set one up under Settings.'));
+      else if (!N.openUrl(el.getAttribute('data-url'))) toast(msT('This stream opens a web page; that needs the TV browser'));
       return;
     }
     view.act(el.getAttribute('data-act'), el);
@@ -1974,14 +1986,14 @@
     if (ev.event === 'Error') {
       if (Profiles.onError(ev)) return; // a refused profile switch: the picker says why
       var err = a.error || {};
-      toast(err.message || ((a.source && a.source.event) || 'Something') + ' failed');
+      toast(err.message || msT('{what} failed', { what: (a.source && a.source.event) || msT('Something') }));
     } else if (ev.event === 'UserAuthenticated') {
       closeDialog();
       homeLoaded = false;
       C.getState('ctx').then(function (ctx) {
         S.ctx = ctx;
         var switched = Profiles.onAuthenticated(ctx);
-        toast(switched ? 'Switched to ' + Profiles.current().name : 'Logged in');
+        toast(switched ? msT('Switched to {name}', { name: Profiles.current().name }) : msT('Logged in'));
         if (switched) {
           // Another profile: its TV prefs, its addons, and the board as the start (as on Windows).
           applyPrefs();
@@ -1991,9 +2003,9 @@
         pull();
         schedule();
       });
-    } else if (ev.event === 'UserLoggedOut') { Profiles.onLoggedOut(); toast('Logged out'); homeLoaded = false; applyPrefs(); profilesLoaded(); } // a member's prefs and missing Addons tab end with its session
-    else if (ev.event === 'AddonInstalled') { toast('Addon installed'); homeLoaded = false; }
-    else if (ev.event === 'AddonUninstalled') { toast('Addon removed'); homeLoaded = false; }
+    } else if (ev.event === 'UserLoggedOut') { Profiles.onLoggedOut(); toast(msT('Logged out')); homeLoaded = false; applyPrefs(); profilesLoaded(); } // a member's prefs and missing Addons tab end with its session
+    else if (ev.event === 'AddonInstalled') { toast(msT('Addon installed')); homeLoaded = false; }
+    else if (ev.event === 'AddonUninstalled') { toast(msT('Addon removed')); homeLoaded = false; }
   });
   // Back from the TV's home screen or another app: bring the account's data up to date.
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { pull(); askWho(); } });
@@ -2020,18 +2032,21 @@
     if (!update || !$('dialog').hidden || !$('menu').hidden || P.active() || Profiles.isOpen() || Loader.active()) return;
     var v = update;
     update = null;
-    openDialog('<h3>MyStremio webOS ' + esc(v) + ' available</h3><p class="dim">Install it with the Homebrew Channel or ares-install.</p>' +
-      '<div class="btns" data-row><button class="btn main" data-act="ok">OK</button></div>', closeDialog, function () { Update.seen(v); });
+    openDialog('<h3>' + msT('MyStremio webOS {version} available', { version: esc(v) }) + '</h3><p class="dim">' + esc(msT('Install it with the Homebrew Channel or ares-install.')) + '</p>' +
+      '<div class="btns" data-row><button class="btn main" data-act="ok">' + esc(msT('OK')) + '</button></div>', closeDialog, function () { Update.seen(v); });
   }
   setInterval(offerUpdate, 30000);
   Update.check(C.version,function (v) { update = v; offerUpdate(); });
 
+  // Another interface language: every page is built again in it.
+  MsI18n.onChange(function () { pageHtml = null; homeInputs = null; schedule(); });
   applyPrefs();
   C.init().then(function () {
     return C.getState('ctx');
   }).then(function (ctx) {
     S.ctx = ctx;
     askSpotlight();
+    MsI18n.use(settings().interfaceLanguage);
     // From what the last start kept, before the network answers; then again with the account's current profiles.
     askWho();
     if (auth()) Profiles.refresh(auth().key).then(profilesLoaded);
@@ -2040,6 +2055,6 @@
     window.addEventListener('hashchange', go);
     go();
   }).catch(function (error) {
-    $('rows').innerHTML = '<div class="note">MyStremio could not start: ' + esc(error && error.message || error) + '</div>';
+    $('rows').innerHTML = '<div class="note">' + msT('MyStremio could not start: {error}', { error: esc(error && error.message || error) }) + '</div>';
   });
 })();

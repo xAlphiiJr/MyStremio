@@ -22,6 +22,7 @@
   const SETTING_USENET = 'enable_usenet_accordions';
   const SETTING_MERGE_DEBRID = 'enable_merge_debrid_search';
   const PLUGIN_ID = 'stream-ui';
+  const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
   function getSetting(key) {
     const a = api();
     return a ? a.getSetting(PLUGIN_ID, key) : Promise.resolve(null);
@@ -1064,14 +1065,14 @@ ${STREAMS_PANEL} [class^="groups-"] > section:not(:has(${STREAM_ROW}:not(.sui-hi
       const imdbSource = imdbStreams[0] ? 'imdb' : null;
       if (state.ratings && aggParsed.length) {
         panels.push(ratingPanelHTML({
-          title: 'Ratings',
+          title: msT('Ratings'),
           cards: aggParsed.map((r) => ratingCard(r, aggSource)).join(''),
           panelClass: 'sui-ratings-main',
         }));
       }
       if (state.imdb && imdbParsed.length) {
         panels.push(ratingPanelHTML({
-          titleStacked: ['Episode', 'Rating'],
+          titleStacked: [msT('Episode'), msT('Rating')],
           cards: imdbParsed.map((r) => ratingCard(r, imdbSource)).join(''),
           panelClass: 'sui-ratings-side',
         }));
@@ -1163,12 +1164,12 @@ ${STREAMS_PANEL} [class^="groups-"] > section:not(:has(${STREAM_ROW}:not(.sui-hi
       }
       m = line.match(/^episode\s*:\s*(\d+(?:\.\d+)?)(?:\s*\/\s*10)?/i);
       if (m) {
-        found.push({ key: 'episode', label: 'Episode', kind: 'score', value: parseFloat(m[1]).toFixed(1) });
+        found.push({ key: 'episode', label: msT('Episode'), kind: 'score', value: parseFloat(m[1]).toFixed(1) });
         continue;
       }
       m = line.match(/^series\s*:\s*(\d+(?:\.\d+)?)(?:\s*\/\s*10)?/i);
       if (m) {
-        found.push({ key: 'series', label: 'Serie', kind: 'score', value: parseFloat(m[1]).toFixed(1) });
+        found.push({ key: 'series', label: msT('Serie'), kind: 'score', value: parseFloat(m[1]).toFixed(1) });
         continue;
       }
       m = line.match(/^imdb\s*:\s*(\d+(?:\.\d+)?)(?:\s*\/\s*10)?/i);
@@ -1396,7 +1397,8 @@ ${STREAMS_PANEL} [class^="groups-"] > section:not(:has(${STREAM_ROW}:not(.sui-hi
 
     function messageRow(item) {
       const cls = item.hasStinger ? 'has-stinger' : item.noStinger ? 'no-stinger' : '';
-      return `<div class="sui-ac-message ${cls}">${esc(item.text)}</div>`;
+      const text = item.text === 'No information' ? msT('No information') : item.text === 'No Stingers Found' ? msT('No Stingers Found') : item.text;
+      return `<div class="sui-ac-message ${cls}">${esc(text)}</div>`;
     }
 
     function teardown(reset) {
@@ -1434,14 +1436,14 @@ ${STREAMS_PANEL} [class^="groups-"] > section:not(:has(${STREAM_ROW}:not(.sui-hi
       const root = document.createElement('div');
       root.id = ROOT;
       const sub = items.length === 1 && items[0].noStinger
-        ? 'No scenes after the credits'
+        ? msT('No scenes after the credits')
         : items.length === 1 && items[0].hasStinger
-          ? 'Scenes after the credits'
+          ? msT('Scenes after the credits')
           : items.length === 1
-            ? '1 note'
-            : `${items.length} notes`;
+            ? msT('1 note')
+            : msT('{count} notes', { count: items.length });
       root.innerHTML = `
-<div class="sui-panel-hdr"><div><div class="sui-panel-title">After credits</div><div class="sui-panel-sub">${esc(sub)}</div></div></div>
+<div class="sui-panel-hdr"><div><div class="sui-panel-title">${esc(msT('After credits'))}</div><div class="sui-panel-sub">${esc(sub)}</div></div></div>
 <div class="sui-ac-list">${items.map(messageRow).join('')}</div>`;
       box.insertBefore(root, getStreamsBoxTopAnchor(box));
       if (!obs) {
@@ -1632,7 +1634,7 @@ ${STREAMS_PANEL} [class^="groups-"] > section:not(:has(${STREAM_ROW}:not(.sui-hi
       const logo = src
         ? `<img class="sui-wh-logo" src="${src}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="sui-wh-logo-fb" style="display:none;background:${meta.color}">${esc(initial)}</span>`
         : `<span class="sui-wh-logo-fb" style="background:${meta.color}">${esc(initial)}</span>`;
-      return `<div class="sui-wh-row" data-sui-wh="${i}"><div class="sui-wh-logo-wrap">${logo}</div><div class="sui-wh-name">${esc(p.name)}</div><span class="sui-wh-badge ${b.cls}">${esc(b.label)}</span></div>`;
+      return `<div class="sui-wh-row" data-sui-wh="${i}"><div class="sui-wh-logo-wrap">${logo}</div><div class="sui-wh-name">${esc(p.name)}</div><span class="sui-wh-badge ${b.cls}">${esc(msT(b.label))}</span></div>`;
     }
 
     function teardown(reset) {
@@ -1672,8 +1674,8 @@ ${STREAMS_PANEL} [class^="groups-"] > section:not(:has(${STREAM_ROW}:not(.sui-hi
       root.innerHTML = `
 <div class="sui-watchhub-header">
   <div class="sui-watchhub-meta">
-    <div class="sui-panel-title">Available on</div>
-    <div class="sui-panel-sub">${providers.length} streaming service${providers.length === 1 ? '' : 's'}</div>
+    <div class="sui-panel-title">${esc(msT('Available on'))}</div>
+    <div class="sui-panel-sub">${providers.length === 1 ? esc(msT('1 streaming service')) : esc(msT('{count} streaming services', { count: providers.length }))}</div>
   </div>
 </div>
 <div class="sui-watchhub-body"><div class="sui-wh-list">${providers.map(row).join('')}</div></div>`;

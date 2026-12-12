@@ -74,7 +74,7 @@
     hideTimer = setTimeout(autoHide, 8000);
   }
   /**
-   * Paused or failed, the display stays; while playing it goes away by itself. A side panel (Cast, Submit timestamp)
+   * Paused (for a minute, see wake) or failed, the display stays; while playing it goes away by itself. A side panel (Cast, Submit timestamp)
    * keeps it up: it waits for the panel to close and then stays the full time again.
    */
   function autoHide() {
@@ -102,11 +102,10 @@
     if (name === 'subtitlesBackgroundColor') return /00$/.test(String(value)) ? 'rgba(0, 0, 0, 0)' : '#000000FF';
     return value;
   }
-  /** OLED: a paused picture keeps the display in one place, so after half a minute it steps back to 40 %. Any key brings it back. */
+  /** Paused, the display goes away after a minute (a still picture to look at, and no fixed bar on an OLED). Any key brings it back. */
   function wake() {
     clearTimeout(restTimer);
-    $('osd').classList.remove('rest');
-    if (opened && props.paused) restTimer = setTimeout(function () { if ($('menu').hidden) $('osd').classList.add('rest'); else wake(); }, 30000);
+    if (opened && props.paused) restTimer = setTimeout(function () { if ($('menu').hidden) hideOsd(); else wake(); }, 60000);
   }
   function updateBar() {
     var d = props.duration || 0, t = seekTarget !== null ? seekTarget : props.time || 0;
@@ -157,7 +156,7 @@
 
   var segments = [], segment = null, autoSkipped = {}, segmentsAsked = false, tmdbId = null, skipAt = 0;
   var ids = { imdb: null, tmdb: null, season: 0, episode: 0 }; // who the video is, for the skip services
-  var SKIP_LABELS = { intro: 'intro', recap: 'recap', credits: 'credits', preview: 'preview' };
+  var SKIP_LABELS = { intro: msK('intro'), recap: msK('recap'), credits: msK('credits'), preview: msK('preview') };
   /**
    * Asks the skip services once per video. A video whose ids say who it is (IMDb, TMDB, Kitsu, MyAnimeList) is
    * asked about right away, since an intro can start at 0:00; the others wait for the title's meta, which may
@@ -196,7 +195,7 @@
       // AutoSkip counts down on the button, as on the desktop: OK skips now, Back keeps watching.
       var left = skipAt && Math.ceil((skipAt - Date.now()) / 1000);
       if (skipAt && left <= 0) skip();
-      else if (skipAt) button.textContent = 'Skipping ' + SKIP_LABELS[now.type] + ' in ' + left + ' s · Back cancels';
+      else if (skipAt) button.textContent = msT('Skipping {segment} in {seconds} s · Back cancels', { segment: msT(SKIP_LABELS[now.type]), seconds: left });
       return;
     }
     segment = now;
@@ -209,10 +208,10 @@
     }
     if (app.pref('autoskip')[now.type] && !autoSkipped[now.type + now.start]) {
       autoSkipped[now.type + now.start] = true; // once: seeking back into it must stay possible
-      if (!app.pref('autoskipDelay')) { app.toast('Skipped the ' + SKIP_LABELS[now.type] + '.'); return skip(); }
+      if (!app.pref('autoskipDelay')) { app.toast(msT('Skipped the {segment}.', { segment: msT(SKIP_LABELS[now.type]) })); return skip(); }
       skipAt = Date.now() + app.pref('autoskipDelay') * 1000;
     }
-    button.textContent = skipAt ? 'Skipping ' + SKIP_LABELS[now.type] + ' in ' + app.pref('autoskipDelay') + ' s · Back cancels' : 'Skip ' + SKIP_LABELS[now.type];
+    button.textContent = skipAt ? msT('Skipping {segment} in {seconds} s · Back cancels', { segment: msT(SKIP_LABELS[now.type]), seconds: app.pref('autoskipDelay') }) : msT('Skip {segment}', { segment: msT(SKIP_LABELS[now.type]) });
     button.hidden = false;
     // With the controls away, OK should skip; with them up, the user is busy there. A countdown always gets the focus: Back must reach it.
     if (skipAt || $('osd').classList.contains('hide')) N.focus(button);
@@ -231,8 +230,8 @@
   function markMenu(focusValue) {
     var keys = app.pref('keys'), r = route;
     var targets = [keys.theintrodb && 'TheIntroDB', keys.introdb && 'IntroDB'].filter(Boolean);
-    if (!ids.imdb && !ids.tmdb) return app.toast('This title has no IMDb or TMDB id the services know it by (' + r.seg[4] + ').');
-    if (!targets.length) return app.toast('Submitting timestamps needs a TheIntroDB or IntroDB key: Settings > Plugins.');
+    if (!ids.imdb && !ids.tmdb) return app.toast(msT('This title has no IMDb or TMDB id the services know it by ({id}).', { id: r.seg[4] }));
+    if (!targets.length) return app.toast(msT('Submitting timestamps needs a TheIntroDB or IntroDB key: Settings > Plugins.'));
     var opening = mark.segment === 'intro' || mark.segment === 'recap', types = Object.keys(SKIP_LABELS);
     // The video stands still while times are set, as on the desktop; it goes on when the panel closes.
     if ($('menu').hidden) {
@@ -241,16 +240,17 @@
       if (!markSet) markDefaults(mark.segment); // nothing set by hand yet: start from the defaults at the playhead
     }
     var time = function (which, unset) {
-      return [{ heading: cap(which) + ': ' + (mark[which] == null ? unset : L.formatTime(mark[which])) },
-        { row: [{ label: '−', value: which + '-' }, { label: 'Set to now', value: which }, { label: '+', value: which + '+' },
-          { label: which === 'start' ? 'Episode start' : 'Episode end', value: which + '0' }] }];
+      var at = mark[which] == null ? unset : L.formatTime(mark[which]);
+      return [{ heading: which === 'start' ? msT('Start: {time}', { time: at }) : msT('End: {time}', { time: at }) },
+        { row: [{ label: '−', value: which + '-' }, { label: msT('Set to now'), value: which }, { label: '+', value: which + '+' },
+          { label: which === 'start' ? msT('Episode start') : msT('Episode end'), value: which + '0' }] }];
     };
-    app.openMenu('Submit timestamp', [
-      { heading: 'Goes to ' + targets.join(' and ') + '. − and + move a time by one second.' },
-      { row: types.map(function (t) { return { label: cap(t), value: 'seg:' + t, on: t === mark.segment }; }) },
-    ].concat(time('start', opening ? 'from the beginning' : 'not set'), time('end', opening ? 'not set' : 'to the end'), [
-      { heading: 'Send' },
-      { label: 'Submit', value: 'submit' },
+    app.openMenu(msT('Submit timestamp'), [
+      { heading: msT('Goes to {services}. − and + move a time by one second.', { services: targets.join(' ' + msT('and') + ' ') }) },
+      { row: types.map(function (t) { return { label: cap(msT(SKIP_LABELS[t])), value: 'seg:' + t, on: t === mark.segment }; }) },
+    ].concat(time('start', opening ? msT('from the beginning') : msT('not set')), time('end', opening ? msT('not set') : msT('to the end')), [
+      { heading: msT('Send') },
+      { label: msT('Submit'), value: 'submit' },
     ]), function (v) {
       var step = /^(start|end)([-+0])$/.exec(v);
       if (/^seg:/.test(v)) { markDefaults(v.slice(4)); markSet = false; }
@@ -261,7 +261,7 @@
         markSet = true;
       }
       else {
-        app.toast('Submitting…');
+        app.toast(msT('Submitting…'));
         var sent0 = mark;
         D.submit({ segment: mark.segment, start: mark.start, end: mark.end, duration: props.duration || 0, imdb: ids.imdb, tmdb: tmdbId || ids.tmdb, type: r.seg[3],
           season: ids.season, episode: ids.episode }, keys).then(function (results) {
@@ -316,7 +316,7 @@
     var missing = undecodable.filter(function (c) { return codec.indexOf(c) >= 0; })[0];
     if (missing && !soundWarned) {
       soundWarned = true;
-      app.toast('This TV cannot decode the audio of this stream (' + (missing === 'dts' ? 'DTS' : 'TrueHD') + '). Pick another stream');
+      app.toast(msT('This TV cannot decode the audio of this stream ({codec}). Pick another stream', { codec: missing === 'dts' ? 'DTS' : 'TrueHD' }));
     }
   }
   /** Subtitles the addons found for this video are handed to the player as they arrive. */
@@ -336,7 +336,7 @@
       if (name === 'time') { report(false); checkSkip(); checkSound(); }
     } else if (name === 'paused') {
       $('ppause').className = value ? 'paused' : '';
-      $('ppause').setAttribute('aria-label', value ? 'Play' : 'Pause');
+      $('ppause').setAttribute('aria-label', value ? msT('Play') : msT('Pause'));
       if (typeof value === 'boolean') core('PausedChanged', { paused: value });
       showOsd();
     } else if (name === 'videoParams') {
@@ -344,7 +344,7 @@
       if (value) core('VideoParamsChanged', { videoParams: value });
     } else if (name === 'subtitlesTracks' || name === 'extraSubtitlesTracks') autoSubtitles();
     else if (name === 'audioTracks') autoAudio();
-    if (!failed && (name === 'loaded' || name === 'buffering')) status(!props.loaded ? 'Loading…' : props.buffering ? 'Buffering…' : '');
+    if (!failed && (name === 'loaded' || name === 'buffering')) status(!props.loaded ? msT('Loading…') : props.buffering ? msT('Buffering…') : '');
   }
   /**
    * A desktop browser (the simulator is one) has no decoder for the surround formats most releases carry
@@ -356,7 +356,7 @@
     if (Date.now() - playingSince < 6000) return;
     var v = $('pvideo').querySelector('video');
     playingSince = -1;
-    if (v && v.webkitAudioDecodedByteCount === 0 && v.webkitVideoDecodedByteCount > 0) app.toast('No sound: this browser cannot decode the audio of this stream (AC3, DTS…). A TV can.');
+    if (v && v.webkitAudioDecodedByteCount === 0 && v.webkitVideoDecodedByteCount > 0) app.toast(msT('No sound: this browser cannot decode the audio of this stream (AC3, DTS…). A TV can.'));
   }
   /**
    * Dim, the part of the desktop's Picture Settings a TV app can do. A webOS app cannot touch the decoded picture (the TV draws the video on its own layer
@@ -367,7 +367,7 @@
   function pictureMenu() {
     var dim = app.pref('dim');
     // A slider: left/right or the wheel darken and lighten the picture at once, OK or Back close the panel.
-    app.openMenu('Dim', [{ label: 'Darken the picture', slider: { value: dim, min: 0, max: 100, step: 10, text: function (n) { return n ? n + ' %' : 'Off'; } } }], function (n) {
+    app.openMenu(msT('Dim'), [{ label: msT('Darken the picture'), slider: { value: dim, min: 0, max: 100, step: 10, text: function (n) { return n ? n + ' %' : msT('Off'); } } }], function (n) {
       app.setPref('dim', n);
       applyDim();
       return true;
@@ -376,23 +376,23 @@
   // ---- Cast Overlay plugin: who plays whom, the title page's TMDB credits, in the side panel ----
   function castMenu() {
     var keys = app.pref('keys'), r = route, type = r.seg[3];
-    if (!keys.tmdb) return app.toast('The cast needs a TMDB key: Settings > Plugins.');
+    if (!keys.tmdb) return app.toast(msT('The cast needs a TMDB key: Settings > Plugins.'));
     var keep = function () { return true; }; // OK on a person does nothing: playback is not left for a search
-    app.openMenu('Cast', [{ heading: 'Loading cast…' }], keep);
+    app.openMenu(msT('Cast'), [{ heading: msT('Loading cast…') }], keep);
     D.credits(r.seg[4], type, keys).then(function (json) {
       if (!opened || route !== r || $('menu').hidden) return;
       // shortcut: a series shows its whole cast (TMDB aggregate credits), not the episode's season as Windows does.
       var cast = json ? window.Detail.credits(json, type === 'series').cast.slice(0, 40) : [];
-      app.openMenu('Cast', cast.length ? cast.map(function (p, i) { return { person: p, value: i }; }) : [{ heading: 'No cast information found' }], keep);
+      app.openMenu(msT('Cast'), cast.length ? cast.map(function (p, i) { return { person: p, value: i }; }) : [{ heading: msT('No cast information found') }], keep);
     });
   }
 
   function onError(error) {
     console.warn('[MyStremio] player error', error && error.code, error && error.message);
-    if (!error || !error.critical) return app.toast((error && error.message) || 'Playback problem.');
+    if (!error || !error.critical) return app.toast((error && error.message) || msT('Playback problem.'));
     failed = true;
-    status(((error && error.message) || 'This stream cannot be played') + '. Press Back and pick another stream.' +
-      (isDesktop ? ' (This is a desktop browser: it plays fewer formats than a TV, live TV streams among them.)' : ''));
+    status(msT('{error}. Press Back and pick another stream.', { error: (error && error.message) || msT('This stream cannot be played') }) +
+      (isDesktop ? ' ' + msT('(This is a desktop browser: it plays fewer formats than a TV, live TV streams among them.)') : ''));
     showOsd();
   }
   /** Top left: the title; for an episode the series name, with season, episode and its name under it. */
@@ -463,8 +463,8 @@
   }
   function audioMenu() {
     var tracks = props.audioTracks || [];
-    if (tracks.length < 2) return app.toast('This stream has one audio track.');
-    app.openMenu('Audio', tracks.map(function (t) { return { label: trackLabel(t), value: t.id, on: t.id === props.selectedAudioTrackId }; }), function (id) {
+    if (tracks.length < 2) return app.toast(msT('This stream has one audio track.'));
+    app.openMenu(msT('Audio'), tracks.map(function (t) { return { label: trackLabel(t), value: t.id, on: t.id === props.selectedAudioTrackId }; }), function (id) {
       audioPicked = true;
       setProp('selectedAudioTrackId', id);
       remember('audio', tracks.filter(function (t) { return t.id === id; })[0]);
@@ -499,30 +499,30 @@
     // Two columns, tracks | look: the look is reached with one press to the right, not under a long list of tracks.
     var s = Object.assign({}, app.settings(), look), colour = String(s.subtitlesTextColor).toUpperCase();
     var top = props.selectedSubtitlesTrackId && manifest && /WebOs/i.test(manifest.name) ? 20 : 40;
-    var lookList = [{ heading: 'Look' },
-      { label: 'Size', slider: { value: s.subtitlesSize || 100, min: 50, max: 200, step: 25, text: function (n) { return n + ' %'; },
+    var lookList = [{ heading: msT('Look') },
+      { label: msT('Size'), slider: { value: s.subtitlesSize || 100, min: 50, max: 200, step: 25, text: function (n) { return n + ' %'; },
         pick: function (n) { setLook('subtitlesSize', n); } } },
       // The TV draws the tracks of the file no higher than 20 %.
-      { label: 'Position', slider: { value: Math.min(s.subtitlesOffset || 0, top), min: 0, max: top, step: 5, text: function (n) { return n + ' % from the bottom'; },
+      { label: msT('Position'), slider: { value: Math.min(s.subtitlesOffset || 0, top), min: 0, max: top, step: 5, text: function (n) { return msT('{n} % from the bottom', { n: n }); },
         pick: function (n) { setLook('subtitlesOffset', n); } } },
-      { label: 'Opacity', slider: { value: app.pref('subsOpacity'), min: 20, max: 100, step: 10, text: function (n) { return n + ' %'; },
+      { label: msT('Opacity'), slider: { value: app.pref('subsOpacity'), min: 20, max: 100, step: 10, text: function (n) { return n + ' %'; },
         pick: function (n) { app.setPref('subsOpacity', n); setProp('subtitlesOpacity', n); setProp('extraSubtitlesOpacity', n); } } },
-      { label: 'Colour', note: ((app.colours.filter(function (c) { return c[0] === colour; })[0] || [])[1] || 'Custom'), value: 'colour' },
-      { label: 'Background', note: /00$/.test(String(s.subtitlesBackgroundColor)) ? 'Off' : 'On', value: 'background' }];
+      { label: msT('Colour'), note: msT(((app.colours.filter(function (c) { return c[0] === colour; })[0] || [])[1] || msK('Custom'))), value: 'colour' },
+      { label: msT('Background'), note: /00$/.test(String(s.subtitlesBackgroundColor)) ? msT('Off') : msT('On'), value: 'background' }];
     // The TV draws the tracks of the file itself and has no bold.
-    if (!props.selectedSubtitlesTrackId) lookList.push({ label: 'Bold', note: s.subtitlesBold ? 'On' : 'Off', value: 'bold' });
-    var list = [{ heading: 'Track' },
-      { label: 'Off', value: { off: true }, on: !props.selectedSubtitlesTrackId && !props.selectedExtraSubtitlesTrackId }];
-    if (inFile.length) list.push({ heading: 'In the file' });
+    if (!props.selectedSubtitlesTrackId) lookList.push({ label: msT('Bold'), note: s.subtitlesBold ? msT('On') : msT('Off'), value: 'bold' });
+    var list = [{ heading: msT('Track') },
+      { label: msT('Off'), value: { off: true }, on: !props.selectedSubtitlesTrackId && !props.selectedExtraSubtitlesTrackId }];
+    if (inFile.length) list.push({ heading: msT('In the file') });
     inFile.forEach(function (t) { list.push({ label: trackLabel(t), value: { file: t.id }, on: t.id === props.selectedSubtitlesTrackId }); });
-    if (fromAddons.length) list.push({ heading: 'From addons' });
+    if (fromAddons.length) list.push({ heading: msT('From addons') });
     fromAddons.forEach(function (t) { list.push({ label: trackLabel(t, true), value: { addon: t.id }, on: t.id === props.selectedExtraSubtitlesTrackId }); });
     list.push({ column: true });
     list = list.concat(lookList);
     if (props.selectedExtraSubtitlesTrackId) {
-      list.push({ heading: 'Timing' }, { label: 'Subtitles 0.25 s earlier', value: { delay: -250 } }, { label: 'Subtitles 0.25 s later', value: { delay: 250 } });
+      list.push({ heading: msT('Timing') }, { label: msT('Subtitles 0.25 s earlier'), value: { delay: -250 } }, { label: msT('Subtitles 0.25 s later'), value: { delay: 250 } });
     }
-    app.openMenu('Subtitles', list, function (v) {
+    app.openMenu(msT('Subtitles'), list, function (v) {
       if (typeof v === 'string') {
         stepLook(v);
         subtitlesMenu(v);
@@ -531,7 +531,7 @@
       if (v.delay) {
         var delay = (props.extraSubtitlesDelay || 0) + v.delay;
         setProp('extraSubtitlesDelay', delay);
-        app.toast('Subtitle delay ' + (delay / 1000).toFixed(2) + ' s');
+        app.toast(msT('Subtitle delay {seconds} s', { seconds: (delay / 1000).toFixed(2) }));
         return true;
       }
       subsPicked = true;
@@ -592,14 +592,14 @@
       var seconds = (app.settings().seekTimeDuration || 10000) / 1000;
       Array.prototype.forEach.call($('osd').querySelectorAll('.seekbtn'), function (b) {
         b.hidden = !app.pref('seekButtons');
-        b.setAttribute('aria-label', (b.getAttribute('data-act') === 'fwd' ? 'Forward ' : 'Back ') + seconds + ' s');
+        b.setAttribute('aria-label', b.getAttribute('data-act') === 'fwd' ? msT('Forward {seconds} s', { seconds: seconds }) : msT('Back {seconds} s', { seconds: seconds }));
       });
       loadSegments(null);
       $('ptitle').textContent = '';
       $('psub').textContent = '';
       $('pnext').hidden = true;
       updateBar();
-      status('Loading…');
+      status(msT('Loading…'));
       showOsd();
       N.focus($('seek'));
       var seg = r.seg, path = function (resource, id) { return { resource: resource, type: seg[3], id: id, extra: [] }; };
@@ -613,7 +613,7 @@
           subtitlesPath: seg[3] && seg[5] ? path('subtitles', seg[5]) : null,
         } } }, 'player');
       }).catch(function () {
-        if (opened && route === r) onError({ critical: true, message: 'This stream link is not valid' });
+        if (opened && route === r) onError({ critical: true, message: msT('This stream link is not valid') });
       });
     },
     /** The core's player state: title, next episode, subtitles from addons, where to resume. */
@@ -626,7 +626,7 @@
       var stream = 'stream' in st ? st.stream : { type: 'Ready', content: st.selected.stream };
       if (!started && stream && stream.type === 'Ready') { started = true; start(st, stream.content); }
       else if (!started && !failed && stream && stream.type === 'Err') {
-        onError({ critical: true, message: typeof stream.content === 'string' ? stream.content : (stream.content && stream.content.message) || 'This stream could not be loaded' });
+        onError({ critical: true, message: typeof stream.content === 'string' ? stream.content : (stream.content && stream.content.message) || msT('This stream could not be loaded') });
       }
       var meta = L.readyContent(st.metaItem);
       if (meta) loadSegments(meta);
@@ -638,7 +638,6 @@
       clearTimeout(seekTimer);
       clearTimeout(hideTimer);
       clearTimeout(restTimer);
-      $('osd').classList.remove('rest');
       if (video) {
         report(true);
         try { video.destroy(); } catch (e) { console.warn('[MyStremio] player close', e); }
@@ -651,7 +650,7 @@
     /** Remote keys while the player is open; true = handled here. */
     key: function (key) {
       wake();
-      if (key === 'Back' && skipAt) { skipAt = 0; $('pskip').textContent = 'Skip ' + SKIP_LABELS[segment.type]; return true; }
+      if (key === 'Back' && skipAt) { skipAt = 0; $('pskip').textContent = msT('Skip {segment}', { segment: msT(SKIP_LABELS[segment.type]) }); return true; }
       // Back always leaves, whatever is on screen (the TV convention), to the title page of what played.
       if (key === 'Back') { app.leave(); return true; }
       if (!video || failed) return true;

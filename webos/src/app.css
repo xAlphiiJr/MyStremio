@@ -182,7 +182,7 @@ body.posters-l { --cw: 240px; }
 .card .img { position: relative; height: calc((var(--w) - 16px) * var(--ar)); border-radius: var(--r-row); background: var(--pill); box-shadow: var(--edge); overflow: hidden; }
 /* Enhanced Covers: Continue watching as wide backdrops with the title logo. */
 .card.cover { --w: calc(var(--cw) * 2 + 16px); --ar: .5625; } /* as wide as two posters and the gap between them */
-.card.cover .img::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(0deg, rgba(0, 0, 0, .7), rgba(0, 0, 0, 0) 60%); }
+.card.cover .img::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(0deg, rgba(0, 0, 0, .7) 0%, rgba(0, 0, 0, .517) 11.4%, rgba(0, 0, 0, .379) 20.4%, rgba(0, 0, 0, .267) 28.2%, rgba(0, 0, 0, .136) 39%, rgba(0, 0, 0, .052) 48%, rgba(0, 0, 0, .015) 54.6%, rgba(0, 0, 0, 0) 60%); }
 .card.cover .logo { position: absolute; z-index: 1; left: 15%; top: 22%; width: 70%; height: 56%; object-fit: contain; object-position: center; }
 .card.cover i { z-index: 1; }
 .card img { width: 100%; height: 100%; object-fit: cover; display: block; }

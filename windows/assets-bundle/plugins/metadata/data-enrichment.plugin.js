@@ -10,6 +10,7 @@
     // Prevent multiple injections from Stremio's Mod Manager
     if (window.__DataEnrichmentLoaded) return;
     window.__DataEnrichmentLoaded = true;
+    const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
 
     // Stremio 5.2 Details page. CSS modules emit "<local>-<hash>", so match on the class prefix.
     const SEL = {
@@ -856,7 +857,7 @@
             host.hidden = false;
             const signature = `ep|${ratingsSignature(ratings)}`;
             if (host.dataset.msbSignature !== signature) {
-                host.innerHTML = `<span class="msb-ep-label">Episode</span>${ratings.map(itemHtml).join('')}`;
+                host.innerHTML = `<span class="msb-ep-label">${esc(msT('Episode'))}</span>${ratings.map(itemHtml).join('')}`;
                 host.dataset.msbSignature = signature;
                 wireClicks(host);
             }
@@ -3769,9 +3770,9 @@
             const section = document.createElement('div');
             section.className = 'enhanced-franchise-section enhanced-genres-section enhanced-carousel';
             section.innerHTML = `
-                <div class="enhanced-section-header">Franchise</div>
+                <div class="enhanced-section-header">${msT('Franchise')}</div>
                 <div class="enhanced-carousel-wrapper">
-                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-left" aria-label="Scroll left"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 6 9 12 15 18"></polyline></svg></button>
+                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-left" aria-label="${msT('Scroll left')}"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 6 9 12 15 18"></polyline></svg></button>
                     <div class="enhanced-cast-container enhanced-scroll-container enhanced-genres-container">
                         ${list
                             .map(
@@ -3788,7 +3789,7 @@
                             )
                             .join('')}
                     </div>
-                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-right" aria-label="Scroll right"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg></button>
+                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-right" aria-label="${msT('Scroll right')}"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg></button>
                 </div>
             `;
             container.appendChild(section);
@@ -3814,9 +3815,9 @@
             const section = document.createElement('div');
             section.className = 'enhanced-genres-section enhanced-carousel';
             section.innerHTML = `
-                <div class="enhanced-section-header">Genres</div>
+                <div class="enhanced-section-header">${msT('Genres')}</div>
                 <div class="enhanced-carousel-wrapper">
-                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-left" aria-label="Scroll left"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 6 9 12 15 18"></polyline></svg></button>
+                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-left" aria-label="${msT('Scroll left')}"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 6 9 12 15 18"></polyline></svg></button>
                     <div class="enhanced-cast-container enhanced-scroll-container enhanced-genres-container">
                         ${list
                             .map(
@@ -3833,7 +3834,7 @@
                             )
                             .join('')}
                     </div>
-                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-right" aria-label="Scroll right"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg></button>
+                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-right" aria-label="${msT('Scroll right')}"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg></button>
                 </div>
             `;
             container.appendChild(section);
@@ -3885,9 +3886,9 @@
             const section = document.createElement('div');
             section.className = 'enhanced-directors-section enhanced-carousel';
             section.innerHTML = `
-                <div class="enhanced-section-header">Directors</div>
+                <div class="enhanced-section-header">${msT('Directors')}</div>
                 <div class="enhanced-carousel-wrapper">
-                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-left" aria-label="Scroll left"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 6 9 12 15 18"></polyline></svg></button>
+                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-left" aria-label="${msT('Scroll left')}"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 6 9 12 15 18"></polyline></svg></button>
                     <div class="enhanced-cast-container enhanced-scroll-container">
                         ${list
                             .map(
@@ -3902,14 +3903,14 @@
                                 </div>
                                 <div class="enhanced-cast-info">
                                     <div class="enhanced-cast-name">${escapeHtml(person.name)}</div>
-                                    <div class="enhanced-cast-character">${escapeHtml(person.job || 'Director')}</div>
+                                    <div class="enhanced-cast-character">${escapeHtml(msT(person.job || 'Director'))}</div>
                                 </div>
                             </div>
                         `
                             )
                             .join('')}
                     </div>
-                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-right" aria-label="Scroll right"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg></button>
+                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-right" aria-label="${msT('Scroll right')}"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg></button>
                 </div>
             `;
 
@@ -3925,9 +3926,9 @@
             const section = document.createElement('div');
             section.className = 'enhanced-cast-section enhanced-carousel';
             section.innerHTML = `
-                <div class="enhanced-section-header">Cast</div>
+                <div class="enhanced-section-header">${msT('Cast')}</div>
                 <div class="enhanced-carousel-wrapper">
-                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-left" aria-label="Scroll left"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 6 9 12 15 18"></polyline></svg></button>
+                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-left" aria-label="${msT('Scroll left')}"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 6 9 12 15 18"></polyline></svg></button>
                     <div class="enhanced-cast-container enhanced-scroll-container">
                         ${cast.map(actor => `
                             <div class="enhanced-cast-item" data-actor-name="${escapeHtml(actor.name)}">
@@ -3944,7 +3945,7 @@
                             </div>
                         `).join('')}
                     </div>
-                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-right" aria-label="Scroll right"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg></button>
+                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-right" aria-label="${msT('Scroll right')}"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg></button>
                 </div>
             `;
             
@@ -3962,9 +3963,9 @@
             const section = document.createElement('div');
             section.className = 'enhanced-similar-section enhanced-carousel';
             section.innerHTML = `
-                <div class="enhanced-section-header">More like this</div>
+                <div class="enhanced-section-header">${msT('More like this')}</div>
                 <div class="enhanced-carousel-wrapper">
-                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-left" aria-label="Scroll left"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 6 9 12 15 18"></polyline></svg></button>
+                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-left" aria-label="${msT('Scroll left')}"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 6 9 12 15 18"></polyline></svg></button>
                     <div class="enhanced-similar-container enhanced-scroll-container">
                         ${titles.map(item => `
                             <div class="enhanced-similar-item enhanced-poster-item" data-id="${item.id}" data-media-type="${item.media_type || mediaType}">
@@ -3976,7 +3977,7 @@
                             </div>
                         `).join('')}
                     </div>
-                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-right" aria-label="Scroll right"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg></button>
+                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-right" aria-label="${msT('Scroll right')}"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg></button>
                 </div>
             `;
             
@@ -4000,7 +4001,7 @@
             section.innerHTML = `
                 <div class="enhanced-section-header">${collectionData.name}</div>
                 <div class="enhanced-carousel-wrapper">
-                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-left" aria-label="Scroll left"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 6 9 12 15 18"></polyline></svg></button>
+                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-left" aria-label="${msT('Scroll left')}"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 6 9 12 15 18"></polyline></svg></button>
                     <div class="enhanced-collection-container enhanced-scroll-container">
                         ${parts.map(item => `
                             <div class="enhanced-collection-item enhanced-poster-item" data-id="${item.id}" data-media-type="movie">
@@ -4012,7 +4013,7 @@
                             </div>
                         `).join('')}
                     </div>
-                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-right" aria-label="Scroll right"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg></button>
+                    <button type="button" class="enhanced-scroll-btn enhanced-scroll-right" aria-label="${msT('Scroll right')}"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg></button>
                 </div>
             `;
             

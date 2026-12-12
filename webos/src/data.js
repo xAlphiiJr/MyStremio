@@ -161,12 +161,12 @@
         if (!body) return jobs.push({ label: label, ok: false, message: cannot });
         jobs.push(http(url, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, headers), body: JSON.stringify(body) }).then(function (r) {
           var ok = r.status >= 200 && r.status < 300, said = r.body && (r.body.message || r.body.error);
-          return { label: label, ok: ok, message: ok ? 'submitted' : said ? String(said) : r.status ? 'refused (' + r.status + ')' : 'not reachable' };
+          return { label: label, ok: ok, message: ok ? msT('submitted') : said ? String(said) : r.status ? msT('refused ({status})', { status: r.status }) : msT('not reachable') };
         }));
       };
       if (bodies.error) return [{ label: '', ok: false, message: bodies.error }];
-      if (keys.theintrodb) post('TheIntroDB', 'https://api.theintrodb.org/v4/submit', { Authorization: 'Bearer ' + keys.theintrodb }, bodies.theintrodb, 'needs the TMDB id of this title: add a TMDB key');
-      if (keys.introdb) post('IntroDB', 'https://api.introdb.app/submit', { 'X-API-Key': keys.introdb }, bodies.introdb, found[1] ? 'takes intro, recap and credits of episodes only' : 'needs the IMDb id of this title');
+      if (keys.theintrodb) post('TheIntroDB', 'https://api.theintrodb.org/v4/submit', { Authorization: 'Bearer ' + keys.theintrodb }, bodies.theintrodb, msT('needs the TMDB id of this title: add a TMDB key'));
+      if (keys.introdb) post('IntroDB', 'https://api.introdb.app/submit', { 'X-API-Key': keys.introdb }, bodies.introdb, found[1] ? msT('takes intro, recap and credits of episodes only') : msT('needs the IMDb id of this title'));
       return Promise.all(jobs);
     });
   }

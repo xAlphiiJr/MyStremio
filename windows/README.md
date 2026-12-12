@@ -189,6 +189,12 @@ MyStremio also adds **On/Off toggles** on the Addons page: Disabled addons stay 
 
 ## Patch Notes
 
+### 3.0.4
+- **Languages** — MyStremio's own menus, settings pages, plugins and messages now follow Stremio's interface language, in all 50 languages Stremio offers
+- **Navigation** — After switching the interface language, the tab labels in the glass navigation bar change right away
+- **Liquid Glass** — The update banner keeps its glass look again with the Liquid Glass theme
+- **Liquid Glass** — Softer fades on the Spotlight backdrop, with no visible edge where the shade ends
+
 ### 3.0.3
 - **Player** — The Next Episode panel shares the glass look and round buttons of the other player panels, also without a theme
 - **Updates** — Updating from the update banner or Settings no longer closes the app without starting the installer
