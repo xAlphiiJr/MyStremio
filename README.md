@@ -19,6 +19,8 @@ quick play, skip intro, profiles, stream groups, content ordering and more.
 </div>
 
 ![MyStremio on Windows, Android and LG webOS](docs/media/mystremio-platforms.jpg)
+![MyStremio feature tour](docs/media/MyStremio-feature-tour-v3.mp4)
+
 
 > MyStremio is an independent community project and is not affiliated with official Stremio.
 
