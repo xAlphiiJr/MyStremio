@@ -21,7 +21,7 @@ quick play, skip intro, profiles, stream groups, content ordering and more.
 ![MyStremio on Windows, Android and LG webOS](docs/media/mystremio-platforms.jpg)
 
 <video width="100%" controls>
-  <source src="docs/media/MyStremio-feature-tour-v3.mp4" type="video/mp4">
+  <source src="https://github.com/user-attachments/assets/9fe48db7-f136-4eb0-bb52-a4b044351306" type="video/mp4">
 </video>
 
 
