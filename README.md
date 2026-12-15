@@ -20,10 +20,7 @@ quick play, skip intro, profiles, stream groups, content ordering and more.
 
 ![MyStremio on Windows, Android and LG webOS](docs/media/mystremio-platforms.jpg)
 
-<video width="100%" controls>
-  <source src="https://github.com/user-attachments/assets/9fe48db7-f136-4eb0-bb52-a4b044351306" type="video/mp4">
-</video>
-
+https://github.com/user-attachments/assets/9fe48db7-f136-4eb0-bb52-a4b044351306
 
 > MyStremio is an independent community project and is not affiliated with official Stremio.
 
