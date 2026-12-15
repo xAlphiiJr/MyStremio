@@ -104,6 +104,8 @@ MsI18n.add('mk-MK', {
  "Help": "Помош",
  "Hidden": "Скриено",
  "Hide": "Скриј",
+ "Hide Poster Titles": "Скриј ги насловите на постерите",
+ "Hides the titles under posters, so only the posters show.": "Ги крие насловите под постерите, па се гледаат само постерите.",
  "How far left and right jump in the player.": "Колку скокаат лево и десно во плеерот.",
  "How the title page lists streams; off: one plain list under addon names.": "Како страницата на насловот ги прикажува преносите; исклучено: една обична листа под имињата на додатоците.",
  "In the file": "Во датотеката",
@@ -349,6 +351,8 @@ MsI18n.add('mk-MK', {
  "Up to {n} profiles on this account.": "До {n} профили на оваа сметка.",
  "Up to {n}. Untick one first.": "До {n}. Прво отштиклирајте еден.",
  "Use AniSkip": "Користи AniSkip",
+ "Use chapters of the file": "Користи ги поглавјата на датотеката",
+ "Submit {segment}": "Испрати: {segment}",
  "Use IntroDB": "Користи IntroDB",
  "Use TheIntroDB": "Користи TheIntroDB",
  "Version": "Верзија",
@@ -396,7 +400,14 @@ MsI18n.add('mk-MK', {
  "{service} key": "Клуч за {service}",
  "{what} failed": "{what} не успеа",
  "Interface language": "Јазик на интерфејсот",
- "Also changes Stremio on your other devices.": "Го менува Stremio и на другите ваши уреди."
+ "Also changes Stremio on your other devices.": "Го менува Stremio и на другите ваши уреди.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Баферирање… Вашата врска дава {down} Mbit/s, ова видео бара околу {need} Mbit/s.",
+ "The source of this stream cannot be reached": "Изворот на овој стрим е недостапен",
+ "The source refused this stream (no access, error {code})": "Изворот го одби овој стрим (нема пристап, грешка {code})",
+ "The source no longer has this video (error {code})": "Изворот повеќе го нема ова видео (грешка {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Изворот одби: премногу барања. Почекајте малку и обидете се повторно (грешка 429)",
+ "The source has a server problem (error {code})": "Изворот има проблем со серверот (грешка {code})",
+ "The source refused this stream (error {code})": "Изворот го одби овој стрим (грешка {code})"
 }, {
  "TYPE_movie": "Филм",
  "TYPE_series": "Серија",

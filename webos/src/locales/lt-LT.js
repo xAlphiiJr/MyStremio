@@ -104,6 +104,8 @@ MsI18n.add('lt-LT', {
  "Help": "Pagalba",
  "Hidden": "Paslėpta",
  "Hide": "Slėpti",
+ "Hide Poster Titles": "Slėpti plakatų pavadinimus",
+ "Hides the titles under posters, so only the posters show.": "Paslepia pavadinimus po plakatais, kad matytųsi tik plakatai.",
  "How far left and right jump in the player.": "Kiek kairė ir dešinė peršoka grotuve.",
  "How the title page lists streams; off: one plain list under addon names.": "Kaip pavadinimo puslapis rodo srautus; išjungta: vienas paprastas sąrašas po priedų pavadinimais.",
  "In the file": "Faile",
@@ -349,6 +351,8 @@ MsI18n.add('lt-LT', {
  "Up to {n} profiles on this account.": "Šioje paskyroje iki {n} profilių.",
  "Up to {n}. Untick one first.": "Iki {n}. Pirmiau atžymėkite vieną.",
  "Use AniSkip": "Naudoti AniSkip",
+ "Use chapters of the file": "Naudoti failo skyrius",
+ "Submit {segment}": "Pateikti: {segment}",
  "Use IntroDB": "Naudoti IntroDB",
  "Use TheIntroDB": "Naudoti TheIntroDB",
  "Version": "Versija",
@@ -396,7 +400,14 @@ MsI18n.add('lt-LT', {
  "{service} key": "{service} raktas",
  "{what} failed": "{what} nepavyko",
  "Interface language": "Sąsajos kalba",
- "Also changes Stremio on your other devices.": "Pakeičia Stremio ir kituose jūsų įrenginiuose."
+ "Also changes Stremio on your other devices.": "Pakeičia Stremio ir kituose jūsų įrenginiuose.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Buferizuojama… Jūsų ryšys duoda {down} Mbit/s, šiam vaizdo įrašui reikia apie {need} Mbit/s.",
+ "The source of this stream cannot be reached": "Šio srauto šaltinis nepasiekiamas",
+ "The source refused this stream (no access, error {code})": "Šaltinis atmetė šį srautą (nėra prieigos, klaida {code})",
+ "The source no longer has this video (error {code})": "Šaltinis nebeturi šio vaizdo įrašo (klaida {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Šaltinis atsisakė: per daug užklausų. Šiek tiek palaukite ir bandykite dar kartą (klaida 429)",
+ "The source has a server problem (error {code})": "Šaltinio serveryje yra problema (klaida {code})",
+ "The source refused this stream (error {code})": "Šaltinis atmetė šį srautą (klaida {code})"
 }, {
  "TYPE_movie": "Filmas",
  "TYPE_series": "Serialai",

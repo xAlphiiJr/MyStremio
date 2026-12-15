@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "Skrin mati + Jangan Ganggu",
     "Screen off + Do not disturb + Close": "Skrin mati + Jangan Ganggu + Tutup",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "“Skrin mati” menjeda dan membiarkan skrin dimatikan. “Jangan Ganggu” menyenyapkan pemberitahuan. “Tutup” keluar dari aplikasi.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB menolak kunci API (HTTP 401): semak dalam Tetapan → MyStremio → Plugin."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB menolak kunci API (HTTP 401): semak dalam Tetapan → MyStremio → Plugin.",
+    "Hide Poster Titles": "Sembunyikan tajuk poster",
+    "Hides the titles under posters, so only the posters show.": "Menyembunyikan tajuk di bawah poster supaya hanya poster yang kelihatan.",
+    "Chapters": "Bab",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "Gunakan bab fail (Opening, Ending, Recap, Preview) apabila tiada penyedia mempunyai segmen itu, dan tawarkan untuk menyerahkannya.",
+    "Submit intro": "Serah intro",
+    "Submit recap": "Serah imbas kembali",
+    "Submit credits": "Serah kredit",
+    "Submit preview": "Serah pratonton"
 }

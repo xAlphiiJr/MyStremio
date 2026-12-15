@@ -23,7 +23,10 @@
     // mpv only draws a box behind subtitles in this style; the colour ("#AARRGGBB") alone changes nothing.
     if (event === 'mpv-set-prop' && args[0] === 'sub-back-color') send('mpv-set-prop', ['sub-border-style', /^#00/.test(args[1]) ? 'outline-and-shadow' : 'background-box']);
     MyStremioNative.postMessage(JSON.stringify({ id: 1, args: [event, args] }));
+    // The file's chapters for the Skip Intro chapter fallback (webOS reads them in its service). mpv keeps observing.
+    if (event === 'mpv-command' && args[0] === 'loadfile' && !chaptersAsked) { chaptersAsked = true; send('mpv-observe-prop', 'chapter-list'); }
   }
+  var chaptersAsked = false;
 
   // What stremio-video's ShellVideo expects of a shell. It never removes a listener, so a new video replaces the old one's.
   var listeners = {}, seen = {}, errors = [], asked = false, answers = 0;
@@ -40,6 +43,9 @@
     args = msg.args;
     if (!args) return;
     if (args[0] === 'mpv-prop-change') { seen[args[1].name] = args[1].data; answers++; }
+    if (args[0] === 'mpv-prop-change' && args[1].name === 'chapter-list' && Array.isArray(args[1].data) && window.Player) {
+      window.Player.chapters(args[1].data.map(function (c) { return { start: c.time * 1000, title: c.title }; }));
+    }
     if (args[0] === 'mpv-log') { errors = errors.concat(args[1]).slice(-12); diagnose(); }
     if (listeners[args[0]]) listeners[args[0]](args[1]);
   };

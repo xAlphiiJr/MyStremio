@@ -32,6 +32,7 @@
 	const USE_THEINTRODB_SETTING = "use_theintrodb";
 	const USE_INTRODB_SETTING = "use_introdb";
 	const USE_ANISKIP_SETTING = "use_aniskip";
+	const USE_CHAPTERS_SETTING = "use_chapters";
 	const ANALYTICS_SETTING = "anonymous_usage_reporting";
 	const AUTOSKIP_COUNTDOWN_SETTING = "autoskip_countdown_seconds";
 	const SKIP_CREDITS_TO_END_SETTING = "skip_credits_to_end";
@@ -330,6 +331,8 @@
 		for (const type of SEGMENT_TYPES) {
 			const list = Array.isArray(segments[type]) ? segments[type] : [];
 			cloned[type] = list
+				// Chapter segments come from the file each time; the cache keeps only what a provider or the user gave.
+				.filter((item) => !(item && item.chapter))
 				.map((item) => ({
 					start: Number(item && item.start),
 					end: item && item.end != null && Number.isFinite(Number(item.end)) ? Number(item.end) : null
@@ -546,10 +549,36 @@
 		for (const segmentType of SEGMENT_TYPES) {
 			const have = (current && current[segmentType]) || [];
 			const extra = (incoming && incoming[segmentType]) || [];
-			if (have.length) next[segmentType] = [have[0]];
+			// A segment from the file's chapters gives way to a provider's.
+			if (have.length && !have[0].chapter) next[segmentType] = [have[0]];
 			else if (extra.length) next[segmentType] = [extra[0]];
+			else if (have.length) next[segmentType] = [have[0]];
 		}
 		return next;
+	}
+
+	/**
+	 * Skip segments from the file's chapters (mpv chapter-list: [{ title, time }], seconds), for the types no
+	 * provider knows: chapters named like an opening, ending, recap or preview. Same rules as webOS (logic.js).
+	 * A chapter lasts until the next one; the last one until the end of the file (end null).
+	 *
+	 * @param {Array<{title?: string, time: number}>|null|undefined} chapters
+	 * @returns {Record<string, Array<{start: number, end: number|null, chapter: true}>>}
+	 */
+	function chapterSegments(chapters) {
+		const names = [["intro", /^(opening|intro|op)(\b|\d)/i], ["credits", /^(ending|outro|ed|credits|end credits)(\b|\d)/i],
+			["recap", /^(recap|previously)\b/i], ["preview", /^(preview|next episode|next time)\b/i]];
+		const list = (Array.isArray(chapters) ? chapters : [])
+			.filter((c) => c && Number.isFinite(Number(c.time)))
+			.sort((a, b) => a.time - b.time);
+		const out = emptySegments();
+		list.forEach((c, i) => {
+			const title = String(c.title || "").trim();
+			const hit = names.find((n) => n[1].test(title));
+			if (!hit || out[hit[0]].length) return;
+			out[hit[0]] = [{ start: Number(c.time), end: list[i + 1] ? Number(list[i + 1].time) : null, chapter: true }];
+		});
+		return out;
 	}
 
 	/**
@@ -1313,6 +1342,7 @@
 			this.useTheIntroDb = true;
 			this.useIntroDb = true;
 			this.useAniSkip = true;
+			this.useChapters = true;
 			this.analyticsEnabled = true;
 			this.autoSkipCountdownSec = DEFAULT_AUTOSKIP_COUNTDOWN_SEC;
 			this.skipCreditsToEnd = false;
@@ -1396,6 +1426,7 @@
 				this.removeActiveButton();
 				document.querySelectorAll(".segment-highlight").forEach((node) => node.remove());
 			});
+			document.addEventListener("mystremio-chapters", () => this.applyChapterSegments());
 			this.checkPlaybackChange();
 			this.settingsReady.then(() => this.loadSettings()).then(() => {
 				this.ensureContributeUi();
@@ -1499,6 +1530,14 @@
 						description:
 							"Load opening/ending/recap skip times from AniSkip (best with Kitsu titles). Fetch-only — no submit.",
 						defaultValue: true
+					},
+					{
+						key: USE_CHAPTERS_SETTING,
+						type: "toggle",
+						label: "Chapters",
+						description:
+							"Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.",
+						defaultValue: true
 					}
 				];
 
@@ -1583,6 +1622,8 @@
 			this.useTheIntroDb = normalizeToggleValue(await this.getSetting(USE_THEINTRODB_SETTING));
 			this.useIntroDb = normalizeToggleValue(await this.getSetting(USE_INTRODB_SETTING));
 			this.useAniSkip = normalizeToggleValue(await this.getSetting(USE_ANISKIP_SETTING));
+			this.useChapters = normalizeToggleValue(await this.getSetting(USE_CHAPTERS_SETTING));
+			this.applyChapterSegments();
 			this.userApiKey = normalizeTheIntroDbApiKey(await this.getSetting(TIDB_API_KEY_SETTING));
 			this.introDbApiKey = normalizeIntroDbApiKey(await this.getSetting(INTRODB_API_KEY_SETTING));
 			this.analyticsEnabled = normalizeToggleValue(await this.getSetting(ANALYTICS_SETTING));
@@ -1607,6 +1648,96 @@
 			if (!this.analyticsEnabled) return;
 			initAnalyticsOnce();
 			aptabaseTrackEvent(eventName, props);
+		}
+
+		/**
+		 * Fills the segment types no provider has from the file's chapters (window.__mystremioChapters, set by the
+		 * shell's playback module), or takes them away again when the Chapters setting is off.
+		 */
+		applyChapterSegments() {
+			if (!this.episodeId) return;
+			const found = this.useChapters ? chapterSegments(window.__mystremioChapters) : emptySegments();
+			const next = { ...this.segments };
+			let changed = false;
+			for (const type of SEGMENT_TYPES) {
+				const have = (this.segments[type] || [])[0];
+				if (have && !have.chapter) continue;
+				const want = found[type][0];
+				if (have && want && have.start === want.start && have.end === want.end) continue;
+				if (!have && !want) continue;
+				next[type] = want ? [want] : [];
+				changed = true;
+			}
+			if (!changed) return;
+			this.segments = next;
+			this._segmentsLoadedEpisodeId = this.episodeId;
+			this.waitAndHighlight();
+			this.startSegmentWatcher();
+		}
+
+		canSubmitChapterSegment(segmentType) {
+			return this.canSubmitToTheIntroDb() || (this.canSubmitToIntroDb() && this.isSegmentSupportedByIntroDb(segmentType));
+		}
+
+		/**
+		 * "Submit intro" on the skip button of a chapter segment: sends the chapter's times to every provider the
+		 * user can submit to, through the same requests as the contribute panel. On success the segment counts as
+		 * the user's own, so the button goes away.
+		 */
+		async submitChapterSegment(segment, pill) {
+			if (this.contributeSubmitting) return;
+			const durationMs = getVideoDurationMs(this.getPlaybackVideo());
+			const durationSec = this.getPlaybackDurationSec();
+			if (durationMs == null) {
+				this.showContributeToast(msT("Episode duration not available yet — please wait a moment."), "error");
+				return;
+			}
+			const times = this.normalizeSubmissionTimes(segment.type, segment.start, segment.end, durationSec);
+			if (times.error) {
+				this.showContributeToast(times.error, "error");
+				return;
+			}
+			this.contributeSubmitting = true;
+			pill.disabled = true;
+			try {
+				const mediaContext = await this.prepareSubmissionMediaContext(durationMs);
+				if (!mediaContext || (!mediaContext.imdbId && !mediaContext.tmdbId)) {
+					this.showContributeToast(
+						msT("Could not resolve a valid IMDB or TMDB ID for this title. Use a Cinemeta/IMDB-linked source."),
+						"error"
+					);
+					return;
+				}
+				const jobs = [];
+				if (this.canSubmitToTheIntroDb()) {
+					jobs.push(this.submitToTheIntroDb(segment.type, times.start, times.end, durationMs, mediaContext));
+				}
+				if (this.canSubmitToIntroDb() && this.isSegmentSupportedByIntroDb(segment.type)) {
+					jobs.push(this.submitToIntroDb(segment.type, times.start, times.end, mediaContext, durationSec));
+				}
+				const settled = await Promise.all(jobs);
+				const ok = settled.filter((result) => result.ok);
+				if (!ok.length) {
+					this.showContributeToast(settled.map((result) => result.message).find(Boolean) || msT("Submission failed."), "error");
+					return;
+				}
+				this.showContributeToast(
+					ok.length === 1 ? formatSubmissionSuccessMessage(ok[0], ok[0].label) : formatCombinedSubmissionSuccessMessage(ok),
+					"success"
+				);
+				this.track("timestamp_submitted", { segment: segment.type, target: "chapter" });
+				const list = this.segments[segment.type] || [];
+				if (list[0] && list[0].chapter) {
+					this.segments = { ...this.segments, [segment.type]: [{ start: list[0].start, end: list[0].end }] };
+				}
+				pill.remove();
+			} catch (error) {
+				console.error(`${LOG_PREFIX} Chapter submit failed:`, error);
+				this.showContributeToast(msT("Network error while submitting."), "error");
+			} finally {
+				this.contributeSubmitting = false;
+				pill.disabled = false;
+			}
 		}
 
 		isSegmentButtonEnabled(segmentType) {
@@ -1637,7 +1768,8 @@
 					return {
 						type: segmentType,
 						start: segment.start,
-						end
+						end,
+						chapter: Boolean(segment.chapter)
 					};
 				}
 			}
@@ -2036,6 +2168,8 @@
 						this._fetchRequestedPath = this._activeStreamPath || "";
 						this.fetchData().catch(() => {});
 					}
+					// Chapters can arrive before the episode is known, and providers can disable all fetching.
+					this.applyChapterSegments();
 					if (
 						pathMatches &&
 						!this.segmentWatcher &&
@@ -2961,7 +3095,7 @@
 							const durationSecs =
 								Number.isFinite(durationMs) && durationMs > 0 ? durationMs / 1000 : null;
 							const missingTypes = SEGMENT_TYPES.filter(
-								(segmentType) => !(this.segments[segmentType] || []).length
+								(segmentType) => !(this.segments[segmentType] || []).some((s) => !s.chapter)
 							);
 							if (missingTypes.length && isPlausibleAniSkipLength(durationSecs)) {
 								this.fetchAniSkipSegments(aniSkipMalId, aniSkipEpisode, durationSecs)
@@ -3187,6 +3321,8 @@
 			if (!btn || !segment) return;
 			btn.setAttribute("data-segment-type", segment.type);
 			btn.setAttribute("data-segment-key", this.getSkipSegmentKey(segment));
+			// A provider (or the user's submit) now has this segment: nothing left to submit.
+			if (!segment.chapter) btn.querySelector(".tidb-skip-submit")?.remove();
 			this.displayedSegmentType = segment.type;
 			this._displayedSegment = {
 				type: segment.type,
@@ -3240,8 +3376,33 @@
 					isolation: isolate;
 					transition: background-color 150ms ease;
 				}
-				.tidb-skip-btn:has(.tidb-skip-cancel) {
+				.tidb-skip-btn:has(.tidb-skip-cancel, .tidb-skip-submit) {
 					padding-right: 0.5rem;
+				}
+				/* "Submit intro": a segment only the file's chapters know. */
+				.tidb-skip-submit {
+					height: 1.75rem;
+					padding: 0 0.75rem;
+					border: none;
+					border-radius: 999px;
+					background: rgba(255, 255, 255, 0.14);
+					color: #fff;
+					font: inherit;
+					font-size: 0.875rem;
+					font-weight: 500;
+					white-space: nowrap;
+					cursor: pointer;
+					transition: background-color 150ms ease;
+				}
+				.tidb-skip-submit:hover {
+					background: rgba(255, 255, 255, 0.28);
+				}
+				.tidb-skip-submit:focus-visible {
+					outline: var(--ms-focus, 2px solid rgba(255, 255, 255, 0.9));
+				}
+				.tidb-skip-submit:disabled {
+					opacity: 0.6;
+					cursor: default;
 				}
 				.tidb-skip-label {
 					font-size: 1rem;
@@ -3398,6 +3559,23 @@
 				});
 				skipBtn.appendChild(cancelBtn);
 			}
+			if (segment.chapter && this.canSubmitChapterSegment(segmentType)) {
+				const submitBtn = document.createElement("button");
+				submitBtn.type = "button";
+				submitBtn.className = "tidb-skip-submit";
+				submitBtn.textContent = {
+					intro: msT("Submit intro"),
+					recap: msT("Submit recap"),
+					credits: msT("Submit credits"),
+					preview: msT("Submit preview")
+				}[segmentType];
+				submitBtn.addEventListener("click", (event) => {
+					event.preventDefault();
+					event.stopPropagation();
+					this.submitChapterSegment(segment, submitBtn);
+				});
+				skipBtn.appendChild(submitBtn);
+			}
 
 			skipBtn.onmouseenter = () => {
 				this._skipBtnHovered = true;
@@ -3410,7 +3588,7 @@
 				this.syncSkipButtonChromeVisibility();
 			};
 			skipBtn.onclick = (event) => {
-				if (event.target.closest(".tidb-skip-cancel")) return;
+				if (event.target.closest(".tidb-skip-cancel, .tidb-skip-submit")) return;
 				event.preventDefault();
 				event.stopPropagation();
 				this.track("skip_clicked", {

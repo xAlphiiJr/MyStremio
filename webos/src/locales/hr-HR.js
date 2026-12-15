@@ -104,6 +104,8 @@ MsI18n.add('hr-HR', {
  "Help": "Pomoć",
  "Hidden": "Skriveno",
  "Hide": "Sakrij",
+ "Hide Poster Titles": "Sakrij naslove plakata",
+ "Hides the titles under posters, so only the posters show.": "Skriva naslove ispod plakata, tako da se vide samo plakati.",
  "How far left and right jump in the player.": "Koliko daleko lijevo i desno skaču u playeru.",
  "How the title page lists streams; off: one plain list under addon names.": "Kako stranica naslova prikazuje streamove; isključeno: jedan običan popis pod imenima dodataka.",
  "In the file": "U datoteci",
@@ -349,6 +351,8 @@ MsI18n.add('hr-HR', {
  "Up to {n} profiles on this account.": "Do {n} profila na ovom računu.",
  "Up to {n}. Untick one first.": "Do {n}. Najprije odznačite jedan.",
  "Use AniSkip": "Koristi AniSkip",
+ "Use chapters of the file": "Koristi poglavlja datoteke",
+ "Submit {segment}": "Pošalji: {segment}",
  "Use IntroDB": "Koristi IntroDB",
  "Use TheIntroDB": "Koristi TheIntroDB",
  "Version": "Verzija",
@@ -396,7 +400,14 @@ MsI18n.add('hr-HR', {
  "{service} key": "Ključ za {service}",
  "{what} failed": "Neuspjelo: {what}",
  "Interface language": "Jezik sučelja",
- "Also changes Stremio on your other devices.": "Mijenja Stremio i na vašim drugim uređajima."
+ "Also changes Stremio on your other devices.": "Mijenja Stremio i na vašim drugim uređajima.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Međuspremanje… Tvoja veza daje {down} Mbit/s, ovaj video treba oko {need} Mbit/s.",
+ "The source of this stream cannot be reached": "Izvor ovog streama nije dostupan",
+ "The source refused this stream (no access, error {code})": "Izvor je odbio ovaj stream (nema pristupa, greška {code})",
+ "The source no longer has this video (error {code})": "Izvor više nema ovaj video (greška {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Izvor je odbio: previše zahtjeva. Pričekaj malo i pokušaj ponovno (greška 429)",
+ "The source has a server problem (error {code})": "Izvor ima problem s poslužiteljem (greška {code})",
+ "The source refused this stream (error {code})": "Izvor je odbio ovaj stream (greška {code})"
 }, {
  "TYPE_movie": "Film",
  "TYPE_series": "Serija",

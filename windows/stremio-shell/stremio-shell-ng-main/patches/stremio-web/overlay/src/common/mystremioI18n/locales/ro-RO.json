@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "Ecran oprit + Nu deranja",
     "Screen off + Do not disturb + Close": "Ecran oprit + Nu deranja + Închide",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "„Ecran oprit” pune pe pauză și lasă ecranul să se stingă. „Nu deranja” dezactivează sunetul notificărilor. „Închide” iese din aplicație.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB a respins cheia API (HTTP 401): verific-o în Setări → MyStremio → Pluginuri."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB a respins cheia API (HTTP 401): verific-o în Setări → MyStremio → Pluginuri.",
+    "Hide Poster Titles": "Ascunde titlurile posterelor",
+    "Hides the titles under posters, so only the posters show.": "Ascunde titlurile de sub postere, astfel încât se văd doar posterele.",
+    "Chapters": "Capitole",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "Folosește capitolele fișierului (Opening, Ending, Recap, Preview) când niciun furnizor nu are acel segment și oferă trimiterea lor.",
+    "Submit intro": "Trimite introul",
+    "Submit recap": "Trimite rezumatul",
+    "Submit credits": "Trimite genericul",
+    "Submit preview": "Trimite previzualizarea"
 }

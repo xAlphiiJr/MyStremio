@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "화면 끄기 + 방해 금지",
     "Screen off + Do not disturb + Close": "화면 끄기 + 방해 금지 + 앱 종료",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "‘화면 끄기’는 일시정지하고 화면이 꺼지도록 합니다. ‘방해 금지’는 알림을 무음으로 합니다. ‘앱 종료’는 앱을 나갑니다.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB에서 API 키를 거부했습니다(HTTP 401). 설정 → MyStremio → 플러그인에서 확인하세요."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB에서 API 키를 거부했습니다(HTTP 401). 설정 → MyStremio → 플러그인에서 확인하세요.",
+    "Hide Poster Titles": "포스터 제목 숨기기",
+    "Hides the titles under posters, so only the posters show.": "포스터 아래의 제목을 숨겨 포스터만 보이게 합니다.",
+    "Chapters": "챕터",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "어떤 제공자에도 해당 구간이 없으면 파일의 챕터(Opening, Ending, Recap, Preview)를 사용하고 제출을 제안합니다.",
+    "Submit intro": "인트로 제출",
+    "Submit recap": "지난 줄거리 제출",
+    "Submit credits": "엔딩 크레딧 제출",
+    "Submit preview": "미리보기 제출"
 }

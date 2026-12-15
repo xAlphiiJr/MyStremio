@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "Tắt màn hình + Không làm phiền",
     "Screen off + Do not disturb + Close": "Tắt màn hình + Không làm phiền + Đóng",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "“Tắt màn hình” tạm dừng và để màn hình tắt. “Không làm phiền” tắt tiếng thông báo. “Đóng” thoát khỏi ứng dụng.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB đã từ chối khóa API (HTTP 401): hãy kiểm tra trong Cài đặt → MyStremio → Plugin."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB đã từ chối khóa API (HTTP 401): hãy kiểm tra trong Cài đặt → MyStremio → Plugin.",
+    "Hide Poster Titles": "Ẩn tiêu đề áp phích",
+    "Hides the titles under posters, so only the posters show.": "Ẩn tiêu đề bên dưới áp phích để chỉ còn thấy áp phích.",
+    "Chapters": "Chương",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "Dùng các chương của tệp (Opening, Ending, Recap, Preview) khi không nhà cung cấp nào có đoạn đó, và đề nghị gửi chúng.",
+    "Submit intro": "Nộp intro",
+    "Submit recap": "Nộp tóm tắt",
+    "Submit credits": "Nộp credit",
+    "Submit preview": "Nộp xem trước"
 }

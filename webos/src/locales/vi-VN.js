@@ -104,6 +104,8 @@ MsI18n.add('vi-VN', {
  "Help": "Trợ giúp",
  "Hidden": "Đã ẩn",
  "Hide": "Ẩn",
+ "Hide Poster Titles": "Ẩn tiêu đề áp phích",
+ "Hides the titles under posters, so only the posters show.": "Ẩn tiêu đề bên dưới áp phích để chỉ còn thấy áp phích.",
  "How far left and right jump in the player.": "Khoảng nhảy khi bấm trái và phải trong trình phát.",
  "How the title page lists streams; off: one plain list under addon names.": "Cách trang phim liệt kê luồng; tắt: một danh sách đơn dưới tên tiện ích.",
  "In the file": "Trong tệp",
@@ -349,6 +351,8 @@ MsI18n.add('vi-VN', {
  "Up to {n} profiles on this account.": "Tối đa {n} hồ sơ trên tài khoản này.",
  "Up to {n}. Untick one first.": "Tối đa {n}. Hãy bỏ chọn một mục trước.",
  "Use AniSkip": "Dùng AniSkip",
+ "Use chapters of the file": "Dùng các chương của tệp",
+ "Submit {segment}": "Gửi {segment}",
  "Use IntroDB": "Dùng IntroDB",
  "Use TheIntroDB": "Dùng TheIntroDB",
  "Version": "Phiên bản",
@@ -396,7 +400,14 @@ MsI18n.add('vi-VN', {
  "{service} key": "Khóa {service}",
  "{what} failed": "{what} thất bại",
  "Interface language": "Ngôn ngữ giao diện",
- "Also changes Stremio on your other devices.": "Cũng đổi Stremio trên các thiết bị khác của bạn."
+ "Also changes Stremio on your other devices.": "Cũng đổi Stremio trên các thiết bị khác của bạn.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Đang tải bộ đệm… Kết nối của bạn đạt {down} Mbit/s, video này cần khoảng {need} Mbit/s.",
+ "The source of this stream cannot be reached": "Không thể truy cập nguồn của luồng này",
+ "The source refused this stream (no access, error {code})": "Nguồn đã từ chối luồng này (không có quyền truy cập, lỗi {code})",
+ "The source no longer has this video (error {code})": "Nguồn không còn video này (lỗi {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Nguồn từ chối: quá nhiều yêu cầu. Chờ một chút rồi thử lại (lỗi 429)",
+ "The source has a server problem (error {code})": "Nguồn gặp sự cố máy chủ (lỗi {code})",
+ "The source refused this stream (error {code})": "Nguồn đã từ chối luồng này (lỗi {code})"
 }, {
  "TYPE_movie": "Phim",
  "TYPE_series": "Phim bộ",

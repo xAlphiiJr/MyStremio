@@ -81,7 +81,7 @@
   var want = { board: 5, search: 5 }; // how many catalog rows are loaded so far
   var asked = {};        // catalog rows already requested from the core
   var paged = {};        // guards "load next page" requests
-  var homeLoaded = false, detailSeason = null, autoPlay = null, autoWatch = null;
+  var homeLoaded = false, detailSeason = null, detailRangeAt = null, autoPlay = null, autoWatch = null; // detailRangeAt: an episode id of the range a long season shows
   var featured = [], featuredSig = '', featuredAt = 0, searchQuery = '', searchTimer = 0, settingsCat = 'quick', addonPending = false;
   var lastKeyAt = 0, lastContent = null; // when the remote was last used; the page element that last had the focus
 
@@ -94,9 +94,9 @@
     autoskip: { intro: false, recap: false, credits: false, preview: false },
     keys: {}, // API keys: tmdb, mdblist, theintrodb, introdb
     // The plugins of the other platforms, as far as a TV has a use for them.
-    metaPanel: true, covers: true, skipIntro: true, seekButtons: true, picture: true, castOverlay: true, streamUi: true,
-    // What the plugins' own settings say (Settings > Plugins): skip sources, stream grouping, Debrid Search merge. Unset counts as on.
-    options: { introdb: true, theintrodb: true, aniskip: true, groupByAddon: true, mergeDebrid: true },
+    metaPanel: true, covers: true, skipIntro: true, seekButtons: true, picture: true, castOverlay: true, streamUi: true, posterTitles: false,
+    // What the plugins' own settings say (Settings > Plugins): skip sources, stream grouping, Debrid Search merge, pages without poster titles. Unset counts as on.
+    options: { introdb: true, theintrodb: true, aniskip: true, chapters: true, groupByAddon: true, mergeDebrid: true, titlesBoard: true, titlesDiscover: true, titlesLibrary: true, titlesSearch: true },
     autoskipDelay: 10, // seconds AutoSkip counts down before it skips; 0 = at once
     dim: 0, // Dim: how much the player darkens the picture, in percent
     subsOpacity: 100, // how opaque the subtitles are, in percent (the player's Subtitles menu)
@@ -119,6 +119,13 @@
     document.body.className = 'posters-' + pref('posters');
     $('home').classList.toggle('nohero', !heroOn());
     $('home').classList.toggle('nopanel', !pref('metaPanel'));
+    applyTitles();
+  }
+  // Hide Poster Titles plugin: no names under the posters on the pages ticked in its settings.
+  var TITLE_PAGES = { home: 'titlesBoard', discover: 'titlesDiscover', library: 'titlesLibrary', search: 'titlesSearch' };
+  function applyTitles() {
+    var opt = TITLE_PAGES[route.name];
+    document.body.classList.toggle('notitles', !!(opt && pref('posterTitles') && pref('options')[opt] !== false));
   }
 
   // What Settings > Content arranged (order and hidden catalogs / stream addons), in the format and under the key of Windows.
@@ -909,6 +916,14 @@
     if (e.target === all[0]) box.scrollTop = 0;
     else if (e.target === all[all.length - 1]) box.scrollTop = box.scrollHeight;
   });
+  // A stream name too long for its line scrolls slowly while that row has the focus (app.css .long); the others end in "…".
+  document.addEventListener('focusin', function (e) {
+    var b = e.target.classList && e.target.classList.contains('stream') && e.target.querySelector('b');
+    if (!b) return;
+    var over = b.scrollWidth - b.clientWidth;
+    b.classList.toggle('long', over > 0);
+    if (over > 0) { b.style.setProperty('--mq', -over + 'px'); b.style.setProperty('--mq-t', Math.max(3, over / 48).toFixed(1) + 's'); }
+  });
 
   var pageHtml = null;
   function setPage(html) {
@@ -1153,7 +1168,7 @@
           var x = it.stream, i = it.i, r = it.row.r;
           var kind = L.streamKind(x, server), tags = L.streamTags(x);
           return '<a class="stream' + (kind === 'server' ? ' off' : '') + (x.lastUsed === true ? ' last' : '') + '" href="' + esc(x.deepLinks.player) + '" data-k="s:' + r.index + ':' + i + '" data-kind="' + kind + '"' +
-            (kind === 'external' ? ' data-url="' + esc(x.externalUrl) + '"' : '') + '><span><b>' + breakable(String(x.name || '').split('\n').join(' · ')) + '</b><small>' +
+            (kind === 'external' ? ' data-url="' + esc(x.externalUrl) + '"' : '') + '><span><b><span>' + esc(String(x.name || '').split('\n').join(' · ')) + '</span></b><small>' +
             breakable(kind === 'server' ? msT('Torrent: needs a streaming server (Settings)') : kind === 'external' ? msT('Opens in the TV browser') : x.description || x.title || '') + '</small>' +
             (tags.length ? '<span class="tags">' + tags.map(function (t) { return '<em>' + esc(t) + '</em>'; }).join('') + '</span>' : '') + '</span><i class="disc">' + ico('play') + '</i></a>';
         }).join('') : '');
@@ -1276,7 +1291,7 @@
   VIEWS.detail = {
     models: ['meta_details'],
     enter: function (r) {
-      if (!S.meta_details || !S.meta_details.selected || S.meta_details.selected.metaPath.id !== r.seg[1]) { detailSeason = null; sideFocus = { left: null, panel: null }; }
+      if (!S.meta_details || !S.meta_details.selected || S.meta_details.selected.metaPath.id !== r.seg[1]) { detailSeason = detailRangeAt = null; sideFocus = { left: null, panel: null }; }
       S.meta_details = null;
       loadDetail(r.seg[0], r.seg[1], r.seg[2]);
     },
@@ -1349,11 +1364,25 @@
           detailSeason = lastVideo ? lastVideo.season || 0 : seasons[0];
         }
         var episodes = videos.filter(function (v) { return (v.season || 0) === detailSeason; }).sort(function (a, b) { return (a.episode || 0) - (b.episode || 0); });
+        // A long season (anime with hundreds of episodes) shows its episodes in ranges of 50, picked in a row of chips:
+        // the range of the episode just left or last watched, else the first.
+        var ranges = '', seasonWatched = episodes.every(function (v) { return v.watched; });
+        if (episodes.length > 50) {
+          var at = episodes.map(function (v) { return v.id; }).indexOf(detailRangeAt);
+          if (at < 0) at = Math.max(0, episodes.map(function (v) { return v.id; }).indexOf(md.libraryItem && md.libraryItem.state.video_id));
+          var start = at - at % 50, num = function (i) { return episodes[i].episode || i + 1; };
+          for (var i = 0, rangeChips = []; i < episodes.length; i += 50) {
+            rangeChips.push('<button class="chip' + (i === start ? ' on' : '') + '" data-act="range" data-v="' + esc(episodes[i].id) + '" data-k="range:' + i + '">' +
+              num(i) + '–' + num(Math.min(i + 50, episodes.length) - 1) + '</button>');
+          }
+          ranges = '<div class="chips" data-row>' + rangeChips.join('') + '</div>';
+          episodes = episodes.slice(start, start + 50);
+        }
         var thumbs = episodes.some(function (v) { return v.thumbnail; });
         right = '<div class="chips" data-row>' + seasons.map(function (s) {
           return '<button class="chip' + (s === detailSeason ? ' on' : '') + '" data-act="season" data-v="' + s + '" data-k="season:' + s + '">' + (s ? msT('Season {n}', { n: s }) : msT('Specials')) + '</button>';
-        }).join('') + '</div><div class="btns" data-row>' +
-          state('chip', 'season-watched', 'seasonw', episodes.every(function (v) { return v.watched; }), msT('Season watched'), msT('Mark season watched'), 'eye') + '</div>' +
+        }).join('') + '</div>' + ranges + '<div class="btns" data-row>' +
+          state('chip', 'season-watched', 'seasonw', seasonWatched, msT('Season watched'), msT('Mark season watched'), 'eye') + '</div>' +
           episodes.map(function (v) {
             // A still of the episode left of its name, when the addon has them; the slot stays for one without, so the names keep one line.
             var still = thumbs ? '<i class="still">' + (v.thumbnail ? '<img alt="" loading="lazy" src="' + esc(v.thumbnail) + '" onerror="this.remove()">' : '') + '</i>' : '';
@@ -1389,7 +1418,8 @@
         var kind = el.getAttribute('data-v'), now = md.ratingInfo && md.ratingInfo.content && md.ratingInfo.content.status;
         C.dispatch({ action: 'MetaDetails', args: { action: 'Rate', args: now === kind ? null : kind } }, 'meta_details');
       }
-      else if (act === 'season') { detailSeason = Number(el.getAttribute('data-v')); schedule(); }
+      else if (act === 'season') { detailSeason = Number(el.getAttribute('data-v')); detailRangeAt = null; schedule(); }
+      else if (act === 'range') { detailRangeAt = el.getAttribute('data-v'); schedule(); }
       else if (act === 'season-watched') {
         var all = m.videos.filter(function (x) { return (x.season || 0) === detailSeason; }).every(function (x) { return x.watched; });
         C.dispatch({ action: 'MetaDetails', args: { action: 'MarkSeasonAsWatched', args: [detailSeason, !all] } }, 'meta_details');
@@ -1582,11 +1612,12 @@
   var PLUGINS = [
     ['metaPanel', msK('Meta Hover Panel'), msK('Rating, tags, plot and cast of the title under the focus on the board.')],
     ['covers', msK('Enhanced Covers'), msK('Continue watching as wide backdrops with the title logo.')],
-    ['skipIntro', msK('Skip Intro'), msK('Skip intro, recap, credits and preview (IntroDB, TheIntroDB, AniSkip); Submit timestamp in the player.'), [['introdb', msK('Use IntroDB')], ['theintrodb', msK('Use TheIntroDB')], ['aniskip', msK('Use AniSkip')]]],
+    ['skipIntro', msK('Skip Intro'), msK('Skip intro, recap, credits and preview (IntroDB, TheIntroDB, AniSkip); Submit timestamp in the player.'), [['introdb', msK('Use IntroDB')], ['theintrodb', msK('Use TheIntroDB')], ['aniskip', msK('Use AniSkip')], ['chapters', msK('Use chapters of the file')]]],
     ['seekButtons', msK('Seek Buttons'), msK('Jump back and forward buttons in the player bar.'), []],
     ['picture', msK('Dim'), msK('Darken the picture from the player bar.')],
     ['castOverlay', msK('Cast Overlay'), msK('Who plays whom, with photos from TMDB, from the player bar (needs the TMDB key).')],
     ['streamUi', msK('Stream UI'), msK('How the title page lists streams; off: one plain list under addon names.'), [['groupByAddon', msK('Group streams by addon')], ['mergeDebrid', msK('Merge Debrid Search addons')]]],
+    ['posterTitles', msK('Hide Poster Titles'), msK('Hides the titles under posters, so only the posters show.'), [['titlesBoard', msK('Board')], ['titlesDiscover', msK('Discover')], ['titlesLibrary', msK('Library')], ['titlesSearch', msK('Search')]]],
   ];
   /** A plugin's own settings (the gear beside it): the side panel with its switches. */
   function pluginMenu(p, focusValue) {
@@ -1812,7 +1843,7 @@
   /** Back on an episode page leads to its series page, with the focus on that episode. */
   function leaveEpisode() {
     var id = route.seg[1], videoId = route.seg[2], v = (L.readyContent(S.meta_details && S.meta_details.metaItem) || { videos: [] }).videos.filter(function (x) { return x.id === videoId; })[0];
-    if (v) detailSeason = v.season || 0;
+    if (v) { detailSeason = v.season || 0; detailRangeAt = videoId; }
     if (isTitlePage(below, id, '')) { memo[below] = 'e:' + videoId; return history.back(); }
     var series = '#/detail/' + encodeURIComponent(route.seg[0]) + '/' + encodeURIComponent(id);
     memo[series] = 'e:' + videoId;
@@ -1839,6 +1870,7 @@
     fromTitle = before === 'detail' && TABS.indexOf(route.name) >= 0;
     view = VIEWS[route.name] || VIEWS.home;
     if (view === VIEWS.home) route.name = 'home';
+    applyTitles();
     $('home').hidden = route.name !== 'home';
     $('page').hidden = route.name === 'home' || route.name === 'player';
     // A title page has no menu, as on the desktop and the phone: Back leaves it.
@@ -1930,6 +1962,8 @@
       if (route.name === 'home' && heroOn() && a && $('rows').contains(a)) { heroState(true); N.first($('hbtns')); }
       else if (route.name === 'home') N.exit();
       else if (TABS.indexOf(route.name) >= 0 && !fromTitle) replaceHash('#/');
+      // In an episode list Back first climbs to the chip of the shown season (or range), as Up from the first episode wraps.
+      else if (route.name === 'detail' && a && a.matches('.panel .ep') && N.focus([].slice.call($('page').querySelectorAll('.panel .chips .on')).pop())) return true;
       else if (route.name === 'detail' && route.seg[2] && route.seg[2] !== route.seg[1]) leaveEpisode();
       else history.back();
       return true;
@@ -1939,6 +1973,12 @@
     if (sliderKey(key, e)) return true;
     if (!$('dialog').hidden || !$('menu').hidden) return P.active() && /^(Play|Pause|Rewind|Forward)$/.test(key) ? P.key(key, e) : false;
     if (P.active()) return P.key(key, e);
+    // An episode list wraps around: Up on the first episode goes to the last one, Down on the last to the first
+    // (a fresh press only: a held key or the wheel stops at the end instead of running on from the other one).
+    if ((key === 'Up' || key === 'Down') && e.type === 'keydown' && !e.repeat && a && a.matches('.panel .ep')) {
+      var eps = a.parentNode.querySelectorAll('.ep'), last = eps[eps.length - 1];
+      if (eps.length > 1 && a === (key === 'Up' ? eps[0] : last)) return N.focus(key === 'Up' ? last : eps[0]) || true;
+    }
     // The Play key is quick play: on a poster for that title, on the hero for the featured one.
     if (key === 'Play' && a && items[a.getAttribute('data-k')]) { watchTitle(items[a.getAttribute('data-k')]); return true; }
     if (key === 'Play' && a && $('hbtns').contains(a) && heroItem) { watchTitle(heroItem); return true; }

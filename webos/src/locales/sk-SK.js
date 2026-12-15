@@ -104,6 +104,8 @@ MsI18n.add('sk-SK', {
  "Help": "Pomoc",
  "Hidden": "Skryté",
  "Hide": "Skryť",
+ "Hide Poster Titles": "Skryť názvy pod plagátmi",
+ "Hides the titles under posters, so only the posters show.": "Skryje názvy pod plagátmi, takže sú vidieť iba plagáty.",
  "How far left and right jump in the player.": "O koľko skáču vľavo a vpravo v prehrávači.",
  "How the title page lists streams; off: one plain list under addon names.": "Ako stránka titulu zobrazuje streamy; vyp.: jeden jednoduchý zoznam pod názvami doplnkov.",
  "In the file": "V súbore",
@@ -349,6 +351,8 @@ MsI18n.add('sk-SK', {
  "Up to {n} profiles on this account.": "Až {n} profilov v tomto účte.",
  "Up to {n}. Untick one first.": "Najviac {n}. Najprv jeden odznačte.",
  "Use AniSkip": "Použiť AniSkip",
+ "Use chapters of the file": "Použiť kapitoly súboru",
+ "Submit {segment}": "Odoslať: {segment}",
  "Use IntroDB": "Použiť IntroDB",
  "Use TheIntroDB": "Použiť TheIntroDB",
  "Version": "Verzia",
@@ -396,7 +400,14 @@ MsI18n.add('sk-SK', {
  "{service} key": "Kľúč {service}",
  "{what} failed": "{what} zlyhalo",
  "Interface language": "Jazyk rozhrania",
- "Also changes Stremio on your other devices.": "Zmení Stremio aj na vašich ďalších zariadeniach."
+ "Also changes Stremio on your other devices.": "Zmení Stremio aj na vašich ďalších zariadeniach.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Načítavanie do vyrovnávacej pamäte… Vaše pripojenie dáva {down} Mbit/s, toto video potrebuje asi {need} Mbit/s.",
+ "The source of this stream cannot be reached": "Zdroj tohto streamu nie je dostupný",
+ "The source refused this stream (no access, error {code})": "Zdroj odmietol tento stream (bez prístupu, chyba {code})",
+ "The source no longer has this video (error {code})": "Zdroj už toto video nemá (chyba {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Zdroj odmietol: príliš veľa požiadaviek. Chvíľu počkajte a skúste to znova (chyba 429)",
+ "The source has a server problem (error {code})": "Zdroj má problém so serverom (chyba {code})",
+ "The source refused this stream (error {code})": "Zdroj odmietol tento stream (chyba {code})"
 }, {
  "TYPE_movie": "Film",
  "TYPE_series": "Seriál",

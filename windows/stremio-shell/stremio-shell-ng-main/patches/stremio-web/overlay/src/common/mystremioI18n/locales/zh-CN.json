@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "关闭屏幕 + 勿扰",
     "Screen off + Do not disturb + Close": "关闭屏幕 + 勿扰 + 退出",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "“关闭屏幕”会暂停播放并允许屏幕熄灭。“勿扰”会静音通知。“退出”会离开应用。",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB 拒绝了 API 密钥（HTTP 401）：请在 设置 → MyStremio → 扩展 中检查。"
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB 拒绝了 API 密钥（HTTP 401）：请在 设置 → MyStremio → 扩展 中检查。",
+    "Hide Poster Titles": "隐藏海报标题",
+    "Hides the titles under posters, so only the posters show.": "隐藏海报下方的标题，只显示海报。",
+    "Chapters": "章节",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "当没有任何提供方有该片段时，使用文件的章节（Opening、Ending、Recap、Preview），并提供提交选项。",
+    "Submit intro": "提交片头",
+    "Submit recap": "提交前情提要",
+    "Submit credits": "提交片尾",
+    "Submit preview": "提交预告"
 }

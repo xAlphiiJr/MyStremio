@@ -104,6 +104,8 @@ MsI18n.add('ro-RO', {
  "Help": "Ajutor",
  "Hidden": "Ascuns",
  "Hide": "Ascunde",
+ "Hide Poster Titles": "Ascunde titlurile posterelor",
+ "Hides the titles under posters, so only the posters show.": "Ascunde titlurile de sub postere, astfel încât se văd doar posterele.",
  "How far left and right jump in the player.": "Cât sar stânga și dreapta în player.",
  "How the title page lists streams; off: one plain list under addon names.": "Cum listează pagina titlului streamurile; oprit: o singură listă simplă sub numele addon-urilor.",
  "In the file": "În fișier",
@@ -349,6 +351,8 @@ MsI18n.add('ro-RO', {
  "Up to {n} profiles on this account.": "Până la {n} profiluri pe acest cont.",
  "Up to {n}. Untick one first.": "Până la {n}. Debifează unul mai întâi.",
  "Use AniSkip": "Folosește AniSkip",
+ "Use chapters of the file": "Folosește capitolele fișierului",
+ "Submit {segment}": "Trimite {segment}",
  "Use IntroDB": "Folosește IntroDB",
  "Use TheIntroDB": "Folosește TheIntroDB",
  "Version": "Versiune",
@@ -396,7 +400,14 @@ MsI18n.add('ro-RO', {
  "{service} key": "Cheie {service}",
  "{what} failed": "{what} a eșuat",
  "Interface language": "Limba interfeței",
- "Also changes Stremio on your other devices.": "Schimbă Stremio și pe celelalte dispozitive ale tale."
+ "Also changes Stremio on your other devices.": "Schimbă Stremio și pe celelalte dispozitive ale tale.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Se încarcă în buffer… Conexiunea ta oferă {down} Mbit/s, acest videoclip are nevoie de aproximativ {need} Mbit/s.",
+ "The source of this stream cannot be reached": "Sursa acestui stream nu poate fi accesată",
+ "The source refused this stream (no access, error {code})": "Sursa a refuzat acest stream (fără acces, eroare {code})",
+ "The source no longer has this video (error {code})": "Sursa nu mai are acest videoclip (eroare {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Sursa a refuzat: prea multe cereri. Așteaptă puțin și încearcă din nou (eroare 429)",
+ "The source has a server problem (error {code})": "Sursa are o problemă de server (eroare {code})",
+ "The source refused this stream (error {code})": "Sursa a refuzat acest stream (eroare {code})"
 }, {
  "TYPE_movie": "Film",
  "TYPE_series": "Serial",

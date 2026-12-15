@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "اسکرین بند + ڈسٹرب نہ کریں",
     "Screen off + Do not disturb + Close": "اسکرین بند + ڈسٹرب نہ کریں + بند کریں",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "”اسکرین بند“ پلے بیک روک کر اسکرین کو بند ہونے دیتا ہے۔ ”ڈسٹرب نہ کریں“ اطلاعات کو خاموش کرتا ہے۔ ”بند کریں“ ایپ سے باہر نکلتا ہے۔",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB نے API کلید مسترد کر دی (HTTP 401): اسے ترتیبات → MyStremio → پلگ انز میں چیک کریں۔"
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB نے API کلید مسترد کر دی (HTTP 401): اسے ترتیبات → MyStremio → پلگ انز میں چیک کریں۔",
+    "Hide Poster Titles": "پوسٹر کے عنوانات چھپائیں",
+    "Hides the titles under posters, so only the posters show.": "پوسٹرز کے نیچے والے عنوانات چھپاتا ہے، تاکہ صرف پوسٹرز نظر آئیں۔",
+    "Chapters": "ابواب",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "جب کسی فراہم کنندہ کے پاس وہ حصہ نہ ہو تو فائل کے ابواب (Opening، Ending، Recap، Preview) استعمال کرتا ہے اور انہیں جمع کرانے کی پیشکش کرتا ہے۔",
+    "Submit intro": "انٹرو جمع کریں",
+    "Submit recap": "ریکیپ جمع کریں",
+    "Submit credits": "کریڈٹس جمع کریں",
+    "Submit preview": "پیش نظارہ جمع کریں"
 }

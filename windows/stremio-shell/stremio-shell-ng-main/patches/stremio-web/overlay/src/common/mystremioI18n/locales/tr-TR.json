@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "Ekranı kapat + Rahatsız Etmeyin",
     "Screen off + Do not disturb + Close": "Ekranı kapat + Rahatsız Etmeyin + Kapat",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "“Ekranı kapat” duraklatır ve ekranın kapanmasına izin verir. “Rahatsız Etmeyin” bildirimleri sessize alır. “Kapat” uygulamadan çıkar.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB API anahtarını reddetti (HTTP 401): Ayarlar → MyStremio → Uzantılar bölümünden kontrol edin."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB API anahtarını reddetti (HTTP 401): Ayarlar → MyStremio → Uzantılar bölümünden kontrol edin.",
+    "Hide Poster Titles": "Afiş başlıklarını gizle",
+    "Hides the titles under posters, so only the posters show.": "Afişlerin altındaki başlıkları gizler, böylece yalnızca afişler görünür.",
+    "Chapters": "Bölümler",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "Hiçbir sağlayıcıda o bölüm yoksa dosyanın bölümlerini (Opening, Ending, Recap, Preview) kullanır ve göndermeyi önerir.",
+    "Submit intro": "İntroyu gönder",
+    "Submit recap": "Özeti gönder",
+    "Submit credits": "Jeneriği gönder",
+    "Submit preview": "Fragmanı gönder"
 }

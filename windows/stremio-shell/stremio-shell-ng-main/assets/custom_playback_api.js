@@ -541,6 +541,13 @@
         window.__stremioSanitizeTrackList?.(change.data) ?? change.data;
     }
 
+    // mpv's chapters ([{ title, time }] in seconds) for the Skip Intro plugin's chapter fallback.
+    if (change.name === 'chapter-list') {
+      window.__mystremioChapters = Array.isArray(change.data) ? change.data : [];
+      document.dispatchEvent(new CustomEvent('mystremio-chapters', { detail: window.__mystremioChapters }));
+      return;
+    }
+
     if (change.name === 'time-pos') {
       const seconds = Number(change.data);
       if (!Number.isFinite(seconds)) return;
@@ -664,6 +671,8 @@
     shimState.seeking = false;
     shimState.metadataLoaded = false;
     applyStoredDurationHint();
+    // The old file's chapters; mpv reports the new file's once it is open.
+    window.__mystremioChapters = [];
     document.dispatchEvent(
       new CustomEvent('stremio-custom-stream-started', {
         detail: { path: streamPath },
@@ -967,6 +976,7 @@
     sendMpvObserve('path');
     sendMpvObserve('pause');
     sendMpvObserve('paused-for-cache');
+    sendMpvObserve('chapter-list');
   }
 
   function maybeBoostPreload() {

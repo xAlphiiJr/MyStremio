@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "Näyttö pois + Älä häiritse",
     "Screen off + Do not disturb + Close": "Näyttö pois + Älä häiritse + Sulje",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "”Näyttö pois” keskeyttää toiston ja antaa näytön sammua. ”Älä häiritse” mykistää ilmoitukset. ”Sulje” poistuu sovelluksesta.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB hylkäsi API-avaimen (HTTP 401): tarkista se kohdassa Asetukset → MyStremio → Laajennukset."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB hylkäsi API-avaimen (HTTP 401): tarkista se kohdassa Asetukset → MyStremio → Laajennukset.",
+    "Hide Poster Titles": "Piilota julisteiden nimet",
+    "Hides the titles under posters, so only the posters show.": "Piilottaa nimet julisteiden alta, jolloin näkyvät vain julisteet.",
+    "Chapters": "Luvut",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "Käyttää tiedoston lukuja (Opening, Ending, Recap, Preview), kun millään palvelulla ei ole kyseistä jaksoa, ja tarjoaa niiden lähettämistä.",
+    "Submit intro": "Lähetä intro",
+    "Submit recap": "Lähetä kertaus",
+    "Submit credits": "Lähetä lopputekstit",
+    "Submit preview": "Lähetä esikatselu"
 }

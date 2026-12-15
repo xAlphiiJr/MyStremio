@@ -104,6 +104,8 @@ MsI18n.add('de-DE', {
  "Help": "Hilfe",
  "Hidden": "Ausgeblendet",
  "Hide": "Ausblenden",
+ "Hide Poster Titles": "Postertitel ausblenden",
+ "Hides the titles under posters, so only the posters show.": "Blendet die Titel unter den Postern aus, sodass nur die Poster zu sehen sind.",
  "How far left and right jump in the player.": "Wie weit im Player nach links und rechts gesprungen wird.",
  "How the title page lists streams; off: one plain list under addon names.": "Wie die Titelseite Streams auflistet; aus: eine einfache Liste unter den Add-on-Namen.",
  "In the file": "In der Datei",
@@ -349,6 +351,8 @@ MsI18n.add('de-DE', {
  "Up to {n} profiles on this account.": "Bis zu {n} Profile auf diesem Konto.",
  "Up to {n}. Untick one first.": "Bis zu {n}. Wähle zuerst einen ab.",
  "Use AniSkip": "AniSkip verwenden",
+ "Use chapters of the file": "Kapitel der Datei verwenden",
+ "Submit {segment}": "{segment} einreichen",
  "Use IntroDB": "IntroDB verwenden",
  "Use TheIntroDB": "TheIntroDB verwenden",
  "Version": "Version",
@@ -396,7 +400,14 @@ MsI18n.add('de-DE', {
  "{service} key": "{service}-Schlüssel",
  "{what} failed": "{what} fehlgeschlagen",
  "Interface language": "Sprache der Oberfläche",
- "Also changes Stremio on your other devices.": "Ändert Stremio auch auf deinen anderen Geräten."
+ "Also changes Stremio on your other devices.": "Ändert Stremio auch auf deinen anderen Geräten.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Puffern… Deine Verbindung liefert {down} Mbit/s, dieses Video braucht etwa {need} Mbit/s.",
+ "The source of this stream cannot be reached": "Die Quelle dieses Streams ist nicht erreichbar",
+ "The source refused this stream (no access, error {code})": "Die Quelle hat diesen Stream abgelehnt (kein Zugriff, Fehler {code})",
+ "The source no longer has this video (error {code})": "Die Quelle hat dieses Video nicht mehr (Fehler {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Die Quelle lehnt ab: zu viele Anfragen. Warte kurz und versuche es erneut (Fehler 429)",
+ "The source has a server problem (error {code})": "Die Quelle hat ein Serverproblem (Fehler {code})",
+ "The source refused this stream (error {code})": "Die Quelle hat diesen Stream abgelehnt (Fehler {code})"
 }, {
  "TYPE_movie": "Film",
  "TYPE_series": "Serie",

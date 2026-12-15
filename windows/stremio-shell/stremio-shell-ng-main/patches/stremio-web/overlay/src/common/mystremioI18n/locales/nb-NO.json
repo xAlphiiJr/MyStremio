@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "Skjerm av + Ikke forstyrr",
     "Screen off + Do not disturb + Close": "Skjerm av + Ikke forstyrr + Lukk",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "«Skjerm av» setter på pause og lar skjermen slå seg av. «Ikke forstyrr» demper varsler. «Lukk» avslutter appen.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB avviste API-nøkkelen (HTTP 401): sjekk den under Innstillinger → MyStremio → Programtillegg."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB avviste API-nøkkelen (HTTP 401): sjekk den under Innstillinger → MyStremio → Programtillegg.",
+    "Hide Poster Titles": "Skjul plakattitler",
+    "Hides the titles under posters, so only the posters show.": "Skjuler titlene under plakatene, slik at bare plakatene vises.",
+    "Chapters": "Kapitler",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "Bruker kapitlene i filen (Opening, Ending, Recap, Preview) når ingen leverandør har segmentet, og tilbyr å sende dem inn.",
+    "Submit intro": "Send inn intro",
+    "Submit recap": "Send inn sammendrag",
+    "Submit credits": "Send inn rulletekst",
+    "Submit preview": "Send inn forhåndsvisning"
 }

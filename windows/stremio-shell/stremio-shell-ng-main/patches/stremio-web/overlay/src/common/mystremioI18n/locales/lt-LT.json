@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "Išjungti ekraną + Netrukdyti",
     "Screen off + Do not disturb + Close": "Išjungti ekraną + Netrukdyti + Uždaryti",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "„Išjungti ekraną“ pristabdo atkūrimą ir leidžia ekranui užgesti. „Netrukdyti“ nutildo pranešimus. „Uždaryti“ išeina iš programos.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB atmetė API raktą (HTTP 401): patikrinkite jį skiltyje Nustatymai → MyStremio → Įskiepiai."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB atmetė API raktą (HTTP 401): patikrinkite jį skiltyje Nustatymai → MyStremio → Įskiepiai.",
+    "Hide Poster Titles": "Slėpti plakatų pavadinimus",
+    "Hides the titles under posters, so only the posters show.": "Paslepia pavadinimus po plakatais, kad matytųsi tik plakatai.",
+    "Chapters": "Skyriai",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "Naudoja failo skyrius (Opening, Ending, Recap, Preview), kai nė vienas teikėjas neturi to segmento, ir siūlo juos pateikti.",
+    "Submit intro": "Pateikti įžangą",
+    "Submit recap": "Pateikti santrauką",
+    "Submit credits": "Pateikti titrus",
+    "Submit preview": "Pateikti anonsą"
 }

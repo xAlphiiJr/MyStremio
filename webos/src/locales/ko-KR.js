@@ -104,6 +104,8 @@ MsI18n.add('ko-KR', {
  "Help": "도움말",
  "Hidden": "숨김",
  "Hide": "숨기기",
+ "Hide Poster Titles": "포스터 제목 숨기기",
+ "Hides the titles under posters, so only the posters show.": "포스터 아래의 제목을 숨겨 포스터만 보이게 합니다.",
  "How far left and right jump in the player.": "플레이어에서 왼쪽과 오른쪽으로 이동하는 간격.",
  "How the title page lists streams; off: one plain list under addon names.": "작품 페이지의 스트림 표시 방식. 끔: 애드온 이름 아래 단순 목록 하나.",
  "In the file": "파일 내",
@@ -349,6 +351,8 @@ MsI18n.add('ko-KR', {
  "Up to {n} profiles on this account.": "이 계정에서 프로필은 최대 {n}개입니다.",
  "Up to {n}. Untick one first.": "최대 {n}개입니다. 먼저 하나를 선택 해제하세요.",
  "Use AniSkip": "AniSkip 사용",
+ "Use chapters of the file": "파일의 챕터 사용",
+ "Submit {segment}": "{segment} 제출",
  "Use IntroDB": "IntroDB 사용",
  "Use TheIntroDB": "TheIntroDB 사용",
  "Version": "버전",
@@ -396,7 +400,14 @@ MsI18n.add('ko-KR', {
  "{service} key": "{service} 키",
  "{what} failed": "{what} 실패",
  "Interface language": "인터페이스 언어",
- "Also changes Stremio on your other devices.": "다른 기기의 Stremio도 함께 바뀝니다."
+ "Also changes Stremio on your other devices.": "다른 기기의 Stremio도 함께 바뀝니다.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "버퍼링 중… 연결 속도는 {down} Mbit/s이고 이 동영상에는 약 {need} Mbit/s가 필요합니다.",
+ "The source of this stream cannot be reached": "이 스트림의 소스에 연결할 수 없습니다",
+ "The source refused this stream (no access, error {code})": "소스가 이 스트림을 거부했습니다 (접근 권한 없음, 오류 {code})",
+ "The source no longer has this video (error {code})": "소스에 더 이상 이 동영상이 없습니다 (오류 {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "소스가 거부했습니다: 요청이 너무 많습니다. 잠시 후 다시 시도하세요 (오류 429)",
+ "The source has a server problem (error {code})": "소스 서버에 문제가 있습니다 (오류 {code})",
+ "The source refused this stream (error {code})": "소스가 이 스트림을 거부했습니다 (오류 {code})"
 }, {
  "TYPE_movie": "영화",
  "TYPE_series": "시리즈",

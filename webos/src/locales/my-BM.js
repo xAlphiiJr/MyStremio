@@ -104,6 +104,8 @@ MsI18n.add('my-BM', {
  "Help": "အကူအညီ",
  "Hidden": "ဝှက်ထားသည်",
  "Hide": "ဝှက်ရန်",
+ "Hide Poster Titles": "Sembunyikan tajuk poster",
+ "Hides the titles under posters, so only the posters show.": "Menyembunyikan tajuk di bawah poster supaya hanya poster yang kelihatan.",
  "How far left and right jump in the player.": "ပလေယာတွင် ဘယ်နှင့် ညာ မည်မျှ ခုန်မည်။",
  "How the title page lists streams; off: one plain list under addon names.": "ခေါင်းစဉ် စာမျက်နှာက စထရင်းများကို ပြပုံ၊ ပိတ်- အက်ဒွန်အမည်များအောက်တွင် ရိုးရိုး စာရင်းတစ်ခု။",
  "In the file": "ဖိုင်ထဲတွင်",
@@ -349,6 +351,8 @@ MsI18n.add('my-BM', {
  "Up to {n} profiles on this account.": "ဤအကောင့်တွင် ပရိုဖိုင် {n} ခုအထိ။",
  "Up to {n}. Untick one first.": "{n} ခုအထိ။ တစ်ခုကို အရင် ဖြုတ်ပါ။",
  "Use AniSkip": "AniSkip သုံးရန်",
+ "Use chapters of the file": "ဖိုင်၏ အခန်းများကို သုံးရန်",
+ "Submit {segment}": "{segment} တင်ပြရန်",
  "Use IntroDB": "IntroDB သုံးရန်",
  "Use TheIntroDB": "TheIntroDB သုံးရန်",
  "Version": "ဗားရှင်း",
@@ -396,5 +400,12 @@ MsI18n.add('my-BM', {
  "{service} key": "{service} ကီး",
  "{what} failed": "{what} မအောင်မြင်ပါ",
  "Interface language": "အင်တာဖေ့စ် ဘာသာစကား",
- "Also changes Stremio on your other devices.": "သင်၏ အခြားစက်များရှိ Stremio ကိုလည်း ပြောင်းပေးသည်။"
+ "Also changes Stremio on your other devices.": "သင်၏ အခြားစက်များရှိ Stremio ကိုလည်း ပြောင်းပေးသည်။",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Menimbal… Sambungan anda memberi {down} Mbit/s, video ini memerlukan kira-kira {need} Mbit/s.",
+ "The source of this stream cannot be reached": "Sumber strim ini tidak dapat dicapai",
+ "The source refused this stream (no access, error {code})": "Sumber menolak strim ini (tiada akses, ralat {code})",
+ "The source no longer has this video (error {code})": "Sumber tidak lagi mempunyai video ini (ralat {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Sumber menolak: terlalu banyak permintaan. Tunggu sebentar dan cuba lagi (ralat 429)",
+ "The source has a server problem (error {code})": "Sumber menghadapi masalah pelayan (ralat {code})",
+ "The source refused this stream (error {code})": "Sumber menolak strim ini (ralat {code})"
 }, {});

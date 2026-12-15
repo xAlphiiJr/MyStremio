@@ -104,6 +104,8 @@ MsI18n.add('he-IL', {
  "Help": "עזרה",
  "Hidden": "מוסתר",
  "Hide": "הסתר",
+ "Hide Poster Titles": "הסתרת כותרות פוסטרים",
+ "Hides the titles under posters, so only the posters show.": "מסתיר את הכותרות מתחת לפוסטרים, כך שרק הפוסטרים מוצגים.",
  "How far left and right jump in the player.": "כמה רחוק מקפיצים שמאלה וימינה בנגן.",
  "How the title page lists streams; off: one plain list under addon names.": "איך עמוד הכותר מציג שידורים; כבוי: רשימה אחת פשוטה תחת שמות התוספים.",
  "In the file": "בקובץ",
@@ -349,6 +351,8 @@ MsI18n.add('he-IL', {
  "Up to {n} profiles on this account.": "עד {n} פרופילים בחשבון זה.",
  "Up to {n}. Untick one first.": "עד {n}. בטל סימון של אחד קודם.",
  "Use AniSkip": "השתמש ב-AniSkip",
+ "Use chapters of the file": "השתמש בפרקים של הקובץ",
+ "Submit {segment}": "שלח את {segment}",
  "Use IntroDB": "השתמש ב-IntroDB",
  "Use TheIntroDB": "השתמש ב-TheIntroDB",
  "Version": "גרסה",
@@ -396,7 +400,14 @@ MsI18n.add('he-IL', {
  "{service} key": "מפתח {service}",
  "{what} failed": "{what} נכשל",
  "Interface language": "שפת הממשק",
- "Also changes Stremio on your other devices.": "משנה את Stremio גם במכשירים האחרים שלך."
+ "Also changes Stremio on your other devices.": "משנה את Stremio גם במכשירים האחרים שלך.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "אוגר נתונים… החיבור שלך מספק {down} Mbit/s, והסרטון הזה צריך בערך {need} Mbit/s.",
+ "The source of this stream cannot be reached": "לא ניתן להגיע למקור של השידור הזה",
+ "The source refused this stream (no access, error {code})": "המקור דחה את השידור הזה (אין גישה, שגיאה {code})",
+ "The source no longer has this video (error {code})": "הסרטון הזה כבר לא נמצא אצל המקור (שגיאה {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "המקור סירב: יותר מדי בקשות. המתן רגע ונסה שוב (שגיאה 429)",
+ "The source has a server problem (error {code})": "למקור יש בעיית שרת (שגיאה {code})",
+ "The source refused this stream (error {code})": "המקור דחה את השידור הזה (שגיאה {code})"
 }, {
  "TYPE_movie": "סרט",
  "TYPE_series": "סדרה",

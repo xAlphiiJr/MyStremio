@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "Απενεργοποίηση οθόνης + Μην ενοχλείτε",
     "Screen off + Do not disturb + Close": "Απενεργοποίηση οθόνης + Μην ενοχλείτε + Κλείσιμο",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "Η «Απενεργοποίηση οθόνης» κάνει παύση και αφήνει την οθόνη να σβήσει. Το «Μην ενοχλείτε» σιγάζει τις ειδοποιήσεις. Το «Κλείσιμο» βγαίνει από την εφαρμογή.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "Το TMDB απέρριψε το κλειδί API (HTTP 401): ελέγξτε το στις Ρυθμίσεις → MyStremio → Επεκτάσεις."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "Το TMDB απέρριψε το κλειδί API (HTTP 401): ελέγξτε το στις Ρυθμίσεις → MyStremio → Επεκτάσεις.",
+    "Hide Poster Titles": "Απόκρυψη τίτλων αφισών",
+    "Hides the titles under posters, so only the posters show.": "Κρύβει τους τίτλους κάτω από τις αφίσες, ώστε να φαίνονται μόνο οι αφίσες.",
+    "Chapters": "Κεφάλαια",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "Χρησιμοποιεί τα κεφάλαια του αρχείου (Opening, Ending, Recap, Preview) όταν κανένας πάροχος δεν έχει αυτό το τμήμα και προτείνει την υποβολή τους.",
+    "Submit intro": "Υποβολή εισαγωγής",
+    "Submit recap": "Υποβολή ανακεφαλαίωσης",
+    "Submit credits": "Υποβολή τίτλων τέλους",
+    "Submit preview": "Υποβολή προεπισκόπησης"
 }

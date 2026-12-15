@@ -104,6 +104,8 @@ MsI18n.add('te-IN', {
  "Help": "సహాయం",
  "Hidden": "దాచబడింది",
  "Hide": "దాచు",
+ "Hide Poster Titles": "పోస్టర్ శీర్షికలను దాచు",
+ "Hides the titles under posters, so only the posters show.": "పోస్టర్ల కింద ఉన్న శీర్షికలను దాచి, పోస్టర్లు మాత్రమే కనిపించేలా చేస్తుంది.",
  "How far left and right jump in the player.": "ప్లేయర్‌లో ఎడమ మరియు కుడి ఎంత దూరం జంప్ చేస్తాయి.",
  "How the title page lists streams; off: one plain list under addon names.": "టైటిల్ పేజీ స్ట్రీమ్‌లను ఎలా జాబితా చేస్తుంది; ఆఫ్: యాడ్-ఆన్ పేర్ల కింద ఒకే సాధారణ జాబితా.",
  "In the file": "ఫైల్‌లో",
@@ -349,6 +351,8 @@ MsI18n.add('te-IN', {
  "Up to {n} profiles on this account.": "ఈ ఖాతాలో గరిష్టంగా {n} ప్రొఫైల్‌లు.",
  "Up to {n}. Untick one first.": "గరిష్టంగా {n}. ముందుగా ఒకదాని ఎంపిక తీసివేయండి.",
  "Use AniSkip": "AniSkip ఉపయోగించండి",
+ "Use chapters of the file": "ఫైల్ అధ్యాయాలను ఉపయోగించండి",
+ "Submit {segment}": "{segment} పంపండి",
  "Use IntroDB": "IntroDB ఉపయోగించండి",
  "Use TheIntroDB": "TheIntroDB ఉపయోగించండి",
  "Version": "వెర్షన్",
@@ -396,7 +400,14 @@ MsI18n.add('te-IN', {
  "{service} key": "{service} కీ",
  "{what} failed": "{what} విఫలమైంది",
  "Interface language": "ఇంటర్‌ఫేస్ భాష",
- "Also changes Stremio on your other devices.": "మీ ఇతర పరికరాల్లోని Stremio ను కూడా మారుస్తుంది."
+ "Also changes Stremio on your other devices.": "మీ ఇతర పరికరాల్లోని Stremio ను కూడా మారుస్తుంది.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "బఫరింగ్… మీ కనెక్షన్ {down} Mbit/s ఇస్తోంది, ఈ వీడియోకు సుమారు {need} Mbit/s కావాలి.",
+ "The source of this stream cannot be reached": "ఈ స్ట్రీమ్ మూలాన్ని చేరుకోలేము",
+ "The source refused this stream (no access, error {code})": "మూలం ఈ స్ట్రీమ్‌ను తిరస్కరించింది (యాక్సెస్ లేదు, లోపం {code})",
+ "The source no longer has this video (error {code})": "మూలం వద్ద ఈ వీడియో ఇక లేదు (లోపం {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "మూలం తిరస్కరించింది: చాలా ఎక్కువ అభ్యర్థనలు. కొంచెం ఆగి మళ్లీ ప్రయత్నించండి (లోపం 429)",
+ "The source has a server problem (error {code})": "మూలం సర్వర్‌లో సమస్య ఉంది (లోపం {code})",
+ "The source refused this stream (error {code})": "మూలం ఈ స్ట్రీమ్‌ను తిరస్కరించింది (లోపం {code})"
 }, {
  "TYPE_movie": "సినిమా",
  "TYPE_series": "సిరీస్",

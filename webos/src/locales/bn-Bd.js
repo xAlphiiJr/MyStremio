@@ -104,6 +104,8 @@ MsI18n.add('bn-Bd', {
  "Help": "সহায়তা",
  "Hidden": "লুকানো",
  "Hide": "লুকান",
+ "Hide Poster Titles": "পোস্টারের শিরোনাম লুকান",
+ "Hides the titles under posters, so only the posters show.": "পোস্টারের নিচের শিরোনাম লুকায়, যাতে শুধু পোস্টার দেখা যায়।",
  "How far left and right jump in the player.": "প্লেয়ারে বাঁয়ে ও ডানে কতদূর লাফাবে।",
  "How the title page lists streams; off: one plain list under addon names.": "টাইটেল পেজ কীভাবে স্ট্রিম দেখায়; বন্ধ: অ্যাডঅনের নামের নিচে একটি সাধারণ তালিকা।",
  "In the file": "ফাইলে",
@@ -349,6 +351,8 @@ MsI18n.add('bn-Bd', {
  "Up to {n} profiles on this account.": "এই অ্যাকাউন্টে সর্বোচ্চ {n}টি প্রোফাইল।",
  "Up to {n}. Untick one first.": "সর্বোচ্চ {n}। আগে একটির টিক সরান।",
  "Use AniSkip": "AniSkip ব্যবহার করুন",
+ "Use chapters of the file": "ফাইলের অধ্যায় ব্যবহার করুন",
+ "Submit {segment}": "{segment} জমা দিন",
  "Use IntroDB": "IntroDB ব্যবহার করুন",
  "Use TheIntroDB": "TheIntroDB ব্যবহার করুন",
  "Version": "সংস্করণ",
@@ -396,7 +400,14 @@ MsI18n.add('bn-Bd', {
  "{service} key": "{service} কী",
  "{what} failed": "{what} ব্যর্থ হয়েছে",
  "Interface language": "ইন্টারফেসের ভাষা",
- "Also changes Stremio on your other devices.": "আপনার অন্যান্য ডিভাইসেও Stremio পরিবর্তন করে।"
+ "Also changes Stremio on your other devices.": "আপনার অন্যান্য ডিভাইসেও Stremio পরিবর্তন করে।",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "বাফারিং… আপনার সংযোগ দিচ্ছে {down} Mbit/s, এই ভিডিওর দরকার প্রায় {need} Mbit/s।",
+ "The source of this stream cannot be reached": "এই স্ট্রিমের উৎসে পৌঁছানো যাচ্ছে না",
+ "The source refused this stream (no access, error {code})": "উৎস এই স্ট্রিম প্রত্যাখ্যান করেছে (অ্যাক্সেস নেই, ত্রুটি {code})",
+ "The source no longer has this video (error {code})": "উৎসে এই ভিডিও আর নেই (ত্রুটি {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "উৎস প্রত্যাখ্যান করেছে: অনেক বেশি অনুরোধ। একটু অপেক্ষা করে আবার চেষ্টা করুন (ত্রুটি 429)",
+ "The source has a server problem (error {code})": "উৎসের সার্ভারে সমস্যা (ত্রুটি {code})",
+ "The source refused this stream (error {code})": "উৎস এই স্ট্রিম প্রত্যাখ্যান করেছে (ত্রুটি {code})"
 }, {
  "TYPE_movie": "মুভি",
  "TYPE_series": "সিরিজ",

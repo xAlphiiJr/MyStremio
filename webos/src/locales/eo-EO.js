@@ -104,6 +104,8 @@ MsI18n.add('eo-EO', {
  "Help": "Helpo",
  "Hidden": "Kaŝita",
  "Hide": "Kaŝi",
+ "Hide Poster Titles": "Kaŝi titolojn de afiŝoj",
+ "Hides the titles under posters, so only the posters show.": "Kaŝas la titolojn sub afiŝoj, por ke nur la afiŝoj videblu.",
  "How far left and right jump in the player.": "Kiom malproksimen la ludilo saltas maldekstren kaj dekstren.",
  "How the title page lists streams; off: one plain list under addon names.": "Kiel la titola paĝo listigas fluojn; malŝaltita: unu simpla listo sub la nomoj de aldonaĵoj.",
  "In the file": "En la dosiero",
@@ -349,6 +351,8 @@ MsI18n.add('eo-EO', {
  "Up to {n} profiles on this account.": "Ĝis {n} profiloj en ĉi tiu konto.",
  "Up to {n}. Untick one first.": "Ĝis {n}. Unue malmarku unu.",
  "Use AniSkip": "Uzi AniSkip",
+ "Use chapters of the file": "Uzi la ĉapitrojn de la dosiero",
+ "Submit {segment}": "Sendi {segment}",
  "Use IntroDB": "Uzi IntroDB",
  "Use TheIntroDB": "Uzi TheIntroDB",
  "Version": "Versio",
@@ -396,7 +400,14 @@ MsI18n.add('eo-EO', {
  "{service} key": "Ŝlosilo de {service}",
  "{what} failed": "{what} malsukcesis",
  "Interface language": "Lingvo de la interfaco",
- "Also changes Stremio on your other devices.": "Ŝanĝas Stremio ankaŭ en viaj aliaj aparatoj."
+ "Also changes Stremio on your other devices.": "Ŝanĝas Stremio ankaŭ en viaj aliaj aparatoj.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Bufrado… Via konekto liveras {down} Mbit/s, ĉi tiu video bezonas ĉirkaŭ {need} Mbit/s.",
+ "The source of this stream cannot be reached": "La fonto de ĉi tiu fluo ne estas atingebla",
+ "The source refused this stream (no access, error {code})": "La fonto rifuzis ĉi tiun fluon (sen aliro, eraro {code})",
+ "The source no longer has this video (error {code})": "La fonto ne plu havas ĉi tiun videon (eraro {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "La fonto rifuzis: tro da petoj. Atendu iomete kaj reprovu (eraro 429)",
+ "The source has a server problem (error {code})": "La fonto havas servilan problemon (eraro {code})",
+ "The source refused this stream (error {code})": "La fonto rifuzis ĉi tiun fluon (eraro {code})"
 }, {
  "TYPE_movie": "Filmo",
  "TYPE_series": "Serio",

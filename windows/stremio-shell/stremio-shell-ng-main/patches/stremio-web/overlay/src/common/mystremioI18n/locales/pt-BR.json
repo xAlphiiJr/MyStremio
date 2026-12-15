@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "Tela desligada + Não perturbe",
     "Screen off + Do not disturb + Close": "Tela desligada + Não perturbe + Fechar",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "“Tela desligada” pausa e deixa a tela desligar. “Não perturbe” silencia as notificações. “Fechar” sai do app.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "O TMDB rejeitou a chave de API (HTTP 401): verifique-a em Configurações → MyStremio → Plugins."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "O TMDB rejeitou a chave de API (HTTP 401): verifique-a em Configurações → MyStremio → Plugins.",
+    "Hide Poster Titles": "Ocultar títulos dos pôsteres",
+    "Hides the titles under posters, so only the posters show.": "Oculta os títulos abaixo dos pôsteres para que apareçam só os pôsteres.",
+    "Chapters": "Capítulos",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "Usa os capítulos do arquivo (Opening, Ending, Recap, Preview) quando nenhum provedor tem esse segmento e oferece enviá-los.",
+    "Submit intro": "Enviar abertura",
+    "Submit recap": "Enviar recapitulação",
+    "Submit credits": "Enviar créditos",
+    "Submit preview": "Enviar prévia"
 }

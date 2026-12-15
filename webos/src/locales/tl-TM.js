@@ -104,6 +104,8 @@ MsI18n.add('tl-TM', {
  "Help": "உதவி",
  "Hidden": "மறைக்கப்பட்டது",
  "Hide": "மறை",
+ "Hide Poster Titles": "Itago ang mga pamagat ng poster",
+ "Hides the titles under posters, so only the posters show.": "Itinatago ang mga pamagat sa ilalim ng mga poster para poster lang ang makita.",
  "How far left and right jump in the player.": "பிளேயரில் இடது மற்றும் வலது எவ்வளவு தூரம் தாவும்.",
  "How the title page lists streams; off: one plain list under addon names.": "தலைப்புப் பக்கம் ஸ்ட்ரீம்களை எப்படிப் பட்டியலிடுகிறது; முடக்கம்: துணை நிரல் பெயர்களின் கீழ் ஒரே எளிய பட்டியல்.",
  "In the file": "கோப்பில்",
@@ -349,6 +351,8 @@ MsI18n.add('tl-TM', {
  "Up to {n} profiles on this account.": "இந்தக் கணக்கில் அதிகபட்சம் {n} சுயவிவரங்கள்.",
  "Up to {n}. Untick one first.": "அதிகபட்சம் {n}. முதலில் ஒன்றின் தேர்வை நீக்கவும்.",
  "Use AniSkip": "AniSkip-ஐப் பயன்படுத்து",
+ "Use chapters of the file": "கோப்பின் அத்தியாயங்களைப் பயன்படுத்து",
+ "Submit {segment}": "{segment}-ஐச் சமர்ப்பி",
  "Use IntroDB": "IntroDB-ஐப் பயன்படுத்து",
  "Use TheIntroDB": "TheIntroDB-ஐப் பயன்படுத்து",
  "Version": "பதிப்பு",
@@ -396,7 +400,14 @@ MsI18n.add('tl-TM', {
  "{service} key": "{service} விசை",
  "{what} failed": "{what} தோல்வியடைந்தது",
  "Interface language": "இடைமுக மொழி",
- "Also changes Stremio on your other devices.": "உங்கள் மற்ற சாதனங்களிலும் Stremio ஐ மாற்றும்."
+ "Also changes Stremio on your other devices.": "உங்கள் மற்ற சாதனங்களிலும் Stremio ஐ மாற்றும்.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Nagba-buffer… Ang koneksyon mo ay nagbibigay ng {down} Mbit/s, kailangan ng video na ito ng mga {need} Mbit/s.",
+ "The source of this stream cannot be reached": "Hindi maabot ang pinagmulan ng stream na ito",
+ "The source refused this stream (no access, error {code})": "Tinanggihan ng pinagmulan ang stream na ito (walang access, error {code})",
+ "The source no longer has this video (error {code})": "Wala na sa pinagmulan ang video na ito (error {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Tumanggi ang pinagmulan: masyadong maraming kahilingan. Maghintay sandali at subukang muli (error 429)",
+ "The source has a server problem (error {code})": "May problema sa server ang pinagmulan (error {code})",
+ "The source refused this stream (error {code})": "Tinanggihan ng pinagmulan ang stream na ito (error {code})"
 }, {
  "TYPE_movie": "திரைப்படம்",
  "TYPE_series": "தொடர்",

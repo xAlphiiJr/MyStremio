@@ -104,6 +104,8 @@ MsI18n.add('fa-IR', {
  "Help": "راهنما",
  "Hidden": "پنهان",
  "Hide": "پنهان کردن",
+ "Hide Poster Titles": "پنهان کردن عنوان پوسترها",
+ "Hides the titles under posters, so only the posters show.": "عنوان‌های زیر پوسترها را پنهان می‌کند تا فقط پوسترها دیده شوند.",
  "How far left and right jump in the player.": "میزان پرش چپ و راست در پخش‌کننده.",
  "How the title page lists streams; off: one plain list under addon names.": "نحوه فهرست کردن جریان‌ها در صفحه عنوان؛ خاموش: یک فهرست ساده زیر نام افزونه‌ها.",
  "In the file": "در فایل",
@@ -349,6 +351,8 @@ MsI18n.add('fa-IR', {
  "Up to {n} profiles on this account.": "حداکثر {n} پروفایل در این حساب.",
  "Up to {n}. Untick one first.": "حداکثر {n}. ابتدا یکی را از انتخاب خارج کنید.",
  "Use AniSkip": "استفاده از AniSkip",
+ "Use chapters of the file": "استفاده از فصل‌های فایل",
+ "Submit {segment}": "ارسال {segment}",
  "Use IntroDB": "استفاده از IntroDB",
  "Use TheIntroDB": "استفاده از TheIntroDB",
  "Version": "نسخه",
@@ -396,7 +400,14 @@ MsI18n.add('fa-IR', {
  "{service} key": "کلید {service}",
  "{what} failed": "{what} ناموفق بود",
  "Interface language": "زبان رابط کاربری",
- "Also changes Stremio on your other devices.": "Stremio را در دستگاه‌های دیگر شما هم تغییر می‌دهد."
+ "Also changes Stremio on your other devices.": "Stremio را در دستگاه‌های دیگر شما هم تغییر می‌دهد.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "در حال بافر… اتصال شما {down} مگابیت بر ثانیه می‌دهد و این ویدیو حدود {need} مگابیت بر ثانیه نیاز دارد.",
+ "The source of this stream cannot be reached": "به منبع این استریم دسترسی نیست",
+ "The source refused this stream (no access, error {code})": "منبع این استریم را رد کرد (بدون دسترسی، خطای {code})",
+ "The source no longer has this video (error {code})": "منبع دیگر این ویدیو را ندارد (خطای {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "منبع رد کرد: درخواست‌های بیش از حد. کمی صبر کنید و دوباره امتحان کنید (خطای 429)",
+ "The source has a server problem (error {code})": "منبع مشکل سرور دارد (خطای {code})",
+ "The source refused this stream (error {code})": "منبع این استریم را رد کرد (خطای {code})"
 }, {
  "TYPE_movie": "فیلم",
  "TYPE_series": "سریال",

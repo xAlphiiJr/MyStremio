@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "Vypnout obrazovku + Nerušit",
     "Screen off + Do not disturb + Close": "Vypnout obrazovku + Nerušit + Zavřít",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "„Vypnout obrazovku“ pozastaví přehrávání a nechá obrazovku zhasnout. „Nerušit“ ztlumí oznámení. „Zavřít“ ukončí aplikaci.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB odmítl klíč API (HTTP 401): zkontrolujte jej v Nastavení → MyStremio → Pluginy."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB odmítl klíč API (HTTP 401): zkontrolujte jej v Nastavení → MyStremio → Pluginy.",
+    "Hide Poster Titles": "Skrýt názvy pod plakáty",
+    "Hides the titles under posters, so only the posters show.": "Skryje názvy pod plakáty, takže jsou vidět jen plakáty.",
+    "Chapters": "Kapitoly",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "Použije kapitoly souboru (Opening, Ending, Recap, Preview), když žádný poskytovatel daný úsek nemá, a nabídne jejich odeslání.",
+    "Submit intro": "Odeslat úvod",
+    "Submit recap": "Odeslat rekapitulaci",
+    "Submit credits": "Odeslat titulky",
+    "Submit preview": "Odeslat upoutávku"
 }

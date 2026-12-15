@@ -104,6 +104,8 @@ MsI18n.add('pa-IN', {
  "Help": "ਮਦਦ",
  "Hidden": "ਲੁਕਿਆ ਹੋਇਆ",
  "Hide": "ਲੁਕਾਓ",
+ "Hide Poster Titles": "ਪੋਸਟਰ ਦੇ ਸਿਰਲੇਖ ਲੁਕਾਓ",
+ "Hides the titles under posters, so only the posters show.": "ਪੋਸਟਰਾਂ ਹੇਠਲੇ ਸਿਰਲੇਖ ਲੁਕਾਉਂਦਾ ਹੈ, ਤਾਂ ਜੋ ਸਿਰਫ਼ ਪੋਸਟਰ ਦਿਖਣ।",
  "How far left and right jump in the player.": "ਪਲੇਅਰ ਵਿੱਚ ਖੱਬਾ ਅਤੇ ਸੱਜਾ ਕਿੰਨੀ ਦੂਰ ਛਾਲ ਮਾਰਦੇ ਹਨ।",
  "How the title page lists streams; off: one plain list under addon names.": "ਸਿਰਲੇਖ ਪੰਨਾ ਸਟ੍ਰੀਮਾਂ ਕਿਵੇਂ ਦਿਖਾਉਂਦਾ ਹੈ; ਬੰਦ: ਐਡਆਨ ਨਾਵਾਂ ਹੇਠ ਇੱਕ ਸਾਦੀ ਸੂਚੀ।",
  "In the file": "ਫਾਈਲ ਵਿੱਚ",
@@ -349,6 +351,8 @@ MsI18n.add('pa-IN', {
  "Up to {n} profiles on this account.": "ਇਸ ਖਾਤੇ ਉੱਤੇ {n} ਤੱਕ ਪ੍ਰੋਫਾਈਲਾਂ।",
  "Up to {n}. Untick one first.": "{n} ਤੱਕ। ਪਹਿਲਾਂ ਇੱਕ ਨੂੰ ਅਣਚੁਣਿਆ ਕਰੋ।",
  "Use AniSkip": "AniSkip ਵਰਤੋ",
+ "Use chapters of the file": "ਫ਼ਾਈਲ ਦੇ ਚੈਪਟਰ ਵਰਤੋ",
+ "Submit {segment}": "{segment} ਜਮ੍ਹਾਂ ਕਰੋ",
  "Use IntroDB": "IntroDB ਵਰਤੋ",
  "Use TheIntroDB": "TheIntroDB ਵਰਤੋ",
  "Version": "ਵਰਜਨ",
@@ -396,7 +400,14 @@ MsI18n.add('pa-IN', {
  "{service} key": "{service} ਕੁੰਜੀ",
  "{what} failed": "{what} ਅਸਫਲ ਰਿਹਾ",
  "Interface language": "ਇੰਟਰਫੇਸ ਦੀ ਭਾਸ਼ਾ",
- "Also changes Stremio on your other devices.": "ਤੁਹਾਡੇ ਹੋਰ ਡਿਵਾਈਸਾਂ ਉੱਤੇ ਵੀ Stremio ਬਦਲਦਾ ਹੈ।"
+ "Also changes Stremio on your other devices.": "ਤੁਹਾਡੇ ਹੋਰ ਡਿਵਾਈਸਾਂ ਉੱਤੇ ਵੀ Stremio ਬਦਲਦਾ ਹੈ।",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "ਬਫ਼ਰ ਹੋ ਰਿਹਾ ਹੈ… ਤੁਹਾਡਾ ਕਨੈਕਸ਼ਨ {down} Mbit/s ਦਿੰਦਾ ਹੈ, ਇਸ ਵੀਡੀਓ ਨੂੰ ਲਗਭਗ {need} Mbit/s ਚਾਹੀਦਾ ਹੈ।",
+ "The source of this stream cannot be reached": "ਇਸ ਸਟ੍ਰੀਮ ਦੇ ਸਰੋਤ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਿਆ ਜਾ ਸਕਦਾ",
+ "The source refused this stream (no access, error {code})": "ਸਰੋਤ ਨੇ ਇਹ ਸਟ੍ਰੀਮ ਨਾਮਨਜ਼ੂਰ ਕੀਤੀ (ਪਹੁੰਚ ਨਹੀਂ, ਗਲਤੀ {code})",
+ "The source no longer has this video (error {code})": "ਸਰੋਤ ਕੋਲ ਹੁਣ ਇਹ ਵੀਡੀਓ ਨਹੀਂ ਹੈ (ਗਲਤੀ {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "ਸਰੋਤ ਨੇ ਇਨਕਾਰ ਕੀਤਾ: ਬਹੁਤ ਜ਼ਿਆਦਾ ਬੇਨਤੀਆਂ। ਥੋੜ੍ਹੀ ਉਡੀਕ ਕਰੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ (ਗਲਤੀ 429)",
+ "The source has a server problem (error {code})": "ਸਰੋਤ ਦੇ ਸਰਵਰ ਵਿੱਚ ਸਮੱਸਿਆ ਹੈ (ਗਲਤੀ {code})",
+ "The source refused this stream (error {code})": "ਸਰੋਤ ਨੇ ਇਹ ਸਟ੍ਰੀਮ ਨਾਮਨਜ਼ੂਰ ਕੀਤੀ (ਗਲਤੀ {code})"
 }, {
  "TYPE_movie": "ਫਿਲਮ",
  "TYPE_series": "ਸੀਰੀਅਲ",

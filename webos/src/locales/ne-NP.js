@@ -104,6 +104,8 @@ MsI18n.add('ne-NP', {
  "Help": "सहायता",
  "Hidden": "लुकाइएको",
  "Hide": "लुकाउनुहोस्",
+ "Hide Poster Titles": "पोस्टरका शीर्षक लुकाउनुहोस्",
+ "Hides the titles under posters, so only the posters show.": "पोस्टरमुनिका शीर्षक लुकाउँछ, ताकि पोस्टर मात्र देखियोस्।",
  "How far left and right jump in the player.": "प्लेयरमा बायाँ र दायाँले कति टाढा उफ्रन्छ।",
  "How the title page lists streams; off: one plain list under addon names.": "शीर्षक पृष्ठले स्ट्रिमहरू कसरी देखाउँछ; बन्द: एडअनका नामतल एउटै सादा सूची।",
  "In the file": "फाइलमा",
@@ -349,6 +351,8 @@ MsI18n.add('ne-NP', {
  "Up to {n} profiles on this account.": "यो खातामा बढीमा {n} प्रोफाइल।",
  "Up to {n}. Untick one first.": "बढीमा {n}। पहिले एउटाको चिन्ह हटाउनुहोस्।",
  "Use AniSkip": "AniSkip प्रयोग गर्नुहोस्",
+ "Use chapters of the file": "फाइलका अध्यायहरू प्रयोग गर्नुहोस्",
+ "Submit {segment}": "{segment} पेस गर्नुहोस्",
  "Use IntroDB": "IntroDB प्रयोग गर्नुहोस्",
  "Use TheIntroDB": "TheIntroDB प्रयोग गर्नुहोस्",
  "Version": "संस्करण",
@@ -396,7 +400,14 @@ MsI18n.add('ne-NP', {
  "{service} key": "{service} कुञ्जी",
  "{what} failed": "{what} असफल भयो",
  "Interface language": "इन्टरफेसको भाषा",
- "Also changes Stremio on your other devices.": "तपाईंका अन्य उपकरणहरूमा पनि Stremio परिवर्तन गर्छ।"
+ "Also changes Stremio on your other devices.": "तपाईंका अन्य उपकरणहरूमा पनि Stremio परिवर्तन गर्छ।",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "बफर हुँदैछ… तपाईंको जडानले {down} Mbit/s दिन्छ, यो भिडियोलाई करिब {need} Mbit/s चाहिन्छ।",
+ "The source of this stream cannot be reached": "यो स्ट्रिमको स्रोतसम्म पुग्न सकिँदैन",
+ "The source refused this stream (no access, error {code})": "स्रोतले यो स्ट्रिम अस्वीकार गर्‍यो (पहुँच छैन, त्रुटि {code})",
+ "The source no longer has this video (error {code})": "स्रोतसँग अब यो भिडियो छैन (त्रुटि {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "स्रोतले अस्वीकार गर्‍यो: धेरै अनुरोधहरू। केही बेर पर्खेर फेरि प्रयास गर्नुहोस् (त्रुटि 429)",
+ "The source has a server problem (error {code})": "स्रोतको सर्भरमा समस्या छ (त्रुटि {code})",
+ "The source refused this stream (error {code})": "स्रोतले यो स्ट्रिम अस्वीकार गर्‍यो (त्रुटि {code})"
 }, {
  "TYPE_movie": "चलचित्र",
  "TYPE_series": "श्रृङ्खला",

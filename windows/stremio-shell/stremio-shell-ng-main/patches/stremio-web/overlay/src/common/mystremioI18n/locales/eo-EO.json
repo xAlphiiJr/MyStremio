@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "Ekrano malŝaltita + Ne ĝenu",
     "Screen off + Do not disturb + Close": "Ekrano malŝaltita + Ne ĝenu + Fermi",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "„Ekrano malŝaltita“ paŭzigas kaj lasas la ekranon malŝaltiĝi. „Ne ĝenu“ silentigas sciigojn. „Fermi“ forlasas la aplikaĵon.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB malakceptis la API-ŝlosilon (HTTP 401): kontrolu ĝin en Agordoj → MyStremio → Kromprogramoj."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB malakceptis la API-ŝlosilon (HTTP 401): kontrolu ĝin en Agordoj → MyStremio → Kromprogramoj.",
+    "Hide Poster Titles": "Kaŝi titolojn de afiŝoj",
+    "Hides the titles under posters, so only the posters show.": "Kaŝas la titolojn sub afiŝoj, por ke nur la afiŝoj videblu.",
+    "Chapters": "Ĉapitroj",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "Uzas la ĉapitrojn de la dosiero (Opening, Ending, Recap, Preview), kiam neniu provizanto havas tiun segmenton, kaj proponas sendi ilin.",
+    "Submit intro": "Sendi enkondukon",
+    "Submit recap": "Sendi resumon",
+    "Submit credits": "Sendi fintekstojn",
+    "Submit preview": "Sendi antaŭrigardon"
 }

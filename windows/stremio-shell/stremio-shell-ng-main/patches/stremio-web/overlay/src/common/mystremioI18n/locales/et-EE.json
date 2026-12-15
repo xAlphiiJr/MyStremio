@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "Ekraan välja + Mitte segada",
     "Screen off + Do not disturb + Close": "Ekraan välja + Mitte segada + Sulge",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "„Ekraan välja“ peatab taasesituse ja laseb ekraanil kustuda. „Mitte segada“ vaigistab märguanded. „Sulge“ väljub rakendusest.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB lükkas API-võtme tagasi (HTTP 401): kontrolli seda: Seaded → MyStremio → Pluginad."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB lükkas API-võtme tagasi (HTTP 401): kontrolli seda: Seaded → MyStremio → Pluginad.",
+    "Hide Poster Titles": "Peida plakatite pealkirjad",
+    "Hides the titles under posters, so only the posters show.": "Peidab plakatite all olevad pealkirjad, nii et näha on ainult plakatid.",
+    "Chapters": "Peatükid",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "Kasutab faili peatükke (Opening, Ending, Recap, Preview), kui ühelgi teenusel seda lõiku pole, ja pakub neid esitada.",
+    "Submit intro": "Esita intro",
+    "Submit recap": "Esita kokkuvõte",
+    "Submit credits": "Esita lõputiitrid",
+    "Submit preview": "Esita eelvaade"
 }

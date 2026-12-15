@@ -189,6 +189,11 @@ MyStremio also adds **On/Off toggles** on the Addons page: Disabled addons stay 
 
 ## Patch Notes
 
+### 3.0.5
+- **Skip Intro** — Chapters in the video file named like an opening, ending, recap or preview give the skip button its times when no skip service knows them; switch it off with Chapters in the plugin settings
+- **Skip Intro** — A Submit button next to Skip sends such chapter times to TheIntroDB or IntroDB in one click
+- **Plugins** — New Hide Poster Titles plugin: only the posters show, without the names under them; its settings pick the pages (Board, Discover, Library, Search)
+
 ### 3.0.4
 - **Languages** — MyStremio's own menus, settings pages, plugins and messages now follow Stremio's interface language, in all 50 languages Stremio offers
 - **Navigation** — After switching the interface language, the tab labels in the glass navigation bar change right away

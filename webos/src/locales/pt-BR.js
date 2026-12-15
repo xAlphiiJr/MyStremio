@@ -104,6 +104,8 @@ MsI18n.add('pt-BR', {
  "Help": "Ajuda",
  "Hidden": "Oculto",
  "Hide": "Ocultar",
+ "Hide Poster Titles": "Ocultar títulos dos pôsteres",
+ "Hides the titles under posters, so only the posters show.": "Oculta os títulos abaixo dos pôsteres para que apareçam só os pôsteres.",
  "How far left and right jump in the player.": "Quanto esquerda e direita pulam no player.",
  "How the title page lists streams; off: one plain list under addon names.": "Como a página do título lista os streams; desligado: uma lista simples sob os nomes dos addons.",
  "In the file": "No arquivo",
@@ -349,6 +351,8 @@ MsI18n.add('pt-BR', {
  "Up to {n} profiles on this account.": "Até {n} perfis nesta conta.",
  "Up to {n}. Untick one first.": "Até {n}. Desmarque um primeiro.",
  "Use AniSkip": "Usar AniSkip",
+ "Use chapters of the file": "Usar os capítulos do arquivo",
+ "Submit {segment}": "Enviar {segment}",
  "Use IntroDB": "Usar IntroDB",
  "Use TheIntroDB": "Usar TheIntroDB",
  "Version": "Versão",
@@ -396,7 +400,14 @@ MsI18n.add('pt-BR', {
  "{service} key": "Chave do {service}",
  "{what} failed": "{what} falhou",
  "Interface language": "Idioma da interface",
- "Also changes Stremio on your other devices.": "Também muda o Stremio nos seus outros dispositivos."
+ "Also changes Stremio on your other devices.": "Também muda o Stremio nos seus outros dispositivos.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Carregando o buffer… Sua conexão entrega {down} Mbit/s, este vídeo precisa de cerca de {need} Mbit/s.",
+ "The source of this stream cannot be reached": "Não é possível acessar a fonte desta transmissão",
+ "The source refused this stream (no access, error {code})": "A fonte recusou esta transmissão (sem acesso, erro {code})",
+ "The source no longer has this video (error {code})": "A fonte não tem mais este vídeo (erro {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "A fonte recusou: solicitações demais. Aguarde um pouco e tente de novo (erro 429)",
+ "The source has a server problem (error {code})": "A fonte está com um problema no servidor (erro {code})",
+ "The source refused this stream (error {code})": "A fonte recusou esta transmissão (erro {code})"
 }, {
  "TYPE_movie": "Filmes",
  "TYPE_series": "Séries",

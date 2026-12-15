@@ -104,6 +104,8 @@ MsI18n.add('fi-FI', {
  "Help": "Ohje",
  "Hidden": "Piilotettu",
  "Hide": "Piilota",
+ "Hide Poster Titles": "Piilota julisteiden nimet",
+ "Hides the titles under posters, so only the posters show.": "Piilottaa nimet julisteiden alta, jolloin näkyvät vain julisteet.",
  "How far left and right jump in the player.": "Kuinka pitkälle vasen ja oikea hyppäävät soittimessa.",
  "How the title page lists streams; off: one plain list under addon names.": "Miten nimikkeen sivu listaa striimit; pois: yksi tavallinen lista lisäosien nimien alla.",
  "In the file": "Tiedostossa",
@@ -349,6 +351,8 @@ MsI18n.add('fi-FI', {
  "Up to {n} profiles on this account.": "Enintään {n} profiilia tällä tilillä.",
  "Up to {n}. Untick one first.": "Enintään {n}. Poista ensin yksi valinta.",
  "Use AniSkip": "Käytä AniSkipiä",
+ "Use chapters of the file": "Käytä tiedoston lukuja",
+ "Submit {segment}": "Lähetä {segment}",
  "Use IntroDB": "Käytä IntroDB:tä",
  "Use TheIntroDB": "Käytä TheIntroDB:tä",
  "Version": "Versio",
@@ -396,7 +400,14 @@ MsI18n.add('fi-FI', {
  "{service} key": "{service}-avain",
  "{what} failed": "{what} epäonnistui",
  "Interface language": "Käyttöliittymän kieli",
- "Also changes Stremio on your other devices.": "Vaihtaa Stremion kielen myös muissa laitteissasi."
+ "Also changes Stremio on your other devices.": "Vaihtaa Stremion kielen myös muissa laitteissasi.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Puskuroidaan… Yhteytesi antaa {down} Mbit/s, tämä video tarvitsee noin {need} Mbit/s.",
+ "The source of this stream cannot be reached": "Tämän striimin lähteeseen ei saada yhteyttä",
+ "The source refused this stream (no access, error {code})": "Lähde hylkäsi tämän striimin (ei käyttöoikeutta, virhe {code})",
+ "The source no longer has this video (error {code})": "Lähteellä ei ole enää tätä videota (virhe {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Lähde kieltäytyi: liikaa pyyntöjä. Odota hetki ja yritä uudelleen (virhe 429)",
+ "The source has a server problem (error {code})": "Lähteellä on palvelinongelma (virhe {code})",
+ "The source refused this stream (error {code})": "Lähde hylkäsi tämän striimin (virhe {code})"
 }, {
  "TYPE_movie": "Elokuva",
  "TYPE_series": "Sarja",

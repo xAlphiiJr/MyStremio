@@ -104,6 +104,8 @@ MsI18n.add('da-DK', {
  "Help": "Hjælp",
  "Hidden": "Skjult",
  "Hide": "Skjul",
+ "Hide Poster Titles": "Skjul plakattitler",
+ "Hides the titles under posters, so only the posters show.": "Skjuler titlerne under plakaterne, så kun plakaterne vises.",
  "How far left and right jump in the player.": "Hvor langt der springes til venstre og højre i afspilleren.",
  "How the title page lists streams; off: one plain list under addon names.": "Hvordan titelsiden viser streams; fra: én enkel liste under tilføjelsernes navne.",
  "In the file": "I filen",
@@ -349,6 +351,8 @@ MsI18n.add('da-DK', {
  "Up to {n} profiles on this account.": "Op til {n} profiler på denne konto.",
  "Up to {n}. Untick one first.": "Op til {n}. Fravælg en først.",
  "Use AniSkip": "Brug AniSkip",
+ "Use chapters of the file": "Brug filens kapitler",
+ "Submit {segment}": "Indsend {segment}",
  "Use IntroDB": "Brug IntroDB",
  "Use TheIntroDB": "Brug TheIntroDB",
  "Version": "Version",
@@ -396,7 +400,14 @@ MsI18n.add('da-DK', {
  "{service} key": "{service}-nøgle",
  "{what} failed": "{what} mislykkedes",
  "Interface language": "Sprog i brugerfladen",
- "Also changes Stremio on your other devices.": "Ændrer også Stremio på dine andre enheder."
+ "Also changes Stremio on your other devices.": "Ændrer også Stremio på dine andre enheder.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Buffer… Din forbindelse leverer {down} Mbit/s, denne video kræver omkring {need} Mbit/s.",
+ "The source of this stream cannot be reached": "Kilden til denne stream kan ikke nås",
+ "The source refused this stream (no access, error {code})": "Kilden afviste denne stream (ingen adgang, fejl {code})",
+ "The source no longer has this video (error {code})": "Kilden har ikke længere denne video (fejl {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Kilden afviste: for mange forespørgsler. Vent lidt, og prøv igen (fejl 429)",
+ "The source has a server problem (error {code})": "Kilden har et serverproblem (fejl {code})",
+ "The source refused this stream (error {code})": "Kilden afviste denne stream (fejl {code})"
 }, {
  "TYPE_movie": "Film",
  "TYPE_series": "Serie",

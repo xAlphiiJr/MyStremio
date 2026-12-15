@@ -33,6 +33,13 @@
     "type": "toggle"
   },
   {
+    "defaultValue": true,
+    "description": "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.",
+    "key": "use_chapters",
+    "label": "Chapters",
+    "type": "toggle"
+  },
+  {
     "defaultValue": "",
     "description": "Get your free API key at themoviedb.org/settings/api. Used to resolve TMDB IDs when submitting segments.",
     "key": "tmdbApiKey",

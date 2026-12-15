@@ -8,6 +8,10 @@
 /* Bold subtitles: stremio-video 0.0.105 has no prop for it. Its HTML renderer (addon subtitles) draws into a div
    it appends here; ::cue covers tracks of the file a browser draws. Tracks the TV draws itself stay as they are. */
 #pvideo.bold > div { font-weight: 700; }
+/* Its text sizes itself (vmin); the page's fixed 40px line height would make bigger lines overlap. */
+#pvideo > div { line-height: normal; }
+/* PGS picture subtitles (pgs.js): the picture's own frame, laid over the video like it. */
+#pvideo > canvas.pgs { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; z-index: 1; pointer-events: none; }
 #pvideo.bold video::cue { font-weight: 700; }
 #pstatus { position: absolute; top: 45%; left: 96px; right: 96px; text-align: center; font-size: 36px; font-weight: 500; text-shadow: 0 0 8px #000; }
 
@@ -32,6 +36,8 @@
 /* The icons of the Windows player, at its proportion (2.2 of a 4 rem button): Stremio's set for play, pause, next,
    subtitles and audio; the plugins' line drawings for seek, timestamp and dim. Each carries its own fill and stroke. */
 #osd .btns svg { flex: none; width: 44px; height: 44px; }
+#player #osd .btns button:disabled { cursor: default; }
+#osd .btns button:disabled svg { opacity: .4; }
 #ppause .play, #ppause.paused .pause { display: none; }
 #ppause.paused .play { display: block; }
 #seek { flex: 1; position: relative; height: 32px; background: none; padding: 0; cursor: pointer; }
@@ -45,13 +51,17 @@
 #seek .seg.recap { background: rgba(255, 165, 0, .6); }
 #seek .seg.credits { background: rgba(100, 149, 237, .6); }
 #seek .seg.preview { background: rgba(144, 238, 144, .6); }
+/* Chapters of the file: a thin cut in the bar. */
+#seek .chap { width: 3px; margin-left: -1px; background: rgba(0, 0, 0, .6); border-radius: 0; }
 /* Focus: no frame, a knob at the playhead. */
 #seek:focus { border-color: transparent; }
 #seek:focus #ppos::after { content: ""; position: absolute; right: -12px; top: -8px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px rgba(0, 0, 0, .5); }
 
 /* Skip Intro plugin: above the right end of the display */
-#pskip { position: absolute; right: 96px; bottom: 216px; height: 72px; padding: 0 28px; border-radius: 999px; background: var(--panel-video); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); font-size: 28px; line-height: 40px; font-weight: 600; white-space: nowrap; cursor: pointer; }
-#pskip:focus { background: linear-gradient(var(--focus), var(--focus)), var(--panel-video); background-clip: padding-box; color: #fff; }
+/* Submit (a skip time from a chapter the databases lack) sits left of Skip. */
+#pskips { position: absolute; right: 96px; bottom: 216px; display: flex; gap: 16px; }
+#pskips button { height: 72px; padding: 0 28px; border-radius: 999px; background: var(--panel-video); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); font-size: 28px; line-height: 40px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+#pskips button:focus { background: linear-gradient(var(--focus), var(--focus)), var(--panel-video); background-clip: padding-box; color: #fff; }
 
 /* While the player is open, the side panel (the same glass and pills as everywhere, app.css #menu) is a bubble above
    the right end of the controls (they stay in view), as tall as its content; a row of choices shares the width evenly. */

@@ -31,7 +31,7 @@ class Player(
             "time-pos", "mute", "volume", "brightness", "contrast", "gamma", "saturation", "duration",
             "sub-delay", "sub-scale", "cache-buffering-state", "demuxer-cache-time", "sub-pos", "speed", "panscan",
         )
-        val JSON = setOf("track-list", "video-params", "metadata")        // Re-applied around loadfile like player.rs does, so shaders and subtitle style survive the next file.
+        val JSON = setOf("track-list", "video-params", "metadata", "chapter-list")        // Re-applied around loadfile like player.rs does, so shaders and subtitle style survive the next file.
         val STICKY = setOf(
             "glsl-shaders", "glsl-shader-opts", "sub-scale", "sub-pos", "sub-delay",
             "sub-ass-override", "sub-color", "sub-back-color", "sub-border-color",

@@ -104,6 +104,8 @@ MsI18n.add('et-EE', {
  "Help": "Abi",
  "Hidden": "Peidetud",
  "Hide": "Peida",
+ "Hide Poster Titles": "Peida plakatite pealkirjad",
+ "Hides the titles under posters, so only the posters show.": "Peidab plakatite all olevad pealkirjad, nii et näha on ainult plakatid.",
  "How far left and right jump in the player.": "Kui kaugele vasak- ja paremnupp mängijas hüppavad.",
  "How the title page lists streams; off: one plain list under addon names.": "Kuidas pealkirja leht voogusid loetleb; väljas: üks lihtne nimekiri lisandmoodulite nimede all.",
  "In the file": "Failis",
@@ -349,6 +351,8 @@ MsI18n.add('et-EE', {
  "Up to {n} profiles on this account.": "Kuni {n} profiili sellel kontol.",
  "Up to {n}. Untick one first.": "Kuni {n}. Eemalda enne üks märge.",
  "Use AniSkip": "Kasuta AniSkipi",
+ "Use chapters of the file": "Kasuta faili peatükke",
+ "Submit {segment}": "Saada {segment}",
  "Use IntroDB": "Kasuta IntroDB-d",
  "Use TheIntroDB": "Kasuta TheIntroDB-d",
  "Version": "Versioon",
@@ -396,7 +400,14 @@ MsI18n.add('et-EE', {
  "{service} key": "{service} võti",
  "{what} failed": "{what} ebaõnnestus",
  "Interface language": "Liidese keel",
- "Also changes Stremio on your other devices.": "Muudab Stremiot ka sinu teistes seadmetes."
+ "Also changes Stremio on your other devices.": "Muudab Stremiot ka sinu teistes seadmetes.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Puhverdamine… Sinu ühendus annab {down} Mbit/s, see video vajab umbes {need} Mbit/s.",
+ "The source of this stream cannot be reached": "Selle voo allikas pole kättesaadav",
+ "The source refused this stream (no access, error {code})": "Allikas keeldus sellest voost (juurdepääs puudub, viga {code})",
+ "The source no longer has this video (error {code})": "Allikal pole enam seda videot (viga {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Allikas keeldus: liiga palju päringuid. Oota veidi ja proovi uuesti (viga 429)",
+ "The source has a server problem (error {code})": "Allikal on serveriprobleem (viga {code})",
+ "The source refused this stream (error {code})": "Allikas keeldus sellest voost (viga {code})"
 }, {
  "TYPE_movie": "Film",
  "TYPE_series": "Seriaal",

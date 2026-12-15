@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "خاموش کردن صفحه + مزاحم نشوید",
     "Screen off + Do not disturb + Close": "خاموش کردن صفحه + مزاحم نشوید + بستن",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "«خاموش کردن صفحه» پخش را متوقف می‌کند و اجازه می‌دهد صفحه خاموش شود. «مزاحم نشوید» اعلان‌ها را بی‌صدا می‌کند. «بستن» از برنامه خارج می‌شود.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB کلید API را رد کرد (HTTP 401): آن را در تنظیمات → MyStremio → پلاگین‌ها بررسی کنید."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB کلید API را رد کرد (HTTP 401): آن را در تنظیمات → MyStremio → پلاگین‌ها بررسی کنید.",
+    "Hide Poster Titles": "پنهان کردن عنوان پوسترها",
+    "Hides the titles under posters, so only the posters show.": "عنوان‌های زیر پوسترها را پنهان می‌کند تا فقط پوسترها دیده شوند.",
+    "Chapters": "فصل‌ها",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "وقتی هیچ ارائه‌دهنده‌ای آن بخش را ندارد، از فصل‌های فایل (Opening، Ending، Recap، Preview) استفاده می‌کند و ارسال آن‌ها را پیشنهاد می‌دهد.",
+    "Submit intro": "ارسال تیتراژ آغازین",
+    "Submit recap": "ارسال خلاصه",
+    "Submit credits": "ارسال تیتراژ پایانی",
+    "Submit preview": "ارسال پیش‌نمایش"
 }

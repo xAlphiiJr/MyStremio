@@ -104,6 +104,8 @@ MsI18n.add('pl-PL', {
  "Help": "Pomoc",
  "Hidden": "Ukryte",
  "Hide": "Ukryj",
+ "Hide Poster Titles": "Ukryj tytuły plakatów",
+ "Hides the titles under posters, so only the posters show.": "Ukrywa tytuły pod plakatami, aby widać było tylko plakaty.",
  "How far left and right jump in the player.": "Jak daleko skaczą lewo i prawo w odtwarzaczu.",
  "How the title page lists streams; off: one plain list under addon names.": "Jak strona tytułu wyświetla strumienie; wył.: jedna zwykła lista pod nazwami dodatków.",
  "In the file": "W pliku",
@@ -349,6 +351,8 @@ MsI18n.add('pl-PL', {
  "Up to {n} profiles on this account.": "Do {n} profili na tym koncie.",
  "Up to {n}. Untick one first.": "Do {n}. Najpierw odznacz jeden.",
  "Use AniSkip": "Używaj AniSkip",
+ "Use chapters of the file": "Używaj rozdziałów pliku",
+ "Submit {segment}": "Wyślij: {segment}",
  "Use IntroDB": "Używaj IntroDB",
  "Use TheIntroDB": "Używaj TheIntroDB",
  "Version": "Wersja",
@@ -396,7 +400,14 @@ MsI18n.add('pl-PL', {
  "{service} key": "Klucz {service}",
  "{what} failed": "{what}: niepowodzenie",
  "Interface language": "Język interfejsu",
- "Also changes Stremio on your other devices.": "Zmienia też Stremio na Twoich innych urządzeniach."
+ "Also changes Stremio on your other devices.": "Zmienia też Stremio na Twoich innych urządzeniach.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Buforowanie… Twoje łącze daje {down} Mbit/s, a ten film potrzebuje około {need} Mbit/s.",
+ "The source of this stream cannot be reached": "Źródło tego strumienia jest nieosiągalne",
+ "The source refused this stream (no access, error {code})": "Źródło odrzuciło ten strumień (brak dostępu, błąd {code})",
+ "The source no longer has this video (error {code})": "Źródło nie ma już tego filmu (błąd {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Źródło odmówiło: zbyt wiele żądań. Poczekaj chwilę i spróbuj ponownie (błąd 429)",
+ "The source has a server problem (error {code})": "Źródło ma problem z serwerem (błąd {code})",
+ "The source refused this stream (error {code})": "Źródło odrzuciło ten strumień (błąd {code})"
 }, {
  "TYPE_movie": "Film",
  "TYPE_series": "Serial",

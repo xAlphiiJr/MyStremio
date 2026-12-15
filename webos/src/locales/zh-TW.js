@@ -104,6 +104,8 @@ MsI18n.add('zh-TW', {
  "Help": "說明",
  "Hidden": "已隱藏",
  "Hide": "隱藏",
+ "Hide Poster Titles": "隱藏海報標題",
+ "Hides the titles under posters, so only the posters show.": "隱藏海報下方的標題，只顯示海報。",
  "How far left and right jump in the player.": "播放器中按左右鍵跳轉的距離。",
  "How the title page lists streams; off: one plain list under addon names.": "影片頁面列出串流的方式；關：在附加元件名稱下顯示單一清單。",
  "In the file": "檔案內",
@@ -349,6 +351,8 @@ MsI18n.add('zh-TW', {
  "Up to {n} profiles on this account.": "此帳戶最多可有 {n} 位使用者。",
  "Up to {n}. Untick one first.": "最多 {n} 個。請先取消勾選一個。",
  "Use AniSkip": "使用 AniSkip",
+ "Use chapters of the file": "使用檔案的章節",
+ "Submit {segment}": "提交{segment}",
  "Use IntroDB": "使用 IntroDB",
  "Use TheIntroDB": "使用 TheIntroDB",
  "Version": "版本",
@@ -396,7 +400,14 @@ MsI18n.add('zh-TW', {
  "{service} key": "{service} 金鑰",
  "{what} failed": "{what}失敗",
  "Interface language": "介面語言",
- "Also changes Stremio on your other devices.": "也會變更你其他裝置上的 Stremio。"
+ "Also changes Stremio on your other devices.": "也會變更你其他裝置上的 Stremio。",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "正在緩衝… 你的網路速度為 {down} Mbit/s，此影片約需 {need} Mbit/s。",
+ "The source of this stream cannot be reached": "無法連線到此串流的來源",
+ "The source refused this stream (no access, error {code})": "來源拒絕了此串流（沒有存取權限，錯誤 {code}）",
+ "The source no longer has this video (error {code})": "來源已不再提供此影片（錯誤 {code}）",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "來源拒絕：要求過多。請稍候再試（錯誤 429）",
+ "The source has a server problem (error {code})": "來源伺服器發生問題（錯誤 {code}）",
+ "The source refused this stream (error {code})": "來源拒絕了此串流（錯誤 {code}）"
 }, {
  "TYPE_movie": "電影",
  "TYPE_series": "劇集",

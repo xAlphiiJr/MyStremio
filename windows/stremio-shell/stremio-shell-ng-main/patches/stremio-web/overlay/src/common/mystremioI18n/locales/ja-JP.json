@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "画面オフ + サイレント モード",
     "Screen off + Do not disturb + Close": "画面オフ + サイレント モード + 終了",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "「画面オフ」は一時停止して画面をオフにします。「サイレント モード」は通知をミュートします。「終了」はアプリを終了します。",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB が API キーを拒否しました（HTTP 401）。設定 → MyStremio → プラグイン で確認してください。"
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB が API キーを拒否しました（HTTP 401）。設定 → MyStremio → プラグイン で確認してください。",
+    "Hide Poster Titles": "ポスターのタイトルを非表示",
+    "Hides the titles under posters, so only the posters show.": "ポスターの下のタイトルを隠し、ポスターだけを表示します。",
+    "Chapters": "チャプター",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "どのプロバイダーにもその区間がないとき、ファイルのチャプター（Opening、Ending、Recap、Preview）を使い、送信を提案します。",
+    "Submit intro": "イントロを送信",
+    "Submit recap": "あらすじを送信",
+    "Submit credits": "クレジットを送信",
+    "Submit preview": "プレビューを送信"
 }

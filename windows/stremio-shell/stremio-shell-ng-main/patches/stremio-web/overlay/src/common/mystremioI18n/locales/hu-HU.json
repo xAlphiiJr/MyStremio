@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "Képernyő ki + Ne zavarjanak",
     "Screen off + Do not disturb + Close": "Képernyő ki + Ne zavarjanak + Bezárás",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "A „Képernyő ki” szüneteltet, és hagyja kikapcsolni a képernyőt. A „Ne zavarjanak” elnémítja az értesítéseket. A „Bezárás” kilép az alkalmazásból.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "A TMDB elutasította az API-kulcsot (HTTP 401): ellenőrizze itt: Beállítások → MyStremio → Beépülők."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "A TMDB elutasította az API-kulcsot (HTTP 401): ellenőrizze itt: Beállítások → MyStremio → Beépülők.",
+    "Hide Poster Titles": "Plakátcímek elrejtése",
+    "Hides the titles under posters, so only the posters show.": "Elrejti a plakátok alatti címeket, így csak a plakátok látszanak.",
+    "Chapters": "Fejezetek",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "A fájl fejezeteit (Opening, Ending, Recap, Preview) használja, ha egyik szolgáltatónál sincs meg az adott szakasz, és felajánlja a beküldésüket.",
+    "Submit intro": "Intró beküldése",
+    "Submit recap": "Összefoglaló beküldése",
+    "Submit credits": "Stáblista beküldése",
+    "Submit preview": "Előzetes beküldése"
 }

@@ -104,6 +104,8 @@ MsI18n.add('nn-NO', {
  "Help": "Hjelp",
  "Hidden": "Gøymd",
  "Hide": "Gøym",
+ "Hide Poster Titles": "Skjul plakattitlar",
+ "Hides the titles under posters, so only the posters show.": "Skjuler titlane under plakatane, slik at berre plakatane blir viste.",
  "How far left and right jump in the player.": "Kor langt venstre og høgre hoppar i spelaren.",
  "How the title page lists streams; off: one plain list under addon names.": "Korleis tittelsida listar straumar; av: éi enkel liste under tilleggsnamna.",
  "In the file": "I fila",
@@ -349,6 +351,8 @@ MsI18n.add('nn-NO', {
  "Up to {n} profiles on this account.": "Opptil {n} profilar på denne kontoen.",
  "Up to {n}. Untick one first.": "Opptil {n}. Fjern avkryssinga på ein først.",
  "Use AniSkip": "Bruk AniSkip",
+ "Use chapters of the file": "Bruk kapitla i fila",
+ "Submit {segment}": "Send {segment}",
  "Use IntroDB": "Bruk IntroDB",
  "Use TheIntroDB": "Bruk TheIntroDB",
  "Version": "Versjon",
@@ -396,7 +400,14 @@ MsI18n.add('nn-NO', {
  "{service} key": "{service}-nøkkel",
  "{what} failed": "{what} feila",
  "Interface language": "Språk i grensesnittet",
- "Also changes Stremio on your other devices.": "Endrar òg Stremio på dei andre einingane dine."
+ "Also changes Stremio on your other devices.": "Endrar òg Stremio på dei andre einingane dine.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Bufrar… Tilkoplinga di gir {down} Mbit/s, denne videoen treng om lag {need} Mbit/s.",
+ "The source of this stream cannot be reached": "Kjelda til denne straumen kan ikkje nåast",
+ "The source refused this stream (no access, error {code})": "Kjelda avviste denne straumen (inga tilgang, feil {code})",
+ "The source no longer has this video (error {code})": "Kjelda har ikkje lenger denne videoen (feil {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Kjelda avviste: for mange førespurnader. Vent litt og prøv igjen (feil 429)",
+ "The source has a server problem (error {code})": "Kjelda har eit tenarproblem (feil {code})",
+ "The source refused this stream (error {code})": "Kjelda avviste denne straumen (feil {code})"
 }, {
  "TYPE_movie": "Film",
  "TYPE_series": "Serie",

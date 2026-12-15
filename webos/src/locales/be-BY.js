@@ -104,6 +104,8 @@ MsI18n.add('be-BY', {
  "Help": "Даведка",
  "Hidden": "Схавана",
  "Hide": "Схаваць",
+ "Hide Poster Titles": "Схаваць назвы пад постэрамі",
+ "Hides the titles under posters, so only the posters show.": "Хавае назвы пад постэрамі, каб былі бачныя толькі постэры.",
  "How far left and right jump in the player.": "Наколькі далёка пераскокваць улева і ўправа ў плэеры.",
  "How the title page lists streams; off: one plain list under addon names.": "Як старонка назвы паказвае патокі; выкл.: адзін просты спіс пад назвамі дадаткаў.",
  "In the file": "У файле",
@@ -349,6 +351,8 @@ MsI18n.add('be-BY', {
  "Up to {n} profiles on this account.": "Да {n} профіляў у гэтым уліковым запісе.",
  "Up to {n}. Untick one first.": "Да {n}. Спачатку зніміце адзнаку з аднаго.",
  "Use AniSkip": "Выкарыстоўваць AniSkip",
+ "Use chapters of the file": "Выкарыстоўваць раздзелы файла",
+ "Submit {segment}": "Адправіць {segment}",
  "Use IntroDB": "Выкарыстоўваць IntroDB",
  "Use TheIntroDB": "Выкарыстоўваць TheIntroDB",
  "Version": "Версія",
@@ -396,7 +400,14 @@ MsI18n.add('be-BY', {
  "{service} key": "Ключ {service}",
  "{what} failed": "Збой: {what}",
  "Interface language": "Мова інтэрфейсу",
- "Also changes Stremio on your other devices.": "Таксама мяняе Stremio на іншых вашых прыладах."
+ "Also changes Stremio on your other devices.": "Таксама мяняе Stremio на іншых вашых прыладах.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Буферызацыя… Ваша злучэнне дае {down} Мбіт/с, гэтаму відэа патрэбна каля {need} Мбіт/с.",
+ "The source of this stream cannot be reached": "Крыніца гэтага патоку недаступная",
+ "The source refused this stream (no access, error {code})": "Крыніца адхіліла гэты паток (няма доступу, памылка {code})",
+ "The source no longer has this video (error {code})": "У крыніцы больш няма гэтага відэа (памылка {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Крыніца адмовіла: занадта шмат запытаў. Пачакайце крыху і паспрабуйце зноў (памылка 429)",
+ "The source has a server problem (error {code})": "У крыніцы праблема з серверам (памылка {code})",
+ "The source refused this stream (error {code})": "Крыніца адхіліла гэты паток (памылка {code})"
 }, {
  "TYPE_movie": "Фільм",
  "TYPE_series": "Серыял",

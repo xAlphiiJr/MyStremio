@@ -104,6 +104,8 @@ MsI18n.add('id-ID', {
  "Help": "Bantuan",
  "Hidden": "Tersembunyi",
  "Hide": "Sembunyikan",
+ "Hide Poster Titles": "Sembunyikan judul poster",
+ "Hides the titles under posters, so only the posters show.": "Menyembunyikan judul di bawah poster sehingga hanya poster yang terlihat.",
  "How far left and right jump in the player.": "Seberapa jauh kiri dan kanan melompat di pemutar.",
  "How the title page lists streams; off: one plain list under addon names.": "Cara halaman judul menampilkan stream; mati: satu daftar biasa di bawah nama addon.",
  "In the file": "Di dalam file",
@@ -349,6 +351,8 @@ MsI18n.add('id-ID', {
  "Up to {n} profiles on this account.": "Hingga {n} profil di akun ini.",
  "Up to {n}. Untick one first.": "Hingga {n}. Hapus centang salah satu dulu.",
  "Use AniSkip": "Gunakan AniSkip",
+ "Use chapters of the file": "Gunakan bab dari file",
+ "Submit {segment}": "Kirim {segment}",
  "Use IntroDB": "Gunakan IntroDB",
  "Use TheIntroDB": "Gunakan TheIntroDB",
  "Version": "Versi",
@@ -396,7 +400,14 @@ MsI18n.add('id-ID', {
  "{service} key": "Kunci {service}",
  "{what} failed": "{what} gagal",
  "Interface language": "Bahasa antarmuka",
- "Also changes Stremio on your other devices.": "Juga mengubah Stremio di perangkat Anda yang lain."
+ "Also changes Stremio on your other devices.": "Juga mengubah Stremio di perangkat Anda yang lain.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Buffering… Koneksimu memberi {down} Mbit/s, video ini butuh sekitar {need} Mbit/s.",
+ "The source of this stream cannot be reached": "Sumber stream ini tidak dapat dijangkau",
+ "The source refused this stream (no access, error {code})": "Sumber menolak stream ini (tanpa akses, galat {code})",
+ "The source no longer has this video (error {code})": "Sumber tidak lagi memiliki video ini (galat {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Sumber menolak: terlalu banyak permintaan. Tunggu sebentar lalu coba lagi (galat 429)",
+ "The source has a server problem (error {code})": "Sumber mengalami masalah server (galat {code})",
+ "The source refused this stream (error {code})": "Sumber menolak stream ini (galat {code})"
 }, {
  "TYPE_movie": "Film",
  "TYPE_series": "Serial",

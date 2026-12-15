@@ -104,6 +104,8 @@ MsI18n.add('sv-SE', {
  "Help": "Hjälp",
  "Hidden": "Dold",
  "Hide": "Dölj",
+ "Hide Poster Titles": "Dölj affischtitlar",
+ "Hides the titles under posters, so only the posters show.": "Döljer titlarna under affischerna så att bara affischerna syns.",
  "How far left and right jump in the player.": "Hur långt vänster och höger hoppar i spelaren.",
  "How the title page lists streams; off: one plain list under addon names.": "Hur titelsidan listar strömmar; av: en enkel lista under tilläggens namn.",
  "In the file": "I filen",
@@ -349,6 +351,8 @@ MsI18n.add('sv-SE', {
  "Up to {n} profiles on this account.": "Upp till {n} profiler på det här kontot.",
  "Up to {n}. Untick one first.": "Upp till {n}. Avmarkera en först.",
  "Use AniSkip": "Använd AniSkip",
+ "Use chapters of the file": "Använd filens kapitel",
+ "Submit {segment}": "Skicka {segment}",
  "Use IntroDB": "Använd IntroDB",
  "Use TheIntroDB": "Använd TheIntroDB",
  "Version": "Version",
@@ -396,7 +400,14 @@ MsI18n.add('sv-SE', {
  "{service} key": "{service}-nyckel",
  "{what} failed": "{what} misslyckades",
  "Interface language": "Gränssnittets språk",
- "Also changes Stremio on your other devices.": "Ändrar även Stremio på dina andra enheter."
+ "Also changes Stremio on your other devices.": "Ändrar även Stremio på dina andra enheter.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Buffrar… Din anslutning ger {down} Mbit/s, den här videon behöver ungefär {need} Mbit/s.",
+ "The source of this stream cannot be reached": "Källan till den här strömmen går inte att nå",
+ "The source refused this stream (no access, error {code})": "Källan nekade den här strömmen (ingen åtkomst, fel {code})",
+ "The source no longer has this video (error {code})": "Källan har inte längre den här videon (fel {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Källan nekade: för många förfrågningar. Vänta en stund och försök igen (fel 429)",
+ "The source has a server problem (error {code})": "Källan har ett serverproblem (fel {code})",
+ "The source refused this stream (error {code})": "Källan nekade den här strömmen (fel {code})"
 }, {
  "TYPE_movie": "Film",
  "TYPE_series": "Serie",

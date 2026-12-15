@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "Изключен екран + Не безпокойте",
     "Screen off + Do not disturb + Close": "Изключен екран + Не безпокойте + Затвори",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "„Изключен екран“ поставя на пауза и оставя екрана да се изключи. „Не безпокойте“ заглушава известията. „Затвори“ излиза от приложението.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB отхвърли API ключа (HTTP 401): проверете го в Настройки → MyStremio → Плъгини."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB отхвърли API ключа (HTTP 401): проверете го в Настройки → MyStremio → Плъгини.",
+    "Hide Poster Titles": "Скриване на заглавията под плакатите",
+    "Hides the titles under posters, so only the posters show.": "Скрива заглавията под плакатите, така че се виждат само плакатите.",
+    "Chapters": "Глави",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "Използва главите на файла (Opening, Ending, Recap, Preview), когато никой доставчик няма този сегмент, и предлага да ги изпратите.",
+    "Submit intro": "Изпрати интрото",
+    "Submit recap": "Изпрати резюмето",
+    "Submit credits": "Изпрати надписите",
+    "Submit preview": "Изпрати анонса"
 }

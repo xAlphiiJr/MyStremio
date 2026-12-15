@@ -6,7 +6,8 @@
   var L = window.Logic, C = window.Core, N = window.Nav, D = window.Data;
   var $ = function (id) { return document.getElementById(id); };
   var isTV = /Web0S/i.test(navigator.userAgent);
-  var isDesktop = !/arm|aarch/i.test(navigator.platform); // the simulator or a browser, not a TV
+  // The simulator or a browser, not a TV (some TVs report an x86_64 platform, but all say SmartTV).
+  var isDesktop = !/arm|aarch/i.test(navigator.platform) && !/SmartTV/i.test(navigator.userAgent);
 
   var opened = false, app = null, route = null, state = null;
   var video = null, manifest = null, props = {}, started = false, failed = false;
@@ -17,38 +18,186 @@
   // Tracks of the file (languages, codecs): stremio-video's WebOsVideo asks a streaming server on the TV itself
   // for them, and none runs there. With a server set up in the app (the PC's), that one request goes to it;
   // without one, the app's webOS service reads them from the head of the file (service/mkv.js).
-  var TRACKS = 'http://127.0.0.1:11470/tracks/', tracksBase = null, fileTracks = [], plainFetch = window.fetch;
+  var TRACKS = 'http://127.0.0.1:11470/tracks/', tracksBase = null, fileTracks = [], plainFetch = window.fetch, assLater = null, nativeListed = false;
+  // The ASS/SSA tracks of a file, as the player asks for them (a minute at a time), are answered by the webOS service
+  // from what passed its pass-through (PASSED: the address the player loads such a video from).
+  var ASS = 'http://127.0.0.1:11470/mystremio-ass/', SERVICE = 'luna://com.xalphiijr.mystremio.service', PASSED = 'http://127.0.0.1:11471/v/';
   window.fetch = function (input, init) {
+    if (typeof input === 'string' && input.indexOf(ASS) === 0) return fileAss(input);
     if (typeof input !== 'string' || input.indexOf(TRACKS) !== 0) return plainFetch.apply(window, arguments);
-    var r = route;
-    if (!tracksBase) return fileTrackList(decodeURIComponent(input.slice(TRACKS.length))).then(function (list) {
-      if (opened && route === r) { fileTracks = list; autoAudio(); }
+    var r = route, url = decodeURIComponent(input.slice(TRACKS.length));
+    if (!tracksBase) return fileTrackList(url).then(function (list) {
+      if (opened && route === r) { fileTracks = list; autoAudio(); assLater = { url: url, native: list, mine: list }; }
       return new Response(JSON.stringify(list), { headers: { 'content-type': 'application/json' } });
     });
     return plainFetch.call(window, tracksBase + 'tracks/' + input.slice(TRACKS.length), init).then(function (response) {
       // The codecs are kept: the TV's own track list has none, and the audio choice needs them.
-      response.clone().json().then(function (list) { if (opened && route === r && Array.isArray(list)) { fileTracks = list; autoAudio(); } }).catch(function () {});
+      response.clone().json().then(function (list) {
+        if (!opened || route !== r || !Array.isArray(list)) return;
+        fileTracks = list;
+        autoAudio();
+        fileTrackList(url).then(function (mine) { if (opened && route === r) { assLater = { url: url, native: list, mine: mine }; if (nativeListed) drawAssItself(); } }).catch(function () {});
+      }).catch(function () {});
       return response;
     });
   };
   /**
-   * The tracks of a file in the shape of a streaming server's /tracks, from the app's webOS service, in file order.
+   * The tracks of a file in the shape of a streaming server's /tracks, from the app's webOS service, in file order:
+   * for a video through the pass-through from the head the player loads, else from a request of the service's own.
    */
   function fileTrackList(url) {
+    var r = route;
     return new Promise(function (resolve, reject) {
       if (!window.webOS || !window.webOS.service) return reject(new Error('not a TV'));
-      window.webOS.service.request('luna://com.xalphiijr.mystremio.service', {
-        method: 'mkvTracks',
+      window.webOS.service.request(SERVICE, {
+        method: isPassed(url) ? 'videoTracks' : 'mkvTracks',
         parameters: { url: url },
         onSuccess: function (res) {
           var list = res && res.returnValue !== false && Array.isArray(res.tracks) ? res.tracks : null;
           if (!list) return reject(new Error((res && res.errorText) || 'no track list'));
+          if (opened && route === r && Array.isArray(res.chapters)) useChapters(res.chapters);
+          if (opened && route === r && res.fonts > 0) fileFonts = res.fonts;
           // Matroska's codec ids without "S_": picture subtitles become "HDMV/PGS" and "VOBSUB", which WebOsVideo leaves out (the TV cannot draw them).
-          resolve(list.map(function (t, i) { return { id: i, type: t.type, lang: t.lang, label: t.label, codec: t.type === 'text' ? t.codec.replace(/^S_/, '') : t.codec }; }));
+          resolve(list.map(function (t, i) { return { id: i, type: t.type, lang: t.lang, label: t.label, codec: t.type === 'text' ? t.codec.replace(/^S_/, '') : t.codec, number: t.number, ass: t.ass }; }));
         },
         onFailure: function (e) { reject(new Error(e && e.errorText)); },
       });
     });
+  }
+  /**
+   * One window of an ASS track (url: ASS + '<track number>.ass?mediaURL=…&from=…&to=…') as an ASS file, from the lines
+   * that passed the pass-through. The TV loads only some tens of seconds ahead, so a window comes back as soon as the
+   * next seconds are there; if it was not complete yet, the service is asked again until it is, and with more lines
+   * the track is picked again, so the player takes the window anew (it asks for each window once).
+   * A failed read hands the track back to the TV's renderer (tags as text). Only the first window of a track may do
+   * that: once one was read, a failing window is tried again and then shown empty, so the track stays ours.
+   */
+  var assEmpty = {}; // input path -> that track's ASS file without lines
+  function fileAss(input) {
+    var u = new URL(input), q = u.searchParams, key = u.pathname + '?' + q.get('mediaURL'), v = video;
+    var number = parseInt(u.pathname.split('/').pop(), 10);
+    var ask = function (full) {
+      return new Promise(function (resolve, reject) {
+        window.webOS.service.request(SERVICE, {
+          method: 'videoAss',
+          parameters: { url: q.get('mediaURL'), number: number, from: +q.get('from'), to: +q.get('to'), now: props.time || 0, full: full },
+          onSuccess: function (res) {
+            if (!res || res.returnValue === false || typeof res.text !== 'string') return reject(new Error((res && res.errorText) || 'no subtitles'));
+            if (styled && plainTracks[number]) res.text = plainStyle(res.text);
+            assEmpty[key] = res.text.replace(/^Dialogue:.*$/gm, '');
+            resolve(res);
+          },
+          onFailure: function (e) { reject(new Error(e && e.errorText)); },
+        });
+      });
+    };
+    var lines = function (text) { return (text.match(/^Dialogue:/gm) || []).length; };
+    var later = function (first, tries) {
+      ask(true).then(function (res) {
+        var on = props.selectedSubtitlesTrackId, mine = assSources[on] === number;
+        if (video !== v || !mine) return;
+        if (lines(res.text) > lines(first)) { setProp('selectedSubtitlesTrackId', null); setProp('selectedSubtitlesTrackId', on); }
+        else if (!res.complete && tries < 3) later(first, tries + 1);
+      }).catch(function () {});
+    };
+    return ask(false).then(function (res) {
+      if (!res.complete) later(res.text, 0);
+      return res.text;
+    }).catch(function (error) {
+      if (!(key in assEmpty)) throw error;
+      return new Promise(function (resolve) { setTimeout(resolve, 3000); }).then(function () { return ask(false); })
+        .then(function (res) { return res.text; }, function () { return assEmpty[key]; });
+    }).then(function (text) { return new Response(text, { headers: { 'content-type': 'text/plain; charset=utf-8' } }); });
+  }
+  var assSources = {}; // trackId -> Matroska track number, of the tracks handed to the player (drawAssItself)
+  // styled: Stremio's "ASS styling" setting for this playback (the player then draws ASS tracks on a canvas with their own
+  // styles and the file's fonts); plainTracks: track numbers of SRT/WebVTT tracks; fileFonts: how many fonts the file has.
+  var styled = false, plainTracks = {}, fileFonts = 0;
+  /**
+   * With ASS styling on, the player draws every track it reads on its canvas, SRT too: its Default style then takes
+   * the look from the subtitle settings (size, colour, background, bold, position), as the plain renderer would.
+   */
+  function plainStyle(text) {
+    var s = Object.assign({}, app.settings(), look), hex = function (c, fallback) {
+      var m = /^#?([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(String(c || '')) || /^#?([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(fallback);
+      var alpha = 255 - parseInt(m[2] || 'FF', 16); // ASS: 00 opaque
+      var two = function (n) { return ('0' + n.toString(16)).slice(-2).toUpperCase(); };
+      return '&H' + two(alpha) + m[1].slice(4, 6).toUpperCase() + m[1].slice(2, 4).toUpperCase() + m[1].slice(0, 2).toUpperCase();
+    };
+    var box = !/00$/.test(String(s.subtitlesBackgroundColor || '#00000000'));
+    var style = 'Style: Default,Arial,' + Math.round(54 * (s.subtitlesSize || 100) / 100) + ',' + hex(s.subtitlesTextColor, '#FFFFFF') + ',&H000000FF,' +
+      (box ? hex(s.subtitlesBackgroundColor, '#000000B3') : '&H00000000') + ',&H00000000,' + (s.subtitlesBold ? -1 : 0) + ',0,0,0,100,100,0,0,' +
+      (box ? 3 : 1) + ',' + (box ? 8 : 3) + ',0,2,40,40,' + Math.max(20, Math.round(10.8 * (s.subtitlesOffset || 0))) + ',1';
+    return text.replace(/^Style: Default,.*$/m, style).replace(/^\[Script Info\]$/m, '[Script Info]\nPlayResX: 1920\nPlayResY: 1080');
+  }
+  /**
+   * The TV's own renderer prints the style tags of ASS/SSA tracks ({\fad(0,250)\move(…)}) as text. stremio-video draws
+   * such a track itself, without the tags, once it knows where to read it (addEmbeddedASSSources, the way Stremio's
+   * streaming server feeds it): a source under the id of the TV's track takes that track over. If its first read fails, the
+   * player goes back to the TV's renderer. Runs once WebOsVideo has listed the tracks itself (it switches its first one on
+   * then): sources handed over before that are listed as tracks of their own and the TV keeps drawing.
+   * assLater: { url, native (the track list WebOsVideo got), mine (the service's, with track numbers) }.
+   */
+  function drawAssItself() {
+    var a = assLater;
+    assLater = null;
+    if (!a || !video || !isPassed(a.url)) return; // without the pass-through the TV draws them (reading them would cost the source requests)
+    var text = function (t) { return t && t.type === 'text'; }, nativeTexts = a.native.filter(text), myTexts = a.mine.filter(text), sources = [], url = a.url;
+    // The fonts attached to the file, served by the pass-through (/f/<token>/<index>) for the canvas renderer.
+    var fonts = [];
+    for (var i = 0; styled && i < fileFonts; i++) fonts.push(url.replace(/\/v\/([0-9a-f]+)\/.*$/, '/f/$1/') + i);
+    nativeTexts.filter(function (t) { return ['HDMV/PGS', 'VOBSUB'].indexOf(t.codec || '') < 0; }).forEach(function (t, k) {
+      var m = myTexts[nativeTexts.indexOf(t)];
+      if (m && m.ass) assSources['EMBEDDED_' + k] = m.number;
+      if (m && m.ass && !/ASS|SSA/.test(m.codec)) plainTracks[m.number] = true;
+      if (m && m.ass) sources.push({ trackId: 'EMBEDDED_' + k, codec: /SSA$/.test(m.codec) ? 'ssa' : 'ass', lang: m.lang, label: m.label, fonts: fonts, windowed: true,
+        url: ASS + m.number + '.ass?mediaURL=' + encodeURIComponent(url) });
+    });
+    if (!sources.length) return;
+    video.dispatch({ type: 'command', commandName: 'addEmbeddedASSSources', commandArgs: { sources: sources } });
+    // A track the TV switched on by itself moves over to the player (picking it again is a no-op once it is there).
+    var v = video;
+    setTimeout(function () {
+      var on = props.selectedSubtitlesTrackId;
+      if (video === v && sources.some(function (s) { return s.trackId === on; })) setProp('selectedSubtitlesTrackId', on);
+    }, 500);
+  }
+
+  /**
+   * PGS picture subtitles (Blu-ray remuxes): the TV cannot draw them, so WebOsVideo leaves them out. Through the
+   * pass-through the service keeps their display sets from the passing video ("videoPgs") and src/pgs.js paints them.
+   * pgsOn: { number, renderer, have (time of the newest set fetched), timer } while one is shown.
+   */
+  var pgsOn = null;
+  function pgsTracks() {
+    return passed ? fileTracks.filter(function (t) { return t && t.type === 'text' && t.codec === 'HDMV/PGS'; }) : [];
+  }
+  function pgsStop() {
+    if (!pgsOn) return;
+    clearTimeout(pgsOn.timer);
+    pgsOn.renderer.destroy();
+    pgsOn = null;
+  }
+  function pgsStart(number) {
+    pgsStop();
+    var on = pgsOn = { number: number, renderer: window.Pgs.create($('pvideo')), have: -1, timer: 0 }, v = video;
+    on.renderer.opacity(app.pref('subsOpacity'));
+    var poll = function () {
+      if (pgsOn !== on || video !== v) return;
+      var t = props.time || 0, seeked = on.have < t - 70000 || on.have > t + 70000;
+      if (seeked) { on.renderer.clear(); on.have = -1; }
+      var from = on.have >= 0 ? on.have + 1 : Math.max(0, t - 5000);
+      serviceCall('videoPgs', { url: passed, number: number, from: from, to: t + 60000, now: t, full: false }, function (res) {
+        if (pgsOn !== on) return;
+        if (res && res.sets && res.sets.length) {
+          on.renderer.add(res.sets);
+          on.have = Math.max(on.have, res.sets[res.sets.length - 1].time);
+          on.renderer.draw(props.time || 0);
+        }
+        on.timer = setTimeout(poll, 2000);
+      });
+    };
+    poll();
   }
 
   function status(text) { $('pstatus').textContent = text || ''; }
@@ -86,9 +235,13 @@
   function liftSubtitles() {
     var up = !$('osd').classList.contains('hide');
     // The TV draws the subtitles itself in five steps of position only, so there they stay put rather than jump.
-    if (!manifest || up === lifted || /WebOs/i.test(manifest.name)) return;
+    if (!manifest || up === lifted || tvDraws()) return;
     lifted = up;
     setProp('subtitlesOffsetMinimum', !up ? 0 : 25);
+  }
+  /** The TV's own renderer draws the selected subtitles (a track of the file the player does not draw itself). */
+  function tvDraws() {
+    return !!(manifest && /WebOs/i.test(manifest.name) && props.selectedSubtitlesTrackId && !assSources[props.selectedSubtitlesTrackId]);
   }
   /**
    * A subtitle setting as the TV's own renderer (tracks of the file) takes it. Its sizes are five steps and WebOsVideo
@@ -114,7 +267,7 @@
     // The skip segments, marked on the bar.
     var marks = d ? segments.map(function (s) {
       return '<i class="seg ' + s.type + '" style="left:' + (s.start / d) * 100 + '%;width:' + Math.max(0.3, (((s.end == null ? d : s.end) - s.start) / d) * 100) + '%"></i>';
-    }).join('') : '';
+    }).join('') + chapters.map(function (c) { return '<i class="chap" style="left:' + (c / d) * 100 + '%"></i>'; }).join('') : '';
     if (marks !== marked) $('psegs').innerHTML = marked = marks;
     $('ptime').textContent = L.formatTime(t);
     $('pdur').textContent = d ? L.formatTime(d) : '';
@@ -175,14 +328,27 @@
       anime: !!meta && (meta.type === 'anime' || genres.indexOf('anime') >= 0),
     }, app.pref('keys'), function (list, tmdb) {
       if (!opened || route !== r) return;
-      // A time the user just submitted stays until a service knows that segment itself.
-      segments = list.concat(segments.filter(function (s) { return s.mine && !list.some(function (x) { return x.type === s.type; }); }));
+      // A time the user just submitted, or one from the file's chapters, stays until a service knows that segment itself.
+      segments = list.concat(segments.filter(function (s) { return (s.mine || s.chapter) && !list.some(function (x) { return x.type === s.type; }); }));
       tmdbId = tmdb || tmdbId;
       updateBar();
     });
   }
-  function skip() {
-    if (!segment || !manifest) return;
+  /**
+   * The chapters of the file (through the pass-through, from the head the player loads): marked on the bar, and
+   * named ones (Opening, ED, Recap…) give the skip button what the skip services do not know.
+   */
+  var chapters = [];
+  function useChapters(list) {
+    chapters = list.filter(function (c) { return c.start > 0; }).map(function (c) { return c.start; });
+    if (app.pref('skipIntro') && app.pref('options').chapters !== false) {
+      var mine = L.chapterSegments(list).filter(function (c) { return !segments.some(function (s) { return s.type === c.type; }); });
+      segments = segments.concat(mine);
+    }
+    marked = null;
+    updateBar();
+  }
+  function skip() {    if (!segment || !manifest) return;
     var target = segment.end == null ? Math.max(0, (props.duration || 0) - 1000) : segment.end;
     skipAt = 0;
     setProp('time', target);
@@ -200,7 +366,8 @@
     }
     segment = now;
     skipAt = 0;
-    var hadFocus = document.activeElement === button;
+    var hadFocus = document.activeElement === button || document.activeElement === $('psubmit');
+    offerSubmit(now);
     if (!now) {
       button.hidden = true;
       if (hadFocus) N.focus($('seek'));
@@ -217,6 +384,35 @@
     if (skipAt || $('osd').classList.contains('hide')) N.focus(button);
   }
   $('pskip').addEventListener('click', skip);
+
+  // A segment found only in the file's chapters: "Submit intro" beside Skip sends its times to the services the
+  // user has a key for, the same way "Submit timestamp" does.
+  function offerSubmit(now) {
+    var keys = app.pref('keys'), button = $('psubmit');
+    button.hidden = !(now && now.chapter && (keys.theintrodb || keys.introdb) && (ids.imdb || ids.tmdb));
+    if (!button.hidden) button.textContent = msT('Submit {segment}', { segment: msT(SKIP_LABELS[now.type]) });
+  }
+  function submitChapter() {
+    var s = segment, r = route;
+    if (!s || !s.chapter) return;
+    var hadFocus = document.activeElement === $('psubmit');
+    $('psubmit').hidden = true;
+    if (hadFocus) N.focus($('pskip').hidden ? $('seek') : $('pskip'));
+    app.toast(msT('Submitting…'));
+    D.submit({ segment: s.type, start: s.start, end: s.end, duration: props.duration || 0, imdb: ids.imdb, tmdb: tmdbId || ids.tmdb, type: r.seg[3],
+      season: ids.season, episode: ids.episode }, app.pref('keys')).then(function (results) {
+      app.toast(results.map(function (x) { return (x.label ? x.label + ': ' : '') + x.message; }).join(' · '));
+      if (!opened || route !== r) return;
+      // Sent: from now on the user's own time, as after Submit timestamp; failed: offered again.
+      if (results.some(function (x) { return x.ok; })) {
+        segments = segments.map(function (x) { return x === s ? { type: s.type, start: s.start, end: s.end, mine: true } : x; });
+        if (segment === s) { segment = null; autoSkipped[s.type + s.start] = true; }
+      }
+      else if (segment === s) offerSubmit(s);
+      updateBar();
+    });
+  }
+  $('psubmit').addEventListener('click', submitChapter);
 
   // "Submit timestamp", as on the desktop: mark start and end at the playhead, pick the segment, send. The
   // side panel stays open meanwhile; the media keys of the remote still play, pause and seek behind it.
@@ -330,10 +526,22 @@
   }
 
   function onProp(name, value) {
+    // A track the player draws itself (drawAssItself) is listed twice under one id: once is enough.
+    if (name === 'subtitlesTracks' && Array.isArray(value)) value = value.filter(function (t, i) { return !value.slice(0, i).some(function (x) { return x.id === t.id; }); });
+    // stremio-video leaves the last line of a track it drew (drawAssItself) on screen when another track is picked:
+    // it stops drawing before it clears. Addon subtitles share the overlay and clear it themselves.
+    if (name === 'selectedSubtitlesTrackId' && value !== props[name] && !props.selectedExtraSubtitlesTrackId) {
+      var overlay = document.querySelector('#pvideo > div[style*="text-align: center"]');
+      if (overlay) overlay.textContent = '';
+    }
     props[name] = value;
+    if (name === 'subtitlesTracks' && !nativeListed && value && value.some(function (t) { return t.nativeIndex !== undefined; })) {
+      nativeListed = true; // WebOsVideo's own list (its tracks carry nativeIndex); before autoSubtitles picks from it
+      drawAssItself();
+    }
     if (name === 'time' || name === 'duration' || name === 'buffered') {
       updateBar();
-      if (name === 'time') { report(false); checkSkip(); checkSound(); }
+      if (name === 'time') { report(false); checkSkip(); checkSound(); if (pgsOn) pgsOn.renderer.draw(value || 0); }
     } else if (name === 'paused') {
       $('ppause').className = value ? 'paused' : '';
       $('ppause').setAttribute('aria-label', value ? msT('Play') : msT('Pause'));
@@ -345,6 +553,25 @@
     } else if (name === 'subtitlesTracks' || name === 'extraSubtitlesTracks') autoSubtitles();
     else if (name === 'audioTracks') autoAudio();
     if (!failed && (name === 'loaded' || name === 'buffering')) status(!props.loaded ? msT('Loading…') : props.buffering ? msT('Buffering…') : '');
+    if (name === 'buffering' && value && passed) { clearTimeout(speedTimer); speedHint(); }
+  }
+  /**
+   * Buffering for a while through the pass-through: if the connection brings less than the video needs, the status
+   * says so (the service measures both), so slow internet is not taken for a fault of the app.
+   */
+  var speedTimer = 0;
+  function speedHint() {
+    var v = video;
+    if (!props.buffering || failed || !passed) return;
+    serviceCall('videoSpeed', { url: passed }, function (res) {
+      if (video !== v || !props.buffering || failed) return;
+      speedTimer = setTimeout(speedHint, 5000); // again while it lasts
+      if (!res || !res.down || !res.need || res.down >= res.need * 0.9) return;
+      status(msT('Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.', { down: Math.round(res.down), need: Math.round(res.need) }));
+    });
+  }
+  function serviceCall(method, parameters, done) {
+    window.webOS.service.request(SERVICE, { method: method, parameters: parameters, onSuccess: done, onFailure: function () { done(null); } });
   }
   /**
    * A desktop browser (the simulator is one) has no decoder for the surround formats most releases carry
@@ -389,18 +616,41 @@
 
   function onError(error) {
     console.warn('[MyStremio] player error', error && error.code, error && error.message);
+    // A track of the file the player could not draw itself (drawAssItself): the TV draws it again, nothing to say.
+    if (error && !error.critical && error.track && String(error.track.url).indexOf(ASS) === 0) return;
     if (!error || !error.critical) return app.toast((error && error.message) || msT('Playback problem.'));
     failed = true;
-    status(msT('{error}. Press Back and pick another stream.', { error: (error && error.message) || msT('This stream cannot be played') }) +
-      (isDesktop ? ' ' + msT('(This is a desktop browser: it plays fewer formats than a TV, live TV streams among them.)') : ''));
+    var say = function (message) {
+      status(msT('{error}. Press Back and pick another stream.', { error: message }) +
+        (isDesktop ? ' ' + msT('(This is a desktop browser: it plays fewer formats than a TV, live TV streams among them.)') : ''));
+    };
+    say((error && error.message) || msT('This stream cannot be played'));
     showOsd();
+    // Through the pass-through the service saw the source's answer: a refusal is named instead.
+    var v = video;
+    if (passed) serviceCall('videoSpeed', { url: passed }, function (res) {
+      var why = res && sourceProblem(res.status);
+      if (why && video === v && failed) say(why);
+    });
+  }
+  /** What a source's answer (HTTP status, or 'unreachable') means for the viewer; null for none. */
+  function sourceProblem(s) {
+    if (s === 'unreachable') return msT('The source of this stream cannot be reached');
+    if (s === 401 || s === 403) return msT('The source refused this stream (no access, error {code})', { code: s });
+    if (s === 404 || s === 410) return msT('The source no longer has this video (error {code})', { code: s });
+    if (s === 429) return msT('The source refused: too many requests. Wait a moment and try again (error 429)');
+    if (s >= 500) return msT('The source has a server problem (error {code})', { code: s });
+    if (s >= 400) return msT('The source refused this stream (error {code})', { code: s });
+    return null;
   }
   /** Top left: the title; for an episode the series name, with season, episode and its name under it. */
   function showTitle(st) {
     var meta = L.readyContent(st.metaItem), id = route.seg[5] || '', p = id.split(':'), sub = '';
     var video = meta && (meta.videos || []).filter(function (v) { return v.id === id; })[0];
-    if (meta && p.length >= 3 && +p[p.length - 2] > 0) {
-      sub = 'S' + p[p.length - 2] + ' E' + p[p.length - 1] + (video && (video.title || video.name) ? ' · ' + (video.title || video.name) : '');
+    // The episode's own numbers first: Kitsu ids are kitsu:<anime>:<episode>, so the id has no season.
+    var season = video && video.season != null ? video.season : p[p.length - 2], episode = video && video.episode != null ? video.episode : p[p.length - 1];
+    if (meta && p.length >= 3 && +season > 0) {
+      sub = 'S' + season + ' E' + episode +(video && (video.title || video.name) ? ' · ' + (video.title || video.name) : '');
     }
     $('ptitle').textContent = (sub && meta.name) || st.title || '';
     $('psub').textContent = sub;
@@ -439,21 +689,50 @@
       liftSubtitles();
       sendSubtitles();
     });
-    video.dispatch({ type: 'command', commandName: 'load', commandArgs: {
-      stream: stream,
-      autoplay: true,
-      // Resume where this video was left.
-      time: lib && req && req.path && lib.state.video_id === req.path.id ? lib.state.timeOffset : 0,
-      forceTranscoding: false,
-      maxAudioChannels: s.surroundSound ? 32 : 2,
-      hardwareDecoding: true,
-      assSubtitlesStyling: !!s.assSubtitlesStyling,
-      videoMode: null,
-      platform: isTV ? 'webOS' : undefined,
-      streamingServerURL: serverUrl,
-      seriesInfo: st.seriesInfo,
-    } }, { containerElement: $('pvideo') });
+    var v = video, r = route;
+    styled = !!s.assSubtitlesStyling;
+    passThrough(serverUrl ? null : stream, function (played) {
+      if (!opened || video !== v || route !== r) return;
+      video.dispatch({ type: 'command', commandName: 'load', commandArgs: {
+        stream: played || stream,
+        autoplay: true,
+        // Resume where this video was left.
+        time: lib && req && req.path && lib.state.video_id === req.path.id ? lib.state.timeOffset : 0,
+        forceTranscoding: false,
+        maxAudioChannels: s.surroundSound ? 32 : 2,
+        hardwareDecoding: true,
+        assSubtitlesStyling: styled,
+        videoMode: null,
+        platform: isTV ? 'webOS' : undefined,
+        streamingServerURL: serverUrl,
+        seriesInfo: st.seriesInfo,
+      } }, { containerElement: $('pvideo') });
+    });
   }
+  /**
+   * The video through the service's pass-through (service/passthrough.js): it forwards the player's requests as they
+   * are and reads the ASS/SSA subtitles out of what passes, so they cost the source no request of their own. Only
+   * for http(s) links the TV loads itself (a streaming server set up in the app loads the video instead); if the
+   * service does not answer within 3 s, the link is played as it is. done(stream to play).
+   */
+  var passSub = null, passed = null; // passed: the pass-through address the player loads, if it does
+  function passThrough(stream, done) {
+    var url = stream && stream.url, called = false, sub = null;
+    var finish = function (s) { if (!called) { called = true; done(s); return true; } };
+    if (passSub) { try { passSub.cancel(); } catch (e) { /* gone */ } passSub = null; }
+    if (!isTV || !window.webOS || !window.webOS.service || typeof url !== 'string' || !/^https?:\/\//i.test(url)) return finish(stream);
+    setTimeout(function () { finish(stream); }, 3000);
+    sub = passSub = window.webOS.service.request(SERVICE, {
+      method: 'videoOpen', parameters: { url: url }, subscribe: true,
+      onSuccess: function (res) {
+        var ok = res && res.returnValue !== false && res.url;
+        if (ok && !called) passed = res.url;
+        if (!(ok && finish(Object.assign({}, stream, { url: res.url })))) { finish(stream); if (passSub === sub) { try { sub.cancel(); } catch (e) { /* gone */ } passSub = null; } }
+      },
+      onFailure: function () { finish(stream); },
+    });
+  }
+  function isPassed(url) { return typeof url === 'string' && url.indexOf(PASSED) === 0; }
 
   // ---- menus ----
 
@@ -480,17 +759,35 @@
     // For tracks of the file and tracks from addons alike.
     setProp(name, forTv(name, value));
     setProp('extraS' + name.slice(1), value);
+    restyle();
+  }
+  /** An SRT track on the canvas (plainStyle) takes a new look when the player reads it again: picked anew. */
+  function restyle() {
+    var on = props.selectedSubtitlesTrackId;
+    if (!styled || !plainTracks[assSources[on]]) return;
+    setProp('selectedSubtitlesTrackId', null);
+    setProp('selectedSubtitlesTrackId', on);
   }
   function stepLook(key) {
     var s = Object.assign({}, app.settings(), look);
     if (key === 'bold') {
       look.subtitlesBold = !s.subtitlesBold;
       app.updateSettings(look);
+      restyle();
       return applyBold();
     }
     var colours = app.colours.map(function (c) { return c[0]; });
     if (key === 'colour') setLook('subtitlesTextColor', colours[(colours.indexOf(String(s.subtitlesTextColor).toUpperCase()) + 1) % colours.length]);
     else setLook('subtitlesBackgroundColor', /00$/.test(String(s.subtitlesBackgroundColor)) ? '#000000B3' : '#00000000');
+  }
+  /**
+   * The format of a subtitle track of the file (ASS, SRT, …), from the track list with codecs (fileTracks): the TV's
+   * own list has none. Its EMBEDDED_k is the k-th text track the TV can draw (picture formats are left out).
+   */
+  function subFormat(id) {
+    var k = /^EMBEDDED_(\d+)$/.exec(id || ''), texts = fileTracks.filter(function (t) { return t && t.type === 'text' && !/PGS|VOBSUB/i.test(t.codec || ''); });
+    var codec = k && texts[+k[1]] ? String(texts[+k[1]].codec || '') : '';
+    return /ASS/i.test(codec) ? 'ASS' : /SSA/i.test(codec) ? 'SSA' : /UTF8|SUBRIP|SRT/i.test(codec) ? 'SRT' : /VTT/i.test(codec) ? 'WebVTT' : codec.replace(/^TEXT\//i, '').toUpperCase();
   }
   function subtitlesMenu(focus) {
     var wanted = app.settings().subtitlesLanguage;
@@ -498,7 +795,7 @@
     var inFile = (props.subtitlesTracks || []).slice().sort(first), fromAddons = (props.extraSubtitlesTracks || []).slice().sort(first).slice(0, 60);
     // Two columns, tracks | look: the look is reached with one press to the right, not under a long list of tracks.
     var s = Object.assign({}, app.settings(), look), colour = String(s.subtitlesTextColor).toUpperCase();
-    var top = props.selectedSubtitlesTrackId && manifest && /WebOs/i.test(manifest.name) ? 20 : 40;
+    var top = tvDraws() ? 20 : 40;
     var lookList = [{ heading: msT('Look') },
       { label: msT('Size'), slider: { value: s.subtitlesSize || 100, min: 50, max: 200, step: 25, text: function (n) { return n + ' %'; },
         pick: function (n) { setLook('subtitlesSize', n); } } },
@@ -506,15 +803,17 @@
       { label: msT('Position'), slider: { value: Math.min(s.subtitlesOffset || 0, top), min: 0, max: top, step: 5, text: function (n) { return msT('{n} % from the bottom', { n: n }); },
         pick: function (n) { setLook('subtitlesOffset', n); } } },
       { label: msT('Opacity'), slider: { value: app.pref('subsOpacity'), min: 20, max: 100, step: 10, text: function (n) { return n + ' %'; },
-        pick: function (n) { app.setPref('subsOpacity', n); setProp('subtitlesOpacity', n); setProp('extraSubtitlesOpacity', n); } } },
+        pick: function (n) { app.setPref('subsOpacity', n); setProp('subtitlesOpacity', n); setProp('extraSubtitlesOpacity', n); if (pgsOn) pgsOn.renderer.opacity(n); } } },
       { label: msT('Colour'), note: msT(((app.colours.filter(function (c) { return c[0] === colour; })[0] || [])[1] || msK('Custom'))), value: 'colour' },
       { label: msT('Background'), note: /00$/.test(String(s.subtitlesBackgroundColor)) ? msT('Off') : msT('On'), value: 'background' }];
     // The TV draws the tracks of the file itself and has no bold.
-    if (!props.selectedSubtitlesTrackId) lookList.push({ label: msT('Bold'), note: s.subtitlesBold ? msT('On') : msT('Off'), value: 'bold' });
+    if (!tvDraws()) lookList.push({ label: msT('Bold'), note: s.subtitlesBold ? msT('On') : msT('Off'), value: 'bold' });
     var list = [{ heading: msT('Track') },
-      { label: msT('Off'), value: { off: true }, on: !props.selectedSubtitlesTrackId && !props.selectedExtraSubtitlesTrackId }];
-    if (inFile.length) list.push({ heading: msT('In the file') });
-    inFile.forEach(function (t) { list.push({ label: trackLabel(t), value: { file: t.id }, on: t.id === props.selectedSubtitlesTrackId }); });
+      { label: msT('Off'), value: { off: true }, on: !props.selectedSubtitlesTrackId && !props.selectedExtraSubtitlesTrackId && !pgsOn }];
+    var pictures = pgsTracks();
+    if (inFile.length || pictures.length) list.push({ heading: msT('In the file') });
+    inFile.forEach(function (t) { list.push({ label: trackLabel(t), note: subFormat(t.id), value: { file: t.id }, on: !pgsOn && t.id === props.selectedSubtitlesTrackId }); });
+    pictures.forEach(function (t) { list.push({ label: trackLabel(t), note: 'PGS', value: { pgs: t.number }, on: !!pgsOn && pgsOn.number === t.number }); });
     if (fromAddons.length) list.push({ heading: msT('From addons') });
     fromAddons.forEach(function (t) { list.push({ label: trackLabel(t, true), value: { addon: t.id }, on: t.id === props.selectedExtraSubtitlesTrackId }); });
     list.push({ column: true });
@@ -537,6 +836,8 @@
       subsPicked = true;
       setProp('selectedSubtitlesTrackId', v.file || null);
       setProp('selectedExtraSubtitlesTrackId', v.addon || null);
+      if (v.pgs) return void pgsStart(v.pgs); // not remembered: the next episode may not carry it
+      pgsStop();
       var byId = function (list, id) { return (list || []).filter(function (t) { return t.id === id; })[0]; };
       if (v.file) remember('embedded', byId(props.subtitlesTracks, v.file));
       else if (v.addon) remember('extra', byId(props.extraSubtitlesTracks, v.addon));
@@ -579,10 +880,11 @@
       opened = true; app = appApi; route = r; state = null;
       video = null; manifest = null; props = {}; started = false; failed = false; look = {};
       seekTarget = null; lastReport = 0; subtitlesSent = 0; subsPicked = false; audioPicked = false; playingSince = 0;
-      lifted = false; soundWarned = false; tracksBase = null; fileTracks = [];
-      segments = []; segment = null; autoSkipped = {}; segmentsAsked = false; tmdbId = null; skipAt = 0;
+      lifted = false; soundWarned = false; tracksBase = null; fileTracks = []; assLater = null; nativeListed = false; assSources = {}; plainTracks = {}; fileFonts = 0; passed = null; clearTimeout(speedTimer); pgsStop();
+      segments = []; chapters = []; segment = null; autoSkipped = {}; segmentsAsked = false; tmdbId = null; skipAt = 0;
       mark = { segment: 'intro', start: null, end: null }; markSet = false;
       $('pskip').hidden = true;
+      $('psubmit').hidden = true;
       $('pmark').hidden = !app.pref('skipIntro');
       $('ppic').hidden = !app.pref('picture');
       $('pcast').hidden = !app.pref('castOverlay');
@@ -597,7 +899,9 @@
       loadSegments(null);
       $('ptitle').textContent = '';
       $('psub').textContent = '';
-      $('pnext').hidden = true;
+      // Next episode stays in the bar for every episode; it turns on once the core knows the next one.
+      $('pnext').hidden = r.seg[3] !== 'series';
+      $('pnext').disabled = true;
       updateBar();
       status(msT('Loading…'));
       showOsd();
@@ -621,7 +925,7 @@
       if (!opened || !st || !st.selected) return;
       state = st;
       showTitle(st);
-      $('pnext').hidden = !st.nextVideo;
+      $('pnext').disabled = !st.nextVideo;
       // The core resolves the stream to play (player.stream); an engine without that field plays the selected one.
       var stream = 'stream' in st ? st.stream : { type: 'Ready', content: st.selected.stream };
       if (!started && stream && stream.type === 'Ready') { started = true; start(st, stream.content); }
@@ -638,15 +942,20 @@
       clearTimeout(seekTimer);
       clearTimeout(hideTimer);
       clearTimeout(restTimer);
+      clearTimeout(speedTimer);
+      pgsStop();
       if (video) {
         report(true);
         try { video.destroy(); } catch (e) { console.warn('[MyStremio] player close', e); }
         video = null;
       }
+      if (passSub) { try { passSub.cancel(); } catch (e) { /* the service went away */ } passSub = null; }
       C.dispatch({ action: 'Unload' }, 'player');
       $('pvideo').innerHTML = '';
       status('');
     },
+    /** The file's chapters ([{ start, title }], ms) where they come from mpv (Android TV) instead of the webOS service. */
+    chapters: function (list) { if (opened) useChapters(list); },
     /** Remote keys while the player is open; true = handled here. */
     key: function (key) {
       wake();
@@ -655,6 +964,9 @@
       if (key === 'Back') { app.leave(); return true; }
       if (!video || failed) return true;
       if (key === 'Enter' && document.activeElement === $('pskip')) { skip(); return true; }
+      if (key === 'Enter' && document.activeElement === $('psubmit')) { submitChapter(); return true; }
+      // Between Submit and Skip, also while the controls are away.
+      if ((key === 'Left' || key === 'Right') && document.activeElement && document.activeElement.parentNode === $('pskips')) { N.move(key); return true; }
       var step = app.settings().seekTimeDuration || 10000;
       if (key === 'Play' || key === 'Pause') { setProp('paused', key === 'Pause'); return true; }
       if (key === 'Stop') { app.leave(); return true; }

@@ -104,6 +104,8 @@ MsI18n.add('sr-RS', {
  "Help": "Помоћ",
  "Hidden": "Скривено",
  "Hide": "Сакриј",
+ "Hide Poster Titles": "Сакриј наслове постера",
+ "Hides the titles under posters, so only the posters show.": "Сакрива наслове испод постера, тако да се виде само постери.",
  "How far left and right jump in the player.": "Колико скачу лево и десно у плејеру.",
  "How the title page lists streams; off: one plain list under addon names.": "Како страница наслова приказује стримове; искљ.: једна обична листа испод назива додатака.",
  "In the file": "У датотеци",
@@ -349,6 +351,8 @@ MsI18n.add('sr-RS', {
  "Up to {n} profiles on this account.": "До {n} профила на овом налогу.",
  "Up to {n}. Untick one first.": "Највише {n}. Прво уклоните ознаку са једног.",
  "Use AniSkip": "Користи AniSkip",
+ "Use chapters of the file": "Користи поглавља датотеке",
+ "Submit {segment}": "Пошаљи: {segment}",
  "Use IntroDB": "Користи IntroDB",
  "Use TheIntroDB": "Користи TheIntroDB",
  "Version": "Верзија",
@@ -396,7 +400,14 @@ MsI18n.add('sr-RS', {
  "{service} key": "{service} кључ",
  "{what} failed": "{what} није успело",
  "Interface language": "Језик интерфејса",
- "Also changes Stremio on your other devices.": "Мења Stremio и на вашим другим уређајима."
+ "Also changes Stremio on your other devices.": "Мења Stremio и на вашим другим уређајима.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Баферовање… Ваша веза даје {down} Mbit/s, овом видеу треба око {need} Mbit/s.",
+ "The source of this stream cannot be reached": "Извор овог стрима није доступан",
+ "The source refused this stream (no access, error {code})": "Извор је одбио овај стрим (нема приступа, грешка {code})",
+ "The source no longer has this video (error {code})": "Извор више нема овај видео (грешка {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Извор је одбио: превише захтева. Сачекајте мало и покушајте поново (грешка 429)",
+ "The source has a server problem (error {code})": "Извор има проблем са сервером (грешка {code})",
+ "The source refused this stream (error {code})": "Извор је одбио овај стрим (грешка {code})"
 }, {
  "TYPE_movie": "Филм",
  "TYPE_series": "Серија",

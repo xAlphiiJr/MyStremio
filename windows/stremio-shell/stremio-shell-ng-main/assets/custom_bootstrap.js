@@ -1284,6 +1284,9 @@
     if (/enhanced[-_ ]?covers/i.test(normalized) || /enhanced[-_ ]?covers/i.test(baseName || '')) {
       window.__stremioEnhancedCoversUnload?.();
     }
+    if (/hide[-_ ]?poster[-_ ]?titles/i.test(normalized) || /hide[-_ ]?poster[-_ ]?titles/i.test(baseName || '')) {
+      window.__stremioHidePosterTitlesUnload?.();
+    }
     if (/enhanced[-_ ]?titlebar/i.test(normalized) || /enhanced[-_ ]?title[-_ ]?bar/i.test(normalized) ||
         /enhanced[-_ ]?titlebar/i.test(baseName || '') || /enhanced[-_ ]?title[-_ ]?bar/i.test(baseName || '')) {
       window.__stremioEnhancedTitlebarUnload?.();

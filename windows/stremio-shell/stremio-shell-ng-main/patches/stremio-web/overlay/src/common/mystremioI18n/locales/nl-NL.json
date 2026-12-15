@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "Scherm uit + Niet storen",
     "Screen off + Do not disturb + Close": "Scherm uit + Niet storen + Sluiten",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "‘Scherm uit’ pauzeert en laat het scherm uitgaan. ‘Niet storen’ dempt meldingen. ‘Sluiten’ verlaat de app.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB heeft de API-sleutel geweigerd (HTTP 401): controleer hem via Instellingen → MyStremio → Plugins."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB heeft de API-sleutel geweigerd (HTTP 401): controleer hem via Instellingen → MyStremio → Plugins.",
+    "Hide Poster Titles": "Postertitels verbergen",
+    "Hides the titles under posters, so only the posters show.": "Verbergt de titels onder posters, zodat je alleen de posters ziet.",
+    "Chapters": "Hoofdstukken",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "Gebruikt de hoofdstukken van het bestand (Opening, Ending, Recap, Preview) als geen enkele provider dat segment heeft, en biedt aan ze in te sturen.",
+    "Submit intro": "Intro versturen",
+    "Submit recap": "Samenvatting versturen",
+    "Submit credits": "Aftiteling versturen",
+    "Submit preview": "Preview versturen"
 }

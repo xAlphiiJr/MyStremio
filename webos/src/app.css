@@ -191,6 +191,7 @@ body.posters-l { --cw: 240px; }
 .card:focus { border-color: transparent; transform: scale(1.06); z-index: 1; }
 .card:focus .img { box-shadow: 0 0 0 4px #fff; }
 .card:focus span { color: #fff; }
+body.notitles .card > span { display: none; } /* Hide Poster Titles plugin */
 .card i { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 8px; border-radius: 4px; background: rgba(0, 0, 0, .6); }
 .card i u { display: block; height: 100%; border-radius: 4px; background: rgba(255, 255, 255, .9); }
 /* Continue watching: the pointer's Ã— removes a title (the remote holds OK instead). */
@@ -206,6 +207,8 @@ body.posters-l { --cw: 240px; }
    Large posters (240) fit only 6 and left 240 px empty on the right; in a grid they are a little narrower, 7 to a row. */
 body.posters-l .grid { --cw: calc(1760px / 7 - 16px); }
 .note { padding: 32px 4px; color: var(--text-3); }
+/* A page that is only a note (Loading… while a title, catalog or library opens): in the middle of the screen. */
+#page > .note:only-child { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; padding: 0; }
 /* An empty page: title, one line and maybe one button, centred in the space under the filters. */
 .empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 560px; text-align: center; }
 .empty h2 { font-size: 36px; line-height: 48px; font-weight: 500; }
@@ -375,8 +378,15 @@ b.alogo { display: block; font-size: 28px; line-height: 56px; font-weight: 600; 
 .stream:focus, .ep:focus { background-color: var(--focus); }
 .stream > span, .ep > span { flex: 1; min-width: 0; }
 /* A stream shows all its addon wrote: the user set that text up in the addon's formatter. */
-.stream b, .ep b { display: block; font-weight: 600; word-wrap: break-word; } /* break-word: the last resort; app.js offers breaks at . _ - */
+.stream b, .ep b { display: block; font-weight: 600; word-wrap: break-word; } /* break-word: the last resort; app.js offers breaks at . _ - (in small) */
 .ep b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A stream name stays on one line; too long, it scrolls to its end and back while the row has focus (app.js sets .long, --mq, --mq-t). */
+.stream b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@keyframes mq { 0%, 20% { transform: translateX(0); } 80%, 100% { transform: translateX(var(--mq)); } }
+@media (prefers-reduced-motion: no-preference) {
+  .stream:focus b.long { text-overflow: clip; }
+  .stream:focus b.long > span { display: inline-block; animation: mq var(--mq-t) linear 1s infinite alternate; }
+}
 .stream small, .ep small { display: block; font-size: 24px; line-height: 32px; font-weight: 500; color: var(--text-3); white-space: pre-line; word-wrap: break-word; overflow: hidden; }
 /* What the release can do (4K, DV, Atmos ...), read from its name. */
 .tags { display: block; }

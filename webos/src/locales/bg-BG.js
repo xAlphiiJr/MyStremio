@@ -104,6 +104,8 @@ MsI18n.add('bg-BG', {
  "Help": "Помощ",
  "Hidden": "Скрит",
  "Hide": "Скрий",
+ "Hide Poster Titles": "Скриване на заглавията под плакатите",
+ "Hides the titles under posters, so only the posters show.": "Скрива заглавията под плакатите, така че се виждат само плакатите.",
  "How far left and right jump in the player.": "Колко далеч прескачат наляво и надясно в плейъра.",
  "How the title page lists streams; off: one plain list under addon names.": "Как страницата на заглавието показва потоците; изкл.: един обикновен списък под имената на добавките.",
  "In the file": "Във файла",
@@ -349,6 +351,8 @@ MsI18n.add('bg-BG', {
  "Up to {n} profiles on this account.": "До {n} профила в този акаунт.",
  "Up to {n}. Untick one first.": "До {n}. Първо махнете отметката от един.",
  "Use AniSkip": "Използвай AniSkip",
+ "Use chapters of the file": "Използвай главите на файла",
+ "Submit {segment}": "Изпрати {segment}",
  "Use IntroDB": "Използвай IntroDB",
  "Use TheIntroDB": "Използвай TheIntroDB",
  "Version": "Версия",
@@ -396,7 +400,14 @@ MsI18n.add('bg-BG', {
  "{service} key": "Ключ за {service}",
  "{what} failed": "Неуспех: {what}",
  "Interface language": "Език на интерфейса",
- "Also changes Stremio on your other devices.": "Променя Stremio и на другите ви устройства."
+ "Also changes Stremio on your other devices.": "Променя Stremio и на другите ви устройства.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Буфериране… Връзката ви дава {down} Mbit/s, а това видео изисква около {need} Mbit/s.",
+ "The source of this stream cannot be reached": "Източникът на този поток е недостъпен",
+ "The source refused this stream (no access, error {code})": "Източникът отказа този поток (няма достъп, грешка {code})",
+ "The source no longer has this video (error {code})": "Източникът вече няма това видео (грешка {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Източникът отказа: твърде много заявки. Изчакайте малко и опитайте пак (грешка 429)",
+ "The source has a server problem (error {code})": "Източникът има проблем със сървъра (грешка {code})",
+ "The source refused this stream (error {code})": "Източникът отказа този поток (грешка {code})"
 }, {
  "TYPE_movie": "Филм",
  "TYPE_series": "Сериал",

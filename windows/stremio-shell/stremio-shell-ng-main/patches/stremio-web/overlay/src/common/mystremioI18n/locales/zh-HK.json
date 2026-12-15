@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "關閉螢幕 + 請勿騷擾",
     "Screen off + Do not disturb + Close": "關閉螢幕 + 請勿騷擾 + 退出",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "「關閉螢幕」會暫停播放並讓螢幕關閉。「請勿騷擾」會將通知靜音。「退出」會離開應用程式。",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB 拒絕了 API 密鑰（HTTP 401）：請在 設定 → MyStremio → 擴充 中檢查。"
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB 拒絕了 API 密鑰（HTTP 401）：請在 設定 → MyStremio → 擴充 中檢查。",
+    "Hide Poster Titles": "隱藏海報標題",
+    "Hides the titles under posters, so only the posters show.": "隱藏海報下方的標題，只顯示海報。",
+    "Chapters": "章節",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "當沒有任何提供者有該片段時，使用檔案的章節（Opening、Ending、Recap、Preview），並提供提交選項。",
+    "Submit intro": "提交片頭",
+    "Submit recap": "提交前情提要",
+    "Submit credits": "提交片尾",
+    "Submit preview": "提交預告"
 }

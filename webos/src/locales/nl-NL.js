@@ -104,6 +104,8 @@ MsI18n.add('nl-NL', {
  "Help": "Hulp",
  "Hidden": "Verborgen",
  "Hide": "Verbergen",
+ "Hide Poster Titles": "Postertitels verbergen",
+ "Hides the titles under posters, so only the posters show.": "Verbergt de titels onder posters, zodat je alleen de posters ziet.",
  "How far left and right jump in the player.": "Hoe ver links en rechts springen in de speler.",
  "How the title page lists streams; off: one plain list under addon names.": "Hoe de titelpagina streams toont; uit: één eenvoudige lijst onder add-onnamen.",
  "In the file": "In het bestand",
@@ -349,6 +351,8 @@ MsI18n.add('nl-NL', {
  "Up to {n} profiles on this account.": "Maximaal {n} profielen op dit account.",
  "Up to {n}. Untick one first.": "Maximaal {n}. Vink er eerst een uit.",
  "Use AniSkip": "AniSkip gebruiken",
+ "Use chapters of the file": "Hoofdstukken van het bestand gebruiken",
+ "Submit {segment}": "{segment} indienen",
  "Use IntroDB": "IntroDB gebruiken",
  "Use TheIntroDB": "TheIntroDB gebruiken",
  "Version": "Versie",
@@ -396,7 +400,14 @@ MsI18n.add('nl-NL', {
  "{service} key": "{service}-sleutel",
  "{what} failed": "{what} mislukt",
  "Interface language": "Taal van de interface",
- "Also changes Stremio on your other devices.": "Wijzigt Stremio ook op je andere apparaten."
+ "Also changes Stremio on your other devices.": "Wijzigt Stremio ook op je andere apparaten.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Bufferen… Je verbinding levert {down} Mbit/s, deze video heeft ongeveer {need} Mbit/s nodig.",
+ "The source of this stream cannot be reached": "De bron van deze stream is niet bereikbaar",
+ "The source refused this stream (no access, error {code})": "De bron heeft deze stream geweigerd (geen toegang, fout {code})",
+ "The source no longer has this video (error {code})": "De bron heeft deze video niet meer (fout {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "De bron weigerde: te veel verzoeken. Wacht even en probeer het opnieuw (fout 429)",
+ "The source has a server problem (error {code})": "De bron heeft een serverprobleem (fout {code})",
+ "The source refused this stream (error {code})": "De bron heeft deze stream geweigerd (fout {code})"
 }, {
  "TYPE_movie": "Film",
  "TYPE_series": "Series",

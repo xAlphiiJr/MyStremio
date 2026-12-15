@@ -104,6 +104,8 @@ MsI18n.add('sl-SL', {
  "Help": "Pomoč",
  "Hidden": "Skrito",
  "Hide": "Skrij",
+ "Hide Poster Titles": "Skrij naslove plakatov",
+ "Hides the titles under posters, so only the posters show.": "Skrije naslove pod plakati, tako da so vidni samo plakati.",
  "How far left and right jump in the player.": "Za koliko skočita levo in desno v predvajalniku.",
  "How the title page lists streams; off: one plain list under addon names.": "Kako stran naslova prikaže pretoke; izklop: en preprost seznam pod imeni dodatkov.",
  "In the file": "V datoteki",
@@ -349,6 +351,8 @@ MsI18n.add('sl-SL', {
  "Up to {n} profiles on this account.": "Do {n} profilov v tem računu.",
  "Up to {n}. Untick one first.": "Največ {n}. Najprej odznačite enega.",
  "Use AniSkip": "Uporabi AniSkip",
+ "Use chapters of the file": "Uporabi poglavja datoteke",
+ "Submit {segment}": "Pošlji: {segment}",
  "Use IntroDB": "Uporabi IntroDB",
  "Use TheIntroDB": "Uporabi TheIntroDB",
  "Version": "Različica",
@@ -396,7 +400,14 @@ MsI18n.add('sl-SL', {
  "{service} key": "Ključ {service}",
  "{what} failed": "{what} ni uspelo",
  "Interface language": "Jezik vmesnika",
- "Also changes Stremio on your other devices.": "Spremeni Stremio tudi na vaših drugih napravah."
+ "Also changes Stremio on your other devices.": "Spremeni Stremio tudi na vaših drugih napravah.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Medpomnjenje… Vaša povezava daje {down} Mbit/s, ta video potrebuje približno {need} Mbit/s.",
+ "The source of this stream cannot be reached": "Vir tega toka ni dosegljiv",
+ "The source refused this stream (no access, error {code})": "Vir je zavrnil ta tok (ni dostopa, napaka {code})",
+ "The source no longer has this video (error {code})": "Vir nima več tega videa (napaka {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Vir je zavrnil: preveč zahtev. Malo počakajte in poskusite znova (napaka 429)",
+ "The source has a server problem (error {code})": "Vir ima težavo s strežnikom (napaka {code})",
+ "The source refused this stream (error {code})": "Vir je zavrnil ta tok (napaka {code})"
 }, {
  "TYPE_movie": "Filmi",
  "TYPE_series": "Serije",

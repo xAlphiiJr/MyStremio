@@ -104,6 +104,8 @@ MsI18n.add('ur-PK', {
  "Help": "مدد",
  "Hidden": "پوشیدہ",
  "Hide": "چھپائیں",
+ "Hide Poster Titles": "پوسٹر کے عنوانات چھپائیں",
+ "Hides the titles under posters, so only the posters show.": "پوسٹرز کے نیچے والے عنوانات چھپاتا ہے، تاکہ صرف پوسٹرز نظر آئیں۔",
  "How far left and right jump in the player.": "پلیئر میں بائیں اور دائیں سے کتنا آگے پیچھے جانا ہے۔",
  "How the title page lists streams; off: one plain list under addon names.": "ٹائٹل کا صفحہ اسٹریمز کیسے دکھاتا ہے؛ بند: ایڈ آن کے ناموں کے تحت ایک سادہ فہرست۔",
  "In the file": "فائل میں",
@@ -349,6 +351,8 @@ MsI18n.add('ur-PK', {
  "Up to {n} profiles on this account.": "اس اکاؤنٹ پر زیادہ سے زیادہ {n} پروفائلز۔",
  "Up to {n}. Untick one first.": "زیادہ سے زیادہ {n}۔ پہلے ایک کا انتخاب ہٹائیں۔",
  "Use AniSkip": "AniSkip استعمال کریں",
+ "Use chapters of the file": "فائل کے ابواب استعمال کریں",
+ "Submit {segment}": "{segment} جمع کریں",
  "Use IntroDB": "IntroDB استعمال کریں",
  "Use TheIntroDB": "TheIntroDB استعمال کریں",
  "Version": "ورژن",
@@ -396,7 +400,14 @@ MsI18n.add('ur-PK', {
  "{service} key": "{service} کلید",
  "{what} failed": "{what} ناکام ہو گیا",
  "Interface language": "انٹرفیس کی زبان",
- "Also changes Stremio on your other devices.": "آپ کے دوسرے آلات پر بھی Stremio بدل دیتا ہے۔"
+ "Also changes Stremio on your other devices.": "آپ کے دوسرے آلات پر بھی Stremio بدل دیتا ہے۔",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "بفرنگ… آپ کا کنکشن {down} Mbit/s دے رہا ہے، اس ویڈیو کو تقریباً {need} Mbit/s چاہیے۔",
+ "The source of this stream cannot be reached": "اس سٹریم کے ماخذ تک رسائی نہیں ہو سکتی",
+ "The source refused this stream (no access, error {code})": "ماخذ نے یہ سٹریم مسترد کر دی (رسائی نہیں، خرابی {code})",
+ "The source no longer has this video (error {code})": "ماخذ کے پاس اب یہ ویڈیو نہیں ہے (خرابی {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "ماخذ نے انکار کیا: بہت زیادہ درخواستیں۔ تھوڑا انتظار کریں اور دوبارہ کوشش کریں (خرابی 429)",
+ "The source has a server problem (error {code})": "ماخذ کے سرور میں مسئلہ ہے (خرابی {code})",
+ "The source refused this stream (error {code})": "ماخذ نے یہ سٹریم مسترد کر دی (خرابی {code})"
 }, {
  "TYPE_movie": "فلم",
  "TYPE_series": "سیریز",

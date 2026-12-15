@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "స్క్రీన్ ఆఫ్ + అంతరాయం కలిగించవద్దు",
     "Screen off + Do not disturb + Close": "స్క్రీన్ ఆఫ్ + అంతరాయం కలిగించవద్దు + మూసివేయండి",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "“స్క్రీన్ ఆఫ్” ప్లేబ్యాక్‌ను పాజ్ చేసి స్క్రీన్ ఆఫ్ అవ్వడానికి అనుమతిస్తుంది. “అంతరాయం కలిగించవద్దు” నోటిఫికేషన్‌లను మ్యూట్ చేస్తుంది. “మూసివేయండి” యాప్ నుండి నిష్క్రమిస్తుంది.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB API కీని తిరస్కరించింది (HTTP 401): సెట్టింగ్‌లు → MyStremio → ప్లగిన్‌లలో దీనిని తనిఖీ చేయండి."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB API కీని తిరస్కరించింది (HTTP 401): సెట్టింగ్‌లు → MyStremio → ప్లగిన్‌లలో దీనిని తనిఖీ చేయండి.",
+    "Hide Poster Titles": "పోస్టర్ శీర్షికలను దాచు",
+    "Hides the titles under posters, so only the posters show.": "పోస్టర్ల కింద ఉన్న శీర్షికలను దాచి, పోస్టర్లు మాత్రమే కనిపించేలా చేస్తుంది.",
+    "Chapters": "అధ్యాయాలు",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "ఏ ప్రొవైడర్ వద్దా ఆ భాగం లేనప్పుడు ఫైల్ అధ్యాయాలను (Opening, Ending, Recap, Preview) ఉపయోగించి, వాటిని సమర్పించమని సూచిస్తుంది.",
+    "Submit intro": "ఇంట్రో సమర్పించండి",
+    "Submit recap": "రీక్యాప్ సమర్పించండి",
+    "Submit credits": "క్రెడిట్స్ సమర్పించండి",
+    "Submit preview": "ప్రివ్యూ సమర్పించండి"
 }

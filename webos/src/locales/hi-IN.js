@@ -104,6 +104,8 @@ MsI18n.add('hi-IN', {
  "Help": "सहायता",
  "Hidden": "छिपा हुआ",
  "Hide": "छिपाएँ",
+ "Hide Poster Titles": "पोस्टर के शीर्षक छिपाएँ",
+ "Hides the titles under posters, so only the posters show.": "पोस्टर के नीचे के शीर्षक छिपाता है, ताकि सिर्फ़ पोस्टर दिखें।",
  "How far left and right jump in the player.": "प्लेयर में बाएँ और दाएँ कितनी दूर कूदते हैं।",
  "How the title page lists streams; off: one plain list under addon names.": "टाइटल पेज स्ट्रीम कैसे दिखाता है; बंद: ऐडऑन नामों के नीचे एक सादी सूची।",
  "In the file": "फ़ाइल में",
@@ -349,6 +351,8 @@ MsI18n.add('hi-IN', {
  "Up to {n} profiles on this account.": "इस खाते पर अधिकतम {n} प्रोफ़ाइल।",
  "Up to {n}. Untick one first.": "अधिकतम {n}। पहले एक को अनचेक करें।",
  "Use AniSkip": "AniSkip का उपयोग करें",
+ "Use chapters of the file": "फ़ाइल के चैप्टर का उपयोग करें",
+ "Submit {segment}": "{segment} भेजें",
  "Use IntroDB": "IntroDB का उपयोग करें",
  "Use TheIntroDB": "TheIntroDB का उपयोग करें",
  "Version": "संस्करण",
@@ -396,7 +400,14 @@ MsI18n.add('hi-IN', {
  "{service} key": "{service} कुंजी",
  "{what} failed": "{what} विफल",
  "Interface language": "इंटरफ़ेस की भाषा",
- "Also changes Stremio on your other devices.": "आपके दूसरे डिवाइसों पर भी Stremio बदलता है।"
+ "Also changes Stremio on your other devices.": "आपके दूसरे डिवाइसों पर भी Stremio बदलता है।",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "बफ़र हो रहा है… आपका कनेक्शन {down} Mbit/s देता है, इस वीडियो को लगभग {need} Mbit/s चाहिए।",
+ "The source of this stream cannot be reached": "इस स्ट्रीम के स्रोत तक नहीं पहुँचा जा सकता",
+ "The source refused this stream (no access, error {code})": "स्रोत ने यह स्ट्रीम अस्वीकार की (पहुँच नहीं, त्रुटि {code})",
+ "The source no longer has this video (error {code})": "स्रोत के पास अब यह वीडियो नहीं है (त्रुटि {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "स्रोत ने मना किया: बहुत अधिक अनुरोध। थोड़ा रुकें और फिर से कोशिश करें (त्रुटि 429)",
+ "The source has a server problem (error {code})": "स्रोत के सर्वर में समस्या है (त्रुटि {code})",
+ "The source refused this stream (error {code})": "स्रोत ने यह स्ट्रीम अस्वीकार की (त्रुटि {code})"
 }, {
  "TYPE_movie": "फ़िल्म",
  "TYPE_series": "धारावाहिक",

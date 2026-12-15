@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "Patayin ang screen + Huwag Istorbohin",
     "Screen off + Do not disturb + Close": "Patayin ang screen + Huwag Istorbohin + Isara",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "Ang “Patayin ang screen” ay nagpapahinto at hinahayaang mamatay ang screen. Ang “Huwag Istorbohin” ay nagpapatahimik ng mga notification. Ang “Isara” ay lumalabas sa app.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "Tinanggihan ng TMDB ang API key (HTTP 401): suriin ito sa Mga Setting → MyStremio → Mga Plugin."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "Tinanggihan ng TMDB ang API key (HTTP 401): suriin ito sa Mga Setting → MyStremio → Mga Plugin.",
+    "Hide Poster Titles": "Itago ang mga pamagat ng poster",
+    "Hides the titles under posters, so only the posters show.": "Itinatago ang mga pamagat sa ilalim ng mga poster para poster lang ang makita.",
+    "Chapters": "Mga kabanata",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "Ginagamit ang mga kabanata ng file (Opening, Ending, Recap, Preview) kapag walang provider na may ganoong segment, at nag-aalok na i-submit ang mga ito.",
+    "Submit intro": "I-submit ang intro",
+    "Submit recap": "I-submit ang recap",
+    "Submit credits": "I-submit ang credits",
+    "Submit preview": "I-submit ang preview"
 }

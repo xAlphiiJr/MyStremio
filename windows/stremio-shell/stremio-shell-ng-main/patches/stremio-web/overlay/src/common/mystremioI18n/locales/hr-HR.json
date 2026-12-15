@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "Isključi zaslon + Ne uznemiravaj",
     "Screen off + Do not disturb + Close": "Isključi zaslon + Ne uznemiravaj + Zatvori",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "„Isključi zaslon” pauzira reprodukciju i pušta da se zaslon ugasi. „Ne uznemiravaj” utišava obavijesti. „Zatvori” izlazi iz aplikacije.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB je odbio API ključ (HTTP 401): provjeri ga u Postavke → MyStremio → Proširenja."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB je odbio API ključ (HTTP 401): provjeri ga u Postavke → MyStremio → Proširenja.",
+    "Hide Poster Titles": "Sakrij naslove plakata",
+    "Hides the titles under posters, so only the posters show.": "Skriva naslove ispod plakata, tako da se vide samo plakati.",
+    "Chapters": "Poglavlja",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "Koristi poglavlja datoteke (Opening, Ending, Recap, Preview) kad nijedan pružatelj nema taj segment i nudi njihovo slanje.",
+    "Submit intro": "Pošalji uvod",
+    "Submit recap": "Pošalji sažetak",
+    "Submit credits": "Pošalji odjavnu špicu",
+    "Submit preview": "Pošalji najavu"
 }

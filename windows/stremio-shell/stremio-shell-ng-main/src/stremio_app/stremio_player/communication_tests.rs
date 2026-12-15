@@ -55,6 +55,12 @@ fn propr_change_tokens() {
         PropertyData::Str(r#""ok""#),
         Token::Str("ok"),
     );
+    tokens_by_type(
+        &tokens,
+        "chapter-list",
+        PropertyData::Str(r#""ok""#),
+        Token::Str("ok"),
+    );
 }
 
 #[test]

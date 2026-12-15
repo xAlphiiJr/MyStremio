@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "Pantaila itzalita + Ez molestatu",
     "Screen off + Do not disturb + Close": "Pantaila itzalita + Ez molestatu + Itxi",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "«Pantaila itzalita» aukerak pausatu egiten du eta pantaila itzaltzen uzten du. «Ez molestatu» aukerak jakinarazpenak isilarazten ditu. «Itxi» aukerak aplikaziotik irteten da.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDBk API gakoa baztertu du (HTTP 401): egiaztatu hemen: Ezarpenak → MyStremio → Pluginak."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDBk API gakoa baztertu du (HTTP 401): egiaztatu hemen: Ezarpenak → MyStremio → Pluginak.",
+    "Hide Poster Titles": "Ezkutatu posterren izenburuak",
+    "Hides the titles under posters, so only the posters show.": "Posterren azpiko izenburuak ezkutatzen ditu, posterrak soilik ikus daitezen.",
+    "Chapters": "Kapituluak",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "Fitxategiaren kapituluak (Opening, Ending, Recap, Preview) erabiltzen ditu hornitzaile batek ere segmentu hori ez duenean, eta bidaltzeko aukera ematen du.",
+    "Submit intro": "Bidali sarrera",
+    "Submit recap": "Bidali laburpena",
+    "Submit credits": "Bidali kredituak",
+    "Submit preview": "Bidali aurrebista"
 }

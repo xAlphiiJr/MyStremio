@@ -104,6 +104,8 @@ MsI18n.add('uk-UA', {
  "Help": "Довідка",
  "Hidden": "Приховано",
  "Hide": "Приховати",
+ "Hide Poster Titles": "Сховати назви під постерами",
+ "Hides the titles under posters, so only the posters show.": "Ховає назви під постерами, щоб було видно лише постери.",
  "How far left and right jump in the player.": "Наскільки далеко переходять ліворуч і праворуч у плеєрі.",
  "How the title page lists streams; off: one plain list under addon names.": "Як сторінка назви показує потоки; вимк.: один простий список під назвами доповнень.",
  "In the file": "У файлі",
@@ -349,6 +351,8 @@ MsI18n.add('uk-UA', {
  "Up to {n} profiles on this account.": "До {n} профілів у цьому обліковому записі.",
  "Up to {n}. Untick one first.": "До {n}. Спершу зніміть позначку з одного.",
  "Use AniSkip": "Використовувати AniSkip",
+ "Use chapters of the file": "Використовувати розділи файлу",
+ "Submit {segment}": "Надіслати {segment}",
  "Use IntroDB": "Використовувати IntroDB",
  "Use TheIntroDB": "Використовувати TheIntroDB",
  "Version": "Версія",
@@ -396,7 +400,14 @@ MsI18n.add('uk-UA', {
  "{service} key": "Ключ {service}",
  "{what} failed": "Помилка: {what}",
  "Interface language": "Мова інтерфейсу",
- "Also changes Stremio on your other devices.": "Також змінює Stremio на інших ваших пристроях."
+ "Also changes Stremio on your other devices.": "Також змінює Stremio на інших ваших пристроях.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Буферизація… Ваше з’єднання дає {down} Мбіт/с, цьому відео потрібно близько {need} Мбіт/с.",
+ "The source of this stream cannot be reached": "Джерело цього потоку недоступне",
+ "The source refused this stream (no access, error {code})": "Джерело відхилило цей потік (немає доступу, помилка {code})",
+ "The source no longer has this video (error {code})": "У джерела більше немає цього відео (помилка {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Джерело відмовило: забагато запитів. Зачекайте трохи й спробуйте знову (помилка 429)",
+ "The source has a server problem (error {code})": "У джерела проблема із сервером (помилка {code})",
+ "The source refused this stream (error {code})": "Джерело відхилило цей потік (помилка {code})"
 }, {
  "TYPE_movie": "Фільм",
  "TYPE_series": "Серіали",

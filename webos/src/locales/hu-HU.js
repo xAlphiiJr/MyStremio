@@ -104,6 +104,8 @@ MsI18n.add('hu-HU', {
  "Help": "Súgó",
  "Hidden": "Rejtett",
  "Hide": "Elrejtés",
+ "Hide Poster Titles": "Plakátcímek elrejtése",
+ "Hides the titles under posters, so only the posters show.": "Elrejti a plakátok alatti címeket, így csak a plakátok látszanak.",
  "How far left and right jump in the player.": "Mennyit ugrik a balra és jobbra gomb a lejátszóban.",
  "How the title page lists streams; off: one plain list under addon names.": "Hogyan listázza a cím oldala a streameket; ki: egyetlen egyszerű lista a bővítménynevek alatt.",
  "In the file": "A fájlban",
@@ -349,6 +351,8 @@ MsI18n.add('hu-HU', {
  "Up to {n} profiles on this account.": "Legfeljebb {n} profil ebben a fiókban.",
  "Up to {n}. Untick one first.": "Legfeljebb {n}. Előbb vegyél ki egyet.",
  "Use AniSkip": "AniSkip használata",
+ "Use chapters of the file": "A fájl fejezeteinek használata",
+ "Submit {segment}": "Beküldés: {segment}",
  "Use IntroDB": "IntroDB használata",
  "Use TheIntroDB": "TheIntroDB használata",
  "Version": "Verzió",
@@ -396,7 +400,14 @@ MsI18n.add('hu-HU', {
  "{service} key": "{service}-kulcs",
  "{what} failed": "Sikertelen: {what}",
  "Interface language": "A felület nyelve",
- "Also changes Stremio on your other devices.": "A többi eszközödön is módosítja a Stremiót."
+ "Also changes Stremio on your other devices.": "A többi eszközödön is módosítja a Stremiót.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Pufferelés… A kapcsolatod {down} Mbit/s-ot ad, ehhez a videóhoz kb. {need} Mbit/s kell.",
+ "The source of this stream cannot be reached": "Ennek a streamnek a forrása nem érhető el",
+ "The source refused this stream (no access, error {code})": "A forrás elutasította ezt a streamet (nincs hozzáférés, {code} hiba)",
+ "The source no longer has this video (error {code})": "A forrásnál már nincs meg ez a videó ({code} hiba)",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "A forrás elutasította: túl sok kérés. Várj egy kicsit, és próbáld újra (429 hiba)",
+ "The source has a server problem (error {code})": "A forrásnál szerverhiba van ({code} hiba)",
+ "The source refused this stream (error {code})": "A forrás elutasította ezt a streamet ({code} hiba)"
 }, {
  "TYPE_movie": "Film",
  "TYPE_series": "Sorozat",

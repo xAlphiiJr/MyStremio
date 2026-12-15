@@ -104,6 +104,8 @@ MsI18n.add('ar-AR', {
  "Help": "المساعدة",
  "Hidden": "مخفي",
  "Hide": "إخفاء",
+ "Hide Poster Titles": "إخفاء عناوين الملصقات",
+ "Hides the titles under posters, so only the posters show.": "يخفي العناوين أسفل الملصقات، فتظهر الملصقات فقط.",
  "How far left and right jump in the player.": "مقدار القفز يسارًا ويمينًا في المشغّل.",
  "How the title page lists streams; off: one plain list under addon names.": "طريقة عرض البث في صفحة العنوان؛ عند الإيقاف: قائمة واحدة بسيطة تحت أسماء الإضافات.",
  "In the file": "في الملف",
@@ -349,6 +351,8 @@ MsI18n.add('ar-AR', {
  "Up to {n} profiles on this account.": "حتى {n} ملفات شخصية في هذا الحساب.",
  "Up to {n}. Untick one first.": "حتى {n}. ألغِ تحديد واحد أولًا.",
  "Use AniSkip": "استخدام AniSkip",
+ "Use chapters of the file": "استخدام فصول الملف",
+ "Submit {segment}": "إرسال {segment}",
  "Use IntroDB": "استخدام IntroDB",
  "Use TheIntroDB": "استخدام TheIntroDB",
  "Version": "الإصدار",
@@ -396,7 +400,14 @@ MsI18n.add('ar-AR', {
  "{service} key": "مفتاح {service}",
  "{what} failed": "فشل {what}",
  "Interface language": "لغة الواجهة",
- "Also changes Stremio on your other devices.": "يغيّر Stremio أيضًا على أجهزتك الأخرى."
+ "Also changes Stremio on your other devices.": "يغيّر Stremio أيضًا على أجهزتك الأخرى.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "جارٍ التخزين المؤقت… يوفّر اتصالك {down} ميغابت/ث، وهذا الفيديو يحتاج إلى نحو {need} ميغابت/ث.",
+ "The source of this stream cannot be reached": "لا يمكن الوصول إلى مصدر هذا البث",
+ "The source refused this stream (no access, error {code})": "رفض المصدر هذا البث (لا يوجد وصول، الخطأ {code})",
+ "The source no longer has this video (error {code})": "لم يعد هذا الفيديو متوفرًا لدى المصدر (الخطأ {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "رفض المصدر: طلبات كثيرة جدًا. انتظر قليلًا ثم حاول مجددًا (الخطأ 429)",
+ "The source has a server problem (error {code})": "لدى المصدر مشكلة في الخادم (الخطأ {code})",
+ "The source refused this stream (error {code})": "رفض المصدر هذا البث (الخطأ {code})"
 }, {
  "TYPE_movie": "الأفلام",
  "TYPE_series": "المسلسلات",

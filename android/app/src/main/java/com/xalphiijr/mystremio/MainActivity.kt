@@ -170,6 +170,8 @@ class MainActivity : ComponentActivity() {
         hadActivity = true
         I18n.init(applicationContext)
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        // TV: the keyboard slides the page up when it would cover the text field, the page keeps its size.
+        if (isTv) window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) WebView.setWebContentsDebuggingEnabled(true)
 
         player = Player(this, isTv) { args ->
@@ -234,10 +236,11 @@ class MainActivity : ComponentActivity() {
         }
         // Keep the UI clear of status and navigation bars; fullscreen hides them and the padding drops to 0.
         // The web UI draws under the status and navigation bars like phone streaming apps and pads
-        // itself with these sizes (--mp-safe-*). Only the keyboard shrinks the view.
+        // itself with these sizes (--mp-safe-*). Only the keyboard shrinks the view, and only on the phone: the TV
+        // interface scales itself to the window height (nav.js fit), so a shorter view made the whole UI smaller.
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            v.setPadding(0, 0, 0, insets.getInsets(WindowInsetsCompat.Type.ime()).bottom)
+            v.setPadding(0, 0, 0, if (isTv) 0 else insets.getInsets(WindowInsetsCompat.Type.ime()).bottom)
             applySafeArea()
             WindowInsetsCompat.CONSUMED
         }

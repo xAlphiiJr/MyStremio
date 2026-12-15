@@ -104,6 +104,8 @@ MsI18n.add('ja-JP', {
  "Help": "ヘルプ",
  "Hidden": "非表示",
  "Hide": "非表示にする",
+ "Hide Poster Titles": "ポスターのタイトルを非表示",
+ "Hides the titles under posters, so only the posters show.": "ポスターの下のタイトルを隠し、ポスターだけを表示します。",
  "How far left and right jump in the player.": "プレーヤーで左右キーがジャンプする長さ。",
  "How the title page lists streams; off: one plain list under addon names.": "作品ページでのストリームの一覧方法。オフ：アドオン名の下に単純なリスト1つ。",
  "In the file": "ファイル内",
@@ -349,6 +351,8 @@ MsI18n.add('ja-JP', {
  "Up to {n} profiles on this account.": "このアカウントのプロフィールは{n}個までです。",
  "Up to {n}. Untick one first.": "{n}個までです。先に1つの選択を外してください。",
  "Use AniSkip": "AniSkipを使用",
+ "Use chapters of the file": "ファイルのチャプターを使用",
+ "Submit {segment}": "{segment}を送信",
  "Use IntroDB": "IntroDBを使用",
  "Use TheIntroDB": "TheIntroDBを使用",
  "Version": "バージョン",
@@ -396,7 +400,14 @@ MsI18n.add('ja-JP', {
  "{service} key": "{service}キー",
  "{what} failed": "{what}に失敗しました",
  "Interface language": "表示言語",
- "Also changes Stremio on your other devices.": "他のデバイスの Stremio も変更されます。"
+ "Also changes Stremio on your other devices.": "他のデバイスの Stremio も変更されます。",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "バッファリング中… 接続速度は {down} Mbit/s、この動画には約 {need} Mbit/s が必要です。",
+ "The source of this stream cannot be reached": "このストリームのソースに接続できません",
+ "The source refused this stream (no access, error {code})": "ソースがこのストリームを拒否しました（アクセス権なし、エラー {code}）",
+ "The source no longer has this video (error {code})": "ソースにこの動画はもうありません（エラー {code}）",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "ソースが拒否しました: リクエストが多すぎます。少し待ってからもう一度お試しください（エラー 429）",
+ "The source has a server problem (error {code})": "ソースのサーバーに問題があります（エラー {code}）",
+ "The source refused this stream (error {code})": "ソースがこのストリームを拒否しました（エラー {code}）"
 }, {
  "TYPE_movie": "映画",
  "TYPE_series": "シリーズ",

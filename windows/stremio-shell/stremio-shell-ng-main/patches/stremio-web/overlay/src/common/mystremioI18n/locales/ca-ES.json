@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "Pantalla apagada + No molestis",
     "Screen off + Do not disturb + Close": "Pantalla apagada + No molestis + Tanca",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "«Pantalla apagada» posa en pausa i deixa que la pantalla s’apagui. «No molestis» silencia les notificacions. «Tanca» surt de l’aplicació.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB ha rebutjat la clau d’API (HTTP 401): comprova-la a Configuració → MyStremio → Connectors."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB ha rebutjat la clau d’API (HTTP 401): comprova-la a Configuració → MyStremio → Connectors.",
+    "Hide Poster Titles": "Amaga els títols dels pòsters",
+    "Hides the titles under posters, so only the posters show.": "Amaga els títols sota els pòsters, perquè només es vegin els pòsters.",
+    "Chapters": "Capítols",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "Usa els capítols del fitxer (Opening, Ending, Recap, Preview) quan cap proveïdor té aquest segment i ofereix enviar-los.",
+    "Submit intro": "Envia la introducció",
+    "Submit recap": "Envia el resum",
+    "Submit credits": "Envia els crèdits",
+    "Submit preview": "Envia l'avançament"
 }

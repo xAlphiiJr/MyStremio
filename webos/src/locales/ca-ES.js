@@ -104,6 +104,8 @@ MsI18n.add('ca-ES', {
  "Help": "Ajuda",
  "Hidden": "Amagat",
  "Hide": "Amaga",
+ "Hide Poster Titles": "Amaga els títols dels pòsters",
+ "Hides the titles under posters, so only the posters show.": "Amaga els títols sota els pòsters, perquè només es vegin els pòsters.",
  "How far left and right jump in the player.": "Quant salten a esquerra i dreta al reproductor.",
  "How the title page lists streams; off: one plain list under addon names.": "Com mostra els fluxos la pàgina del títol; desactivat: una llista simple sota els noms dels complements.",
  "In the file": "Al fitxer",
@@ -349,6 +351,8 @@ MsI18n.add('ca-ES', {
  "Up to {n} profiles on this account.": "Fins a {n} perfils en aquest compte.",
  "Up to {n}. Untick one first.": "Fins a {n}. Desmarca’n un primer.",
  "Use AniSkip": "Usa AniSkip",
+ "Use chapters of the file": "Usa els capítols del fitxer",
+ "Submit {segment}": "Envia {segment}",
  "Use IntroDB": "Usa IntroDB",
  "Use TheIntroDB": "Usa TheIntroDB",
  "Version": "Versió",
@@ -396,7 +400,14 @@ MsI18n.add('ca-ES', {
  "{service} key": "Clau de {service}",
  "{what} failed": "{what} ha fallat",
  "Interface language": "Idioma de la interfície",
- "Also changes Stremio on your other devices.": "També canvia Stremio als teus altres dispositius."
+ "Also changes Stremio on your other devices.": "També canvia Stremio als teus altres dispositius.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Carregant a la memòria intermèdia… La teva connexió dona {down} Mbit/s i aquest vídeo en necessita uns {need} Mbit/s.",
+ "The source of this stream cannot be reached": "No es pot accedir a la font d’aquest flux",
+ "The source refused this stream (no access, error {code})": "La font ha rebutjat aquest flux (sense accés, error {code})",
+ "The source no longer has this video (error {code})": "La font ja no té aquest vídeo (error {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "La font ha refusat: massa sol·licituds. Espera una mica i torna-ho a provar (error 429)",
+ "The source has a server problem (error {code})": "La font té un problema de servidor (error {code})",
+ "The source refused this stream (error {code})": "La font ha rebutjat aquest flux (error {code})"
 }, {
  "TYPE_movie": "Pel·lícula",
  "TYPE_series": "Sèries",

@@ -1,0 +1,26 @@
+[
+  {
+    "key": "board",
+    "type": "toggle",
+    "label": "Board",
+    "defaultValue": true
+  },
+  {
+    "key": "discover",
+    "type": "toggle",
+    "label": "Discover",
+    "defaultValue": true
+  },
+  {
+    "key": "library",
+    "type": "toggle",
+    "label": "Library",
+    "defaultValue": true
+  },
+  {
+    "key": "search",
+    "type": "toggle",
+    "label": "Search",
+    "defaultValue": true
+  }
+]

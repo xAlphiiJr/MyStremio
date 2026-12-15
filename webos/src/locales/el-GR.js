@@ -104,6 +104,8 @@ MsI18n.add('el-GR', {
  "Help": "Βοήθεια",
  "Hidden": "Κρυφό",
  "Hide": "Απόκρυψη",
+ "Hide Poster Titles": "Απόκρυψη τίτλων αφισών",
+ "Hides the titles under posters, so only the posters show.": "Κρύβει τους τίτλους κάτω από τις αφίσες, ώστε να φαίνονται μόνο οι αφίσες.",
  "How far left and right jump in the player.": "Πόσο μακριά πηδά αριστερά και δεξιά το πρόγραμμα αναπαραγωγής.",
  "How the title page lists streams; off: one plain list under addon names.": "Πώς η σελίδα τίτλου εμφανίζει τις ροές· ανενεργό: μία απλή λίστα κάτω από τα ονόματα των πρόσθετων.",
  "In the file": "Στο αρχείο",
@@ -349,6 +351,8 @@ MsI18n.add('el-GR', {
  "Up to {n} profiles on this account.": "Έως {n} προφίλ σε αυτόν τον λογαριασμό.",
  "Up to {n}. Untick one first.": "Έως {n}. Αποεπιλέξτε ένα πρώτα.",
  "Use AniSkip": "Χρήση AniSkip",
+ "Use chapters of the file": "Χρήση κεφαλαίων του αρχείου",
+ "Submit {segment}": "Υποβολή: {segment}",
  "Use IntroDB": "Χρήση IntroDB",
  "Use TheIntroDB": "Χρήση TheIntroDB",
  "Version": "Έκδοση",
@@ -396,7 +400,14 @@ MsI18n.add('el-GR', {
  "{service} key": "Κλειδί {service}",
  "{what} failed": "Το {what} απέτυχε",
  "Interface language": "Γλώσσα διεπαφής",
- "Also changes Stremio on your other devices.": "Αλλάζει το Stremio και στις άλλες συσκευές σας."
+ "Also changes Stremio on your other devices.": "Αλλάζει το Stremio και στις άλλες συσκευές σας.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Προσωρινή αποθήκευση… Η σύνδεσή σας δίνει {down} Mbit/s, αυτό το βίντεο χρειάζεται περίπου {need} Mbit/s.",
+ "The source of this stream cannot be reached": "Η πηγή αυτής της ροής δεν είναι προσβάσιμη",
+ "The source refused this stream (no access, error {code})": "Η πηγή απέρριψε αυτή τη ροή (χωρίς πρόσβαση, σφάλμα {code})",
+ "The source no longer has this video (error {code})": "Η πηγή δεν έχει πια αυτό το βίντεο (σφάλμα {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Η πηγή αρνήθηκε: πάρα πολλά αιτήματα. Περιμένετε λίγο και δοκιμάστε ξανά (σφάλμα 429)",
+ "The source has a server problem (error {code})": "Η πηγή έχει πρόβλημα διακομιστή (σφάλμα {code})",
+ "The source refused this stream (error {code})": "Η πηγή απέρριψε αυτή τη ροή (σφάλμα {code})"
 }, {
  "TYPE_movie": "Ταινία",
  "TYPE_series": "Σειρά",

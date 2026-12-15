@@ -43,8 +43,15 @@
 
   // ---- focus ----
 
+  // While one key press is worked out nothing moves, so each element is measured once (rects is set by move).
+  var rects = null;
+  function rect(el) {
+    var r = rects && rects.get(el);
+    if (!r) { r = el.getBoundingClientRect(); if (rects) rects.set(el, r); }
+    return r;
+  }
   function visible(el) {
-    var r = el.getBoundingClientRect();
+    var r = rect(el);
     return r.width > 0 && r.height > 0;
   }
   /** The layer the remote currently drives: a dialog, an open menu, the player, or the page. */
@@ -68,12 +75,18 @@
    */
   function next(cur, key, list) {
     var row = cur.closest('[data-row]'), sideways = key === 'Left' || key === 'Right';
-    list = list.filter(function (el) { return !cutOff(el, cur); });
     // Up / down stay in the scrolling pane the focus is in (an episode list, a settings page): another pane beside it
     // is reached with left / right, and the end of the list is a wall, not a jump into the pane next to it.
-    if (!sideways && cur.closest('.scroll')) list = list.filter(function (el) { var pane = el.closest('.scroll'); return !pane || pane.contains(cur); });
-    var to = !row ? nearest(cur, key, list) : (sideways && nearest(cur, key, list.filter(function (el) { return row.contains(el); }))) ||
-      nearest(cur, key, list.filter(function (el) { return !row.contains(el); }));
+    var inPane = !sideways && cur.closest('.scroll');
+    // Checked only for an element that would win: the board holds hundreds of posters, and checking every one
+    // on each key press made the focus lag on slow TV chips.
+    function reachable(el) {
+      var pane = inPane && el.closest('.scroll');
+      return !(pane && !pane.contains(cur)) && !cutOff(el, cur);
+    }
+    var to = !row ? nearest(cur, key, list, reachable) :
+      (sideways && nearest(cur, key, list, function (el) { return row.contains(el) && reachable(el); })) ||
+      nearest(cur, key, list, function (el) { return !row.contains(el) && reachable(el); });
     // Up into the top bar lands on the page's own tab, not on whichever tab happens to sit above.
     if (!sideways && to && to.closest('#nav') && !cur.closest('#nav')) return document.querySelector('#nav a.on') || to;
     return sideways ? to : recall(to && to.closest('[data-row]'), cur) || to;
@@ -81,9 +94,9 @@
   // Rows and panes that scroll: what they cut off is not on screen, so it is only reached from inside them.
   var CLIPS = '.scroll, .strip, .chips, .btns, .facts';
   function cutOff(el, cur) {
-    var r = el.getBoundingClientRect();
+    var r = rect(el);
     for (var box = el.parentElement && el.parentElement.closest(CLIPS); box && !box.contains(cur); box = box.parentElement && box.parentElement.closest(CLIPS)) {
-      var b = box.getBoundingClientRect();
+      var b = rect(box);
       if (r.right <= b.left + 1 || r.left >= b.right - 1 || r.bottom <= b.top + 1 || r.top >= b.bottom - 1) return true;
     }
     return false;
@@ -98,19 +111,19 @@
     var el = row && memory.get(row);
     return el && row.contains(el) && visible(el) && !cutOff(el, cur) ? el : null;
   }
-  function nearest(cur, key, list) {
-    var c = cur.getBoundingClientRect();
+  function nearest(cur, key, list, allowed) {
+    var c = rect(cur);
     var best = null, bestScore = Infinity;
     list.forEach(function (el) {
       if (el === cur) return;
-      var r = el.getBoundingClientRect(), ahead, aside;
+      var r = rect(el), ahead, aside;
       if (key === 'Down') { ahead = r.top - c.bottom; aside = gap(c.left, c.right, r.left, r.right); }
       else if (key === 'Up') { ahead = c.top - r.bottom; aside = gap(c.left, c.right, r.left, r.right); }
       else if (key === 'Right') { ahead = r.left - c.right; aside = gap(c.top, c.bottom, r.top, r.bottom); }
       else { ahead = c.left - r.right; aside = gap(c.top, c.bottom, r.top, r.bottom); }
       if (ahead < -4) return; // not in that direction
       var score = ahead + aside * 3; // straight ahead beats near but off to the side
-      if (score < bestScore) { bestScore = score; best = el; }
+      if (score < bestScore && allowed(el)) { bestScore = score; best = el; }
     });
     return best;
   }
@@ -125,9 +138,17 @@
   }
 
   function move(key) {
-    var root = scope(), cur = document.activeElement;
-    if (!cur || cur === document.body || !root.contains(cur) || !visible(cur)) return first(root);
-    focus(next(cur, key, candidates(root)));
+    var root = scope(), cur = document.activeElement, to;
+    rects = new Map();
+    try {
+      if (!cur || cur === document.body || !root.contains(cur) || !visible(cur)) to = candidates(root)[0];
+      else {
+        // Left / right in a row mostly stay in it: its own few elements are tried before every element of the page.
+        var row = (key === 'Left' || key === 'Right') && cur.closest('[data-row]');
+        to = (row && nearest(cur, key, candidates(row), function (el) { return !cutOff(el, cur); })) || next(cur, key, candidates(root));
+      }
+    } finally { rects = null; }
+    return focus(to);
   }
 
   var handler = { key: function () { return false; } }, lastRepeat = 0;

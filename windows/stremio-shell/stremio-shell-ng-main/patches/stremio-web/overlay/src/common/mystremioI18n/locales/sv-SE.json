@@ -449,5 +449,13 @@
     "Screen off + Do not disturb": "Skärm av + Stör ej",
     "Screen off + Do not disturb + Close": "Skärm av + Stör ej + Stäng",
     "Screen off pauses and lets the screen turn off. Do not disturb silences notifications. Close leaves the app.": "”Skärm av” pausar och låter skärmen stängas av. ”Stör ej” tystar aviseringar. ”Stäng” lämnar appen.",
-    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB avvisade API-nyckeln (HTTP 401): kontrollera den i Inställningar → MyStremio → Insticksprogram."
+    "TMDB rejected the API key (HTTP 401): check it in Settings → MyStremio → Plugins.": "TMDB avvisade API-nyckeln (HTTP 401): kontrollera den i Inställningar → MyStremio → Insticksprogram.",
+    "Hide Poster Titles": "Dölj affischtitlar",
+    "Hides the titles under posters, so only the posters show.": "Döljer titlarna under affischerna så att bara affischerna syns.",
+    "Chapters": "Kapitel",
+    "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.": "Använder filens kapitel (Opening, Ending, Recap, Preview) när ingen leverantör har segmentet och erbjuder att skicka in dem.",
+    "Submit intro": "Skicka intro",
+    "Submit recap": "Skicka sammanfattning",
+    "Submit credits": "Skicka eftertexter",
+    "Submit preview": "Skicka förhandsvisning"
 }

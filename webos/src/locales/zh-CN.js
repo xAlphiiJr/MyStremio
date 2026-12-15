@@ -104,6 +104,8 @@ MsI18n.add('zh-CN', {
  "Help": "帮助",
  "Hidden": "已隐藏",
  "Hide": "隐藏",
+ "Hide Poster Titles": "隐藏海报标题",
+ "Hides the titles under posters, so only the posters show.": "隐藏海报下方的标题，只显示海报。",
  "How far left and right jump in the player.": "播放器中左右键跳转的距离。",
  "How the title page lists streams; off: one plain list under addon names.": "影片页面中播放源的列出方式；关闭：在附加组件名称下显示单一列表。",
  "In the file": "文件内",
@@ -349,6 +351,8 @@ MsI18n.add('zh-CN', {
  "Up to {n} profiles on this account.": "此账户最多可有 {n} 个用户。",
  "Up to {n}. Untick one first.": "最多 {n} 个。请先取消勾选一个。",
  "Use AniSkip": "使用 AniSkip",
+ "Use chapters of the file": "使用文件的章节",
+ "Submit {segment}": "提交{segment}",
  "Use IntroDB": "使用 IntroDB",
  "Use TheIntroDB": "使用 TheIntroDB",
  "Version": "版本",
@@ -396,7 +400,14 @@ MsI18n.add('zh-CN', {
  "{service} key": "{service} 密钥",
  "{what} failed": "{what}失败",
  "Interface language": "界面语言",
- "Also changes Stremio on your other devices.": "也会更改你其他设备上的 Stremio。"
+ "Also changes Stremio on your other devices.": "也会更改你其他设备上的 Stremio。",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "正在缓冲… 你的网络速度为 {down} Mbit/s，此视频约需 {need} Mbit/s。",
+ "The source of this stream cannot be reached": "无法连接到此视频流的来源",
+ "The source refused this stream (no access, error {code})": "来源拒绝了此视频流（无访问权限，错误 {code}）",
+ "The source no longer has this video (error {code})": "来源已不再提供此视频（错误 {code}）",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "来源拒绝：请求过多。请稍候再试（错误 429）",
+ "The source has a server problem (error {code})": "来源服务器出现问题（错误 {code}）",
+ "The source refused this stream (error {code})": "来源拒绝了此视频流（错误 {code}）"
 }, {
  "TYPE_movie": "电影",
  "TYPE_series": "剧集",

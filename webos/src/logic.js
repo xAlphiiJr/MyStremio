@@ -345,6 +345,23 @@
     }
     return null;
   }
+  /**
+   * Skip segments from the chapters of the file ([{ start, end, title }], ms), for when the skip services know
+   * none: chapters named like an opening, ending, recap or preview ("Opening", "OP", "Intro", "ED", "Credits"…).
+   * A chapter without an end lasts until the next one (the last: until the end of the video, end null).
+   */
+  function chapterSegments(chapters) {
+    var names = [['intro', /^(opening|intro|op)(\b|\d)/i], ['credits', /^(ending|outro|ed|credits|end credits)(\b|\d)/i],
+      ['recap', /^(recap|previously)\b/i], ['preview', /^(preview|next episode|next time)\b/i]];
+    var list = (chapters || []).slice().sort(function (a, b) { return a.start - b.start; }), out = [];
+    list.forEach(function (c, i) {
+      var title = String(c.title || '').trim(), hit = names.filter(function (n) { return n[1].test(title); })[0];
+      if (!hit || out.some(function (s) { return s.type === hit[0]; })) return;
+      var end = c.end != null && c.end > c.start ? c.end : list[i + 1] ? list[i + 1].start : null;
+      out.push({ type: hit[0], start: c.start, end: end, chapter: true });
+    });
+    return out;
+  }
   /** The segment the player is in at time t (ms), if any. The last second does not count: nothing left to skip. */
   function segmentAt(segments, t, duration) {
     for (var i = 0; i < segments.length; i++) {
@@ -528,7 +545,7 @@
   }
 
   var api = { RESOLUTIONS: RESOLUTIONS, QUALITIES: QUALITIES, resolution: resolution, resolutionLabel: resolutionLabel, streamKind: streamKind, pickStream: pickStream,
-    isPerfect: isPerfect, explain: explain, skipSegments: skipSegments, segmentAt: segmentAt, animeIds: animeIds, pickMal: pickMal, submitBodies: submitBodies,
+    isPerfect: isPerfect, explain: explain, skipSegments: skipSegments, chapterSegments: chapterSegments, segmentAt: segmentAt, animeIds: animeIds, pickMal: pickMal, submitBodies: submitBodies,
     ratingBadges: ratingBadges, imdbScore: imdbScore, imdbAddonScore: imdbAddonScore, mediaIds: mediaIds, formatTime: formatTime, lang: lang, langName: langName, LANG_NAMES: LANG_NAMES, NATIVE_NAMES: NATIVE_NAMES, parseRoute: parseRoute,
     contentPrefs: contentPrefs, catalogKey: catalogKey, arrange: arrange, moveContent: moveContent, toggleContent: toggleContent, showsOn: showsOn,
     firstDiscoverRequest: firstDiscoverRequest, migrateBoardRows: migrateBoardRows, groupOpen: groupOpen, pickAudioTrack: pickAudioTrack,

@@ -104,6 +104,8 @@ MsI18n.add('ru-RU', {
  "Help": "Помощь",
  "Hidden": "Скрыто",
  "Hide": "Скрыть",
+ "Hide Poster Titles": "Скрыть названия под постерами",
+ "Hides the titles under posters, so only the posters show.": "Скрывает названия под постерами, чтобы были видны только постеры.",
  "How far left and right jump in the player.": "На сколько перематывают кнопки влево и вправо в плеере.",
  "How the title page lists streams; off: one plain list under addon names.": "Как страница тайтла показывает потоки; выкл.: один простой список под названиями аддонов.",
  "In the file": "В файле",
@@ -349,6 +351,8 @@ MsI18n.add('ru-RU', {
  "Up to {n} profiles on this account.": "Профилей в этом аккаунте: до {n}.",
  "Up to {n}. Untick one first.": "Не более {n}. Сначала снимите отметку с одного.",
  "Use AniSkip": "Использовать AniSkip",
+ "Use chapters of the file": "Использовать главы файла",
+ "Submit {segment}": "Отправить: {segment}",
  "Use IntroDB": "Использовать IntroDB",
  "Use TheIntroDB": "Использовать TheIntroDB",
  "Version": "Версия",
@@ -396,7 +400,14 @@ MsI18n.add('ru-RU', {
  "{service} key": "Ключ {service}",
  "{what} failed": "{what}: ошибка",
  "Interface language": "Язык интерфейса",
- "Also changes Stremio on your other devices.": "Также меняет Stremio на других ваших устройствах."
+ "Also changes Stremio on your other devices.": "Также меняет Stremio на других ваших устройствах.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Буферизация… Ваше соединение даёт {down} Мбит/с, этому видео нужно около {need} Мбит/с.",
+ "The source of this stream cannot be reached": "Источник этого потока недоступен",
+ "The source refused this stream (no access, error {code})": "Источник отклонил этот поток (нет доступа, ошибка {code})",
+ "The source no longer has this video (error {code})": "У источника больше нет этого видео (ошибка {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Источник отказал: слишком много запросов. Подождите немного и попробуйте снова (ошибка 429)",
+ "The source has a server problem (error {code})": "У источника проблема с сервером (ошибка {code})",
+ "The source refused this stream (error {code})": "Источник отклонил этот поток (ошибка {code})"
 }, {
  "TYPE_movie": "Кино",
  "TYPE_series": "Сериал",

@@ -104,6 +104,8 @@ MsI18n.add('tr-TR', {
  "Help": "Yardım",
  "Hidden": "Gizli",
  "Hide": "Gizle",
+ "Hide Poster Titles": "Afiş başlıklarını gizle",
+ "Hides the titles under posters, so only the posters show.": "Afişlerin altındaki başlıkları gizler, böylece yalnızca afişler görünür.",
  "How far left and right jump in the player.": "Oynatıcıda sol ve sağ tuşlarının ne kadar atlayacağı.",
  "How the title page lists streams; off: one plain list under addon names.": "Başlık sayfasının yayınları nasıl listeleyeceği; kapalı: eklenti adları altında tek düz liste.",
  "In the file": "Dosyada",
@@ -349,6 +351,8 @@ MsI18n.add('tr-TR', {
  "Up to {n} profiles on this account.": "Bu hesapta en fazla {n} profil.",
  "Up to {n}. Untick one first.": "En fazla {n}. Önce birinin işaretini kaldırın.",
  "Use AniSkip": "AniSkip kullan",
+ "Use chapters of the file": "Dosyanın bölümlerini kullan",
+ "Submit {segment}": "Gönder: {segment}",
  "Use IntroDB": "IntroDB kullan",
  "Use TheIntroDB": "TheIntroDB kullan",
  "Version": "Sürüm",
@@ -396,7 +400,14 @@ MsI18n.add('tr-TR', {
  "{service} key": "{service} anahtarı",
  "{what} failed": "{what} başarısız",
  "Interface language": "Arayüz dili",
- "Also changes Stremio on your other devices.": "Diğer cihazlarınızdaki Stremio’yu da değiştirir."
+ "Also changes Stremio on your other devices.": "Diğer cihazlarınızdaki Stremio’yu da değiştirir.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Arabelleğe alınıyor… Bağlantın {down} Mbit/s veriyor, bu video yaklaşık {need} Mbit/s gerektiriyor.",
+ "The source of this stream cannot be reached": "Bu yayının kaynağına ulaşılamıyor",
+ "The source refused this stream (no access, error {code})": "Kaynak bu yayını reddetti (erişim yok, hata {code})",
+ "The source no longer has this video (error {code})": "Kaynakta artık bu video yok (hata {code})",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Kaynak reddetti: çok fazla istek. Biraz bekleyip tekrar dene (hata 429)",
+ "The source has a server problem (error {code})": "Kaynakta bir sunucu sorunu var (hata {code})",
+ "The source refused this stream (error {code})": "Kaynak bu yayını reddetti (hata {code})"
 }, {
  "TYPE_movie": "Film",
  "TYPE_series": "Dizi",

@@ -104,6 +104,8 @@ MsI18n.add('eu-ES', {
  "Help": "Laguntza",
  "Hidden": "Ezkutatuta",
  "Hide": "Ezkutatu",
+ "Hide Poster Titles": "Ezkutatu posterren izenburuak",
+ "Hides the titles under posters, so only the posters show.": "Posterren azpiko izenburuak ezkutatzen ditu, posterrak soilik ikus daitezen.",
  "How far left and right jump in the player.": "Ezkerrak eta eskuinak erreproduzigailuan zenbat jauzi egiten duten.",
  "How the title page lists streams; off: one plain list under addon names.": "Tituluaren orriak streamak nola zerrendatzen dituen; desaktibatuta: zerrenda soil bat gehigarrien izenen azpian.",
  "In the file": "Fitxategian",
@@ -349,6 +351,8 @@ MsI18n.add('eu-ES', {
  "Up to {n} profiles on this account.": "Gehienez {n} profil kontu honetan.",
  "Up to {n}. Untick one first.": "Gehienez {n}. Kendu marka bati lehenik.",
  "Use AniSkip": "Erabili AniSkip",
+ "Use chapters of the file": "Erabili fitxategiaren kapituluak",
+ "Submit {segment}": "Bidali: {segment}",
  "Use IntroDB": "Erabili IntroDB",
  "Use TheIntroDB": "Erabili TheIntroDB",
  "Version": "Bertsioa",
@@ -396,7 +400,14 @@ MsI18n.add('eu-ES', {
  "{service} key": "{service} gakoa",
  "{what} failed": "{what}: huts egin du",
  "Interface language": "Interfazearen hizkuntza",
- "Also changes Stremio on your other devices.": "Stremio zure beste gailuetan ere aldatzen du."
+ "Also changes Stremio on your other devices.": "Stremio zure beste gailuetan ere aldatzen du.",
+ "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Bufferrean… Zure konexioak {down} Mbit/s ematen ditu, eta bideo honek {need} Mbit/s inguru behar ditu.",
+ "The source of this stream cannot be reached": "Ezin da jario honen iturrira iritsi",
+ "The source refused this stream (no access, error {code})": "Iturriak jario hau baztertu du (sarbiderik ez, {code} errorea)",
+ "The source no longer has this video (error {code})": "Iturriak ez du bideo hau jada ({code} errorea)",
+ "The source refused: too many requests. Wait a moment and try again (error 429)": "Iturriak uko egin dio: eskaera gehiegi. Itxaron pixka bat eta saiatu berriro (429 errorea)",
+ "The source has a server problem (error {code})": "Iturriak zerbitzari-arazo bat du ({code} errorea)",
+ "The source refused this stream (error {code})": "Iturriak jario hau baztertu du ({code} errorea)"
 }, {
  "TYPE_movie": "Filma",
  "TYPE_series": "Telesaila",
