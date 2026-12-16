@@ -457,5 +457,6 @@
     "Submit intro": "Pateikti įžangą",
     "Submit recap": "Pateikti santrauką",
     "Submit credits": "Pateikti titrus",
-    "Submit preview": "Pateikti anonsą"
+    "Submit preview": "Pateikti anonsą",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Buferizuojama{dots} · {down} iš {need} Mbit/s"
 }

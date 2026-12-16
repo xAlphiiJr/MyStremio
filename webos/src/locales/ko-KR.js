@@ -401,7 +401,7 @@ MsI18n.add('ko-KR', {
  "{what} failed": "{what} 실패",
  "Interface language": "인터페이스 언어",
  "Also changes Stremio on your other devices.": "다른 기기의 Stremio도 함께 바뀝니다.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "버퍼링 중… 연결 속도는 {down} Mbit/s이고 이 동영상에는 약 {need} Mbit/s가 필요합니다.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "버퍼링 중{dots} · {down}/{need} Mbit/s",
  "The source of this stream cannot be reached": "이 스트림의 소스에 연결할 수 없습니다",
  "The source refused this stream (no access, error {code})": "소스가 이 스트림을 거부했습니다 (접근 권한 없음, 오류 {code})",
  "The source no longer has this video (error {code})": "소스에 더 이상 이 동영상이 없습니다 (오류 {code})",

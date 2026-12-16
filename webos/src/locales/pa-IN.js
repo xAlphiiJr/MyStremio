@@ -401,7 +401,7 @@ MsI18n.add('pa-IN', {
  "{what} failed": "{what} ਅਸਫਲ ਰਿਹਾ",
  "Interface language": "ਇੰਟਰਫੇਸ ਦੀ ਭਾਸ਼ਾ",
  "Also changes Stremio on your other devices.": "ਤੁਹਾਡੇ ਹੋਰ ਡਿਵਾਈਸਾਂ ਉੱਤੇ ਵੀ Stremio ਬਦਲਦਾ ਹੈ।",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "ਬਫ਼ਰ ਹੋ ਰਿਹਾ ਹੈ… ਤੁਹਾਡਾ ਕਨੈਕਸ਼ਨ {down} Mbit/s ਦਿੰਦਾ ਹੈ, ਇਸ ਵੀਡੀਓ ਨੂੰ ਲਗਭਗ {need} Mbit/s ਚਾਹੀਦਾ ਹੈ।",
+ "Buffering{dots} · {down} of {need} Mbit/s": "ਬਫਰਿੰਗ{dots} · {need} ਵਿੱਚੋਂ {down} Mbit/s",
  "The source of this stream cannot be reached": "ਇਸ ਸਟ੍ਰੀਮ ਦੇ ਸਰੋਤ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਿਆ ਜਾ ਸਕਦਾ",
  "The source refused this stream (no access, error {code})": "ਸਰੋਤ ਨੇ ਇਹ ਸਟ੍ਰੀਮ ਨਾਮਨਜ਼ੂਰ ਕੀਤੀ (ਪਹੁੰਚ ਨਹੀਂ, ਗਲਤੀ {code})",
  "The source no longer has this video (error {code})": "ਸਰੋਤ ਕੋਲ ਹੁਣ ਇਹ ਵੀਡੀਓ ਨਹੀਂ ਹੈ (ਗਲਤੀ {code})",

@@ -401,7 +401,7 @@ MsI18n.add('eu-ES', {
  "{what} failed": "{what}: huts egin du",
  "Interface language": "Interfazearen hizkuntza",
  "Also changes Stremio on your other devices.": "Stremio zure beste gailuetan ere aldatzen du.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Bufferrean… Zure konexioak {down} Mbit/s ematen ditu, eta bideo honek {need} Mbit/s inguru behar ditu.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Kargatzen{dots} · {down}/{need} Mbit/s",
  "The source of this stream cannot be reached": "Ezin da jario honen iturrira iritsi",
  "The source refused this stream (no access, error {code})": "Iturriak jario hau baztertu du (sarbiderik ez, {code} errorea)",
  "The source no longer has this video (error {code})": "Iturriak ez du bideo hau jada ({code} errorea)",

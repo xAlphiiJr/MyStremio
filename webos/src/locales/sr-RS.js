@@ -401,7 +401,7 @@ MsI18n.add('sr-RS', {
  "{what} failed": "{what} није успело",
  "Interface language": "Језик интерфејса",
  "Also changes Stremio on your other devices.": "Мења Stremio и на вашим другим уређајима.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Баферовање… Ваша веза даје {down} Mbit/s, овом видеу треба око {need} Mbit/s.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Учитавање{dots} · {down} од {need} Mbit/s",
  "The source of this stream cannot be reached": "Извор овог стрима није доступан",
  "The source refused this stream (no access, error {code})": "Извор је одбио овај стрим (нема приступа, грешка {code})",
  "The source no longer has this video (error {code})": "Извор више нема овај видео (грешка {code})",

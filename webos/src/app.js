@@ -1166,11 +1166,12 @@
         : '<h4 class="addon">' + esc(g.name) + '</h4>') +
         (open ? g.items.slice(0, 80).map(function (it) {
           var x = it.stream, i = it.i, r = it.row.r;
-          var kind = L.streamKind(x, server), tags = L.streamTags(x);
+          var kind = L.streamKind(x, server), tags = L.streamTags(x), mute = L.streamSilent(x, tvCaps().undecodable);
           return '<a class="stream' + (kind === 'server' ? ' off' : '') + (x.lastUsed === true ? ' last' : '') + '" href="' + esc(x.deepLinks.player) + '" data-k="s:' + r.index + ':' + i + '" data-kind="' + kind + '"' +
             (kind === 'external' ? ' data-url="' + esc(x.externalUrl) + '"' : '') + '><span><b><span>' + esc(String(x.name || '').split('\n').join(' · ')) + '</span></b><small>' +
             breakable(kind === 'server' ? msT('Torrent: needs a streaming server (Settings)') : kind === 'external' ? msT('Opens in the TV browser') : x.description || x.title || '') + '</small>' +
-            (tags.length ? '<span class="tags">' + tags.map(function (t) { return '<em>' + esc(t) + '</em>'; }).join('') + '</span>' : '') + '</span><i class="disc">' + ico('play') + '</i></a>';
+            (tags.length ? '<span class="tags">' + tags.map(function (t) { return '<em>' + esc(t) + '</em>'; }).join('') +
+              (mute ? '<em class="mute">' + esc(msT('Only audio this TV cannot play')) + '</em>' : '') + '</span>' : '') + '</span><i class="disc">' + ico('play') + '</i></a>';
         }).join('') : '');
     }).join('');
     if (shown.some(function (r) { return r.item.content.type === 'Loading'; })) html += '<p class="dim">' + esc(msT('Loading…')) + '</p>';

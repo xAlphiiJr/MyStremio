@@ -457,5 +457,6 @@
     "Submit intro": "Envia la introducció",
     "Submit recap": "Envia el resum",
     "Submit credits": "Envia els crèdits",
-    "Submit preview": "Envia l'avançament"
+    "Submit preview": "Envia l'avançament",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Carregant{dots} · {down} de {need} Mbit/s"
 }

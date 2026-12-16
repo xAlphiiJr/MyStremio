@@ -401,7 +401,7 @@ MsI18n.add('be-BY', {
  "{what} failed": "Збой: {what}",
  "Interface language": "Мова інтэрфейсу",
  "Also changes Stremio on your other devices.": "Таксама мяняе Stremio на іншых вашых прыладах.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Буферызацыя… Ваша злучэнне дае {down} Мбіт/с, гэтаму відэа патрэбна каля {need} Мбіт/с.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Буферызацыя{dots} · {down} з {need} Мбіт/с",
  "The source of this stream cannot be reached": "Крыніца гэтага патоку недаступная",
  "The source refused this stream (no access, error {code})": "Крыніца адхіліла гэты паток (няма доступу, памылка {code})",
  "The source no longer has this video (error {code})": "У крыніцы больш няма гэтага відэа (памылка {code})",

@@ -401,7 +401,7 @@ MsI18n.add('uk-UA', {
  "{what} failed": "Помилка: {what}",
  "Interface language": "Мова інтерфейсу",
  "Also changes Stremio on your other devices.": "Також змінює Stremio на інших ваших пристроях.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Буферизація… Ваше з’єднання дає {down} Мбіт/с, цьому відео потрібно близько {need} Мбіт/с.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Буферизація{dots} · {down} з {need} Мбіт/с",
  "The source of this stream cannot be reached": "Джерело цього потоку недоступне",
  "The source refused this stream (no access, error {code})": "Джерело відхилило цей потік (немає доступу, помилка {code})",
  "The source no longer has this video (error {code})": "У джерела більше немає цього відео (помилка {code})",

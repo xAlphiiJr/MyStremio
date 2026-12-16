@@ -401,7 +401,7 @@ MsI18n.add('bn-Bd', {
  "{what} failed": "{what} ব্যর্থ হয়েছে",
  "Interface language": "ইন্টারফেসের ভাষা",
  "Also changes Stremio on your other devices.": "আপনার অন্যান্য ডিভাইসেও Stremio পরিবর্তন করে।",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "বাফারিং… আপনার সংযোগ দিচ্ছে {down} Mbit/s, এই ভিডিওর দরকার প্রায় {need} Mbit/s।",
+ "Buffering{dots} · {down} of {need} Mbit/s": "বাফারিং{dots} · {need} এর মধ্যে {down} Mbit/s",
  "The source of this stream cannot be reached": "এই স্ট্রিমের উৎসে পৌঁছানো যাচ্ছে না",
  "The source refused this stream (no access, error {code})": "উৎস এই স্ট্রিম প্রত্যাখ্যান করেছে (অ্যাক্সেস নেই, ত্রুটি {code})",
  "The source no longer has this video (error {code})": "উৎসে এই ভিডিও আর নেই (ত্রুটি {code})",

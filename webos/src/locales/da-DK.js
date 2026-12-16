@@ -401,7 +401,7 @@ MsI18n.add('da-DK', {
  "{what} failed": "{what} mislykkedes",
  "Interface language": "Sprog i brugerfladen",
  "Also changes Stremio on your other devices.": "Ændrer også Stremio på dine andre enheder.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Buffer… Din forbindelse leverer {down} Mbit/s, denne video kræver omkring {need} Mbit/s.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Buffer{dots} · {down} af {need} Mbit/s",
  "The source of this stream cannot be reached": "Kilden til denne stream kan ikke nås",
  "The source refused this stream (no access, error {code})": "Kilden afviste denne stream (ingen adgang, fejl {code})",
  "The source no longer has this video (error {code})": "Kilden har ikke længere denne video (fejl {code})",

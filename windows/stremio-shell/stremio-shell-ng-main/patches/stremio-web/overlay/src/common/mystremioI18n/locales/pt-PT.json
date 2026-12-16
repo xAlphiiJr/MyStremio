@@ -457,5 +457,6 @@
     "Submit intro": "Submeter introdução",
     "Submit recap": "Submeter resumo",
     "Submit credits": "Submeter créditos",
-    "Submit preview": "Submeter pré-visualização"
+    "Submit preview": "Submeter pré-visualização",
+    "Buffering{dots} · {down} of {need} Mbit/s": "A carregar{dots} · {down} de {need} Mbit/s"
 }

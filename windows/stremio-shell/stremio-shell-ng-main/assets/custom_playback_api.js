@@ -4,6 +4,7 @@
   if (window.__stremioCustomPlaybackApi) return;
   window.__stremioCustomPlaybackApi = true;
 
+  const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
   const VIDEO_ATTR = 'data-stremio-custom-shell-video';
   const RS = {
     NOTHING: 0,
@@ -28,6 +29,13 @@
   let mpvCacheAheadReported = false;
   let mpvPause = false;
   let mpvPausedForCache = false;
+  // Speed hint (syncSpeedHint)
+  const SPEED_HINT_ID = 'mystremio-speed-hint';
+  const SPEED_HINT_DELAY_MS = 2000;
+  let mpvCacheSpeed = 0; // bytes/s, mpv's network rate into the cache
+  let mpvFileSize = 0;
+  let bufferingSince = 0;
+  let speedHintTimer = null;
   let currentStreamPath = '';
   let preloadBoostApplied = false;
   let appliedPreloadSecs = 0;
@@ -608,6 +616,16 @@
       const wasBuffering = mpvPausedForCache;
       mpvPausedForCache = Boolean(change.data);
       maybeBoostPreload();
+      if (mpvPausedForCache && !wasBuffering) bufferingSince = Date.now();
+      syncSpeedHint();
+      return;
+    }
+
+    if (change.name === 'cache-speed' || change.name === 'file-size') {
+      const value = Number(change.data);
+      if (change.name === 'cache-speed') mpvCacheSpeed = Number.isFinite(value) ? value : 0;
+      else mpvFileSize = Number.isFinite(value) ? value : 0;
+      syncSpeedHint();
       return;
     }
 
@@ -977,6 +995,68 @@
     sendMpvObserve('pause');
     sendMpvObserve('paused-for-cache');
     sendMpvObserve('chapter-list');
+    sendMpvObserve('cache-speed');
+    sendMpvObserve('file-size');
+  }
+
+  /**
+   * Speed hint, as on webOS: buffering for 2 s or more while the network brings under 90 % of what the video
+   * needs (file size / duration) shows a hint, so slow internet is not taken for a fault of the app.
+   */
+  function mbit(x) {
+    return x < 10 ? x.toFixed(1) : String(Math.round(x));
+  }
+
+  function hideSpeedHint() {
+    if (speedHintTimer) window.clearTimeout(speedHintTimer);
+    speedHintTimer = null;
+    const hint = document.getElementById(SPEED_HINT_ID);
+    if (hint) {
+      window.clearInterval(hint.__dotsTimer);
+      hint.remove();
+    }
+  }
+
+  function syncSpeedHint() {
+    const duration = resolveDuration();
+    const down = (mpvCacheSpeed * 8) / 1e6;
+    const need = mpvFileSize > 0 && duration > 0 ? (mpvFileSize * 8) / duration / 1e6 : 0;
+    const root = document.querySelector('[class*="player-container"]');
+    if (!isPlayerRoute() || !root || !mpvPausedForCache || !down || !need || down >= need * 0.9) return hideSpeedHint();
+    const wait = bufferingSince + SPEED_HINT_DELAY_MS - Date.now();
+    if (wait > 0) {
+      if (!speedHintTimer) speedHintTimer = window.setTimeout(() => { speedHintTimer = null; syncSpeedHint(); }, wait);
+      return;
+    }
+    let hint = document.getElementById(SPEED_HINT_ID);
+    if (!hint) {
+      // Free text over the video (shadow for bright frames); the dots after "Buffering" count 1-2-3 so it reads as
+      // "still loading". Fixed width, so the text does not shift.
+      hint = document.createElement('div');
+      hint.id = SPEED_HINT_ID;
+      hint.setAttribute('role', 'status');
+      hint.style.cssText =
+        'position:absolute;left:50%;top:62%;transform:translateX(-50%);z-index:5;pointer-events:none;' +
+        'display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--ms-text,#fff);' +
+        'font-size:16px;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.8),0 0 12px rgba(0,0,0,.6);';
+      hint.innerHTML =
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="filter:drop-shadow(0 0 3px rgba(0,0,0,.8))">' +
+        '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>' +
+        '<span><span></span><span style="display:inline-block;width:.85em"></span><span></span></span>';
+      const dots = hint.lastChild.children[1];
+      let n = 0;
+      const tick = () => { dots.textContent = '...'.slice(0, (n++ % 3) + 1); };
+      tick();
+      hint.__dotsTimer = window.setInterval(tick, 500);
+    }
+    if (hint.parentNode !== root) root.appendChild(hint);
+    const [before, after = ''] = msT('Buffering{dots} · {down} of {need} Mbit/s', {
+      dots: '\u0001',
+      down: mbit(down),
+      need: mbit(need),
+    }).split('\u0001');
+    hint.lastChild.children[0].textContent = before;
+    hint.lastChild.children[2].textContent = after;
   }
 
   function maybeBoostPreload() {
@@ -1137,6 +1217,9 @@
     mpvCacheAheadReported = false;
     mpvPause = false;
     mpvPausedForCache = false;
+    mpvCacheSpeed = 0;
+    mpvFileSize = 0;
+    hideSpeedHint();
     currentStreamPath = '';
     window.__stremioStreamPath = '';
     preloadBoostApplied = false;

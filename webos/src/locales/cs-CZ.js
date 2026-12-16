@@ -401,7 +401,7 @@ MsI18n.add('cs-CZ', {
  "{what} failed": "{what} selhalo",
  "Interface language": "Jazyk rozhraní",
  "Also changes Stremio on your other devices.": "Změní Stremio i na vašich dalších zařízeních.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Načítání do vyrovnávací paměti… Vaše připojení dává {down} Mbit/s, toto video potřebuje asi {need} Mbit/s.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Načítání{dots} · {down} z {need} Mbit/s",
  "The source of this stream cannot be reached": "Zdroj tohoto streamu není dostupný",
  "The source refused this stream (no access, error {code})": "Zdroj odmítl tento stream (bez přístupu, chyba {code})",
  "The source no longer has this video (error {code})": "Zdroj už toto video nemá (chyba {code})",

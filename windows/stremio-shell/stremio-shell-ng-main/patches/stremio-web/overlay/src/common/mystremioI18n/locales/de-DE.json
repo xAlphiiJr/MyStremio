@@ -457,5 +457,6 @@
     "Submit intro": "Intro einreichen",
     "Submit recap": "Rückblick einreichen",
     "Submit credits": "Abspann einreichen",
-    "Submit preview": "Vorschau einreichen"
+    "Submit preview": "Vorschau einreichen",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Puffern{dots} · {down} von {need} Mbit/s"
 }

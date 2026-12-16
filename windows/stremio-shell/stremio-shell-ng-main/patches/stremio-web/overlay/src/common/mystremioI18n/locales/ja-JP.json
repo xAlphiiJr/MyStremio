@@ -457,5 +457,6 @@
     "Submit intro": "イントロを送信",
     "Submit recap": "あらすじを送信",
     "Submit credits": "クレジットを送信",
-    "Submit preview": "プレビューを送信"
+    "Submit preview": "プレビューを送信",
+    "Buffering{dots} · {down} of {need} Mbit/s": "バッファリング中{dots} · {down}/{need} Mbit/s"
 }

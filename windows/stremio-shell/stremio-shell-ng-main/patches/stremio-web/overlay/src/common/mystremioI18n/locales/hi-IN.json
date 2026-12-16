@@ -457,5 +457,6 @@
     "Submit intro": "इंट्रो सबमिट करें",
     "Submit recap": "रीकैप सबमिट करें",
     "Submit credits": "क्रेडिट्स सबमिट करें",
-    "Submit preview": "प्रीव्यू सबमिट करें"
+    "Submit preview": "प्रीव्यू सबमिट करें",
+    "Buffering{dots} · {down} of {need} Mbit/s": "बफ़रिंग{dots} · {need} में से {down} Mbit/s"
 }

@@ -401,7 +401,7 @@ MsI18n.add('bg-BG', {
  "{what} failed": "Неуспех: {what}",
  "Interface language": "Език на интерфейса",
  "Also changes Stremio on your other devices.": "Променя Stremio и на другите ви устройства.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Буфериране… Връзката ви дава {down} Mbit/s, а това видео изисква около {need} Mbit/s.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Буфериране{dots} · {down} от {need} Mbit/s",
  "The source of this stream cannot be reached": "Източникът на този поток е недостъпен",
  "The source refused this stream (no access, error {code})": "Източникът отказа този поток (няма достъп, грешка {code})",
  "The source no longer has this video (error {code})": "Източникът вече няма това видео (грешка {code})",

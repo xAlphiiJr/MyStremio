@@ -457,5 +457,6 @@
     "Submit intro": "Enviar intro",
     "Submit recap": "Enviar resumen",
     "Submit credits": "Enviar créditos",
-    "Submit preview": "Enviar avance"
+    "Submit preview": "Enviar avance",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Cargando{dots} · {down} de {need} Mbit/s"
 }

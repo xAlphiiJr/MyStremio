@@ -457,5 +457,6 @@
     "Submit intro": "Intró beküldése",
     "Submit recap": "Összefoglaló beküldése",
     "Submit credits": "Stáblista beküldése",
-    "Submit preview": "Előzetes beküldése"
+    "Submit preview": "Előzetes beküldése",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Pufferelés{dots} · {down}/{need} Mbit/s"
 }

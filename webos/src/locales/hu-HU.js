@@ -401,7 +401,7 @@ MsI18n.add('hu-HU', {
  "{what} failed": "Sikertelen: {what}",
  "Interface language": "A felület nyelve",
  "Also changes Stremio on your other devices.": "A többi eszközödön is módosítja a Stremiót.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Pufferelés… A kapcsolatod {down} Mbit/s-ot ad, ehhez a videóhoz kb. {need} Mbit/s kell.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Pufferelés{dots} · {down}/{need} Mbit/s",
  "The source of this stream cannot be reached": "Ennek a streamnek a forrása nem érhető el",
  "The source refused this stream (no access, error {code})": "A forrás elutasította ezt a streamet (nincs hozzáférés, {code} hiba)",
  "The source no longer has this video (error {code})": "A forrásnál már nincs meg ez a videó ({code} hiba)",

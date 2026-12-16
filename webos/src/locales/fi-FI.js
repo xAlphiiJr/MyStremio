@@ -401,7 +401,7 @@ MsI18n.add('fi-FI', {
  "{what} failed": "{what} epäonnistui",
  "Interface language": "Käyttöliittymän kieli",
  "Also changes Stremio on your other devices.": "Vaihtaa Stremion kielen myös muissa laitteissasi.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Puskuroidaan… Yhteytesi antaa {down} Mbit/s, tämä video tarvitsee noin {need} Mbit/s.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Puskuroidaan{dots} · {down}/{need} Mbit/s",
  "The source of this stream cannot be reached": "Tämän striimin lähteeseen ei saada yhteyttä",
  "The source refused this stream (no access, error {code})": "Lähde hylkäsi tämän striimin (ei käyttöoikeutta, virhe {code})",
  "The source no longer has this video (error {code})": "Lähteellä ei ole enää tätä videota (virhe {code})",

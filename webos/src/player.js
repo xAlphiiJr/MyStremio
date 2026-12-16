@@ -200,7 +200,40 @@
     poll();
   }
 
-  function status(text) { $('pstatus').textContent = text || ''; }
+  // The pulsing logo is the loading sign; "Loading…" / "Buffering…" only stand in while no logo is shown.
+  // slow: the speed hint, text with a warning sign (player.css). DOTS in a text marks where dots count 1-2-3.
+  var DOTS = '\u0001', dotsTimer = 0, dotsN = 0;
+  function status(text, slow) {
+    if ((text === msT('Loading…') || text === msT('Buffering…')) && $('pload').classList.contains('art')) text = '';
+    var el = $('pstatus'), parts = (text || '').split(DOTS);
+    clearInterval(dotsTimer);
+    el.textContent = parts[0];
+    el.classList.toggle('slow', !!(slow && text));
+    if (parts.length < 2) return;
+    var dots = document.createElement('span');
+    dots.className = 'dots';
+    el.appendChild(dots);
+    el.appendChild(document.createTextNode(parts[1]));
+    var tick = function () { dots.textContent = '...'.slice(0, dotsN++ % 3 + 1); };
+    tick();
+    dotsTimer = setInterval(tick, 500);
+  }
+  /** The loading screen (backdrop + pulsing title logo) until the first frame; never again for this video. */
+  function loadScreen(on) {
+    $('pload').hidden = !on;
+    $('player').classList.toggle('loading', on);
+    $('pload').classList.remove('art');
+    if (!on) Array.prototype.forEach.call($('pload').querySelectorAll('img'), function (i) { i.removeAttribute('src'); });
+  }
+  /** Fills only what is still empty: the route's IMDb art comes first, the meta's art is the fallback. */
+  function loadArt(bg, logo) {
+    var b = $('pload').querySelector('.bg'), l = $('pload').querySelector('.logo');
+    if (bg && !b.getAttribute('src')) { b.onerror = function () { b.removeAttribute('src'); }; b.src = bg; }
+    if (logo && !l.getAttribute('src')) { l.onerror = function () { l.onerror = null; l.src = 'stremio_symbol.png'; };
+      l.onload = function () { if ($('pload').hidden) return; $('pload').classList.add('art'); status($('pstatus').textContent); };
+      l.src = logo;
+    }
+  }
   function setProp(name, value) { if (video) video.dispatch({ type: 'setProp', propName: name, propValue: value }); }
   function core(action, args) {
     C.dispatch({ action: 'Player', args: args === undefined ? { action: action } : { action: action, args: args } }, 'player');
@@ -535,6 +568,7 @@
       if (overlay) overlay.textContent = '';
     }
     props[name] = value;
+    if (name === 'time' && value > 0 && !$('pload').hidden) loadScreen(false);
     if (name === 'subtitlesTracks' && !nativeListed && value && value.some(function (t) { return t.nativeIndex !== undefined; })) {
       nativeListed = true; // WebOsVideo's own list (its tracks carry nativeIndex); before autoSubtitles picks from it
       drawAssItself();
@@ -553,23 +587,28 @@
     } else if (name === 'subtitlesTracks' || name === 'extraSubtitlesTracks') autoSubtitles();
     else if (name === 'audioTracks') autoAudio();
     if (!failed && (name === 'loaded' || name === 'buffering')) status(!props.loaded ? msT('Loading…') : props.buffering ? msT('Buffering…') : '');
-    if (name === 'buffering' && value && passed) { clearTimeout(speedTimer); speedHint(); }
+    if (name === 'buffering' && value && (passed || window.__mystremioSpeed)) { clearTimeout(speedTimer); speedHint(); }
   }
   /**
-   * Buffering for a while through the pass-through: if the connection brings less than the video needs, the status
-   * says so (the service measures both), so slow internet is not taken for a fault of the app.
+   * Buffering for a while: if the connection brings less than the video needs, the status says so, so slow
+   * internet is not taken for a fault of the app. webOS: the pass-through service measures both. Android TV has
+   * no service: tv-shell.js gives window.__mystremioSpeed() from mpv ({ down, need } in Mbit/s).
    */
   var speedTimer = 0;
   function speedHint() {
     var v = video;
-    if (!props.buffering || failed || !passed) return;
-    serviceCall('videoSpeed', { url: passed }, function (res) {
+    if (!props.buffering || failed || !(passed || window.__mystremioSpeed)) return;
+    var done = function (res) {
       if (video !== v || !props.buffering || failed) return;
       speedTimer = setTimeout(speedHint, 5000); // again while it lasts
       if (!res || !res.down || !res.need || res.down >= res.need * 0.9) return;
-      status(msT('Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.', { down: Math.round(res.down), need: Math.round(res.need) }));
-    });
+      status(msT('Buffering{dots} · {down} of {need} Mbit/s', { dots: DOTS, down: mbit(res.down), need: mbit(res.need) }), true);
+    };
+    if (window.__mystremioSpeed) done(window.__mystremioSpeed());
+    else serviceCall('videoSpeed', { url: passed }, done);
   }
+  // One decimal below 10, so a crawl does not read as 0.
+  function mbit(x) { return x < 10 ? x.toFixed(1) : Math.round(x); }
   function serviceCall(method, parameters, done) {
     window.webOS.service.request(SERVICE, { method: method, parameters: parameters, onSuccess: done, onFailure: function () { done(null); } });
   }
@@ -620,6 +659,7 @@
     if (error && !error.critical && error.track && String(error.track.url).indexOf(ASS) === 0) return;
     if (!error || !error.critical) return app.toast((error && error.message) || msT('Playback problem.'));
     failed = true;
+    loadScreen(false);
     var say = function (message) {
       status(msT('{error}. Press Back and pick another stream.', { error: message }) +
         (isDesktop ? ' ' + msT('(This is a desktop browser: it plays fewer formats than a TV, live TV streams among them.)') : ''));
@@ -904,6 +944,9 @@
       $('pnext').disabled = true;
       updateBar();
       status(msT('Loading…'));
+      loadScreen(true);
+      var imdb = /tt\d{7,8}/.exec(r.seg[4] || '');
+      if (imdb) loadArt('https://images.metahub.space/background/large/' + imdb[0] + '/img', 'https://images.metahub.space/logo/medium/' + imdb[0] + '/img');
       showOsd();
       N.focus($('seek'));
       var seg = r.seg, path = function (resource, id) { return { resource: resource, type: seg[3], id: id, extra: [] }; };
@@ -934,6 +977,7 @@
       }
       var meta = L.readyContent(st.metaItem);
       if (meta) loadSegments(meta);
+      if (meta && !$('pload').hidden) loadArt(meta.background, meta.logo || 'stremio_symbol.png');
       sendSubtitles();
     },
     close: function () {
@@ -944,6 +988,7 @@
       clearTimeout(restTimer);
       clearTimeout(speedTimer);
       pgsStop();
+      loadScreen(false);
       if (video) {
         report(true);
         try { video.destroy(); } catch (e) { console.warn('[MyStremio] player close', e); }

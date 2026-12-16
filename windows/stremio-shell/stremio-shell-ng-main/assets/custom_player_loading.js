@@ -39,7 +39,7 @@
   let shellBorderlessMsgId = 1;
   let shellBorderlessEnabled = false;
 
-  let artwork = { background: null, logo: null, imdbId: null };
+  let artwork = { background: null, logo: null, imdbId: null, id: null };
   let bufferingLogoFailed = false;
 
   /**
@@ -152,7 +152,7 @@
     for (const img of imgs) srcs.push(img.getAttribute('src') || img.src || '');
     const picked = pickBufferingLogoSrc(
       srcs,
-      artwork.logo,
+      currentArtwork()?.logo || null,
       bufferingLogoFailed,
       fallbackLogoSrc()
     );
@@ -183,8 +183,38 @@
     };
   }
 
+  /** The title id of the player route (`/player/:stream/:t?/:m?/:type?/:id?/:videoId?`). */
+  function routeTitleId() {
+    const parts = (location.hash || '').split('?')[0].split('/');
+    if (parts[1] !== 'player' || !parts[6]) return null;
+    try {
+      return decodeURIComponent(parts[6]);
+    } catch (_) {
+      return parts[6];
+    }
+  }
+
+  /**
+   * Artwork for the title that is actually loading. Hints (Continue Watching hover/click,
+   * quick play) can belong to another title; the route id wins, as in official Stremio.
+   * Returns null when the native poster should stay as it is.
+   */
+  function currentArtwork() {
+    const routeId = routeTitleId();
+    if (!routeId) return artwork;
+    const routeImdb = extractImdbId(routeId);
+    if (routeImdb) {
+      if (artwork.imdbId === routeImdb) return artwork;
+      const hub = metahubFromId(routeImdb);
+      return { background: hub.background, logo: hub.logo, imdbId: routeImdb };
+    }
+    return artwork.id === routeId ? artwork : null;
+  }
+
   function resolveBackgroundUrl() {
-    return metahubFromId(artwork.imdbId || artwork.background)?.background || artwork.background;
+    const art = currentArtwork();
+    if (!art) return null;
+    return metahubFromId(art.imdbId || art.background)?.background || art.background;
   }
 
   function injectSessionStyles() {
@@ -343,7 +373,7 @@
       patch.id || patch.imdb_id || patch.imdbId || artwork.imdbId
     );
     if (!enriched) return false;
-    artwork = { ...artwork, ...enriched };
+    artwork = { ...artwork, ...enriched, id: patch.id || patch.imdb_id || patch.imdbId || artwork.id || null };
     applySeriesBranding();
     return true;
   }
@@ -617,7 +647,7 @@
     stopPoll();
     setPhase(Phase.IDLE);
     pendingSession = false;
-    artwork = { background: null, logo: null, imdbId: null };
+    artwork = { background: null, logo: null, imdbId: null, id: null };
     bufferingLogoFailed = false;
     setShellBorderless(false, true);
     window.StremioCustomPlayback?.onPlayerSessionEnd?.();

@@ -14,6 +14,18 @@
 #pvideo > canvas.pgs { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; z-index: 1; pointer-events: none; }
 #pvideo.bold video::cue { font-weight: 700; }
 #pstatus { position: absolute; top: 45%; left: 96px; right: 96px; text-align: center; font-size: 36px; font-weight: 500; text-shadow: 0 0 8px #000; }
+/* Loading screen as on Windows: the title's backdrop, dimmed, and its logo pulsing in the middle as the loading sign.
+   Opacity only: TV chips cannot afford blur. The status line moves under the logo meanwhile. */
+#pload { position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; }
+#pload .bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: .45; }
+#pload .logo { position: absolute; top: 50%; left: 50%; max-width: 36%; max-height: 22%; transform: translate(-50%, -50%); animation: ppulse 1.6s ease-in-out infinite; }
+#pload img:not([src]) { display: none; }
+@keyframes ppulse { 50% { opacity: .4; } }
+#player.loading #pstatus { top: 64%; font-size: 30px; }
+/* Slow connection (speedHint): free text with a warning sign, as on Windows. The dots after "Buffering" count
+   1-2-3 (player.js); fixed width, so the text does not shift. */
+#pstatus .dots { display: inline-block; width: .85em; text-align: left; }
+#pstatus.slow::before { content: ""; display: inline-block; width: 36px; height: 36px; margin-right: 14px; vertical-align: -6px; filter: drop-shadow(0 0 4px #000); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'/%3E%3Cpath d='M12 9v4M12 17h.01'/%3E%3C/svg%3E") no-repeat center / contain; }
 
 /* The display (a TV OSD): the title top left under a light scrim, and at the bottom the seek bar and right under it one
    row of round icon buttons in the order of the Windows player: play / pause, next episode, dim, back, forward on the

@@ -457,5 +457,6 @@
     "Submit intro": "Trimite introul",
     "Submit recap": "Trimite rezumatul",
     "Submit credits": "Trimite genericul",
-    "Submit preview": "Trimite previzualizarea"
+    "Submit preview": "Trimite previzualizarea",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Se încarcă{dots} · {down} din {need} Mbit/s"
 }

@@ -401,7 +401,7 @@ MsI18n.add('fa-IR', {
  "{what} failed": "{what} ناموفق بود",
  "Interface language": "زبان رابط کاربری",
  "Also changes Stremio on your other devices.": "Stremio را در دستگاه‌های دیگر شما هم تغییر می‌دهد.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "در حال بافر… اتصال شما {down} مگابیت بر ثانیه می‌دهد و این ویدیو حدود {need} مگابیت بر ثانیه نیاز دارد.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "در حال بافر{dots} · {down} از {need} مگابیت/ثانیه",
  "The source of this stream cannot be reached": "به منبع این استریم دسترسی نیست",
  "The source refused this stream (no access, error {code})": "منبع این استریم را رد کرد (بدون دسترسی، خطای {code})",
  "The source no longer has this video (error {code})": "منبع دیگر این ویدیو را ندارد (خطای {code})",

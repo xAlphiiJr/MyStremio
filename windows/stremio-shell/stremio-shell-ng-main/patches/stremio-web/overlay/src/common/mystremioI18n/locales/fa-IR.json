@@ -457,5 +457,6 @@
     "Submit intro": "ارسال تیتراژ آغازین",
     "Submit recap": "ارسال خلاصه",
     "Submit credits": "ارسال تیتراژ پایانی",
-    "Submit preview": "ارسال پیش‌نمایش"
+    "Submit preview": "ارسال پیش‌نمایش",
+    "Buffering{dots} · {down} of {need} Mbit/s": "در حال بافر{dots} · {down} از {need} مگابیت/ثانیه"
 }

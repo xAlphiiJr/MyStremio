@@ -457,5 +457,6 @@
     "Submit intro": "Intro versturen",
     "Submit recap": "Samenvatting versturen",
     "Submit credits": "Aftiteling versturen",
-    "Submit preview": "Preview versturen"
+    "Submit preview": "Preview versturen",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Bufferen{dots} · {down} van {need} Mbit/s"
 }

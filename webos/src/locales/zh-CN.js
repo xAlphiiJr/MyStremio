@@ -401,7 +401,7 @@ MsI18n.add('zh-CN', {
  "{what} failed": "{what}失败",
  "Interface language": "界面语言",
  "Also changes Stremio on your other devices.": "也会更改你其他设备上的 Stremio。",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "正在缓冲… 你的网络速度为 {down} Mbit/s，此视频约需 {need} Mbit/s。",
+ "Buffering{dots} · {down} of {need} Mbit/s": "缓冲中{dots} · {down}/{need} Mbit/s",
  "The source of this stream cannot be reached": "无法连接到此视频流的来源",
  "The source refused this stream (no access, error {code})": "来源拒绝了此视频流（无访问权限，错误 {code}）",
  "The source no longer has this video (error {code})": "来源已不再提供此视频（错误 {code}）",

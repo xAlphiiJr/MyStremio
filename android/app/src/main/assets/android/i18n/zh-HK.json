@@ -50,6 +50,7 @@
     "This TV's \"Android System WebView\" is too old (version {version}, needed: 96). Update it in the Play Store, or install a newer one from a USB stick, and start MyStremio again.": "這部電視的「Android System WebView」版本過舊（版本 {version}，需要：96）。請在 Play Store 中更新，或透過 USB 手指安裝較新的版本，然後重新啟動 MyStremio。",
     "This download no longer exists": "此下載內容已不存在",
     "This stream is not a video file": "此串流不是影片檔案",
+    "Torrent streams don't play on Android yet. Pick a Debrid or direct link stream.": "Android 暫不支援播放種子串流。請選擇 Debrid 或直接連結的串流。",
     "Torrents can't be downloaded": "無法下載 Torrent",
     "Unknown error": "未知錯誤",
     "Waiting for Wi-Fi": "正在等待 Wi-Fi",

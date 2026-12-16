@@ -457,5 +457,6 @@
     "Submit intro": "Esita intro",
     "Submit recap": "Esita kokkuvõte",
     "Submit credits": "Esita lõputiitrid",
-    "Submit preview": "Esita eelvaade"
+    "Submit preview": "Esita eelvaade",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Puhverdamine{dots} · {down}/{need} Mbit/s"
 }

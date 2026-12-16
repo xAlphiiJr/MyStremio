@@ -401,7 +401,7 @@ MsI18n.add('lt-LT', {
  "{what} failed": "{what} nepavyko",
  "Interface language": "Sąsajos kalba",
  "Also changes Stremio on your other devices.": "Pakeičia Stremio ir kituose jūsų įrenginiuose.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Buferizuojama… Jūsų ryšys duoda {down} Mbit/s, šiam vaizdo įrašui reikia apie {need} Mbit/s.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Buferizuojama{dots} · {down} iš {need} Mbit/s",
  "The source of this stream cannot be reached": "Šio srauto šaltinis nepasiekiamas",
  "The source refused this stream (no access, error {code})": "Šaltinis atmetė šį srautą (nėra prieigos, klaida {code})",
  "The source no longer has this video (error {code})": "Šaltinis nebeturi šio vaizdo įrašo (klaida {code})",

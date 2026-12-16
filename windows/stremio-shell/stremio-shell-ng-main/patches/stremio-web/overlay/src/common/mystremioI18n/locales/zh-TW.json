@@ -457,5 +457,6 @@
     "Submit intro": "提交片頭",
     "Submit recap": "提交前情提要",
     "Submit credits": "提交片尾",
-    "Submit preview": "提交預告"
+    "Submit preview": "提交預告",
+    "Buffering{dots} · {down} of {need} Mbit/s": "緩衝中{dots} · {down}/{need} Mbit/s"
 }

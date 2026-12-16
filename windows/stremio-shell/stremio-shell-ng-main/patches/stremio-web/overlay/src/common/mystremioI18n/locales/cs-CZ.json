@@ -457,5 +457,6 @@
     "Submit intro": "Odeslat úvod",
     "Submit recap": "Odeslat rekapitulaci",
     "Submit credits": "Odeslat titulky",
-    "Submit preview": "Odeslat upoutávku"
+    "Submit preview": "Odeslat upoutávku",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Načítání{dots} · {down} z {need} Mbit/s"
 }

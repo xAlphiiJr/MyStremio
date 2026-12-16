@@ -189,6 +189,12 @@ MyStremio also adds **On/Off toggles** on the Addons page: Disabled addons stay 
 
 ## Patch Notes
 
+### 3.0.6
+- **Player** — The loading screen shows the backdrop and logo of the title you start, no longer those of a title you pointed at before
+- **Player** — While buffering, the player says when your connection is slower than the video needs: "Buffering..." with counting dots and your speed next to the speed the video needs
+- **UI** — Stremio's news popups (such as addon offers) match the MyStremio look, and their button is readable again
+- **UI** — Pointing at or clicking the update banner no longer opens the info panel of the poster under it
+
 ### 3.0.5
 - **Skip Intro** — Chapters in the video file named like an opening, ending, recap or preview give the skip button its times when no skip service knows them; switch it off with Chapters in the plugin settings
 - **Skip Intro** — A Submit button next to Skip sends such chapter times to TheIntroDB or IntroDB in one click

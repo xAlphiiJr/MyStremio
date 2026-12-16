@@ -401,7 +401,7 @@ MsI18n.add('nl-NL', {
  "{what} failed": "{what} mislukt",
  "Interface language": "Taal van de interface",
  "Also changes Stremio on your other devices.": "Wijzigt Stremio ook op je andere apparaten.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Bufferen… Je verbinding levert {down} Mbit/s, deze video heeft ongeveer {need} Mbit/s nodig.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Bufferen{dots} · {down} van {need} Mbit/s",
  "The source of this stream cannot be reached": "De bron van deze stream is niet bereikbaar",
  "The source refused this stream (no access, error {code})": "De bron heeft deze stream geweigerd (geen toegang, fout {code})",
  "The source no longer has this video (error {code})": "De bron heeft deze video niet meer (fout {code})",

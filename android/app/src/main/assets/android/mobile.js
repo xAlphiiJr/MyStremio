@@ -605,19 +605,43 @@
   // they should hear it). The mouse events the browser sends after a tap are kept away from them, or the
   // tooltip would stay open: touch never sends mouseleave.
   var SLIDER = '[class*="seek-bar-container"] [class*="slider-container"]';
-  var hoverSlider = null;
+  var hoverSlider = null, seekTime = null;
+  // The web UI's own hover time (.seek-tooltip) is mouse-only: hidden on touch screens and while the bar
+  // is dragged. A drag shows the same pill here (look and place as on Windows, player.patch).
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+  function showSeekTime(slider, clientX) {
+    var api = window.StremioCustomPlayback;
+    var duration = Number(api && api.getDuration && api.getDuration());
+    var rect = slider.getBoundingClientRect();
+    if (!(duration > 0) || rect.width <= 0) return;
+    var x = Math.max(rect.left, Math.min(clientX, rect.right));
+    var s = Math.floor(duration * (x - rect.left) / rect.width);
+    if (!seekTime) seekTime = document.body.appendChild(el('div', 'mp-seek-time'));
+    seekTime.textContent = pad2(Math.floor(s / 3600)) + ':' + pad2(Math.floor(s / 60) % 60) + ':' + pad2(s % 60);
+    seekTime.style.left = x + 'px';
+    seekTime.style.top = slider.parentElement.getBoundingClientRect().top + 'px';
+  }
   ['touchstart', 'touchmove'].forEach(function (type) {
     document.addEventListener(type, function (e) {
       var slider = type === 'touchstart' ? e.target instanceof Element && e.target.closest(SLIDER) : hoverSlider;
       if (!slider || controlsWereHidden || e.touches.length !== 1) return;
       hoverSlider = slider;
+      showSeekTime(slider, e.touches[0].clientX);
       slider.dispatchEvent(new MouseEvent('mousemove', { clientX: e.touches[0].clientX, clientY: e.touches[0].clientY }));
     }, { capture: true, passive: true });
   });
+  // A finger resting on the bar is a long press to Android, which buzzes the phone. The slider handles the
+  // touch itself, so the browser gets no gestures from it. Not while the controls are hidden: that touch's
+  // click brings them up.
+  document.addEventListener('touchstart', function (e) {
+    if (!controlsWereHidden && e.target instanceof Element && e.target.closest(SLIDER)) e.preventDefault();
+  }, { capture: true, passive: false });
   ['touchend', 'touchcancel'].forEach(function (type) {
     document.addEventListener(type, function () {
       if (hoverSlider) hoverSlider.dispatchEvent(new MouseEvent('mouseleave'));
       hoverSlider = null;
+      if (seekTime) seekTime.remove();
+      seekTime = null;
     }, { capture: true, passive: true });
   });
   ['mousemove', 'mouseenter', 'mouseover', 'pointerleave'].forEach(function (type) {

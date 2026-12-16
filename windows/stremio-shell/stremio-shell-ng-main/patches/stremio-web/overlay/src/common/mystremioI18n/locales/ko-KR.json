@@ -457,5 +457,6 @@
     "Submit intro": "인트로 제출",
     "Submit recap": "지난 줄거리 제출",
     "Submit credits": "엔딩 크레딧 제출",
-    "Submit preview": "미리보기 제출"
+    "Submit preview": "미리보기 제출",
+    "Buffering{dots} · {down} of {need} Mbit/s": "버퍼링 중{dots} · {down}/{need} Mbit/s"
 }

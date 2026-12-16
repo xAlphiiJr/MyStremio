@@ -401,7 +401,7 @@ MsI18n.add('eo-EO', {
  "{what} failed": "{what} malsukcesis",
  "Interface language": "Lingvo de la interfaco",
  "Also changes Stremio on your other devices.": "Ŝanĝas Stremio ankaŭ en viaj aliaj aparatoj.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Bufrado… Via konekto liveras {down} Mbit/s, ĉi tiu video bezonas ĉirkaŭ {need} Mbit/s.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Bufrado{dots} · {down} el {need} Mbit/s",
  "The source of this stream cannot be reached": "La fonto de ĉi tiu fluo ne estas atingebla",
  "The source refused this stream (no access, error {code})": "La fonto rifuzis ĉi tiun fluon (sen aliro, eraro {code})",
  "The source no longer has this video (error {code})": "La fonto ne plu havas ĉi tiun videon (eraro {code})",

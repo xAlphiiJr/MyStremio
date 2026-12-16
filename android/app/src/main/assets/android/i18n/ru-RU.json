@@ -50,6 +50,7 @@
     "This TV's \"Android System WebView\" is too old (version {version}, needed: 96). Update it in the Play Store, or install a newer one from a USB stick, and start MyStremio again.": "«Android System WebView» на этом телевизоре слишком старый (версия {version}, требуется: 96). Обновите его в Play Store или установите более новый с USB-накопителя и снова запустите MyStremio.",
     "This download no longer exists": "Эта загрузка больше не существует",
     "This stream is not a video file": "Этот поток не является видеофайлом",
+    "Torrent streams don't play on Android yet. Pick a Debrid or direct link stream.": "Торрент-потоки пока не воспроизводятся на Android. Выберите поток из Debrid или прямую ссылку.",
     "Torrents can't be downloaded": "Торренты нельзя скачать",
     "Unknown error": "Неизвестная ошибка",
     "Waiting for Wi-Fi": "Ожидание Wi-Fi",

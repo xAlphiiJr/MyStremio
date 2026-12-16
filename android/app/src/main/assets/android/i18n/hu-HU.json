@@ -50,6 +50,7 @@
     "This TV's \"Android System WebView\" is too old (version {version}, needed: 96). Update it in the Play Store, or install a newer one from a USB stick, and start MyStremio again.": "A tévé „Android System WebView” összetevője túl régi ({version} verzió, szükséges: 96). Frissítse a Play Áruházban, vagy telepítsen újabbat USB-meghajtóról, majd indítsa újra a MyStremio alkalmazást.",
     "This download no longer exists": "Ez a letöltés már nem létezik",
     "This stream is not a video file": "Ez a közvetítés nem videófájl",
+    "Torrent streams don't play on Android yet. Pick a Debrid or direct link stream.": "A torrent streamek még nem játszhatók le Androidon. Válassz Debrid streamet vagy közvetlen linket.",
     "Torrents can't be downloaded": "A torrentek nem tölthetők le",
     "Unknown error": "Ismeretlen hiba",
     "Waiting for Wi-Fi": "Várakozás Wi-Fi-re",

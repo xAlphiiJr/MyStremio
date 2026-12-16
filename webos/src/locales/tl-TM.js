@@ -401,7 +401,7 @@ MsI18n.add('tl-TM', {
  "{what} failed": "{what} தோல்வியடைந்தது",
  "Interface language": "இடைமுக மொழி",
  "Also changes Stremio on your other devices.": "உங்கள் மற்ற சாதனங்களிலும் Stremio ஐ மாற்றும்.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Nagba-buffer… Ang koneksyon mo ay nagbibigay ng {down} Mbit/s, kailangan ng video na ito ng mga {need} Mbit/s.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Nagba-buffer{dots} · {down} sa {need} Mbit/s",
  "The source of this stream cannot be reached": "Hindi maabot ang pinagmulan ng stream na ito",
  "The source refused this stream (no access, error {code})": "Tinanggihan ng pinagmulan ang stream na ito (walang access, error {code})",
  "The source no longer has this video (error {code})": "Wala na sa pinagmulan ang video na ito (error {code})",

@@ -401,7 +401,7 @@ MsI18n.add('el-GR', {
  "{what} failed": "Το {what} απέτυχε",
  "Interface language": "Γλώσσα διεπαφής",
  "Also changes Stremio on your other devices.": "Αλλάζει το Stremio και στις άλλες συσκευές σας.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Προσωρινή αποθήκευση… Η σύνδεσή σας δίνει {down} Mbit/s, αυτό το βίντεο χρειάζεται περίπου {need} Mbit/s.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Φόρτωση{dots} · {down} από {need} Mbit/s",
  "The source of this stream cannot be reached": "Η πηγή αυτής της ροής δεν είναι προσβάσιμη",
  "The source refused this stream (no access, error {code})": "Η πηγή απέρριψε αυτή τη ροή (χωρίς πρόσβαση, σφάλμα {code})",
  "The source no longer has this video (error {code})": "Η πηγή δεν έχει πια αυτό το βίντεο (σφάλμα {code})",

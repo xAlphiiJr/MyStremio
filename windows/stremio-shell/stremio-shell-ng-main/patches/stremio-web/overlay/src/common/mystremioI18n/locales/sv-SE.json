@@ -457,5 +457,6 @@
     "Submit intro": "Skicka intro",
     "Submit recap": "Skicka sammanfattning",
     "Submit credits": "Skicka eftertexter",
-    "Submit preview": "Skicka förhandsvisning"
+    "Submit preview": "Skicka förhandsvisning",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Buffrar{dots} · {down} av {need} Mbit/s"
 }

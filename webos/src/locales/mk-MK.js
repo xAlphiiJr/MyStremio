@@ -401,7 +401,7 @@ MsI18n.add('mk-MK', {
  "{what} failed": "{what} не успеа",
  "Interface language": "Јазик на интерфејсот",
  "Also changes Stremio on your other devices.": "Го менува Stremio и на другите ваши уреди.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Баферирање… Вашата врска дава {down} Mbit/s, ова видео бара околу {need} Mbit/s.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Баферирање{dots} · {down} од {need} Mbit/s",
  "The source of this stream cannot be reached": "Изворот на овој стрим е недостапен",
  "The source refused this stream (no access, error {code})": "Изворот го одби овој стрим (нема пристап, грешка {code})",
  "The source no longer has this video (error {code})": "Изворот повеќе го нема ова видео (грешка {code})",

@@ -401,7 +401,7 @@ MsI18n.add('ru-RU', {
  "{what} failed": "{what}: ошибка",
  "Interface language": "Язык интерфейса",
  "Also changes Stremio on your other devices.": "Также меняет Stremio на других ваших устройствах.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Буферизация… Ваше соединение даёт {down} Мбит/с, этому видео нужно около {need} Мбит/с.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Буферизация{dots} · {down} из {need} Мбит/с",
  "The source of this stream cannot be reached": "Источник этого потока недоступен",
  "The source refused this stream (no access, error {code})": "Источник отклонил этот поток (нет доступа, ошибка {code})",
  "The source no longer has this video (error {code})": "У источника больше нет этого видео (ошибка {code})",

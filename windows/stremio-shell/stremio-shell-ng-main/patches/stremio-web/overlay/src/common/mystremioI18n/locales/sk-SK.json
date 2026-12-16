@@ -457,5 +457,6 @@
     "Submit intro": "Odoslať úvod",
     "Submit recap": "Odoslať rekapituláciu",
     "Submit credits": "Odoslať titulky",
-    "Submit preview": "Odoslať ukážku"
+    "Submit preview": "Odoslať ukážku",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Načítava sa{dots} · {down} z {need} Mbit/s"
 }

@@ -457,5 +457,6 @@
     "Submit intro": "I-submit ang intro",
     "Submit recap": "I-submit ang recap",
     "Submit credits": "I-submit ang credits",
-    "Submit preview": "I-submit ang preview"
+    "Submit preview": "I-submit ang preview",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Nagba-buffer{dots} · {down} sa {need} Mbit/s"
 }

@@ -401,7 +401,7 @@ MsI18n.add('id-ID', {
  "{what} failed": "{what} gagal",
  "Interface language": "Bahasa antarmuka",
  "Also changes Stremio on your other devices.": "Juga mengubah Stremio di perangkat Anda yang lain.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Buffering… Koneksimu memberi {down} Mbit/s, video ini butuh sekitar {need} Mbit/s.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Buffering{dots} · {down} dari {need} Mbit/s",
  "The source of this stream cannot be reached": "Sumber stream ini tidak dapat dijangkau",
  "The source refused this stream (no access, error {code})": "Sumber menolak stream ini (tanpa akses, galat {code})",
  "The source no longer has this video (error {code})": "Sumber tidak lagi memiliki video ini (galat {code})",

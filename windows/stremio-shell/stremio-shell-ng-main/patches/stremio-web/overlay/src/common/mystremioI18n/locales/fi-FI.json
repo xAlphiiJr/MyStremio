@@ -457,5 +457,6 @@
     "Submit intro": "Lähetä intro",
     "Submit recap": "Lähetä kertaus",
     "Submit credits": "Lähetä lopputekstit",
-    "Submit preview": "Lähetä esikatselu"
+    "Submit preview": "Lähetä esikatselu",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Puskuroidaan{dots} · {down}/{need} Mbit/s"
 }

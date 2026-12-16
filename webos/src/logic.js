@@ -129,6 +129,8 @@
     var named = audioNames(text).filter(function (n) { return n !== 'Atmos'; });
     return named.length > 0 && named.every(function (n) { return (undecodable || []).indexOf(n.toLowerCase()) >= 0; });
   }
+  /** Does the stream's name promise only audio the TV cannot decode (it would play without sound)? */
+  function streamSilent(stream, undecodable) { return silent(streamText(stream), undecodable); }
 
   /**
    * Quick play ("Watch Now"): the stream to start without asking, or null when none fits the settings.
@@ -549,7 +551,7 @@
     ratingBadges: ratingBadges, imdbScore: imdbScore, imdbAddonScore: imdbAddonScore, mediaIds: mediaIds, formatTime: formatTime, lang: lang, langName: langName, LANG_NAMES: LANG_NAMES, NATIVE_NAMES: NATIVE_NAMES, parseRoute: parseRoute,
     contentPrefs: contentPrefs, catalogKey: catalogKey, arrange: arrange, moveContent: moveContent, toggleContent: toggleContent, showsOn: showsOn,
     firstDiscoverRequest: firstDiscoverRequest, migrateBoardRows: migrateBoardRows, groupOpen: groupOpen, pickAudioTrack: pickAudioTrack,
-    pickSubtitleTrack: pickSubtitleTrack, streamStatePatch: streamStatePatch, streamTags: streamTags, audioCaps: audioCaps, readyContent: readyContent,
+    pickSubtitleTrack: pickSubtitleTrack, streamStatePatch: streamStatePatch, streamTags: streamTags, streamSilent: streamSilent, audioCaps: audioCaps, readyContent: readyContent,
     isDebridSearch: isDebridSearch, streamGroups: streamGroups };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Logic = api;

@@ -457,5 +457,6 @@
     "Submit intro": "Send inn intro",
     "Submit recap": "Send inn samandrag",
     "Submit credits": "Send inn rulletekst",
-    "Submit preview": "Send inn førehandsvising"
+    "Submit preview": "Send inn førehandsvising",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Bufrar{dots} · {down} av {need} Mbit/s"
 }

@@ -143,6 +143,8 @@ class MainActivity : ComponentActivity() {
         override fun onReceive(context: Context, intent: Intent) = player.togglePause()
     }
     private val updater by lazy { Updater(this) }
+    // The release the update banner was shown for (app-ready check).
+    @Volatile private var bannerRelease: Updater.Release? = null
     // Answers of the install session that "Update now" commits (see updateNow).
     private val installStatus = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -155,7 +157,7 @@ class MainActivity : ComponentActivity() {
                 PackageInstaller.STATUS_FAILURE_ABORTED -> updateStatus("")
                 else -> {
                     Log.w("MyStremio", "Update not installed: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
-                    updateStatus("error")
+                    updateFailed()
                 }
             }
         }
@@ -314,6 +316,10 @@ class MainActivity : ComponentActivity() {
     override fun onPictureInPictureModeChanged(inPip: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(inPip, newConfig)
         Log.i("MyStremio", "picture-in-picture=$inPip")
+        // The PiP plugin's button marks the page with html.mystremio-pip, which paints the player black for as
+        // long as the video is in another window. Windows clears it when its window closes (app.rs); here the
+        // mark stayed, so the full player kept a black page over the video, even for the next stream.
+        if (!inPip) webView.evaluateJavascript("try{window.__stremioPipOnClosed&&window.__stremioPipOnClosed()}catch(e){}", null)
         // The small window went away while the app is stopped = the user closed it (expanding it starts the app
         // first). Turning the screen off stops the app too but keeps the window, so onStop cannot tell them apart.
         // Like other video apps that ends playback: the web UI leaves the player and saves the position.
@@ -462,7 +468,10 @@ class MainActivity : ComponentActivity() {
                 customApi.execute {
                     runCatching { updater.check(versionName()) }
                         .onFailure { Log.w("MyStremio", "Update check failed", it) }
-                        .getOrNull()?.let { deliver(transport(JSONArray().put("autoupdater-show-notif"))) }
+                        .getOrNull()?.let {
+                            bannerRelease = it
+                            deliver(transport(JSONArray().put("autoupdater-show-notif")))
+                        }
                 }
             }
             // The Windows shell hides its splash here and must clear the web UI's boot seal, or the screen stays dark.
@@ -483,7 +492,9 @@ class MainActivity : ComponentActivity() {
             method == "open-external" -> openUrl(params as? String)
             method == "play-external" -> playExternal(params as? String)
             // The update banner's button and "Update now" (Settings > Help).
-            method == "autoupdater-notif-clicked" || method == "mystremio-update-now" -> customApi.execute { updateNow() }
+            // The banner reuses the release it was shown for, so the download starts without asking GitHub again.
+            method == "autoupdater-notif-clicked" -> customApi.execute { updateNow(bannerRelease) }
+            method == "mystremio-update-now" -> customApi.execute { updateNow() }
             method == "quit" || method == "win-close" -> runOnUiThread { finishAndRemoveTask() }
             method == "app-error" -> {
                 Log.e("MyStremio", "Web App Error: $params")
@@ -523,9 +534,9 @@ class MainActivity : ComponentActivity() {
     /** Statuses as on Windows: latest, installing, error; "" resets the Settings button. Runs off the UI thread. */
     private fun updateStatus(status: String) = deliver(transport(JSONArray().put("mystremio-update-status").put(status)))
 
-    private fun updateNow() {
+    private fun updateNow(known: Updater.Release? = null) {
         runCatching {
-            val release = updater.check(versionName()) ?: return updateStatus("latest")
+            val release = known ?: updater.check(versionName()) ?: return updateStatus("latest")
             updateStatus("installing")
             val status = PendingIntent.getBroadcast(
                 this, 1, Intent(INSTALL_STATUS).setPackage(packageName),
@@ -535,8 +546,14 @@ class MainActivity : ComponentActivity() {
             updater.install(release, status.intentSender)
         }.onFailure {
             Log.w("MyStremio", "Update failed", it)
-            updateStatus("error")
+            updateFailed()
         }
+    }
+
+    /** The button shows the error, and the Android releases open so the APK can be installed by hand. */
+    private fun updateFailed() {
+        updateStatus("error")
+        openUrl(Updater.RELEASES_PAGE)
     }
 
     private fun customRequest(msg: JSONObject, raw: String) {

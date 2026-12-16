@@ -457,5 +457,6 @@
     "Submit intro": "Υποβολή εισαγωγής",
     "Submit recap": "Υποβολή ανακεφαλαίωσης",
     "Submit credits": "Υποβολή τίτλων τέλους",
-    "Submit preview": "Υποβολή προεπισκόπησης"
+    "Submit preview": "Υποβολή προεπισκόπησης",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Φόρτωση{dots} · {down} από {need} Mbit/s"
 }

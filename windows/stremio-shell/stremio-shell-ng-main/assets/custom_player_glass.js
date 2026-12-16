@@ -425,6 +425,75 @@
       color: var(--ms-text) !important;
       font-weight: 600 !important;
     }
+
+    /* Stremio's news/promo popup (EventModal, e.g. seasonal addon offers): floating panel glass,
+       readable text and our pills. Our white accent made its button white on white. */
+    html body [class*="event-modal"] [class*="modal-dialog-container"] {
+      border: 1px solid var(--ms-glass-border) !important;
+      border-radius: var(--ms-panel-radius) !important;
+      background: var(--ms-glass) !important;
+      box-shadow: var(--ms-glass-shadow) !important;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+    }
+    html body [class*="event-modal"] [class*="title-container"] > [class^="title-"] {
+      color: var(--ms-text) !important;
+      font-weight: 600 !important;
+    }
+    html body [class*="event-modal"] [class*="title-container"] > [class^="label-"] {
+      color: var(--ms-text-2) !important;
+      font-weight: 400 !important;
+      opacity: 1 !important;
+    }
+    html body [class*="event-modal"] [class*="addon-container"] {
+      flex-direction: row !important;
+      height: 2.25rem !important;
+      padding: 0 1rem !important;
+      gap: 0.5rem !important;
+      border: 1px solid var(--ms-btn-border) !important;
+      border-radius: 999px !important;
+      background: var(--ms-btn) !important;
+      box-shadow: none !important;
+    }
+    html body [class*="event-modal"] [class*="addon-container"] [class^="icon-"] {
+      width: 1.125rem !important;
+      height: 1.125rem !important;
+      color: var(--ms-text-2) !important;
+    }
+    html body [class*="event-modal"] [class*="addon-container"] [class^="name-"] {
+      font-size: 0.875rem !important;
+      font-weight: 500 !important;
+      color: var(--ms-text-btn) !important;
+      white-space: nowrap !important;
+    }
+    html body [class*="event-modal"] [class*="action-button"] {
+      display: flex !important;
+      align-items: center !important;
+      height: 2.5rem !important;
+      padding: 0 1.25rem !important;
+      border: 1px solid var(--ms-btn-primary-border) !important;
+      border-radius: 999px !important;
+      background: var(--ms-btn-primary) !important;
+      outline: none !important;
+      transition: background-color 150ms cubic-bezier(0.2, 0.7, 0.2, 1), scale 150ms cubic-bezier(0.2, 0.7, 0.2, 1) !important;
+    }
+    @media (hover: hover) {
+      html body [class*="event-modal"] [class*="action-button"]:hover { background: var(--ms-btn-active) !important; }
+    }
+    html body [class*="event-modal"] [class*="action-button"]:active {
+      background: var(--ms-btn-active) !important;
+      scale: 0.97;
+    }
+    html body [class*="event-modal"] [class*="action-button"]:focus-visible {
+      outline: var(--ms-focus) !important;
+      outline-offset: -2px !important;
+    }
+    html body [class*="event-modal"] [class*="button-label"] {
+      font-size: 0.875rem !important;
+      font-weight: 600 !important;
+      color: var(--ms-text) !important;
+      white-space: nowrap !important;
+    }
   `;
 
   // Never at load: the shell runs this module before <html> exists.

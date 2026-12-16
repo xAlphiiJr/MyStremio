@@ -457,5 +457,6 @@
     "Submit intro": "Envoyer l’intro",
     "Submit recap": "Envoyer le récap",
     "Submit credits": "Envoyer le générique",
-    "Submit preview": "Envoyer l’aperçu"
+    "Submit preview": "Envoyer l’aperçu",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Mise en tampon{dots} · {down} sur {need} Mbit/s"
 }

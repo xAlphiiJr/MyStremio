@@ -401,7 +401,7 @@ MsI18n.add('pl-PL', {
  "{what} failed": "{what}: niepowodzenie",
  "Interface language": "Język interfejsu",
  "Also changes Stremio on your other devices.": "Zmienia też Stremio na Twoich innych urządzeniach.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Buforowanie… Twoje łącze daje {down} Mbit/s, a ten film potrzebuje około {need} Mbit/s.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Buforowanie{dots} · {down} z {need} Mbit/s",
  "The source of this stream cannot be reached": "Źródło tego strumienia jest nieosiągalne",
  "The source refused this stream (no access, error {code})": "Źródło odrzuciło ten strumień (brak dostępu, błąd {code})",
  "The source no longer has this video (error {code})": "Źródło nie ma już tego filmu (błąd {code})",

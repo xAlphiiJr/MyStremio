@@ -401,7 +401,7 @@ MsI18n.add('vi-VN', {
  "{what} failed": "{what} thất bại",
  "Interface language": "Ngôn ngữ giao diện",
  "Also changes Stremio on your other devices.": "Cũng đổi Stremio trên các thiết bị khác của bạn.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Đang tải bộ đệm… Kết nối của bạn đạt {down} Mbit/s, video này cần khoảng {need} Mbit/s.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Đang tải đệm{dots} · {down}/{need} Mbit/s",
  "The source of this stream cannot be reached": "Không thể truy cập nguồn của luồng này",
  "The source refused this stream (no access, error {code})": "Nguồn đã từ chối luồng này (không có quyền truy cập, lỗi {code})",
  "The source no longer has this video (error {code})": "Nguồn không còn video này (lỗi {code})",

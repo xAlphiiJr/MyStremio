@@ -457,5 +457,6 @@
     "Submit intro": "İntroyu gönder",
     "Submit recap": "Özeti gönder",
     "Submit credits": "Jeneriği gönder",
-    "Submit preview": "Fragmanı gönder"
+    "Submit preview": "Fragmanı gönder",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Arabelleğe alınıyor{dots} · {down}/{need} Mbit/s"
 }

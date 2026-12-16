@@ -457,5 +457,6 @@
     "Submit intro": "Wyślij czołówkę",
     "Submit recap": "Wyślij streszczenie",
     "Submit credits": "Wyślij napisy końcowe",
-    "Submit preview": "Wyślij zapowiedź"
+    "Submit preview": "Wyślij zapowiedź",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Buforowanie{dots} · {down} z {need} Mbit/s"
 }

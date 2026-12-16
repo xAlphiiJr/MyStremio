@@ -401,7 +401,7 @@ MsI18n.add('my-BM', {
  "{what} failed": "{what} မအောင်မြင်ပါ",
  "Interface language": "အင်တာဖေ့စ် ဘာသာစကား",
  "Also changes Stremio on your other devices.": "သင်၏ အခြားစက်များရှိ Stremio ကိုလည်း ပြောင်းပေးသည်။",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Menimbal… Sambungan anda memberi {down} Mbit/s, video ini memerlukan kira-kira {need} Mbit/s.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Menimbal{dots} · {down} daripada {need} Mbit/s",
  "The source of this stream cannot be reached": "Sumber strim ini tidak dapat dicapai",
  "The source refused this stream (no access, error {code})": "Sumber menolak strim ini (tiada akses, ralat {code})",
  "The source no longer has this video (error {code})": "Sumber tidak lagi mempunyai video ini (ralat {code})",

@@ -50,6 +50,7 @@
     "This TV's \"Android System WebView\" is too old (version {version}, needed: 96). Update it in the Play Store, or install a newer one from a USB stick, and start MyStremio again.": "\"Android System WebView\" của TV này quá cũ (phiên bản {version}, cần: 96). Hãy cập nhật trong Play Store, hoặc cài bản mới hơn từ USB, rồi khởi động lại MyStremio.",
     "This download no longer exists": "Bản tải xuống này không còn tồn tại",
     "This stream is not a video file": "Luồng này không phải là tệp video",
+    "Torrent streams don't play on Android yet. Pick a Debrid or direct link stream.": "Luồng torrent chưa phát được trên Android. Hãy chọn luồng Debrid hoặc liên kết trực tiếp.",
     "Torrents can't be downloaded": "Không thể tải xuống torrent",
     "Unknown error": "Lỗi không xác định",
     "Waiting for Wi-Fi": "Đang chờ Wi-Fi",

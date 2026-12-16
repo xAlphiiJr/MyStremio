@@ -457,5 +457,6 @@
     "Submit intro": "ইন্ট্রো জমা দিন",
     "Submit recap": "রিক্যাপ জমা দিন",
     "Submit credits": "ক্রেডিটস জমা দিন",
-    "Submit preview": "প্রিভিউ জমা দিন"
+    "Submit preview": "প্রিভিউ জমা দিন",
+    "Buffering{dots} · {down} of {need} Mbit/s": "বাফারিং{dots} · {need} এর মধ্যে {down} Mbit/s"
 }

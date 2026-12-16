@@ -401,7 +401,7 @@ MsI18n.add('et-EE', {
  "{what} failed": "{what} ebaõnnestus",
  "Interface language": "Liidese keel",
  "Also changes Stremio on your other devices.": "Muudab Stremiot ka sinu teistes seadmetes.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Puhverdamine… Sinu ühendus annab {down} Mbit/s, see video vajab umbes {need} Mbit/s.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Puhverdamine{dots} · {down}/{need} Mbit/s",
  "The source of this stream cannot be reached": "Selle voo allikas pole kättesaadav",
  "The source refused this stream (no access, error {code})": "Allikas keeldus sellest voost (juurdepääs puudub, viga {code})",
  "The source no longer has this video (error {code})": "Allikal pole enam seda videot (viga {code})",

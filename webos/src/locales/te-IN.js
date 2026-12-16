@@ -401,7 +401,7 @@ MsI18n.add('te-IN', {
  "{what} failed": "{what} విఫలమైంది",
  "Interface language": "ఇంటర్‌ఫేస్ భాష",
  "Also changes Stremio on your other devices.": "మీ ఇతర పరికరాల్లోని Stremio ను కూడా మారుస్తుంది.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "బఫరింగ్… మీ కనెక్షన్ {down} Mbit/s ఇస్తోంది, ఈ వీడియోకు సుమారు {need} Mbit/s కావాలి.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "బఫరింగ్{dots} · {need}లో {down} Mbit/s",
  "The source of this stream cannot be reached": "ఈ స్ట్రీమ్ మూలాన్ని చేరుకోలేము",
  "The source refused this stream (no access, error {code})": "మూలం ఈ స్ట్రీమ్‌ను తిరస్కరించింది (యాక్సెస్ లేదు, లోపం {code})",
  "The source no longer has this video (error {code})": "మూలం వద్ద ఈ వీడియో ఇక లేదు (లోపం {code})",

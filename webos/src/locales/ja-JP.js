@@ -401,7 +401,7 @@ MsI18n.add('ja-JP', {
  "{what} failed": "{what}に失敗しました",
  "Interface language": "表示言語",
  "Also changes Stremio on your other devices.": "他のデバイスの Stremio も変更されます。",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "バッファリング中… 接続速度は {down} Mbit/s、この動画には約 {need} Mbit/s が必要です。",
+ "Buffering{dots} · {down} of {need} Mbit/s": "バッファリング中{dots} · {down}/{need} Mbit/s",
  "The source of this stream cannot be reached": "このストリームのソースに接続できません",
  "The source refused this stream (no access, error {code})": "ソースがこのストリームを拒否しました（アクセス権なし、エラー {code}）",
  "The source no longer has this video (error {code})": "ソースにこの動画はもうありません（エラー {code}）",

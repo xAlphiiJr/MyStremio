@@ -457,5 +457,6 @@
     "Submit intro": "שליחת פתיח",
     "Submit recap": "שליחת סיכום",
     "Submit credits": "שליחת קרדיטים",
-    "Submit preview": "שליחת תצוגה מקדימה"
+    "Submit preview": "שליחת תצוגה מקדימה",
+    "Buffering{dots} · {down} of {need} Mbit/s": "טוען{dots} · {down} מתוך {need} Mbit/s"
 }

@@ -457,5 +457,6 @@
     "Submit intro": "Поднеси вовед",
     "Submit recap": "Поднеси резиме",
     "Submit credits": "Поднеси шпица",
-    "Submit preview": "Поднеси најава"
+    "Submit preview": "Поднеси најава",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Баферирање{dots} · {down} од {need} Mbit/s"
 }

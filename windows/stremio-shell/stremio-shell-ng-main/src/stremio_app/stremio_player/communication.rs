@@ -173,6 +173,8 @@ pub enum IntProp {
     Sid,
     CacheSecs,
     DemuxerReadaheadSecs,
+    CacheSpeed,
+    FileSize,
 }
 stringable!(IntProp);
 // Fp

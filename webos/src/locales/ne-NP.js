@@ -401,7 +401,7 @@ MsI18n.add('ne-NP', {
  "{what} failed": "{what} असफल भयो",
  "Interface language": "इन्टरफेसको भाषा",
  "Also changes Stremio on your other devices.": "तपाईंका अन्य उपकरणहरूमा पनि Stremio परिवर्तन गर्छ।",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "बफर हुँदैछ… तपाईंको जडानले {down} Mbit/s दिन्छ, यो भिडियोलाई करिब {need} Mbit/s चाहिन्छ।",
+ "Buffering{dots} · {down} of {need} Mbit/s": "बफर हुँदै{dots} · {need} मध्ये {down} Mbit/s",
  "The source of this stream cannot be reached": "यो स्ट्रिमको स्रोतसम्म पुग्न सकिँदैन",
  "The source refused this stream (no access, error {code})": "स्रोतले यो स्ट्रिम अस्वीकार गर्‍यो (पहुँच छैन, त्रुटि {code})",
  "The source no longer has this video (error {code})": "स्रोतसँग अब यो भिडियो छैन (त्रुटि {code})",

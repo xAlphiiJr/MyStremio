@@ -401,7 +401,7 @@ MsI18n.add('zh-HK', {
  "{what} failed": "{what}失敗",
  "Interface language": "介面語言",
  "Also changes Stremio on your other devices.": "亦會更改你其他裝置上的 Stremio。",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "正在緩衝… 你的網絡速度為 {down} Mbit/s，此影片約需 {need} Mbit/s。",
+ "Buffering{dots} · {down} of {need} Mbit/s": "緩衝中{dots} · {down}/{need} Mbit/s",
  "The source of this stream cannot be reached": "無法連接到此串流的來源",
  "The source refused this stream (no access, error {code})": "來源拒絕了此串流（沒有存取權限，錯誤 {code}）",
  "The source no longer has this video (error {code})": "來源已不再提供此影片（錯誤 {code}）",

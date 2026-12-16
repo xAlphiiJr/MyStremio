@@ -24,9 +24,20 @@
     if (event === 'mpv-set-prop' && args[0] === 'sub-back-color') send('mpv-set-prop', ['sub-border-style', /^#00/.test(args[1]) ? 'outline-and-shadow' : 'background-box']);
     MyStremioNative.postMessage(JSON.stringify({ id: 1, args: [event, args] }));
     // The file's chapters for the Skip Intro chapter fallback (webOS reads them in its service). mpv keeps observing.
-    if (event === 'mpv-command' && args[0] === 'loadfile' && !chaptersAsked) { chaptersAsked = true; send('mpv-observe-prop', 'chapter-list'); }
+    // Also what the speed hint needs (player.js speedHint).
+    if (event === 'mpv-command' && args[0] === 'loadfile' && !chaptersAsked) {
+      chaptersAsked = true;
+      send('mpv-observe-prop', 'chapter-list');
+      send('mpv-observe-prop', 'cache-speed');
+      send('mpv-observe-prop', 'file-size');
+    }
   }
   var chaptersAsked = false;
+  // The speed hint without the webOS service: mpv's download rate vs file size / duration, in Mbit/s.
+  window.__mystremioSpeed = function () {
+    var size = seen['file-size'], duration = seen.duration;
+    return { down: (seen['cache-speed'] || 0) * 8 / 1e6, need: size > 0 && duration > 0 ? size * 8 / duration / 1e6 : 0 };
+  };
 
   // What stremio-video's ShellVideo expects of a shell. It never removes a listener, so a new video replaces the old one's.
   var listeners = {}, seen = {}, errors = [], asked = false, answers = 0;

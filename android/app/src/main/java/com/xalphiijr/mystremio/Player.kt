@@ -26,7 +26,7 @@ class Player(
 
     private companion object {
         val BOOL = setOf("pause", "paused-for-cache", "seeking", "eof-reached", "keepaspect", "sub-bold")
-        val INT = setOf("aid", "vid", "sid", "cache-secs", "demuxer-readahead-secs")
+        val INT = setOf("aid", "vid", "sid", "cache-secs", "demuxer-readahead-secs", "cache-speed", "file-size")
         val FP = setOf(
             "time-pos", "mute", "volume", "brightness", "contrast", "gamma", "saturation", "duration",
             "sub-delay", "sub-scale", "cache-buffering-state", "demuxer-cache-time", "sub-pos", "speed", "panscan",
@@ -370,16 +370,20 @@ class Player(
                     else -> "error"
                 }
                 stopRequested = false
-                // Never opened (no duration): on a TV, mpv's own HTTPS may be what failed; see HttpsRelay.
+                // Never opened (no duration): mpv's own HTTPS may be what failed (TVs and phones); see HttpsRelay.
                 val load = lastLoad
-                if (tv && reason == "error" && duration == 0.0 && !relayed && load != null && load.getOrNull(1)?.startsWith("https://") == true) {
+                if (reason == "error" && duration == 0.0 && !relayed && load != null && load.getOrNull(1)?.startsWith("https://") == true) {
                     relayed = true
                     note("could not open the stream, trying again through Android's HTTPS")
                     worker.execute { mpv?.command(load.copyOf().also { it[1] = HttpsRelay.url(load[1]) }) }
                     return
                 }
                 val ended = JSONObject().put("reason", reason)
-                if (reason == "error") ended.put("error", JSONObject().put("message", I18n.msT("Unknown error")).put("critical", false))
+                // Torrents (and anything else the web UI sends to the streaming server) point at 127.0.0.1:11470,
+                // where nothing runs on Android (MainActivity.serverStub only answers status calls).
+                val needsServer = load?.getOrNull(1)?.startsWith("http://127.0.0.1:11470/") == true
+                val message = if (needsServer) I18n.msT("Torrent streams don't play on Android yet. Pick a Debrid or direct link stream.") else I18n.msT("Unknown error")
+                if (reason == "error") ended.put("error", JSONObject().put("message", message).put("critical", false))
                 send(JSONArray().put("mpv-event-ended").put(ended))
             }
         }

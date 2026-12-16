@@ -401,7 +401,7 @@ MsI18n.add('ar-AR', {
  "{what} failed": "فشل {what}",
  "Interface language": "لغة الواجهة",
  "Also changes Stremio on your other devices.": "يغيّر Stremio أيضًا على أجهزتك الأخرى.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "جارٍ التخزين المؤقت… يوفّر اتصالك {down} ميغابت/ث، وهذا الفيديو يحتاج إلى نحو {need} ميغابت/ث.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "التخزين المؤقت{dots} · {down} من {need} ميغابت/ث",
  "The source of this stream cannot be reached": "لا يمكن الوصول إلى مصدر هذا البث",
  "The source refused this stream (no access, error {code})": "رفض المصدر هذا البث (لا يوجد وصول، الخطأ {code})",
  "The source no longer has this video (error {code})": "لم يعد هذا الفيديو متوفرًا لدى المصدر (الخطأ {code})",

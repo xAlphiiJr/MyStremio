@@ -457,5 +457,6 @@
     "Submit intro": "Bidali sarrera",
     "Submit recap": "Bidali laburpena",
     "Submit credits": "Bidali kredituak",
-    "Submit preview": "Bidali aurrebista"
+    "Submit preview": "Bidali aurrebista",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Kargatzen{dots} · {down}/{need} Mbit/s"
 }

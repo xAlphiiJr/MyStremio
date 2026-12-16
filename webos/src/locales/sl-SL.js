@@ -401,7 +401,7 @@ MsI18n.add('sl-SL', {
  "{what} failed": "{what} ni uspelo",
  "Interface language": "Jezik vmesnika",
  "Also changes Stremio on your other devices.": "Spremeni Stremio tudi na vaših drugih napravah.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Medpomnjenje… Vaša povezava daje {down} Mbit/s, ta video potrebuje približno {need} Mbit/s.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Medpomnjenje{dots} · {down} od {need} Mbit/s",
  "The source of this stream cannot be reached": "Vir tega toka ni dosegljiv",
  "The source refused this stream (no access, error {code})": "Vir je zavrnil ta tok (ni dostopa, napaka {code})",
  "The source no longer has this video (error {code})": "Vir nima več tega videa (napaka {code})",

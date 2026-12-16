@@ -69,6 +69,8 @@ class Updater(private val context: Context) {
     companion object {
         const val TAG = "android-v"
         const val RELEASES = "https://api.github.com/repos/xAlphiiJr/MyStremio/releases?per_page=100"
+        // GitHub's release search matches titles, not tags: ?q=android-v finds nothing (1.3.2 to 1.3.4 opened that).
+        const val RELEASES_PAGE = "https://github.com/xAlphiiJr/MyStremio/releases?q=MyStremio+Android&expanded=true"
 
         /** Compares "1.3.10" with "1.3.9" by number; a suffix like "-rc1" is ignored. */
         fun compare(a: String, b: String): Int {

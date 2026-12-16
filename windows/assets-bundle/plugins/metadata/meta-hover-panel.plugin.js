@@ -2041,7 +2041,8 @@
    */
   function cardFromPoint(x, y) {
     const el = document.elementFromPoint(x, y);
-    if (el instanceof Element && el.closest('.meta-hover-panel')) return null;
+    // The update banner floats over the posters: pointing or tapping on it is not hovering a title.
+    if (el instanceof Element && el.closest('.meta-hover-panel, [class*="update-banner"]')) return null;
     const fromEl = el?.closest('[class*="meta-item-container"]');
     if (fromEl && isContinueWatchingCard(fromEl) && !isCwRowHidden(fromEl)) return fromEl;
 

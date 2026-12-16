@@ -390,6 +390,7 @@ b.alogo { display: block; font-size: 28px; line-height: 56px; font-weight: 600; 
 .stream small, .ep small { display: block; font-size: 24px; line-height: 32px; font-weight: 500; color: var(--text-3); white-space: pre-line; word-wrap: break-word; overflow: hidden; }
 /* What the release can do (4K, DV, Atmos ...), read from its name. */
 .tags { display: block; }
+.tags em.mute { color: #ffb74d; } /* the stream's audio has no decoder on this TV: it would play silent */
 .tags em, .ep em { display: inline-block; margin: 8px 8px 0 0; padding: 0 12px; border-radius: 999px; background: var(--pill); font-style: normal; font-size: 24px; line-height: 32px; font-weight: 600; color: var(--text-2); }
 .ep em { flex: none; margin: 0 0 0 16px; }
 .ep > .ico { flex: none; color: var(--text-2); }

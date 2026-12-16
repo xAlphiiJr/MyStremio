@@ -457,5 +457,6 @@
     "Submit intro": "Изпрати интрото",
     "Submit recap": "Изпрати резюмето",
     "Submit credits": "Изпрати надписите",
-    "Submit preview": "Изпрати анонса"
+    "Submit preview": "Изпрати анонса",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Буфериране{dots} · {down} от {need} Mbit/s"
 }

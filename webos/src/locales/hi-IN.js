@@ -401,7 +401,7 @@ MsI18n.add('hi-IN', {
  "{what} failed": "{what} विफल",
  "Interface language": "इंटरफ़ेस की भाषा",
  "Also changes Stremio on your other devices.": "आपके दूसरे डिवाइसों पर भी Stremio बदलता है।",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "बफ़र हो रहा है… आपका कनेक्शन {down} Mbit/s देता है, इस वीडियो को लगभग {need} Mbit/s चाहिए।",
+ "Buffering{dots} · {down} of {need} Mbit/s": "बफ़रिंग{dots} · {need} में से {down} Mbit/s",
  "The source of this stream cannot be reached": "इस स्ट्रीम के स्रोत तक नहीं पहुँचा जा सकता",
  "The source refused this stream (no access, error {code})": "स्रोत ने यह स्ट्रीम अस्वीकार की (पहुँच नहीं, त्रुटि {code})",
  "The source no longer has this video (error {code})": "स्रोत के पास अब यह वीडियो नहीं है (त्रुटि {code})",

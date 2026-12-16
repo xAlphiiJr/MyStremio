@@ -401,7 +401,7 @@ MsI18n.add('hr-HR', {
  "{what} failed": "Neuspjelo: {what}",
  "Interface language": "Jezik sučelja",
  "Also changes Stremio on your other devices.": "Mijenja Stremio i na vašim drugim uređajima.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Međuspremanje… Tvoja veza daje {down} Mbit/s, ovaj video treba oko {need} Mbit/s.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Međuspremanje{dots} · {down} od {need} Mbit/s",
  "The source of this stream cannot be reached": "Izvor ovog streama nije dostupan",
  "The source refused this stream (no access, error {code})": "Izvor je odbio ovaj stream (nema pristupa, greška {code})",
  "The source no longer has this video (error {code})": "Izvor više nema ovaj video (greška {code})",

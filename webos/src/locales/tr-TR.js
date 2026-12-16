@@ -401,7 +401,7 @@ MsI18n.add('tr-TR', {
  "{what} failed": "{what} başarısız",
  "Interface language": "Arayüz dili",
  "Also changes Stremio on your other devices.": "Diğer cihazlarınızdaki Stremio’yu da değiştirir.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Arabelleğe alınıyor… Bağlantın {down} Mbit/s veriyor, bu video yaklaşık {need} Mbit/s gerektiriyor.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Arabelleğe alınıyor{dots} · {down}/{need} Mbit/s",
  "The source of this stream cannot be reached": "Bu yayının kaynağına ulaşılamıyor",
  "The source refused this stream (no access, error {code})": "Kaynak bu yayını reddetti (erişim yok, hata {code})",
  "The source no longer has this video (error {code})": "Kaynakta artık bu video yok (hata {code})",

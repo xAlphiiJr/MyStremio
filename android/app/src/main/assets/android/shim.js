@@ -65,6 +65,32 @@
     try { MyStremioNative.postMessage(JSON.stringify({ stremioCustom: true, id: 0, method: 'power-action', params: { action: 'dnd-access' } })); } catch (err) {}
   }, true);
 
+  // The update banner's button first downloads the APK, which takes a while. It says so at once and ignores
+  // further taps; the shell's mystremio-update-status answer ("" = cancelled, error) gives it back.
+  var updateButton = null;
+  var updateText = null;
+  var updateLabel = '';
+  var setUpdateLabel = function (label, busy) {
+    if (!updateText) return;
+    updateText.nodeValue = window.MyStremioI18n ? window.MyStremioI18n.t(label) : label;
+    updateButton.style.opacity = busy ? '0.6' : '';
+  };
+  document.addEventListener('click', function (e) {
+    var b = e.target instanceof Element && e.target.closest('[class*="update-banner"] [class*="button"]:not([class*="close"])');
+    if (!b) return;
+    if (b === updateButton && b.style.opacity) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    // Change the text node, not the element: React keeps writing to that node.
+    var text = document.createTreeWalker(b, NodeFilter.SHOW_TEXT).nextNode();
+    if (b !== updateButton) updateLabel = text ? text.nodeValue : '';
+    updateButton = b;
+    updateText = text;
+    setUpdateLabel('Installing update…', true);
+  }, true);
+  var onUpdateStatus = function (status) {
+    if (status === 'error') setUpdateLabel('Update failed, try again', false);
+    else if (status !== 'installing' && updateText) { updateText.nodeValue = updateLabel; updateButton.style.opacity = ''; }
+  };
+
   if (window.chrome && window.chrome.webview) return;
   var listeners = [];
   window.chrome = window.chrome || {};
@@ -83,6 +109,9 @@
   // Called from Kotlin with each shell message, like WebView2's PostWebMessageAsString.
   window.__mystremioShellDeliver = function (data) {
     var ev = { type: 'message', data: data };
+    if (data.indexOf('"mystremio-update-status"') >= 0) {
+      try { onUpdateStatus(JSON.parse(data).args[1]); } catch (e) {}
+    }
     listeners.slice().forEach(function (fn) {
       try { fn(ev); } catch (e) { console.error('[MyStremio] shell listener failed', e); }
     });

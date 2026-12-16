@@ -401,7 +401,7 @@ MsI18n.add('sv-SE', {
  "{what} failed": "{what} misslyckades",
  "Interface language": "Gränssnittets språk",
  "Also changes Stremio on your other devices.": "Ändrar även Stremio på dina andra enheter.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Buffrar… Din anslutning ger {down} Mbit/s, den här videon behöver ungefär {need} Mbit/s.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Buffrar{dots} · {down} av {need} Mbit/s",
  "The source of this stream cannot be reached": "Källan till den här strömmen går inte att nå",
  "The source refused this stream (no access, error {code})": "Källan nekade den här strömmen (ingen åtkomst, fel {code})",
  "The source no longer has this video (error {code})": "Källan har inte längre den här videon (fel {code})",

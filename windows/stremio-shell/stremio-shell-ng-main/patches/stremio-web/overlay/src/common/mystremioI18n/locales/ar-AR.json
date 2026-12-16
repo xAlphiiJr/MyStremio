@@ -457,5 +457,6 @@
     "Submit intro": "تقديم المقدمة",
     "Submit recap": "تقديم الملخص",
     "Submit credits": "تقديم شارة النهاية",
-    "Submit preview": "تقديم المعاينة"
+    "Submit preview": "تقديم المعاينة",
+    "Buffering{dots} · {down} of {need} Mbit/s": "التخزين المؤقت{dots} · {down} من {need} ميغابت/ث"
 }

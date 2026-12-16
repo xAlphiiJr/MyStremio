@@ -401,7 +401,7 @@ MsI18n.add('ro-RO', {
  "{what} failed": "{what} a eșuat",
  "Interface language": "Limba interfeței",
  "Also changes Stremio on your other devices.": "Schimbă Stremio și pe celelalte dispozitive ale tale.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Se încarcă în buffer… Conexiunea ta oferă {down} Mbit/s, acest videoclip are nevoie de aproximativ {need} Mbit/s.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Se încarcă{dots} · {down} din {need} Mbit/s",
  "The source of this stream cannot be reached": "Sursa acestui stream nu poate fi accesată",
  "The source refused this stream (no access, error {code})": "Sursa a refuzat acest stream (fără acces, eroare {code})",
  "The source no longer has this video (error {code})": "Sursa nu mai are acest videoclip (eroare {code})",

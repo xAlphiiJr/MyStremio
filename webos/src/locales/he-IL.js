@@ -401,7 +401,7 @@ MsI18n.add('he-IL', {
  "{what} failed": "{what} נכשל",
  "Interface language": "שפת הממשק",
  "Also changes Stremio on your other devices.": "משנה את Stremio גם במכשירים האחרים שלך.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "אוגר נתונים… החיבור שלך מספק {down} Mbit/s, והסרטון הזה צריך בערך {need} Mbit/s.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "טוען{dots} · {down} מתוך {need} Mbit/s",
  "The source of this stream cannot be reached": "לא ניתן להגיע למקור של השידור הזה",
  "The source refused this stream (no access, error {code})": "המקור דחה את השידור הזה (אין גישה, שגיאה {code})",
  "The source no longer has this video (error {code})": "הסרטון הזה כבר לא נמצא אצל המקור (שגיאה {code})",

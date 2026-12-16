@@ -401,7 +401,7 @@ MsI18n.add('sk-SK', {
  "{what} failed": "{what} zlyhalo",
  "Interface language": "Jazyk rozhrania",
  "Also changes Stremio on your other devices.": "Zmení Stremio aj na vašich ďalších zariadeniach.",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "Načítavanie do vyrovnávacej pamäte… Vaše pripojenie dáva {down} Mbit/s, toto video potrebuje asi {need} Mbit/s.",
+ "Buffering{dots} · {down} of {need} Mbit/s": "Načítava sa{dots} · {down} z {need} Mbit/s",
  "The source of this stream cannot be reached": "Zdroj tohto streamu nie je dostupný",
  "The source refused this stream (no access, error {code})": "Zdroj odmietol tento stream (bez prístupu, chyba {code})",
  "The source no longer has this video (error {code})": "Zdroj už toto video nemá (chyba {code})",

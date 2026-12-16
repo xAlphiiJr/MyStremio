@@ -457,5 +457,6 @@
     "Submit intro": "Pošalji uvod",
     "Submit recap": "Pošalji sažetak",
     "Submit credits": "Pošalji odjavnu špicu",
-    "Submit preview": "Pošalji najavu"
+    "Submit preview": "Pošalji najavu",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Međuspremanje{dots} · {down} od {need} Mbit/s"
 }

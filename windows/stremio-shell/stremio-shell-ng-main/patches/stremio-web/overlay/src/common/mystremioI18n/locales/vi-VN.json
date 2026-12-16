@@ -457,5 +457,6 @@
     "Submit intro": "Nộp intro",
     "Submit recap": "Nộp tóm tắt",
     "Submit credits": "Nộp credit",
-    "Submit preview": "Nộp xem trước"
+    "Submit preview": "Nộp xem trước",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Đang tải đệm{dots} · {down}/{need} Mbit/s"
 }

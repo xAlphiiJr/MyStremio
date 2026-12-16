@@ -457,5 +457,6 @@
     "Submit intro": "Отправить вступление",
     "Submit recap": "Отправить пересказ",
     "Submit credits": "Отправить титры",
-    "Submit preview": "Отправить превью"
+    "Submit preview": "Отправить превью",
+    "Buffering{dots} · {down} of {need} Mbit/s": "Буферизация{dots} · {down} из {need} Мбит/с"
 }

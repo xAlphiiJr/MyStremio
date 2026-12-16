@@ -401,7 +401,7 @@ MsI18n.add('ur-PK', {
  "{what} failed": "{what} ناکام ہو گیا",
  "Interface language": "انٹرفیس کی زبان",
  "Also changes Stremio on your other devices.": "آپ کے دوسرے آلات پر بھی Stremio بدل دیتا ہے۔",
- "Buffering… Your connection delivers {down} Mbit/s, this video needs about {need} Mbit/s.": "بفرنگ… آپ کا کنکشن {down} Mbit/s دے رہا ہے، اس ویڈیو کو تقریباً {need} Mbit/s چاہیے۔",
+ "Buffering{dots} · {down} of {need} Mbit/s": "بفرنگ{dots} · {need} میں سے {down} Mbit/s",
  "The source of this stream cannot be reached": "اس سٹریم کے ماخذ تک رسائی نہیں ہو سکتی",
  "The source refused this stream (no access, error {code})": "ماخذ نے یہ سٹریم مسترد کر دی (رسائی نہیں، خرابی {code})",
  "The source no longer has this video (error {code})": "ماخذ کے پاس اب یہ ویڈیو نہیں ہے (خرابی {code})",
