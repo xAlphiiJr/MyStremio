@@ -241,6 +241,8 @@
 
   function scheduleAuthProfilePersistence() {
     const sync = () => {
+      // Unchanged raw profile: skip parsing the whole (large) JSON again.
+      if (lastPersistedAuthProfile && localStorage.getItem('profile') === lastPersistedAuthProfile) return;
       const snapshot = readAuthProfileSnapshot();
       if (!snapshot || snapshot === lastPersistedAuthProfile) return;
       lastPersistedAuthProfile = snapshot;

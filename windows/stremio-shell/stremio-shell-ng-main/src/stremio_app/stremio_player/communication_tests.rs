@@ -1,6 +1,6 @@
 use crate::stremio_app::stremio_player::communication::{
-    BoolProp, CmdVal, InMsg, InMsgArgs, InMsgFn, MpvCmd, PlayerEnded, PlayerProprChange, PropKey,
-    PropVal, StrProp,
+    BoolProp, CmdVal, FpProp, InMsg, InMsgArgs, InMsgFn, MpvCmd, PlayerEnded, PlayerProprChange,
+    PropKey, PropVal, StrProp,
 };
 use libmpv2::{events::PropertyData, mpv_end_file_reason};
 
@@ -253,4 +253,15 @@ fn web_ui_5_2_messages_parse() {
         parse(r#"["mpv-command",["sub-remove","3"]]"#),
         InMsg(InMsgFn::MpvCommand, InMsgArgs::Cmd(CmdVal::Double(MpvCmd::SubRemove, _)))
     ));
+    assert_eq!(
+        parse(r#"["mpv-set-prop",["audio-delay",-0.3]]"#),
+        InMsg(
+            InMsgFn::MpvSetProp,
+            InMsgArgs::StProp(PropKey::Fp(FpProp::AudioDelay), PropVal::Num(-0.3))
+        )
+    );
+    assert_eq!(
+        parse(r#"["mpv-observe-prop","audio-delay"]"#),
+        InMsg(InMsgFn::MpvObserveProp, InMsgArgs::ObProp(PropKey::Fp(FpProp::AudioDelay)))
+    );
 }

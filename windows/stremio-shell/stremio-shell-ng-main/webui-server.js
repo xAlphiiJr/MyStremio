@@ -55,11 +55,16 @@ function contentType(filePath) {
 }
 
 function safePathFromUrl(rawUrl) {
-  const parsed = new URL(rawUrl, 'http://127.0.0.1');
-  const pathname = decodeURIComponent(parsed.pathname || '/');
+  let pathname;
+  try {
+    pathname = decodeURIComponent(new URL(rawUrl, 'http://127.0.0.1').pathname || '/');
+  } catch (_) {
+    return null; // A malformed escape (e.g. "/%E0") used to throw and stop the server.
+  }
   const normalized = pathname === '/' ? '/index.html' : pathname;
   const candidate = path.resolve(root, `.${normalized}`);
-  if (!candidate.startsWith(root)) return null;
+  // root + separator: a bare prefix check also accepted a sibling folder like "webui-old".
+  if (!candidate.startsWith(root + path.sep)) return null;
   return candidate;
 }
 

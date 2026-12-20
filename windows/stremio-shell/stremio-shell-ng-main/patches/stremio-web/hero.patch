@@ -212,3 +212,40 @@ index a143f439..28c4b8eb 100644
                  onTogglePause={togglePaused}
                  onCycle={() => go(index + 1, false)}
              />
+diff --git a/src/routes/Board/Spotlight/Pager.less b/src/routes/Board/Spotlight/Pager.less
+index 06a4f4d..aee89db 100644
+--- a/src/routes/Board/Spotlight/Pager.less
++++ b/src/routes/Board/Spotlight/Pager.less
+@@ -62,7 +62,11 @@
+                     top: 0;
+                     bottom: 0;
+                     left: 0;
+-                    width: 0;
++                    width: 100%;
++                    // MyStremio: scale instead of animating width. A width animation laid the page out
++                    // on every frame while the hero autoplays (about half the main thread at idle).
++                    transform: scaleX(0);
++                    transform-origin: left center;
+                     border-radius: inherit;
+                     background-color: @media-ink;
+                 }
+@@ -95,16 +99,16 @@
+ 
+ .pager.stopped .segments .segment.on .fill {
+     animation: none;
+-    width: 100%;
++    transform: none;
+ }
+ 
+ @keyframes fill {
+     from {
+-        width: 0;
++        transform: scaleX(0);
+     }
+ 
+     to {
+-        width: 100%;
++        transform: scaleX(1);
+     }
+ }
+ 

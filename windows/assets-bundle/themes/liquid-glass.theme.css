@@ -1421,25 +1421,6 @@ html.stremio-custom-player-route .context-menu-portal [class*="menu-container"][
     box-shadow: none !important;
 }
 
-/* Meta hover panel – liquid glass (z-index set in plugin; keep under nav @ 121).
-   Filter stays on ::before so the hover play circle is not clipped. */
-.meta-hover-panel {
-    background: transparent !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    box-shadow:
-        0 16px 48px rgba(0, 0, 0, 0.55),
-        0 0 0 1px rgba(255, 255, 255, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
-}
-
-.meta-hover-panel::before {
-    background: rgba(30, 30, 30, 0.92) !important;
-    backdrop-filter: var(--backdrop-filter) !important;
-    -webkit-backdrop-filter: var(--backdrop-filter) !important;
-}
-
 /* Detail slogan: under logo only — do NOT move logo; push following content down */
 .detail-slogan {
     color: rgba(255, 255, 255, 0.95) !important;

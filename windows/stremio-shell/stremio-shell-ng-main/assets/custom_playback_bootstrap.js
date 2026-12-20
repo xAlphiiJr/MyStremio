@@ -141,11 +141,13 @@
         '[class*="fullscreen"][role="button"]',
       ].join(', ')
     );
+    const state = isActive ? 'on' : 'off';
     buttons.forEach((button) => {
       if (!(button instanceof HTMLElement)) return;
-      button.setAttribute('title', label);
-      button.setAttribute('aria-label', label);
-      button.dataset.fullscreenState = isActive ? 'on' : 'off';
+      // Write only changes: same-value writes re-trigger the observer below.
+      if (button.getAttribute('title') !== label) button.setAttribute('title', label);
+      if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
+      if (button.dataset.fullscreenState !== state) button.dataset.fullscreenState = state;
     });
   }
 
@@ -243,8 +245,14 @@
     }
     updateFullscreenButtonUi();
     if (!fullscreenObserver && typeof MutationObserver !== 'undefined') {
+      // One update per frame: hover class changes fire this many times per second.
+      let uiRaf = 0;
       fullscreenObserver = new MutationObserver(() => {
-        updateFullscreenButtonUi();
+        if (uiRaf) return;
+        uiRaf = requestAnimationFrame(() => {
+          uiRaf = 0;
+          updateFullscreenButtonUi();
+        });
       });
       fullscreenObserver.observe(document.body || document.documentElement, {
         childList: true,

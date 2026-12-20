@@ -1,6 +1,6 @@
 [package]
 name = "mystremio-shell"
-version = "3.0.6"
+version = "3.0.7"
 edition = "2018"
 
 [dependencies]
@@ -45,6 +45,7 @@ whoami = "1.5"
 anyhow = "1"
 semver = "1"
 sha2 = "0.10"
+minisign-verify = "0.3"
 reqwest = { version = "0.12", features = ["stream", "json", "blocking"] }
 url = { version = "2", features = ["serde"] }
 uuid = { version = "1.19", features = ["v4"] }

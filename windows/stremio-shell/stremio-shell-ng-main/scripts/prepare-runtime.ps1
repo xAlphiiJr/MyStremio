@@ -71,12 +71,9 @@ foreach ($File in $RuntimeFiles) {
     Copy-Item -Path $From -Destination (Join-Path $OutputDir $File) -Force
 }
 
-# Patched server.js from this repo (localhost baseUrl fix).
-$ServerJs = Join-Path $ProjectRoot "server.js"
-if (-not (Test-Path $ServerJs)) {
-    throw "Missing patched server.js in project root: $ServerJs"
-}
-Copy-Item -Path $ServerJs -Destination (Join-Path $OutputDir "server.js") -Force
+# Stremio's server.js is not shipped: the shell downloads and patches it at first start.
+# Drop a stale copy so the release folder (and the installer) never carries it.
+Remove-Item (Join-Path $OutputDir "server.js") -Force -ErrorAction SilentlyContinue
 
 $WebUiServerJs = Join-Path $ProjectRoot "webui-server.js"
 if (Test-Path $WebUiServerJs) {

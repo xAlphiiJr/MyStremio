@@ -5,7 +5,9 @@
  * @author allecsc / Stremio-Kai; adapted by MyStremio
  * @credit Tagline feature based on Stremio-Kai by allecsc (https://github.com/allecsc/Stremio-Kai)
  * @category Metadata
+ * @license GPL-3.0-or-later (derived from Stremio-Kai, GPL-3.0); a separate plugin file, not covered by MyStremio's GPL-2.0-or-later
  */
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 (function () {
   'use strict';

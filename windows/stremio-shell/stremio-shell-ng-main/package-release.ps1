@@ -52,6 +52,24 @@ if (-not (Test-Path $OutputDir)) {
 }
 $SetupPath = Join-Path $OutputDir $SetupName
 
+# The updater installs only installers signed with this key. Check before the long build.
+$SignKey = $env:MYSTREMIO_MINISIGN_KEY
+if (-not $SignKey) { $SignKey = Join-Path $env:USERPROFILE ".mystremio\minisign.key" }
+$SignScript = Join-Path $ProjectRoot "scripts\sign-release.mjs"
+if (-not (Test-Path $SignKey)) {
+    throw @"
+Release signing key not found: $SignKey
+Restore it from your backup, or set MYSTREMIO_MINISIGN_KEY to its path.
+Only if the key is lost for good: create a new one with
+  node "$SignScript" keygen "$SignKey"
+and put the printed public key into RELEASE_PUBLIC_KEY in src\stremio_app\updater.rs.
+Installed apps then can't auto-update to builds signed with the new key; users must install it once by hand.
+"@
+}
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+    throw "Node.js is needed to sign the installer (scripts\sign-release.mjs)."
+}
+
 function Sync-ReleaseArtifacts {
     param([string]$ReleaseDirectory)
 
@@ -111,15 +129,13 @@ Inno Setup 6 not found. Install it from https://jrsoftware.org/isinfo.php
 "@
 }
 
-$ChecksumPath = Join-Path $OutputDir "SHA256SUMS.txt"
-$hash = (Get-FileHash -Path $SetupPath -Algorithm SHA256).Hash.ToLowerInvariant()
-# Write UTF-8 without BOM so the updater can parse the first hash cleanly.
-$checksumLine = "$hash  $SetupName"
-$utf8NoBom = New-Object System.Text.UTF8Encoding $false
-[System.IO.File]::WriteAllText($ChecksumPath, ($checksumLine + [Environment]::NewLine), $utf8NoBom)
+& node $SignScript sign $SignKey $SetupPath
+if ($LASTEXITCODE -ne 0) { throw "Signing $SetupName failed" }
 
 Get-ChildItem $OutputDir -File | Where-Object {
     ($_.Name -like 'MyStremioSetup-v*_x64.exe' -and $_.Name -ne $SetupName) -or
+    ($_.Name -like 'MyStremioSetup-v*_x64.exe.minisig' -and $_.Name -ne "$SetupName.minisig") -or
+    ($_.Name -eq 'SHA256SUMS.txt') -or
     ($_.Name -like 'StremioCustomSetup-v*_x64.exe') -or
     ($_.Name -like 'StremioCustom-v*-win64.zip') -or
     ($_.Name -like 'MyStremio-v*-win64.zip')
@@ -137,4 +153,5 @@ Write-Host ""
 Write-Host "Install path: $env:LOCALAPPDATA\Programs\MyStremio"
 Write-Host "User data:    $env:APPDATA\MyStremio"
 Write-Host ""
-Write-Host "Upload $SetupName to GitHub Releases - users only need this one file."
+Write-Host "Upload $SetupName and $SetupName.minisig to the GitHub release."
+Write-Host "Without the .minisig the in-app updater refuses the update."

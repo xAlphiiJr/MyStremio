@@ -1,0 +1,57 @@
+# Third-Party Notices
+
+MyStremio's own code is licensed under GPL-2.0-or-later (see [LICENSE](LICENSE)). MyStremio ships or uses the third-party components below; each stays under its own licence. Components marked "separate program" run as their own process or are loaded as separate files; they are aggregated with MyStremio, not linked into it.
+
+"Stremio" and the Stremio logo are trademarks of Smart Code OOD. MyStremio is not affiliated with Stremio.
+
+## Stremio components
+
+| Component | Where | Licence | Copyright | Link |
+|---|---|---|---|---|
+| stremio-web 5.2.0 (patched) | `windows/stremio-shell/stremio-shell-ng-main/webui/`, `patches/stremio-web/` (also in the Android and webOS builds) | GPL-2.0 | © 2017-2026 Smart Code OOD | https://github.com/Stremio/stremio-web |
+| stremio-core / stremio-core-web (patched) | `patches/stremio-core-web/`, built wasm | MIT | © 2019 SmartCode OOD | https://github.com/Stremio/stremio-core |
+| stremio-video (bundled build, includes hls.js) | `webos/vendor/stremio-video.js` (also Android TV) | MIT (hls.js: Apache-2.0) | © Smart Code OOD; hls.js © video-dev | https://github.com/Stremio/stremio-video |
+| stremio-shell-ng (base of the Windows shell) | `windows/stremio-shell/stremio-shell-ng-main/` | No licence published upstream | © Smart Code OOD | https://github.com/Stremio/stremio-shell-ng |
+| native-windows-gui (Stremio fork) | Rust dependency of the Windows shell | MIT | © 2019 Gabriel Dube | https://github.com/Stremio/native-windows-gui |
+| Stremio streaming server `server.js` | Not distributed by MyStremio: the Windows app downloads it from Stremio (`dl.strem.io`) on first start | Proprietary, separate program | © Smart Code OOD | https://www.stremio.com |
+| stremio-runtime.exe (Node.js 18.12.1; includes OpenSSL 3, ICU, libuv, V8) | Windows installer | MIT (Node.js), Apache-2.0 (OpenSSL 3), Unicode-3.0 (ICU); separate program | © Node.js contributors | https://github.com/nodejs/node/blob/v18.12.1/LICENSE |
+
+## Video playback
+
+| Component | Where | Licence | Copyright | Source |
+|---|---|---|---|---|
+| libmpv (mpv-winbuild-cmake build, mpv commit f6c116491) | Windows installer `libmpv-2.dll` | GPL-2.0-or-later (GPL-3.0-or-later with its bundled FFmpeg) | © mpv developers | https://github.com/mpv-player/mpv, https://github.com/shinchiro/mpv-winbuild-cmake |
+| FFmpeg 4.4.1-Jellyfin (`--enable-gpl --enable-version3`) | Windows installer `ffmpeg.exe`, `ffprobe.exe`, `av*.dll`, `postproc`, `sw*.dll`; separate program / dynamic libraries | GPL-3.0-or-later | © 2000-2021 the FFmpeg developers | https://github.com/jellyfin/jellyfin-ffmpeg (tag v4.4.1) |
+| libmpv-android `dev.jdtech.mpv:libmpv:1.0.0` (libmpv, FFmpeg, libplacebo and others) | Android APK | GPL-3.0-or-later (binaries) | © mpv and FFmpeg developers, Ilya Zhuravlev, sfan5 | https://github.com/jarnedemeulemeester/libmpv-android |
+| libmpv2 / libmpv2-sys crates | Rust dependency of the Windows shell | LGPL-2.1 | © libmpv2 authors | https://crates.io/crates/libmpv2 |
+| Microsoft Visual C++ runtime (`vcruntime140*.dll`) | Windows installer | Microsoft Visual C++ Redistributable terms | © Microsoft Corporation | https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files |
+
+## Rust crates and Android libraries
+
+Almost all Rust crates (Windows shell and Android core `Cargo.lock`) are MIT, Apache-2.0 or MIT OR Apache-2.0. Others: encoding_rs (adds BSD-3-Clause), subtle (BSD-3-Clause), ring (Apache-2.0 AND ISC), rustls family (Apache-2.0 OR ISC OR MIT), rustls-webpki and untrusted (ISC), webpki-roots (CDLA-Permissive-2.0), ICU4X crates (Unicode-3.0), zlib-rs and nanorand (Zlib), ryu (Apache-2.0 OR BSL-1.0), whoami (Apache-2.0 OR BSL-1.0 OR MIT), minisign-verify (MIT).
+
+Android: AndroidX core-ktx, activity-ktx and webkit, Kotlin standard library: Apache-2.0, © The Android Open Source Project / JetBrains s.r.o.
+
+## Fonts, emoji, shaders
+
+| Component | Where | Licence | Copyright | Link |
+|---|---|---|---|---|
+| Plus Jakarta Sans | web UI fonts (all platforms) | SIL OFL-1.1 | © 2020 The Plus Jakarta Sans Project Authors | https://github.com/tokotype/PlusJakartaSans |
+| Roboto (static) | `android/app/src/main/assets/mpv/` | Apache-2.0 | © 2011 Google Inc. | https://github.com/googlefonts/roboto |
+| Twemoji country flags | web UI fonts | CC-BY-4.0 (graphics) | © Twitter, Inc. and other contributors | https://github.com/mozilla/twemoji-colr |
+| Anime4K GLSL shaders | `shaders/` (Windows, Android) | MIT | © 2019-2021 bloc97 | https://github.com/bloc97/Anime4K |
+
+## Community plugins and theme
+
+| Component | Where | Licence | Author | Link |
+|---|---|---|---|---|
+| Discord Rich Presence (based on Stremio Enhanced) | `assets/custom_discord_presence.js` | MIT | © 2026 REVENGE977 | https://github.com/REVENGE977/stremio-enhanced |
+| Detail Slogan (based on Stremio-Kai) | `assets-bundle/plugins/metadata/detail-slogan.plugin.js`; separate plugin file | GPL-3.0-or-later | allecsc, adapted by MyStremio | https://github.com/allecsc/Stremio-Kai |
+| Liquid Glass theme (modified) | `assets-bundle/themes/liquid-glass.theme.css` | No licence published upstream; used with credit | Fxy (Fxy6969) | https://github.com/Fxy6969/Stremio-Glass-Theme |
+| Enhanced Title Bar, EnhancedCovers (modified) | `assets-bundle/plugins/interface/` | No licence published upstream; used with credit | Fxy, MrBlu03 | https://github.com/Fxy6969/Stremio-Glass-Theme |
+| SlashToSearch | `assets-bundle/plugins/interface/SlashToSearch.plugin.js` | No licence published upstream; used with credit | REVENGE977 | https://github.com/REVENGE977/SlashToSearch |
+| Data Enrichment (modified) | `assets-bundle/plugins/metadata/data-enrichment.plugin.js` | Unknown; used with credit | MrBlu03 | |
+
+## Online services
+
+Used at runtime under their own terms: TMDB (this product uses the TMDB API but is not endorsed or certified by TMDB), IntroDB (data under ODbL: "Contains data from IntroDB (introdb.app), available under the ODbL"), TheIntroDB, AniSkip, MDBList, Trakt, Kitsu, Jikan.

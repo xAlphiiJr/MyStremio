@@ -51,6 +51,11 @@
   let scrollIdleTimer = null;
   let boardVertScrollBound = false;
   let renderBumpRaf = 0;
+  /** @type {Element|null} Board scroller found via the overflow check. */
+  let boardScrollElCache = null;
+  /** @type {Set<Element>} Rows whose chevrons are refreshed in the next frame. */
+  const chevronRefreshQueue = new Set();
+  let chevronRefreshRaf = 0;
   /** @type {Element|null} Current MutationObserver root (board-container). */
   let observerRoot = null;
   let rowBusyIdleTimer = null;
@@ -93,12 +98,16 @@
    * @returns {Element|null}
    */
   function getBoardScrollEl() {
+    // Cached: getComputedStyle on every call was the costliest part of each pass.
+    if (boardScrollElCache?.isConnected) return boardScrollElCache;
+    boardScrollElCache = null;
     const board = document.querySelector('[class*="board-container"]');
     if (!board) return null;
     const candidates = board.querySelectorAll('[class*="board-content"]');
     for (const el of candidates) {
       const overflowY = window.getComputedStyle(el).overflowY;
       if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') {
+        boardScrollElCache = el;
         return el;
       }
     }
@@ -830,38 +839,32 @@
   }
 
   /**
-   * Place chevrons on the cover midline relative to the row root.
+   * Cover midline relative to the row root, or null when the chevrons are already placed
+   * for this cover height. Reads layout only, writes nothing.
    * @param {Element} rowItems
+   * @param {Element|null} root
    * @param {HTMLElement|null} leftBtn
    * @param {HTMLElement|null} rightBtn
+   * @returns {number|null}
    */
-  function positionChevronsOnCover(rowItems, leftBtn, rightBtn) {
-    const root = getRowRoot(rowItems) || rowItems;
+  function measureChevronTop(rowItems, root, leftBtn, rightBtn) {
     const cover =
       rowItems.querySelector('[class*="poster-container"]') ||
       rowItems.querySelector('[class*="meta-item-container"]') ||
       rowItems.querySelector('[class*="meta-item"]');
 
-    if (!(cover instanceof Element)) return;
+    if (!(cover instanceof Element)) return null;
 
     const h = Math.round(cover.offsetHeight);
-    const placed =
-      (leftBtn instanceof HTMLElement && leftBtn.style.top) ||
-      (rightBtn instanceof HTMLElement && rightBtn.style.top);
-    if (h < 8 || (placed && chevronCoverHeight.get(rowItems) === h)) return;
+    const placed = (leftBtn && leftBtn.style.top) || (rightBtn && rightBtn.style.top);
+    if (h < 8 || (placed && chevronCoverHeight.get(rowItems) === h)) return null;
 
-    const rowRect = root.getBoundingClientRect();
+    const rowRect = (root || rowItems).getBoundingClientRect();
     const coverRect = cover.getBoundingClientRect();
-    if (rowRect.width < 8) return;
+    if (rowRect.width < 8) return null;
     chevronCoverHeight.set(rowItems, h);
 
-    const midY = coverRect.top + coverRect.height / 2 - rowRect.top;
-
-    for (const btn of [leftBtn, rightBtn]) {
-      if (!(btn instanceof HTMLElement)) continue;
-      btn.style.top = `${Math.round(midY)}px`;
-      btn.style.transform = 'translateY(-50%)';
-    }
+    return Math.round(coverRect.top + coverRect.height / 2 - rowRect.top);
   }
 
   /**
@@ -886,37 +889,52 @@
   }
 
   /**
-   * Reposition chevrons on the cover and update left/right visibility.
+   * Reposition chevrons on the cover and update left/right visibility in the next frame.
+   * Rows are batched: all layout reads first, then all writes (one layout instead of one per row).
    * @param {Element} rowItems
-   * @param {HTMLElement|null} leftBtn
-   * @param {HTMLElement|null} rightBtn
    */
-  function refreshChevrons(rowItems, leftBtn, rightBtn) {
-    positionChevronsOnCover(rowItems, leftBtn, rightBtn);
+  function refreshChevrons(rowItems) {
+    chevronRefreshQueue.add(rowItems);
+    if (!chevronRefreshRaf) chevronRefreshRaf = requestAnimationFrame(flushChevronRefresh);
+  }
 
-    const maxScroll = Math.max(0, rowItems.scrollWidth - rowItems.clientWidth);
-    const overflow = maxScroll > 12;
-    const atStart = rowItems.scrollLeft <= SCROLL_EPS;
-    const atEnd = rowItems.scrollLeft >= maxScroll - SCROLL_EPS;
-    const root = getRowRoot(rowItems);
-    const hasCatalogAttr = root?.hasAttribute('data-mystremio-catalog-index');
-    const exhausted = root?.hasAttribute(LOAD_EXHAUSTED_ATTR);
-    const canLoadMore =
-      !exhausted &&
-      typeof window.__mystremioBoardLoadNextPage === 'function' &&
-      !rowItems.closest('[class*="continue-watching-row"]') &&
-      (hasCatalogAttr || catalogIndexDomFallback(rowItems) >= 0);
+  function flushChevronRefresh() {
+    chevronRefreshRaf = 0;
+    const rows = [...chevronRefreshQueue];
+    chevronRefreshQueue.clear();
+    const canLoad = typeof window.__mystremioBoardLoadNextPage === 'function';
+    const plans = [];
+    for (const rowItems of rows) {
+      if (!rowItems.isConnected) continue;
+      const root = getRowRoot(rowItems);
+      const host = root?.querySelector(`:scope > .${OVERLAY_CLASS}`);
+      const leftBtn = host?.querySelector(`:scope > .${CHEVRON_LEFT}`) || null;
+      const rightBtn = host?.querySelector(`:scope > .${CHEVRON_RIGHT}`) || null;
+      if (!leftBtn && !rightBtn) continue;
 
-    if (leftBtn) {
-      if (overflow && !atStart) leftBtn.classList.add('visible');
-      else leftBtn.classList.remove('visible');
+      const top = measureChevronTop(rowItems, root, leftBtn, rightBtn);
+      const maxScroll = Math.max(0, rowItems.scrollWidth - rowItems.clientWidth);
+      const overflow = maxScroll > 12;
+      const atStart = rowItems.scrollLeft <= SCROLL_EPS;
+      const atEnd = rowItems.scrollLeft >= maxScroll - SCROLL_EPS;
+      // Same test as catalogIndexDomFallback(rowItems) >= 0, without listing every row.
+      const canLoadMore =
+        canLoad &&
+        !!root &&
+        !root.hasAttribute(LOAD_EXHAUSTED_ATTR) &&
+        !rowItems.closest('[class*="continue-watching-row"]') &&
+        (root.hasAttribute('data-mystremio-catalog-index') ||
+          (isCatalogMetaRow(root) && !!root.closest('[class*="board-container"]')));
+      plans.push({ leftBtn, rightBtn, top, left: overflow && !atStart, right: (overflow && !atEnd) || canLoadMore });
     }
-    if (rightBtn) {
-      if ((overflow && !atEnd) || canLoadMore) {
-        rightBtn.classList.add('visible');
-      } else {
-        rightBtn.classList.remove('visible');
+    for (const p of plans) {
+      for (const btn of [p.leftBtn, p.rightBtn]) {
+        if (!btn || p.top == null) continue;
+        btn.style.top = `${p.top}px`;
+        btn.style.transform = 'translateY(-50%)';
       }
+      p.leftBtn?.classList.toggle('visible', p.left);
+      p.rightBtn?.classList.toggle('visible', p.right);
     }
   }
 
@@ -936,7 +954,7 @@
     if (!(leftBtn instanceof HTMLButtonElement)) {
       leftBtn = createChevron(CHEVRON_LEFT, msT('Scroll catalog row left'), '15 6 9 12 15 18', () => {
         scrollRowBack(rowItems);
-        window.setTimeout(() => refreshChevrons(rowItems, leftBtn, rightBtn), 320);
+        window.setTimeout(() => refreshChevrons(rowItems), 320);
       });
       host.appendChild(leftBtn);
     }
@@ -948,14 +966,14 @@
         '9 6 15 12 9 18',
         () => {
           Promise.resolve(scrollRowForward(rowItems)).finally(() => {
-            window.setTimeout(() => refreshChevrons(rowItems, leftBtn, rightBtn), 200);
+            window.setTimeout(() => refreshChevrons(rowItems), 200);
           });
         }
       );
       host.appendChild(rightBtn);
     }
 
-    refreshChevrons(rowItems, leftBtn, rightBtn);
+    refreshChevrons(rowItems);
     ensureChevronLayoutWatch(rowItems);
     rowItems.setAttribute(NAV_READY_ATTR, '1');
   }
@@ -967,25 +985,7 @@
   function ensureChevronLayoutWatch(rowItems) {
     if (chevronLayoutObservers.has(rowItems)) return;
 
-    let raf = 0;
-    const schedule = () => {
-      if (raf) return;
-      raf = window.requestAnimationFrame(() => {
-        raf = 0;
-        if (!document.contains(rowItems)) return;
-        const root = getRowRoot(rowItems);
-        const host = root?.querySelector(`:scope > .${OVERLAY_CLASS}`);
-        const leftBtn = host?.querySelector(`:scope > .${CHEVRON_LEFT}`);
-        const rightBtn = host?.querySelector(`:scope > .${CHEVRON_RIGHT}`);
-        if (leftBtn instanceof HTMLElement || rightBtn instanceof HTMLElement) {
-          refreshChevrons(
-            rowItems,
-            leftBtn instanceof HTMLElement ? leftBtn : null,
-            rightBtn instanceof HTMLElement ? rightBtn : null
-          );
-        }
-      });
-    };
+    const schedule = () => refreshChevrons(rowItems);
 
     if (typeof ResizeObserver !== 'undefined') {
       const ro = new ResizeObserver(schedule);
@@ -1096,24 +1096,7 @@
     touched = true;
     if (!row.dataset.mystremioRowScrollBound) {
       row.dataset.mystremioRowScrollBound = '1';
-      let scrollRaf = 0;
-      const onRowScroll = () => {
-        if (scrollRaf) return;
-        scrollRaf = requestAnimationFrame(() => {
-          scrollRaf = 0;
-          const root = getRowRoot(row);
-          const host = root?.querySelector(`:scope > .${OVERLAY_CLASS}`);
-          const leftBtn = host?.querySelector(`:scope > .${CHEVRON_LEFT}`);
-          const rightBtn = host?.querySelector(`:scope > .${CHEVRON_RIGHT}`);
-          if (leftBtn instanceof HTMLElement || rightBtn instanceof HTMLElement) {
-            refreshChevrons(
-              row,
-              leftBtn instanceof HTMLElement ? leftBtn : null,
-              rightBtn instanceof HTMLElement ? rightBtn : null
-            );
-          }
-        });
-      };
+      const onRowScroll = () => refreshChevrons(row);
       rowScrollHandlers.set(row, onRowScroll);
       row.addEventListener('scroll', onRowScroll, { passive: true });
     }
@@ -1146,19 +1129,7 @@
       .querySelectorAll(
         `[class*="board-container"] [class*="meta-items-container"].${ROW_SCROLLPORT_CLASS}`
       )
-      .forEach((row) => {
-        const root = getRowRoot(row);
-        const host = root?.querySelector(`:scope > .${OVERLAY_CLASS}`);
-        const leftBtn = host?.querySelector(`:scope > .${CHEVRON_LEFT}`);
-        const rightBtn = host?.querySelector(`:scope > .${CHEVRON_RIGHT}`);
-        if (leftBtn instanceof HTMLElement || rightBtn instanceof HTMLElement) {
-          refreshChevrons(
-            row,
-            leftBtn instanceof HTMLElement ? leftBtn : null,
-            rightBtn instanceof HTMLElement ? rightBtn : null
-          );
-        }
-      });
+      .forEach(refreshChevrons);
   }
 
   /**
@@ -1196,9 +1167,12 @@
 
       let touched = false;
       let missingChevrons = false;
-      for (const row of rows) {
-        if (!shouldEnhanceRow(row)) continue;
-        if (!onlyRows && isRowNavReady(row)) continue;
+      // Readiness checks read layout; run them all before any row writes styles,
+      // so the pass forces one layout instead of one per row.
+      const todo = rows.filter(
+        (row) => shouldEnhanceRow(row) && (onlyRows || !isRowNavReady(row))
+      );
+      for (const row of todo) {
         if (enhanceSingleRow(row)) touched = true;
         if (!rowHasChevrons(row)) missingChevrons = true;
       }
@@ -1490,6 +1464,11 @@
       cancelAnimationFrame(renderBumpRaf);
       renderBumpRaf = 0;
     }
+    if (chevronRefreshRaf) {
+      cancelAnimationFrame(chevronRefreshRaf);
+      chevronRefreshRaf = 0;
+    }
+    chevronRefreshQueue.clear();
     enhanceQueued = false;
     observerPaused = false;
     if (observer) {

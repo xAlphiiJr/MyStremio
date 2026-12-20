@@ -104,6 +104,10 @@ Not tested: a real TV (hardware player, Dolby Vision, HDR, Atmos, track switchin
 
 ## Patch Notes
 
+### 1.2.7
+- **Player** — After skipping, the Skip button no longer comes back while the jump is still loading
+- **UI** — Moving between posters on the board is smoother
+
 ### 1.2.6
 - **Player** — The Skip button now sits above the left end of the bar and shows its countdown as a fill: it fills up until AutoSkip jumps, and drains until the button hides
 - **Player** — The Skip button stays on screen for a few seconds, then only shows together with the controls

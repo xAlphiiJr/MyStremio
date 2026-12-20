@@ -745,7 +745,8 @@
    */
   function placeBoard(el) {
     var section = el && $('rows').contains(el) ? el.closest('section') : null;
-    Array.prototype.forEach.call($('rows').children, function (s) { s.classList.toggle('past', !!section && s.offsetTop < section.offsetTop); });
+    var past = !!section; // the rows stand in DOM order: no layout read per row
+    Array.prototype.forEach.call($('rows').children, function (s) { if (s === section) past = false; s.classList.toggle('past', past); });
     $('board').style.transform = section ? 'translateY(' + ((pref('metaPanel') ? 560 : 56) - section.offsetTop) + 'px)' : '';
   }
   function showFeatured(step) {

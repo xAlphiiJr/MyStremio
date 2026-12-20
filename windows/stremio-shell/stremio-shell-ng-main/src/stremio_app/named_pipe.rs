@@ -5,6 +5,8 @@ use std::ffi::{OsStr, OsString};
 use std::io::{self, Read, Write};
 use std::os::windows::prelude::OsStrExt;
 use std::path::Path;
+use std::thread;
+use std::time::Duration;
 use winapi::shared::minwindef::{DWORD, LPCVOID, LPVOID};
 use winapi::shared::winerror;
 use winapi::um::fileapi::OPEN_EXISTING;
@@ -204,6 +206,46 @@ impl PipeServer {
     }
 }
 
+pub enum SingleInstance {
+    /// The command was delivered to the running instance.
+    Forwarded,
+    /// This process owns the pipe and must accept commands from later launches.
+    Primary(PipeServer),
+    /// Neither forwarding nor owning the pipe succeeded.
+    Unavailable(io::Error),
+}
+
+/// Forwards `command` to the running instance or becomes the instance that receives commands.
+/// Binding fails with `ERROR_ACCESS_DENIED` while another process still owns the pipe (starting,
+/// exiting or busy with another launch), so the handoff is retried a bounded number of times.
+pub fn acquire_single_instance(
+    path: &Path,
+    command: &[u8],
+    attempts: u32,
+    delay: Duration,
+) -> SingleInstance {
+    let mut attempt = 1;
+    loop {
+        if let Ok(mut stream) = PipeClient::connect(path) {
+            match stream.write_all(command).and_then(|_| stream.flush()) {
+                Ok(()) => return SingleInstance::Forwarded,
+                Err(error) => {
+                    eprintln!("Failed to forward command to existing MyStremio instance: {error}")
+                }
+            }
+        }
+        match PipeServer::bind(path) {
+            Ok(server) => return SingleInstance::Primary(server),
+            Err(error)
+                if attempt < attempts
+                    && error.raw_os_error() == Some(winerror::ERROR_ACCESS_DENIED as i32) => {}
+            Err(error) => return SingleInstance::Unavailable(error),
+        }
+        attempt += 1;
+        thread::sleep(delay);
+    }
+}
+
 #[derive(Debug)]
 struct Handle {
     inner: HANDLE,
@@ -221,7 +263,42 @@ unsafe impl Send for Handle {}
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::thread;
+
+    #[test]
+    fn single_instance_forwards_to_primary() {
+        let path = Path::new("//./pipe/mystremio-test-single-primary");
+        let mut listener = match acquire_single_instance(path, b"", 1, Duration::ZERO) {
+            SingleInstance::Primary(listener) => listener,
+            _ => panic!("Expected the first launch to become primary"),
+        };
+        let receiver = thread::spawn(move || {
+            let mut buf = vec![];
+            listener.accept().unwrap().read_to_end(&mut buf).ok();
+            buf
+        });
+        assert!(matches!(
+            acquire_single_instance(path, b"magnet:?x", 1, Duration::ZERO),
+            SingleInstance::Forwarded
+        ));
+        assert_eq!(receiver.join().unwrap(), b"magnet:?x");
+    }
+
+    #[test]
+    fn single_instance_retries_until_busy_owner_releases_pipe() {
+        let path = Path::new("//./pipe/mystremio-test-single-released");
+        let owner = PipeServer::bind(path).unwrap();
+        let busy = PipeClient::connect(path).unwrap();
+        let release = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(150));
+            drop(busy);
+            drop(owner);
+        });
+        assert!(matches!(
+            acquire_single_instance(path, b"", 50, Duration::from_millis(20)),
+            SingleInstance::Primary(_)
+        ));
+        release.join().unwrap();
+    }
 
     #[test]
     fn duplex_communication() {

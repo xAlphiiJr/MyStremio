@@ -179,7 +179,6 @@ fn spawn_server_thread(
         path.pop();
         let lines = Arc::new(Mutex::new(String::new()));
         let runtime_path = path.clone().join(path::Path::new("stremio-runtime.exe"));
-        let server_path = path.clone().join(path::Path::new("server.js"));
         let webui_server_path = path.clone().join(path::Path::new("webui-server.js"));
         let webui_dir = path.clone().join(path::Path::new("webui"));
         let webui_index = webui_dir.join(path::Path::new("index.html"));
@@ -223,6 +222,22 @@ fn spawn_server_thread(
             }
             eprintln!("Stremio server dropped; starting a new one");
         }
+
+        // No crash notice on failure: it would restart and fail again in a loop. Next start retries.
+        let server_path = match super::server_js::ensure() {
+            Ok(path) => path,
+            Err(err) => {
+                let message = format!(
+                    "Cannot get the Stremio streaming server, so streaming is off for now. \
+                     It is downloaded from Stremio once; check your internet connection \
+                     and restart MyStremio.\n\n{err:#}"
+                );
+                eprintln!("{message}");
+                *logs.lock().unwrap() = message.clone();
+                nwg::error_message("Stremio server", &message);
+                return;
+            }
+        };
 
         // shortcut: 3 bind attempts, raise if the runtime still dies before listen.
         let mut attempt = 0;

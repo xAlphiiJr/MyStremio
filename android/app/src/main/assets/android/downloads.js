@@ -463,7 +463,7 @@
       var it = row.__item;
       if (!it) return;
       if (it.state === 'done') play(it);
-      else if (it.state === 'failed') { native.retry(it.uid); lastSig = ''; render(); }
+      else if (it.state === 'failed') { native.retry(it.uid); refreshAll(); }
     });
 
     // Started without a network: the catalogs stay empty, so open on what can be watched.
@@ -507,9 +507,10 @@
     updateOpenButton();
     window.addEventListener('online', updateOfflineBar);
     window.addEventListener('offline', updateOfflineBar);
-    // Progress on the home button, and the network state DownloadManager knows.
+    // Progress on the home button, and the network state DownloadManager knows. Asked only while a download
+    // runs: each ask blocks the page for a native call, and downloads only start from this page (refreshAll).
     setInterval(function () {
-      if (document.hidden) return;
+      if (document.hidden || !root.classList.contains('mdl-busy')) return;
       updateOpenButton();
     }, 3000);
     setInterval(function () { if (!document.hidden) updateOfflineBar(); }, 10000);

@@ -1049,8 +1049,6 @@ html.mystremio-phone:not(#mp):not(#mp).mp-search-route .mp-search-bar {
   padding: var(--mp-safe-top, 0px) 12px 0 4px;
   box-sizing: border-box;
   background: rgba(20, 20, 20, 0.95);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
 }
 .mp-search-field {
   flex: 1 1 auto;
@@ -1866,8 +1864,6 @@ html.mystremio-phone:not(#mp):not(#mp).mp-settings-open .mp-page-head {
   padding: var(--mp-safe-top, 0px) 12px 0 4px;
   box-sizing: border-box;
   background: rgba(20, 20, 20, 0.95);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
 }
 .mp-page-title {
   font-size: var(--mp-fs-h);

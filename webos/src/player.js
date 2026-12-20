@@ -467,8 +467,8 @@
     if (!(target > now)) return hideSkips();
     clearTimeout(seekTimer);
     seekTarget = null;
-    // Hide at once and ignore stale pre-seek time updates until playback leaves this segment (or the user seeks back).
-    skipped = { type: s.type, from: now, until: Date.now() + 8000 };
+    // Hide at once and ignore stale pre-seek time updates (Logic.skipGuard) until the user seeks or another segment comes.
+    skipped = { type: s.type, from: now };
     hideSkips();
     setProp('time', target);
     core('Seek', { time: Math.round(target), duration: Math.round(props.duration || 0), device: manifest.name });
@@ -476,10 +476,7 @@
   /** Called with every time update: shows "Skip …" while inside a segment, or skips by itself if set so. */
   function checkSkip() {
     var t = props.time || 0, raw = L.segmentAt(segments, t, props.duration || 0), button = $('pskip');
-    if (skipped) {
-      if (props.buffering) skipped.until = Math.max(skipped.until, Date.now() + 4000);
-      if (!raw || raw.type !== skipped.type || t < skipped.from - 1500 || Date.now() >= skipped.until) skipped = null;
-    }
+    skipped = L.skipGuard(skipped, raw, t);
     var now = skipped ? null : raw;
     if ((now && segment && now.type === segment.type && now.start === segment.start) || (!now && !segment)) {
       if (now) {

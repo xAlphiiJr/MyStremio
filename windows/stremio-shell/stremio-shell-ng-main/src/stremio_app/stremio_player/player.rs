@@ -154,6 +154,8 @@ fn create_shareable_mpv(window_handle: HWND) -> Arc<Mpv> {
         set_property!("wid", window_handle as i64);
         set_property!("title", "MyStremio");
         set_property!("audio-client-name", "MyStremio");
+        set_property!("media-controls", "yes");
+        set_property!("audio-fallback-to-null", "yes");
         set_property!("terminal", "yes");
         // Optional VO hardeners — must NOT use expect(); invalid/unsupported
         // options panic the whole shell before a window appears.
@@ -354,6 +356,9 @@ fn create_event_thread(
                 .observe_property(name, format, 0)
                 .expect("failed to observe default MPV property");
         }
+        event_context
+            .observe_property("audio-device-list", Format::String, 0)
+            .expect("failed to observe MPV audio devices");
 
         // -- Event handler loop --
 
@@ -374,6 +379,22 @@ fn create_event_thread(
                 // dummy event received (may be created on a wake up call or on timeout)
                 None => continue,
             };
+
+            // A returning device (headset, HDMI) must replace the null output chosen while it was gone.
+            if matches!(
+                &event,
+                Event::PropertyChange {
+                    name: "audio-device-list",
+                    ..
+                }
+            ) {
+                if matches!(mpv.get_property::<String>("current-ao").as_deref(), Ok("null")) {
+                    if let Err(error) = mpv.command("ao-reload", &[]) {
+                        eprintln!("failed to reload MPV audio output: '{error:#}'");
+                    }
+                }
+                continue;
+            }
 
             // even if you don't do anything with the events, it is still necessary to empty the event loop
             let player_response = match event {

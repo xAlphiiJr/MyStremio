@@ -189,6 +189,19 @@ MyStremio also adds **On/Off toggles** on the Addons page: Disabled addons stay 
 
 ## Patch Notes
 
+### 3.0.7
+- **App** — The startup screen no longer shows a white border
+- **App** — Media keys work while MyStremio is in the background
+- **App** — Sound comes back by itself when an audio device such as headphones is plugged back in
+- **App** — Opening a second MyStremio or a magnet link during startup no longer opens a second window
+- **App** — The minimum window size is right on monitors with different scaling
+- **App** — Updates are now signed: the app only installs updates that really come from MyStremio
+- **App** — The streaming server is updated to Stremio's latest version and is downloaded from Stremio on the first start
+- **App** — .torrent files stay linked to MyStremio after an update
+- **UI** — The info panel when pointing at a poster has a single clean frame again and opens faster
+- **UI** — The board reacts faster and uses less CPU while idle
+- **Security** — Trailers and other embedded pages can no longer reach your account or the app's own functions
+
 ### 3.0.6
 - **Player** — The loading screen shows the backdrop and logo of the title you start, no longer those of a title you pointed at before
 - **Player** — While buffering, the player says when your connection is slower than the video needs: "Buffering..." with counting dots and your speed next to the speed the video needs
@@ -269,7 +282,7 @@ MyStremio also adds **On/Off toggles** on the Addons page: Disabled addons stay 
 1. Download the latest installer from the **[Releases](https://github.com/xAlphiiJr/MyStremio/releases/latest)** page.
 2. Run `MyStremioSetup-v<version>_x64.exe` from the latest release.
 3. The installer sets up:
-   - App binaries (`mystremio-shell.exe`, streaming server, FFmpeg, libmpv)
+   - App binaries (`mystremio-shell.exe`, FFmpeg, libmpv); Stremio's streaming server is downloaded from Stremio on first start
    - Bundled plugins and themes
    - Prebuilt local Web UI
    - WebView2 runtime (if missing)

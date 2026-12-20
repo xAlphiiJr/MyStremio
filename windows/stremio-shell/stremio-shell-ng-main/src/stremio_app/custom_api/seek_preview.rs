@@ -573,14 +573,10 @@ fn job_waiting() -> bool {
     queue().job.lock().unwrap_or_else(|err| err.into_inner()).is_some()
 }
 
-fn displace<T>(slot: &mut Option<T>, next: T) -> Option<T> {
-    slot.replace(next)
-}
-
 #[cfg(test)]
 mod tests {
     use super::{
-        already_opening, base64, bucket_index, displace, keep_queued, preview_allowed, reuse_player,
+        already_opening, base64, bucket_index, keep_queued, preview_allowed, reuse_player,
         seek_wait, yields_to,
     };
 
@@ -621,14 +617,6 @@ mod tests {
         assert!(preview_allowed(r"D:\Movies\film.mkv"));
         assert!(!preview_allowed(""));
         assert!(!preview_allowed("http://127.0.0.1:11470/\0"));
-    }
-
-    #[test]
-    fn pending_keeps_only_the_latest() {
-        let mut pending = None;
-        assert_eq!(displace(&mut pending, 1), None);
-        assert_eq!(displace(&mut pending, 2), Some(1));
-        assert_eq!(pending.take(), Some(2));
     }
 
     #[test]

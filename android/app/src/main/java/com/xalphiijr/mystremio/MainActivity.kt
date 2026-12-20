@@ -45,6 +45,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
@@ -81,6 +83,19 @@ class MainActivity : ComponentActivity() {
             "api.mdblist.com", "api.themoviedb.org", "v3-cinemeta.strem.io",
         )
         val TV_FETCH_HEADERS = setOf("accept", "content-type", "authorization", "x-api-key")
+        // Runs in frames of ORIGIN only (addDocumentStartJavaScript) and swaps the native objects for wrappers that
+        // pass the bridge key first; callers keep calling MyStremioNative.translate(text) etc. unchanged.
+        const val BRIDGE_GATE = """(function (key) {
+  function gate(name, methods) {
+    var raw = window[name];
+    if (!raw) return;
+    var safe = {};
+    methods.forEach(function (m) { safe[m] = function () { return raw[m].apply(raw, [key].concat([].slice.call(arguments))); }; });
+    Object.defineProperty(window, name, { value: safe, configurable: true, writable: true });
+  }
+  gate('MyStremioNative', ['postMessage', 'playerLevel', 'setLanguage', 'translate']);
+  gate('MyStremioDownloads', ['list', 'start', 'retry', 'remove', 'setWifiOnly']);
+})('KEY');"""
         // One Activity per process, see onCreate.
         var hadActivity = false
     }
@@ -89,6 +104,10 @@ class MainActivity : ComponentActivity() {
     private lateinit var surface: SurfaceView
     private lateinit var player: Player
     private lateinit var session: PlaybackSession
+    // Android hands the JavascriptInterface objects to every frame, third-party iframes (trailers) included.
+    // Each call must carry this per-launch key, which only frames of ORIGIN get (BRIDGE_GATE).
+    private val bridgeKey = java.util.UUID.randomUUID().toString()
+    private val checkKey: (String) -> Unit = { require(it == bridgeKey) { "bridge call from a foreign frame" } }
     private val customApi = Executors.newCachedThreadPool()
     private var fullscreen = false
     private var destroyed = false
@@ -229,7 +248,13 @@ class MainActivity : ComponentActivity() {
             }
             addJavascriptInterface(Bridge(), "MyStremioNative")
             // Downloads for watching offline (Downloads.kt, downloads.js): phone and tablet only.
-            if (!isTv) addJavascriptInterface(Downloads.Bridge(applicationContext), "MyStremioDownloads")
+            if (!isTv) addJavascriptInterface(Downloads.Bridge(applicationContext, checkKey), "MyStremioDownloads")
+            // Without document-start scripts (WebView from before 2021) no frame learns the key: the bridges stay shut.
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                WebViewCompat.addDocumentStartJavaScript(this, BRIDGE_GATE.replace("KEY", bridgeKey), setOf(ORIGIN))
+            } else {
+                Log.e("MyStremio", "WebView too old for document-start scripts, native bridges disabled")
+            }
             webViewClient = Client()
         }
         val root = FrameLayout(this).apply {
@@ -404,7 +429,8 @@ class MainActivity : ComponentActivity() {
 
     private inner class Bridge {
         @JavascriptInterface
-        fun postMessage(raw: String) {
+        fun postMessage(key: String, raw: String) {
+            checkKey(key)
             val msg = runCatching { JSONObject(raw) }.getOrNull() ?: return
             if (msg.optBoolean("stremioCustom")) customRequest(msg, raw) else rpc(msg)
         }
@@ -415,7 +441,8 @@ class MainActivity : ComponentActivity() {
          * Returns the level afterwards.
          */
         @JavascriptInterface
-        fun playerLevel(kind: String, value: Double): Double {
+        fun playerLevel(key: String, kind: String, value: Double): Double {
+            checkKey(key)
             if (kind == "volume") {
                 val audio = getSystemService(AudioManager::class.java)
                 val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
@@ -438,11 +465,11 @@ class MainActivity : ComponentActivity() {
 
         /** The Stremio interface language, for the Android-only texts (I18n). */
         @JavascriptInterface
-        fun setLanguage(code: String) = I18n.setLanguage(code)
+        fun setLanguage(key: String, code: String) { checkKey(key); I18n.setLanguage(code) }
 
         /** An Android-only text of the page (assets/android) in that language. */
         @JavascriptInterface
-        fun translate(text: String): String = I18n.msT(text)
+        fun translate(key: String, text: String): String { checkKey(key); return I18n.msT(text) }
     }
 
     private fun rpc(msg: JSONObject) {

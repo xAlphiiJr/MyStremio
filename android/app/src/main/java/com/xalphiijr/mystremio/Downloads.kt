@@ -311,24 +311,25 @@ object Downloads {
         return WebResourceResponse("image/jpeg", null, file.inputStream())
     }
 
-    /** What the page calls: window.MyStremioDownloads. */
-    class Bridge(private val context: Context) {
+    /** What the page calls: window.MyStremioDownloads. [check] rejects callers without the bridge key (MainActivity.BRIDGE_GATE). */
+    class Bridge(private val context: Context, private val check: (String) -> Unit) {
         @JavascriptInterface
-        fun list(): String = Downloads.list(context)
+        fun list(key: String): String { check(key); return Downloads.list(context) }
 
         @JavascriptInterface
-        fun start(request: String) {
+        fun start(key: String, request: String) {
+            check(key)
             toast(Downloads.start(context, runCatching { JSONObject(request) }.getOrNull() ?: return))
         }
 
         @JavascriptInterface
-        fun retry(uid: String) = toast(Downloads.retry(context, uid))
+        fun retry(key: String, uid: String) { check(key); toast(Downloads.retry(context, uid)) }
 
         @JavascriptInterface
-        fun remove(uid: String) = Downloads.remove(context, uid)
+        fun remove(key: String, uid: String) { check(key); Downloads.remove(context, uid) }
 
         @JavascriptInterface
-        fun setWifiOnly(on: Boolean) = Downloads.setWifiOnly(context, on)
+        fun setWifiOnly(key: String, on: Boolean) { check(key); Downloads.setWifiOnly(context, on) }
 
         private fun toast(text: String) {
             Handler(Looper.getMainLooper()).post { Toast.makeText(context, I18n.msT(text), Toast.LENGTH_LONG).show() }

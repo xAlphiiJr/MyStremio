@@ -42,7 +42,8 @@ static QUIT_AFTER_SLEEP: AtomicBool = AtomicBool::new(false);
 fn start_installer(file_path: &Path) -> bool {
     println!("Running the setup at {file_path:?}");
     let command = Command::new(file_path)
-        .arg("/TASKS=runapp")
+        // MERGE keeps the previous tasks (.torrent association, desktop icon); the Defender help stays off.
+        .arg("/MERGETASKS=runapp,!defenderexclude")
         .creation_flags(CREATE_BREAKAWAY_FROM_JOB)
         .spawn();
     match command {
@@ -62,7 +63,7 @@ use super::stremio_server::StremioServer;
 #[derive(Default, NwgUi)]
 pub struct MainWindow {
     pub command: String,
-    pub commands_path: Option<String>,
+    pub commands_server: RefCell<Option<PipeServer>>,
     pub webui_url: String,
     pub no_splash: bool,
     pub dev_tools: bool,
@@ -293,13 +294,6 @@ impl MainWindow {
 
         let command_clone = self.command.clone();
 
-        // Single application IPC
-        let socket_path = Path::new(
-            self.commands_path
-                .as_ref()
-                .expect("Cannot initialie the single application IPC"),
-        );
-
         let force_update = self.force_update;
         let release_candidate = self.release_candidate;
         let autoupdater_setup_file = self.autoupdater_setup_file.clone();
@@ -337,7 +331,8 @@ impl MainWindow {
             });
         }
 
-        if let Ok(mut listener) = PipeServer::bind(socket_path) {
+        // Single application IPC
+        if let Some(mut listener) = self.commands_server.borrow_mut().take() {
             let focus_sender = self.focus_notice.sender();
             thread::spawn(move || loop {
                 if let Ok(mut stream) = listener.accept() {
@@ -405,8 +400,12 @@ impl MainWindow {
                 break;
             };
 
-            if custom_api::is_custom_request(&raw) {
-                if let Ok(value) = serde_json::from_str::<serde_json::Value>(&raw) {
+            // Parse once; only custom-API messages carry `stremioCustom: true`.
+            let custom = serde_json::from_str::<serde_json::Value>(&raw)
+                .ok()
+                .filter(|value| value.get("stremioCustom").and_then(|v| v.as_bool()) == Some(true));
+            if let Some(value) = custom {
+                {
                     if value.get("method").and_then(|method| method.as_str())
                         == Some("toggle-player-pip")
                     {
@@ -731,7 +730,15 @@ impl MainWindow {
     }
     fn on_min_max(&self, data: &nwg::EventData) {
         let data = data.on_min_max();
-        data.set_min_size(WINDOW_MIN_WIDTH, WINDOW_MIN_HEIGHT);
+        // nwg scales by the system DPI, but per-monitor v2 needs the window's monitor DPI.
+        let system_dpi = unsafe { nwg::dpi() };
+        let dpi = self.window.handle.hwnd().map_or(system_dpi, |hwnd| unsafe {
+            winapi::um::winuser::GetDpiForWindow(hwnd) as i32
+        });
+        data.set_min_size(
+            WINDOW_MIN_WIDTH * dpi / system_dpi,
+            WINDOW_MIN_HEIGHT * dpi / system_dpi,
+        );
     }
     fn on_paint(&self) {
         // Splash only. Never put_bounds from paint — each put can white-flash WebView2

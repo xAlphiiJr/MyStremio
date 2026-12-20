@@ -176,7 +176,7 @@ body { --cw: 204px; }
 body.posters-s { --cw: 160px; }
 body.posters-l { --cw: 240px; }
 /* The picture's height follows its width: 1.464 for a poster, .5625 (16:9) for a wide one, 1 for a square. */
-.card { --w: var(--cw); --ar: 1.464; flex: none; width: var(--w); margin-right: 16px; padding: 4px; position: relative; transition: transform .1s ease-out; }
+.card { --w: var(--cw); --ar: 1.464; flex: none; width: var(--w); margin-right: 16px; padding: 4px; position: relative; }
 .card.landscape { --w: calc(var(--cw) * 1.75); --ar: .5625; }
 .card.square { --ar: 1; }
 .card .img { position: relative; height: calc((var(--w) - 16px) * var(--ar)); border-radius: var(--r-row); background: var(--pill); box-shadow: var(--edge); overflow: hidden; }
@@ -187,7 +187,8 @@ body.posters-l { --cw: 240px; }
 .card.cover i { z-index: 1; }
 .card img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .card span { display: block; margin-top: 8px; font-size: 24px; line-height: 32px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); }
-/* Focus: the white ring is on the picture, not around picture and title, and the card grows a little. */
+/* Focus: the white ring is on the picture, not around picture and title, and the card grows a little, at once:
+   a scale transition made every focus step re-layer and repaint the board (twice the main-thread work on the board). */
 .card:focus { border-color: transparent; transform: scale(1.06); z-index: 1; }
 .card:focus .img { box-shadow: 0 0 0 4px #fff; }
 .card:focus span { color: #fff; }

@@ -632,10 +632,11 @@
   });
   // A finger resting on the bar is a long press to Android, which buzzes the phone. The slider handles the
   // touch itself, so the browser gets no gestures from it. Not while the controls are hidden: that touch's
-  // click brings them up.
-  document.addEventListener('touchstart', function (e) {
+  // click brings them up. Only while the player is open (sync): a blocking touchstart on the document makes
+  // every scroll wait for the page's main thread, and on the slider alone Android sends it uncancelable.
+  function guardSlider(e) {
     if (!controlsWereHidden && e.target instanceof Element && e.target.closest(SLIDER)) e.preventDefault();
-  }, { capture: true, passive: false });
+  }
   ['touchend', 'touchcancel'].forEach(function (type) {
     document.addEventListener(type, function () {
       if (hoverSlider) hoverSlider.dispatchEvent(new MouseEvent('mouseleave'));
@@ -686,6 +687,8 @@
     texts();
     var r = route();
     root.setAttribute('data-mp-route', r || 'board');
+    // Adding an already added listener (or removing an absent one) does nothing.
+    document[r === 'player' ? 'addEventListener' : 'removeEventListener']('touchstart', guardSlider, { capture: true, passive: false });
     root.classList.toggle('mp-episode', episodeRoute());
     resetEpisodeScroll();
     var isSearch = r === 'search';

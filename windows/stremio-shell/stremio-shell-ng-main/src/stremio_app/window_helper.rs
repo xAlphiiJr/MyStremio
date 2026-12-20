@@ -10,7 +10,7 @@ use winapi::um::shobjidl_core::{CLSID_TaskbarList, ITaskbarList2};
 use winapi::um::wingdi::{CreateSolidBrush, DeleteObject};
 use winapi::Interface;
 use winapi::um::winuser::{
-    FillRect, GetClientRect, GetDCEx, GetForegroundWindow, GetMonitorInfoA, ReleaseDC, DCX_CACHE, GetSystemMetrics, GetWindowLongA, GetWindowPlacement,
+    FillRect, GetClientRect, GetDCEx, GetForegroundWindow, GetMonitorInfoA, ReleaseDC, DCX_CACHE, GetSystemMetrics, GetWindowLongA,
     GetWindowRect, InvalidateRect, IsIconic, IsZoomed, MonitorFromWindow, RedrawWindow,
     SendMessageW, SetClassLongPtrW, SetForegroundWindow, SetWindowLongA, SetWindowPlacement,
     SetWindowPos, ShowWindow, UpdateWindow, GCLP_HBRBACKGROUND, GWL_EXSTYLE, GWL_STYLE,
@@ -94,9 +94,6 @@ pub struct WindowStyle {
     /// Last known framed (overlapped) styles for restore.
     pub style: i32,
     pub ex_style: i32,
-    /// Placement captured when entering fullscreen (Raymond Chen pattern).
-    fs_placement: WINDOWPLACEMENT,
-    has_fs_placement: bool,
 }
 
 impl Default for WindowStyle {
@@ -110,8 +107,6 @@ impl Default for WindowStyle {
             size: (0, 0),
             style: 0,
             ex_style: 0,
-            fs_placement: unsafe { mem::zeroed() },
-            has_fs_placement: false,
         }
     }
 }
@@ -423,24 +418,6 @@ impl WindowStyle {
             right: left + w,
             bottom: top + h,
         }
-    }
-
-    /**
-     * Whether the window outer rect already covers the full monitor (fullscreen geometry).
-     */
-    fn hwnd_covers_monitor(hwnd: HWND) -> bool {
-        let Some(monitor) = Self::monitor_full_area(hwnd) else {
-            return false;
-        };
-        let mut outer = unsafe { mem::zeroed() };
-        if unsafe { GetWindowRect(hwnd, &mut outer) } == 0 {
-            return false;
-        }
-        let tol = MONITOR_COVER_TOLERANCE_PX;
-        (outer.left - monitor.left).abs() <= tol
-            && (outer.top - monitor.top).abs() <= tol
-            && (outer.right - monitor.right).abs() <= tol
-            && (outer.bottom - monitor.bottom).abs() <= tol
     }
 
     /**

@@ -49,35 +49,21 @@
       flex-direction: column;
       width: ${CONFIG.PANEL_WIDTH}px;
       max-height: min(78vh, 640px);
-      /* Visible: backdrop-filter plus overflow clips the scaled play circle. */
+      /* Visible: the scaled play circle reaches past the header. */
       overflow: visible;
       z-index: 100;
-      border-radius: 14px;
-      background: transparent;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow:
-        0 16px 48px rgba(0, 0, 0, 0.55),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
+      /* One floating-panel surface (design-rules). The glass used to sit on a ::before inside
+         the border, so the 1px border showed the unblurred posters as a stray frame. */
+      border-radius: var(--ms-panel-radius, 20px);
+      background: var(--ms-glass, rgba(42, 42, 46, 0.88));
+      border: 1px solid var(--ms-glass-border, rgba(255, 255, 255, 0.14));
+      box-shadow: var(--ms-glass-shadow, 0 8px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18));
       color: #fff;
       font-family: inherit;
       pointer-events: none;
       opacity: 0;
       transform: translateY(8px);
       transition: opacity 0.2s ease, transform 0.2s ease;
-    }
-
-    .meta-hover-panel::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      border-radius: inherit;
-      pointer-events: none;
-      background: rgba(18, 18, 22, 0.94);
-      backdrop-filter: blur(18px) saturate(160%);
-      -webkit-backdrop-filter: blur(18px) saturate(160%);
     }
 
     .meta-hover-panel.visible {
@@ -99,7 +85,8 @@
     .meta-hover-panel-body {
       overflow: auto;
       min-height: 0;
-      border-radius: 0 0 14px 14px;
+      /* Nested corner: panel radius minus its 1px border. */
+      border-radius: 0 0 calc(var(--ms-panel-radius, 20px) - 1px) calc(var(--ms-panel-radius, 20px) - 1px);
     }
 
     .meta-hover-panel-header-main {
@@ -770,8 +757,9 @@
     }
 
     if (resolvedId) {
-      root.dataset.metaHoverId = resolvedId;
-      root.dataset.metaHoverType = resolvedType;
+      // Same-value writes still queue attribute mutations and style invalidation.
+      if (root.dataset.metaHoverId !== resolvedId) root.dataset.metaHoverId = resolvedId;
+      if (root.dataset.metaHoverType !== resolvedType) root.dataset.metaHoverType = resolvedType;
     } else {
       clearResolvedMedia(root);
     }
@@ -2016,7 +2004,7 @@
     if (!(live instanceof Element) || isCwRowHidden(live)) return false;
     const rect = cwHitRect(live);
     if (rect && pointInRect(x, y, rect, pad)) return true;
-    const el = document.elementFromPoint(x, y);
+    const el = hitAt(x, y);
     if (el && (live === el || live.contains(el))) return true;
     if (el?.closest('[class*="meta-item-container"]') === live) return true;
     return false;
@@ -2040,11 +2028,16 @@
    * @returns {Element|null}
    */
   function cardFromPoint(x, y) {
-    const el = document.elementFromPoint(x, y);
+    const el = hitAt(x, y);
     // The update banner floats over the posters: pointing or tapping on it is not hovering a title.
     if (el instanceof Element && el.closest('.meta-hover-panel, [class*="update-banner"]')) return null;
     const fromEl = el?.closest('[class*="meta-item-container"]');
     if (fromEl && isContinueWatchingCard(fromEl) && !isCwRowHidden(fromEl)) return fromEl;
+    // Common case: the hit card's own cover holds the point. Skips measuring every card.
+    if (fromEl && !isContinueWatchingCard(fromEl)) {
+      const rect = getPosterHitRect(fromEl);
+      if (rect && pointInRect(x, y, rect, 0)) return fromEl;
+    }
 
     const cwCards = document.querySelectorAll(
       '[class*="continue-watching-row"] [class*="meta-item-container"]',
@@ -2069,6 +2062,19 @@
       }
     }
     return best;
+  }
+
+  /**
+   * Element under the point. Reuses the last mouse event's target (the browser already hit-tested
+   * it) instead of a fresh elementFromPoint, which forced a layout several times per frame.
+   * @param {number} x
+   * @param {number} y
+   * @returns {Element|null}
+   */
+  function hitAt(x, y) {
+    const t = lastPointer.target;
+    if (t instanceof Element && t.isConnected && x === lastPointer.x && y === lastPointer.y) return t;
+    return document.elementFromPoint(x, y);
   }
 
   function mediaKeyFromAnchor(anchor) {
@@ -2179,7 +2185,7 @@
     if (activePanel?.isConnected && pointInRect(x, y, activePanel.getBoundingClientRect(), 12)) {
       return true;
     }
-    const hit = document.elementFromPoint(x, y);
+    const hit = hitAt(x, y);
     if (hit instanceof Element && hit.closest('.meta-hover-panel')) return true;
     return pointerInPosterPanelGap(x, y);
   }
@@ -2498,13 +2504,13 @@
       if (card && isCwRowHidden(card)) clearHoverState();
       return;
     }
-    lastPointer = { x: event.clientX, y: event.clientY };
+    lastPointer = { x: event.clientX, y: event.clientY, target: event.target };
     if (activePanel && isPointerOverHoverTarget(event.clientX, event.clientY)) return;
     scheduleHover(card);
   }
 
   function handlePointerMove(event) {
-    lastPointer = { x: event.clientX, y: event.clientY };
+    lastPointer = { x: event.clientX, y: event.clientY, target: event.target };
     if (!isHoverRouteAllowed()) {
       if (activePanel || trackedAnchor || hoverTimer) clearHoverState();
       return;
@@ -2644,6 +2650,7 @@
     if (runtimeBound) {
       document.removeEventListener('mousemove', handlePointerMove);
       document.removeEventListener('mouseover', handleCwMouseOver, true);
+      document.removeEventListener('click', handleCwToggleClick, true);
       document.removeEventListener('pointerdown', handlePointerDown, true);
       document.removeEventListener('mouseleave', clearHoverState);
       window.removeEventListener('scroll', handleScroll, true);
@@ -2726,6 +2733,11 @@
     ensureRuntime();
   }
 
+  // Named so hardUnload can remove it; an inline listener piled up on every re-enable.
+  function handleCwToggleClick(event) {
+    if (event.target?.closest?.('.mystremio-cw-toggle')) clearHoverState();
+  }
+
   function onMetaHoverVisibility() {
     if (document.hidden) clearHoverState();
   }
@@ -2740,9 +2752,7 @@
       runtimeBound = true;
       document.addEventListener('mousemove', handlePointerMove, { passive: true });
       document.addEventListener('mouseover', handleCwMouseOver, true);
-      document.addEventListener('click', (event) => {
-        if (event.target?.closest?.('.mystremio-cw-toggle')) clearHoverState();
-      }, true);
+      document.addEventListener('click', handleCwToggleClick, true);
       document.addEventListener('pointerdown', handlePointerDown, true);
       document.addEventListener('mouseleave', clearHoverState);
       window.addEventListener('scroll', handleScroll, true);

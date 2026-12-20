@@ -17,6 +17,15 @@ const AUTOSKIP_FILE: &str = "mystremio-autoskip.json";
 const PLAYER_VOLUME_FILE: &str = "mystremio-player-volume.json";
 
 static PREFERENCES_LOCK: Mutex<()> = Mutex::new(());
+/// Last read or saved preferences, keyed by file path. Only touched while holding
+/// `PREFERENCES_LOCK`; a ratings request asked for API keys ~11 times, each a file read + parse.
+static PREFERENCES_CACHE: Mutex<Option<(PathBuf, Value)>> = Mutex::new(None);
+
+fn preferences_cache() -> MutexGuard<'static, Option<(PathBuf, Value)>> {
+    PREFERENCES_CACHE
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
 
 pub type RegisteredSchemas = HashMap<String, Value>;
 
@@ -88,7 +97,15 @@ pub fn read_asset_metadata(relative_path: &str) -> Value {
 
 pub fn read_user_preferences() -> Value {
     let _guard = lock_preferences();
-    read_user_preferences_unlocked()
+    let path = preferences_path();
+    if let Some((cached_path, value)) = preferences_cache().as_ref() {
+        if *cached_path == path {
+            return value.clone();
+        }
+    }
+    let value = read_user_preferences_unlocked();
+    *preferences_cache() = Some((path, value.clone()));
+    value
 }
 
 /// Public IPC view: never returns the stored Stremio session blob.
@@ -179,36 +196,34 @@ pub fn save_user_preferences(preferences: &Value) {
     // uiScaleAdaptedMonitors. Preserve those from disk whenever the key is absent.
     let mut merged = preferences.clone();
     if let Some(obj) = merged.as_object_mut() {
-        if obj.get("apiKeys").is_none() {
-            if let Some(existing_keys) = read_prefs_field_unlocked("apiKeys") {
-                obj.insert("apiKeys".to_string(), existing_keys);
-            }
-        }
-        if obj.get("uiScaleByMonitor").is_none() {
-            if let Some(existing) = read_prefs_field_unlocked("uiScaleByMonitor") {
-                obj.insert("uiScaleByMonitor".to_string(), existing);
-            }
-        }
-        if obj.get("uiScaleAdaptedMonitors").is_none() {
-            if let Some(existing) = read_prefs_field_unlocked("uiScaleAdaptedMonitors") {
-                obj.insert("uiScaleAdaptedMonitors".to_string(), existing);
+        const KEPT: [&str; 3] = ["apiKeys", "uiScaleByMonitor", "uiScaleAdaptedMonitors"];
+        if KEPT.iter().any(|field| obj.get(*field).is_none()) {
+            // One disk read for all kept fields (was one read and parse per field).
+            let existing = read_text_or_bak(&preferences_path())
+                .ok()
+                .flatten()
+                .and_then(|content| serde_json::from_str::<Value>(&content).ok());
+            if let Some(existing) = existing {
+                for field in KEPT {
+                    if obj.get(field).is_none() {
+                        if let Some(value) = existing.get(field) {
+                            obj.insert(field.to_string(), value.clone());
+                        }
+                    }
+                }
             }
         }
     }
     let normalized = normalize_preferences(merged);
+    // Drop the cache first: if the write fails, the next read goes back to disk.
+    *preferences_cache() = None;
     if let Ok(content) = serde_json::to_string_pretty(&normalized) {
-        if let Err(error) = write_text_atomic(&preferences_path(), &content) {
-            eprintln!("[MyStremio] cannot save preferences: {error}");
+        let path = preferences_path();
+        match write_text_atomic(&path, &content) {
+            Ok(()) => *preferences_cache() = Some((path, normalized)),
+            Err(error) => eprintln!("[MyStremio] cannot save preferences: {error}"),
         }
     }
-}
-
-fn read_prefs_field_unlocked(field: &str) -> Option<Value> {
-    read_text_or_bak(&preferences_path())
-        .ok()
-        .flatten()
-        .and_then(|content| serde_json::from_str::<Value>(&content).ok())
-        .and_then(|value| value.get(field).cloned())
 }
 
 pub fn read_autoskip_settings() -> Value {
@@ -885,6 +900,8 @@ fn collect_early_storage_pairs(prefs: &Value) -> Map<String, Value> {
 }
 
 /// Injected before bundled main.js so login and all settings survive restarts and updates.
+/// DocumentCreated scripts also run in child frames (e.g. the YouTube trailer iframe), so the
+/// script returns there: the auth key must never land in a third-party origin's storage.
 pub fn build_early_storage_restore_script() -> String {
     let prefs = read_user_preferences();
     let auth_profile = prefs
@@ -898,7 +915,7 @@ pub fn build_early_storage_restore_script() -> String {
 
     format!(
         r#"(function(){{try{{
-if(window.__stremioEarlyStorageRestore)return;
+if(window.self!==window.top||window.__stremioEarlyStorageRestore)return;
 window.__stremioEarlyStorageRestore=true;
 function hasAuthProfile(){{try{{var raw=localStorage.getItem('profile');if(!raw)return false;var p=JSON.parse(raw);return Boolean(p&&p.auth&&p.auth.key);}}catch(_){{return false;}}}}
 var authProfile={auth_json};

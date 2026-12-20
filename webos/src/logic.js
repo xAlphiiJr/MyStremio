@@ -395,6 +395,15 @@
     return segment.end == null || (creditsToEnd && segment.type === 'credits' && d > 0) ? Math.max(0, d - 1000) : segment.end;
   }
 
+  /**
+   * After a skip ({ type, from }), the guard that keeps that segment's button away, or null once it ends. Players
+   * report the target first and then stale pre-seek times inside the segment, for as long as the seek takes, so the
+   * guard holds outside the segment too; it ends in another segment or well before the skip (a user seek clears it).
+   */
+  function skipGuard(skipped, raw, t) {
+    return skipped && (!raw || raw.type === skipped.type) && t >= skipped.from - 1500 ? skipped : null;
+  }
+
   // ---- Settings > Content: order and visibility of catalogs and stream addons, same storage as the desktop ----
 
   var CONTENT_TABS = ['board', 'discover', 'search', 'streams'];
@@ -569,7 +578,7 @@
   }
 
   var api = { RESOLUTIONS: RESOLUTIONS, QUALITIES: QUALITIES, resolution: resolution, resolutionLabel: resolutionLabel, streamKind: streamKind, pickStream: pickStream,
-    isPerfect: isPerfect, explain: explain, skipSegments: skipSegments, chapterSegments: chapterSegments, segmentAt: segmentAt, skipTarget: skipTarget, animeIds: animeIds, pickMal: pickMal, submitBodies: submitBodies,
+    isPerfect: isPerfect, explain: explain, skipSegments: skipSegments, chapterSegments: chapterSegments, segmentAt: segmentAt, skipTarget: skipTarget, skipGuard: skipGuard, animeIds: animeIds, pickMal: pickMal, submitBodies: submitBodies,
     ratingBadges: ratingBadges, imdbScore: imdbScore, cardArt: cardArt, screenArt: screenArt,imdbAddonScore: imdbAddonScore, mediaIds: mediaIds, formatTime: formatTime, lang: lang, langName: langName, LANG_NAMES: LANG_NAMES, NATIVE_NAMES: NATIVE_NAMES, parseRoute: parseRoute,
     contentPrefs: contentPrefs, catalogKey: catalogKey, arrange: arrange, moveContent: moveContent, toggleContent: toggleContent, showsOn: showsOn,
     firstDiscoverRequest: firstDiscoverRequest, migrateBoardRows: migrateBoardRows, groupOpen: groupOpen, pickAudioTrack: pickAudioTrack,

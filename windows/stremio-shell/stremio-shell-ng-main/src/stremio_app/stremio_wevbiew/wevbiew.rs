@@ -42,17 +42,24 @@ const GUID_CONSOLE_DISPLAY_STATE: GUID = GUID {
     Data4: [0x8f, 0x24, 0xc2, 0x8d, 0x93, 0x6f, 0xda, 0x47],
 };
 
-fn is_local_webview_origin(uri: &str) -> bool {
+/// Only the web UI's own origin (scheme, host and port) may navigate the top frame or
+/// post to the shell. Any loopback port was trusted before, including the streaming
+/// server on 11470, which can serve HTML from a torrent.
+fn is_webui_origin(uri: &str, webui_origin: Option<&url::Origin>) -> bool {
     if uri.is_empty() || uri.starts_with("about:blank") {
         return true;
     }
     let Ok(url) = Url::parse(uri) else {
         return false;
     };
-    matches!(
-        url.host_str(),
-        Some("127.0.0.1") | Some("localhost") | Some("::1")
-    )
+    webui_origin.is_some_and(|origin| url.origin() == *origin)
+}
+
+/// `google.com` must match `google.com` and `www.google.com`, never `evilgoogle.com`.
+fn host_is_whitelisted(host: &str) -> bool {
+    WHITELISTED_HOSTS
+        .iter()
+        .any(|allowed| host == *allowed || host.ends_with(&format!(".{allowed}")))
 }
 
 fn display_power_turned_on(lparam: isize) -> bool {
@@ -272,7 +279,7 @@ impl PartialUi for WebView {
                     webview
                         .add_script_to_execute_on_document_created(
                             &format!(
-                                "(function(){{try{{var s=document.createElement('style');s.id='stremio-custom-active-theme';s.textContent={early_theme};(document.head||document.documentElement).appendChild(s);}}catch(e){{}}}})();"
+                                "(function(){{try{{if(window.self!==window.top)return;var s=document.createElement('style');s.id='stremio-custom-active-theme';s.textContent={early_theme};(document.head||document.documentElement).appendChild(s);}}catch(e){{}}}})();"
                             ),
                             |_| Ok(()),
                         )
@@ -285,10 +292,15 @@ impl PartialUi for WebView {
                         )
                         .ok();
 
+                    let webui_origin = endpoint
+                        .get()
+                        .and_then(|endpoint| Url::parse(endpoint).ok())
+                        .map(|url| url.origin());
+                    let message_origin = webui_origin.clone();
                     webview
                         .add_navigation_starting(move |_webview, event| {
                             let uri = event.get_uri().unwrap_or_default();
-                            if !is_local_webview_origin(&uri) {
+                            if !is_webui_origin(&uri, webui_origin.as_ref()) {
                                 eprintln!("[MyStremio] blocked navigation to {uri}");
                                 event.put_cancel(true).ok();
                             }
@@ -312,11 +324,7 @@ impl PartialUi for WebView {
                             return Ok(());
                         }
                         if let Ok(url) = Url::parse(&uri) {
-                            let is_whitelisted = url.host().is_some_and(|host| {
-                                WHITELISTED_HOSTS
-                                    .iter()
-                                    .any(|whitelisted_host| host.to_string().ends_with(whitelisted_host))
-                            });
+                            let is_whitelisted = url.host_str().is_some_and(host_is_whitelisted);
                             let final_url = if is_whitelisted {
                                 url.to_string()
                             } else {
@@ -338,7 +346,7 @@ impl PartialUi for WebView {
                     }
                         webview.add_web_message_received(move |_w, msg| {
                             let source = msg.get_source().unwrap_or_default();
-                            if !is_local_webview_origin(&source) {
+                            if !is_webui_origin(&source, message_origin.as_ref()) {
                                 eprintln!("[MyStremio] ignored web message from {source}");
                                 return Ok(());
                             }
@@ -624,5 +632,28 @@ impl PartialUi for WebView {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{host_is_whitelisted, is_webui_origin};
+    use url::Url;
+
+    #[test]
+    fn whitelist_matches_whole_domain_labels() {
+        assert!(host_is_whitelisted("strem.io"));
+        assert!(host_is_whitelisted("www.strem.io"));
+        assert!(!host_is_whitelisted("evilstrem.io"));
+    }
+
+    #[test]
+    fn only_the_webui_origin_is_trusted() {
+        let origin = Url::parse("http://127.0.0.1:11475/index.html#/").unwrap().origin();
+        assert!(is_webui_origin("http://127.0.0.1:11475/index.html#/board", Some(&origin)));
+        assert!(is_webui_origin("about:blank", Some(&origin)));
+        assert!(!is_webui_origin("http://127.0.0.1:11470/hash/0/index.html", Some(&origin)));
+        assert!(!is_webui_origin("https://example.com/", Some(&origin)));
+        assert!(!is_webui_origin("http://127.0.0.1:11475/", None));
     }
 }

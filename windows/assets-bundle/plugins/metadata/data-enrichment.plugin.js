@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @name Data Enrichment
  * @description Enriches movie and TV show details with TMDB data including genres, cast, directors, similar titles, and collections.
  * @version 2.2.0
@@ -3970,10 +3970,10 @@
                         ${titles.map(item => `
                             <div class="enhanced-similar-item enhanced-poster-item" data-id="${item.id}" data-media-type="${item.media_type || mediaType}">
                                 ${item.poster_path 
-                                    ? `<img class="enhanced-similar-poster" src="https://image.tmdb.org/t/p/w342${item.poster_path}" alt="${item.title || item.name}" loading="lazy">`
-                                    : `<div class="enhanced-similar-placeholder">${item.title || item.name}</div>`
+                                    ? `<img class="enhanced-similar-poster" src="https://image.tmdb.org/t/p/w342${item.poster_path}" alt="${escapeHtml(item.title || item.name)}" loading="lazy">`
+                                    : `<div class="enhanced-similar-placeholder">${escapeHtml(item.title || item.name)}</div>`
                                 }
-                                <div class="enhanced-poster-title">${item.title || item.name}</div>
+                                <div class="enhanced-poster-title">${escapeHtml(item.title || item.name)}</div>
                             </div>
                         `).join('')}
                     </div>
@@ -3999,17 +3999,17 @@
             const section = document.createElement('div');
             section.className = 'enhanced-collection-section enhanced-carousel';
             section.innerHTML = `
-                <div class="enhanced-section-header">${collectionData.name}</div>
+                <div class="enhanced-section-header">${escapeHtml(collectionData.name)}</div>
                 <div class="enhanced-carousel-wrapper">
                     <button type="button" class="enhanced-scroll-btn enhanced-scroll-left" aria-label="${msT('Scroll left')}"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 6 9 12 15 18"></polyline></svg></button>
                     <div class="enhanced-collection-container enhanced-scroll-container">
                         ${parts.map(item => `
                             <div class="enhanced-collection-item enhanced-poster-item" data-id="${item.id}" data-media-type="movie">
                                 ${item.poster_path 
-                                    ? `<img class="enhanced-collection-poster" src="https://image.tmdb.org/t/p/w342${item.poster_path}" alt="${item.title}" loading="lazy">`
-                                    : `<div class="enhanced-collection-placeholder">${item.title}</div>`
+                                    ? `<img class="enhanced-collection-poster" src="https://image.tmdb.org/t/p/w342${item.poster_path}" alt="${escapeHtml(item.title)}" loading="lazy">`
+                                    : `<div class="enhanced-collection-placeholder">${escapeHtml(item.title)}</div>`
                                 }
-                                <div class="enhanced-poster-title">${item.title}</div>
+                                <div class="enhanced-poster-title">${escapeHtml(item.title)}</div>
                             </div>
                         `).join('')}
                     </div>

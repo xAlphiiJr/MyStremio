@@ -81,4 +81,12 @@ MyStremio is developed with AI assistance. Most of the code, patches and documen
 
 MyStremio started as a fun personal project, is built with the help of AI and grows step by step. If you find a bug or have an idea, please [open an issue](https://github.com/xAlphiiJr/MyStremio/issues). If you would like to support the work, a small tip on [Ko-fi](https://ko-fi.com/xalphiijr) is very much appreciated.
 
-MyStremio builds on the work of [Stremio](https://github.com/Stremio), [REVENGE977/stremio-enhanced](https://github.com/REVENGE977/stremio-enhanced), [Fxy6969/Stremio-Glass-Theme](https://github.com/Fxy6969/Stremio-Glass-Theme), [allecsc/Stremio-Kai](https://github.com/allecsc/Stremio-Kai), [bloc97/Anime4K](https://github.com/bloc97/Anime4K), [TheIntroDB](https://theintrodb.org/) and [IntroDB](https://introdb.app/). See [LICENSE](LICENSE).
+MyStremio builds on the work of [Stremio](https://github.com/Stremio), [REVENGE977/stremio-enhanced](https://github.com/REVENGE977/stremio-enhanced), [Fxy6969/Stremio-Glass-Theme](https://github.com/Fxy6969/Stremio-Glass-Theme), [allecsc/Stremio-Kai](https://github.com/allecsc/Stremio-Kai), [bloc97/Anime4K](https://github.com/bloc97/Anime4K), [TheIntroDB](https://theintrodb.org/) and [IntroDB](https://introdb.app/).
+
+## Privacy
+
+MyStremio has no server of its own and collects nothing. Your device talks directly to the services you use, and like every internet request this shows them your IP address. Depending on your settings and plugins these are Stremio and your addons, TMDB, MDBList, Trakt, TheIntroDB, IntroDB, AniSkip, Kitsu, Jikan, community rating services and Discord (only with Discord presence on). API keys you enter stay on your device and are only sent to the service they belong to.
+
+## License
+
+MyStremio's own code is licensed under the [GNU General Public License v2.0 or later](LICENSE). It includes and builds on third-party software under their own licences, among them the Stremio web UI (GPL-2.0), libmpv and FFmpeg; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

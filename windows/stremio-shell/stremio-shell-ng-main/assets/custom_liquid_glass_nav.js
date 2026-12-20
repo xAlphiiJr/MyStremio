@@ -8,6 +8,7 @@
 
   let fixTimer = null;
   let observer = null;
+  let pageFilterRaf = 0;
   let started = false;
 
   const NAV_FOCUS_STYLE_ID = 'stremio-custom-nav-focus-style';
@@ -599,9 +600,14 @@
   function bindNavObserver() {
     if (!observer) {
       observer = new MutationObserver(() => {
-        if (pageSearchKind()) {
-          const input = document.querySelector('#mystremio-page-search input');
-          applyPageFilter(input ? input.value : '');
+        // Once per frame (still before paint), not once per mutation batch.
+        if (pageSearchKind() && !pageFilterRaf) {
+          pageFilterRaf = requestAnimationFrame(() => {
+            pageFilterRaf = 0;
+            if (!pageSearchKind()) return;
+            const input = document.querySelector('#mystremio-page-search input');
+            applyPageFilter(input ? input.value : '');
+          });
         }
         scheduleFix();
       });

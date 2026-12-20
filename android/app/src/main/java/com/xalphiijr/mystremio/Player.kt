@@ -43,7 +43,8 @@ class Player(
     private val vo = if (tv) "gpu" else "gpu-next,gpu"
     // One thread like the Windows message thread: commands stay in order.
     private val worker = Executors.newSingleThreadExecutor()
-    private var mpv: MPVLib? = null
+    // Volatile: surfaceDestroyed reads it on the UI thread, the worker creates and destroys it.
+    @Volatile private var mpv: MPVLib? = null
     @Volatile private var holder: SurfaceHolder? = null
     private val sticky = LinkedHashMap<String, Any>()
     // Properties the web UI sets before the first player opens; applied when mpv is created.

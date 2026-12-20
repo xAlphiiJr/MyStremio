@@ -1,5 +1,8 @@
 pub const APP_NAME: &str = "MyStremio";
 pub const IPC_PATH: &str = "//./pipe/com.mystremio.";
+// Bounds startup to under two seconds while another instance owns the pipe.
+pub const IPC_ATTEMPTS: u32 = 10;
+pub const IPC_RETRY_DELAY: std::time::Duration = std::time::Duration::from_millis(100);
 pub const DEV_ENDPOINT: &str = "http://127.0.0.1:11475/index.html#/";
 pub const WEB_ENDPOINT: &str =
     "http://127.0.0.1:11475/index.html#/?streamingServerUrl=http%3A%2F%2F127.0.0.1%3A11470%2F";

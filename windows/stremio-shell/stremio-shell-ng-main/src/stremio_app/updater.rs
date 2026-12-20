@@ -12,6 +12,10 @@ use sha2::{Digest, Sha256};
 
 use crate::stremio_app::constants::{APP_DATA_DIR, GITHUB_REPO, GITHUB_USER_AGENT};
 
+/// Minisign public key of the release signing key. Updates install only with a valid
+/// `<installer>.minisig` made by `scripts/sign-release.mjs` (see windows/release/README.md).
+const RELEASE_PUBLIC_KEY: &str = "RWSD63cdkxltgadRthXye2M3j9NGtXEZs4sX+xeo+msaZqeZhrkU3ql9";
+
 #[derive(Debug, Clone)]
 pub struct Update {
     pub version: Version,
@@ -78,7 +82,12 @@ impl Updater {
         let expected_sha256 = resolve_expected_sha256(&client, &release.assets, installer_asset)
             .context("Could not resolve installer SHA256 checksum")?;
 
+        let signature = fetch_signature(&client, &release.assets, installer_asset)?;
         let dest = download_installer(&client, installer_asset, &expected_sha256)?;
+        if let Err(err) = verify_installer(RELEASE_PUBLIC_KEY, &dest, &installer_asset.name, &signature) {
+            std::fs::remove_file(&dest).ok();
+            return Err(err);
+        }
 
         println!("Update ready: v{version} ({})", dest.display());
         Ok(Some(Update {
@@ -314,6 +323,64 @@ fn download_installer(
     Ok(dest)
 }
 
+/// Downloads `<installer>.minisig` from the release. No signature, no update.
+fn fetch_signature(
+    client: &Client,
+    assets: &[GithubAsset],
+    installer_asset: &GithubAsset,
+) -> Result<String, anyhow::Error> {
+    let name = format!("{}.minisig", installer_asset.name);
+    let asset = assets
+        .iter()
+        .find(|asset| asset.name == name)
+        .with_context(|| format!("Release is missing {name}"))?;
+    client
+        .get(&asset.browser_download_url)
+        .send()
+        .and_then(|response| response.error_for_status())
+        .and_then(|response| response.text())
+        .with_context(|| format!("Failed to download {name}"))
+}
+
+/// Checks the installer on disk against a minisign signature from the release key. The trusted
+/// comment must name this exact file, so a signed installer can't be re-uploaded under another version.
+fn verify_installer(
+    public_key: &str,
+    path: &PathBuf,
+    file_name: &str,
+    signature: &str,
+) -> Result<(), anyhow::Error> {
+    let public_key = minisign_verify::PublicKey::from_base64(public_key)
+        .map_err(|err| anyhow!("Invalid release public key: {err}"))?;
+    let signature = minisign_verify::Signature::decode(signature)
+        .map_err(|err| anyhow!("Invalid signature for {file_name}: {err}"))?;
+    let expected_file = format!("file:{file_name}");
+    if !signature
+        .trusted_comment()
+        .split('\t')
+        .any(|field| field == expected_file)
+    {
+        return Err(anyhow!("Signature is not for {file_name}"));
+    }
+    let mut verifier = public_key
+        .verify_stream(&signature)
+        .map_err(|err| anyhow!("Signature check failed for {file_name}: {err}"))?;
+    let mut file = std::fs::File::open(path)?;
+    let mut buf = [0u8; 8192];
+    loop {
+        let n = file.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        verifier.update(&buf[..n]);
+    }
+    verifier
+        .finalize()
+        .map_err(|err| anyhow!("Signature check failed for {file_name}: {err}"))?;
+    println!("Signature verified.");
+    Ok(())
+}
+
 /// Computes the lowercase hex SHA-256 of a file on disk.
 fn file_sha256(path: &PathBuf) -> Option<String> {
     let mut file = std::fs::File::open(path).ok()?;
@@ -365,5 +432,40 @@ mod tests {
         assert!(parse_release_version("webos-v3.0.1").is_err());
         assert_eq!(parse_release_version("v3.0.1").unwrap(), Version::new(3, 0, 1));
         assert_eq!(parse_release_version("windows-v3.0.2").unwrap(), Version::new(3, 0, 2));
+    }
+
+    // Throwaway test key (not the release key), made with `scripts/sign-release.mjs keygen`;
+    // the signature covers the bytes "dummy installer".
+    const TEST_PUBLIC_KEY: &str = "RWR7kw/ai0yavVVEih9zVcjfvMhtYzSEhA420AS/4OlvtszNGR411FUb";
+    const TEST_FILE: &str = "MyStremioSetup-v9.9.9_x64.exe";
+    const TEST_SIGNATURE: &str = "untrusted comment: signature from MyStremio release key
+RUR7kw/ai0yavQzRUn/kjLTtsM9ZbCRMeyuiPJ613UyunnAEhMaPPfv72XYiD3lUrNWGaPnqHjfOCG1WjzZ4RRYTRwtyks4EKwo=
+trusted comment: timestamp:1797781770\tfile:MyStremioSetup-v9.9.9_x64.exe\thashed
+kplFPhXPjl1AKWp2SV8qd2Gji1WHNjBKjHOwkEH6AWXXux8FUYTgljSrCBW4dvAlmNYk47VEwWK0xywOhb5fDw==
+";
+
+    fn temp_file(name: &str, content: &[u8]) -> PathBuf {
+        let path = std::env::temp_dir().join(format!("mystremio-updater-test-{name}"));
+        std::fs::write(&path, content).unwrap();
+        path
+    }
+
+    #[test]
+    fn release_public_key_parses() {
+        assert!(minisign_verify::PublicKey::from_base64(RELEASE_PUBLIC_KEY).is_ok());
+    }
+
+    #[test]
+    fn accepts_only_valid_installer_signature() {
+        let good = temp_file("good", b"dummy installer");
+        let bad = temp_file("bad", b"dummy installer!");
+        assert!(verify_installer(TEST_PUBLIC_KEY, &good, TEST_FILE, TEST_SIGNATURE).is_ok());
+        // Tampered file, other release key, signature for another file name, garbage signature.
+        assert!(verify_installer(TEST_PUBLIC_KEY, &bad, TEST_FILE, TEST_SIGNATURE).is_err());
+        assert!(verify_installer(RELEASE_PUBLIC_KEY, &good, TEST_FILE, TEST_SIGNATURE).is_err());
+        assert!(verify_installer(TEST_PUBLIC_KEY, &good, "MyStremioSetup-v9.9.10_x64.exe", TEST_SIGNATURE).is_err());
+        assert!(verify_installer(TEST_PUBLIC_KEY, &good, TEST_FILE, "not a signature").is_err());
+        std::fs::remove_file(good).ok();
+        std::fs::remove_file(bad).ok();
     }
 }

@@ -56,24 +56,24 @@ fn ratings_queues() -> &'static RatingsQueues {
         for _ in 0..RATINGS_WORKERS {
             let interactive_rx = interactive_rx.clone();
             let background_rx = background_rx.clone();
+            // Interactive jobs first. When both queues are empty, block on both instead of
+            // polling: the old 40 ms recv_timeout woke 8 idle threads 200 times a second.
             std::thread::spawn(move || loop {
-                if let Ok(job) = interactive_rx.try_recv() {
-                    dispatch_ratings_job(job);
-                    continue;
-                }
-                if let Ok(job) = background_rx.try_recv() {
-                    dispatch_ratings_job(job);
-                    continue;
-                }
-                match interactive_rx.recv_timeout(std::time::Duration::from_millis(40)) {
-                    Ok(job) => dispatch_ratings_job(job),
-                    Err(flume::RecvTimeoutError::Disconnected) => return,
-                    Err(flume::RecvTimeoutError::Timeout) => {
-                        if let Ok(job) = background_rx.try_recv() {
-                            dispatch_ratings_job(job);
-                        }
-                    }
-                }
+                let job = match interactive_rx.try_recv() {
+                    Ok(job) => job,
+                    Err(_) => match background_rx.try_recv() {
+                        Ok(job) => job,
+                        Err(_) => match flume::Selector::new()
+                            .recv(&interactive_rx, |job| job)
+                            .recv(&background_rx, |job| job)
+                            .wait()
+                        {
+                            Ok(job) => job,
+                            Err(_) => return,
+                        },
+                    },
+                };
+                dispatch_ratings_job(job);
             });
         }
         RatingsQueues {
@@ -685,13 +685,6 @@ fn error_response(id: Value, message: &str) -> String {
 
 pub fn player_volume() -> Value {
     read_player_volume()
-}
-
-pub fn is_custom_request(raw: &str) -> bool {
-    serde_json::from_str::<Value>(raw)
-        .ok()
-        .and_then(|value| value.get("stremioCustom").and_then(|v| v.as_bool()))
-        .unwrap_or(false)
 }
 
 #[cfg(test)]

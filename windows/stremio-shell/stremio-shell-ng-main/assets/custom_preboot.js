@@ -5,7 +5,8 @@
    * Runs before bundled main.js. Desktop shell serves the UI locally; the PWA
    * service worker only causes stale main.js after updates.
    */
-  if (window.__stremioCustomPreboot) return;
+  // DocumentCreated scripts also run in child frames (YouTube trailer iframe): no seal there.
+  if (window.self !== window.top || window.__stremioCustomPreboot) return;
   window.__stremioCustomPreboot = true;
 
   if (!document.getElementById('mystremio-critical-theme')) {

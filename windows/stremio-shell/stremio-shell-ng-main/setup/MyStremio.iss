@@ -61,10 +61,21 @@ begin
     Result := False;
 end;
 
+{ In-app updates of older versions pass only /TASKS=runapp, which deselects every other task. }
+function IsLegacyUpdate: Boolean;
+begin
+  Result := (ParamCount = 1) and (CompareText(ParamStr(1), '/TASKS=runapp') = 0);
+end;
+
 procedure CurPageChanged(CurPageID: Integer);
 begin
   case (CurPageID) of
-    wpSelectTasks: WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);
+    wpSelectTasks:
+      begin
+        if IsLegacyUpdate then
+          WizardSelectTasks('assoctorrent');
+        WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);
+      end;
     wpFinished: WizardForm.NextButton.Caption := SetupMessage(msgButtonFinish);
   else
     WizardForm.NextButton.Caption := SetupMessage(msgButtonNext);
@@ -78,8 +89,8 @@ var
   ResultCode: Integer;
 begin
   ShellExec('open', 'windowsdefender://threatsettings', '', '', SW_SHOW, ewNoWait, ResultCode);
-  MsgBox(FmtMessage(CustomMessage('DefenderExcludeHelp'), [ExpandConstant('{app}'),
-    ExpandConstant('{userappdata}\MyStremio\updates')]), mbInformation, MB_OK);
+  // Only the app folder: downloaded update installers must stay scanned.
+  MsgBox(FmtMessage(CustomMessage('DefenderExcludeHelp'), [ExpandConstant('{app}')]), mbInformation, MB_OK);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -108,8 +119,8 @@ english.RemoveDataFolder=Remove all MyStremio data and configuration from AppDat
 german.RemoveDataFolder=Alle MyStremio-Daten und Einstellungen aus AppData entfernen?
 english.DefenderExclude=Show how to add a Windows Defender exclusion (optional; stops a known false Trojan quarantine)
 german.DefenderExclude=Anleitung für einen Windows-Defender-Ausschluss zeigen (optional; verhindert bekannten Fehlalarm/Quarantäne)
-english.DefenderExcludeHelp=Windows Security is opening. Under "Exclusions", click "Add or remove exclusions", then add these two folders:%n%n%1%n%2
-german.DefenderExcludeHelp=Windows-Sicherheit wird geöffnet. Unter "Ausschlüsse" auf "Ausschlüsse hinzufügen oder entfernen" klicken und diese zwei Ordner hinzufügen:%n%n%1%n%2
+english.DefenderExcludeHelp=Windows Security is opening. Under "Exclusions", click "Add or remove exclusions", then add this folder:%n%n%1
+german.DefenderExcludeHelp=Windows-Sicherheit wird geöffnet. Unter "Ausschlüsse" auf "Ausschlüsse hinzufügen oder entfernen" klicken und diesen Ordner hinzufügen:%n%n%1
 
 [Tasks]
 Name: "runapp"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"
@@ -117,8 +128,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"
 Name: "assoctorrent"; Description: "Associate {#MyAppName} with .torrent files"
 Name: "defenderexclude"; Description: "{cm:DefenderExclude}"; Flags: unchecked
 
-[Dirs]
-Name: "{userappdata}\MyStremio\updates"; Tasks: defenderexclude
+[InstallDelete]
+; Older installers shipped Stremio's server.js; the app now downloads it (see server_js.rs).
+Type: files; Name: "{app}\server.js"
 
 [Files]
 Source: "{#ReleaseDir}{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
@@ -126,8 +138,9 @@ Source: "{#ReleaseDir}libmpv-2.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDir}ffmpeg.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDir}ffprobe.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDir}stremio-runtime.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#ReleaseDir}server.js"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDir}webui-server.js"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourcePath}..\..\..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "{#SourcePath}..\..\..\..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDir}avcodec-58.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDir}avdevice-58.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDir}avfilter-7.dll"; DestDir: "{app}"; Flags: ignoreversion

@@ -1,3 +1,4 @@
+// Discord presence based on Stremio Enhanced (https://github.com/REVENGE977/stremio-enhanced), MIT License, Copyright (c) 2026 REVENGE977.
 (function () {
   'use strict';
 
