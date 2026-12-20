@@ -69,11 +69,19 @@
 #seek:focus { border-color: transparent; }
 #seek:focus #ppos::after { content: ""; position: absolute; right: -12px; top: -8px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px rgba(0, 0, 0, .5); }
 
-/* Skip Intro plugin: above the right end of the display */
+/* Skip Intro plugin: above the left end of the display (Julian, 2026-12-20) */
 /* Submit (a skip time from a chapter the databases lack) sits left of Skip. */
-#pskips { position: absolute; right: 96px; bottom: 216px; display: flex; gap: 16px; }
+#pskips { position: absolute; left: 96px; bottom: 216px; display: flex; gap: 16px; transition: opacity .2s; }
+#pskips.hide { opacity: 0; visibility: hidden; pointer-events: none; }
 #pskips button { height: 72px; padding: 0 28px; border-radius: 999px; background: var(--panel-video); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); font-size: 28px; line-height: 40px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 #pskips button:focus { background: linear-gradient(var(--focus), var(--focus)), var(--panel-video); background-clip: padding-box; color: #fff; }
+/* Visual countdown behind the label (linear: continuous progress). AutoSkip fills the pill up to the skip;
+   the grace window drains it until the button hides. Duration comes from --pskip-ms (player.js countdown). */
+#pskip { position: relative; overflow: hidden; isolation: isolate; }
+#pskip::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; background: var(--ms-btn-active); transform-origin: left; transform: scaleX(0); }
+#pskip.fill::before { animation: pskip-fill var(--pskip-ms) linear forwards; }
+#pskip.drain::before { animation: pskip-fill var(--pskip-ms) linear reverse forwards; }
+@keyframes pskip-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* While the player is open, the side panel (the same glass and pills as everywhere, app.css #menu) is a bubble above
    the right end of the controls (they stay in view), as tall as its content; a row of choices shares the width evenly. */

@@ -358,6 +358,11 @@ b.alogo { display: block; font-size: 28px; line-height: 56px; font-weight: 600; 
    bottom edge, so the list goes on past the screen instead of stopping at a box edge. Its bottom padding keeps the focus in the safe area. */
 .detail .panel { position: absolute; top: 56px; right: 96px; bottom: 0; width: 720px; padding: 20px 20px 76px; border-radius: var(--r-panel) var(--r-panel) 0 0; background: var(--ms-glass); box-shadow: var(--glass-edge); }
 .panel h2 { font-size: 36px; line-height: 48px; font-weight: 500; margin: 0 0 12px 4px; }
+/* An episode's name with the arrow back to its season's episodes left of it. */
+.eph { display: flex; align-items: flex-start; }
+.eph h2 { flex: 1; min-width: 0; margin-left: 16px; }
+.chip.back { width: 56px; height: 56px; padding: 0; margin: -4px 0 0; }
+.chip.back .ico { margin: 0; }
 .panel p { margin: 16px 4px 8px; font-size: 24px; line-height: 32px; }
 .panel .chips, .panel .btns { margin-bottom: 8px; }
 /* The seasons run to the panel's edge and fade out there, instead of stopping hard short of it. */

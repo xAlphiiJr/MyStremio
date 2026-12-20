@@ -57,7 +57,7 @@ function open(payload, done) {
     var token = order.filter(function (t) { return files[t].url === url; })[0];
     if (!token) {
       token = crypto.randomBytes(12).toString('hex');
-      files[token] = { url: url, head: null, headHave: 0, meta: null, lines: {}, reads: [], waiting: [], pgs: {}, fonts: [], requests: 0, arrivals: [], need: null, status: null };
+      files[token] = { url: url, head: null, headHave: 0, meta: null, lines: {}, reads: [], taps: [], waiting: [], pgs: {}, fonts: [], requests: 0, arrivals: [], need: null, status: null };
       order.push(token);
       while (order.length > KEEP) delete files[order.shift()];
     }
@@ -136,9 +136,25 @@ function Tap(file, start, total) {
   this.synced = start === 0;
   this.clusterTime = null;
   this.total = total;
-  this.read = { first: null, last: null }; // times (ms) of the first and latest cluster that passed
-  file.reads.push(this.read);
-  if (file.reads.length > 8) file.reads.shift();
+  // The player reconnects mid-cluster (full buffer, chunked loading): an answer that starts where an earlier one
+  // stopped goes on from that one's place, or the subtitles up to the next cluster would be lost.
+  // (Its cursor may lie past its end, inside a video block it skips.)
+  this.from = start;
+  var prev = start > 0 && file.taps.filter(function (t) { return t.synced && !t.collect && t.from < start && start <= t.pos; }).pop();
+  if (prev) {
+    this.cursor = prev.cursor;
+    this.buf = prev.cursor < start ? prev.buf.slice(0, start - prev.cursor) : Buffer.alloc(0);
+    this.synced = true;
+    this.clusterTime = prev.clusterTime;
+    this.mark = prev.mark;
+    this.read = prev.read; // one read on: the window counts as loaded across the reconnect
+  } else {
+    this.read = { first: null, last: null }; // times (ms) of the first and latest cluster that passed
+    file.reads.push(this.read);
+    if (file.reads.length > 8) file.reads.shift();
+  }
+  file.taps.push(this);
+  if (file.taps.length > 8) file.taps.shift();
 }
 
 Tap.prototype.feed = function (chunk) {
@@ -269,7 +285,7 @@ Tap.prototype.keep = function (data, eid, offset) {
     if (bytes) sets[offset] = { time: start, data: bytes };
     var keys = Object.keys(sets);
     if (keys.length > 4000) delete sets[keys[0]]; // blocks: a film has some thousand; the oldest read go first
-    return;
+    return settle(this.file);
   }
   var text = mkv.unpack(block.data, track.packing);
   if (!text) return;
@@ -280,13 +296,14 @@ Tap.prototype.keep = function (data, eid, offset) {
     var body = text.trim().replace(/<(\/?)([ibu])>/gi, function (m, close, tag) { return '{\\' + tag.toLowerCase() + (close ? 0 : 1) + '}'; })
       .replace(/<[^>]*>/g, '').replace(/\r?\n/g, '\\N');
     lines[offset] = { order: start, start: start, end: end, line: 'Dialogue: 0,' + times + 'Default,,0,0,0,,' + body };
-    return;
+    return settle(this.file);
   }
   // "ReadOrder,Layer,Style,Name,MarginL,MarginR,MarginV,Effect,Text"
   var first = text.indexOf(','), second = first >= 0 ? text.indexOf(',', first + 1) : -1;
   if (second < 0) return;
   lines[offset] = { order: +text.slice(0, first), start: start, end: end,
     line: 'Dialogue: ' + (ssa ? 'Marked=0' : text.slice(first + 1, second) || '0') + ',' + times + text.slice(second + 1) };
+  settle(this.file);
 };
 
 /** Wakes the requests waiting on this file whose condition now holds. */
@@ -312,53 +329,70 @@ function tracks(payload, done) {
 
 /**
  * payload: { url (the pass-through's), number (Matroska track number), from, to (ms), now (the player's time, ms),
- * full (wait for the whole window) }. done({ returnValue: true, text (an ASS file with the lines of that window),
- * complete } | { returnValue: false, errorText }).
+ * newer (the number of lines the app has of this window: the answer waits until there are more, or the window is
+ * complete) }. done({ returnValue: true, text (an ASS file with the lines of that window), complete } |
+ * { returnValue: false, errorText }).
  * The player asks for a window every 30 s and keeps the lines it got until the next: the window is complete once the
  * player has loaded the video up to its end (at most LOOKAHEAD ahead of now). The TV loads only some tens of seconds
- * ahead, so a window is answered as soon as the next seconds are there (WAIT_SOON at most); the app asks again with
- * full (WAIT_FULL at most) and hands the player the rest.
+ * ahead, so a window is answered as soon as the next seconds are there (WAIT_SOON at most); the app then asks with
+ * newer, so the service answers the moment a new line of the window passes (WAIT_FULL at most), and hands the
+ * player the rest.
  */
 function ass(payload, done) {
   var p = payload || {}, file = fileOf(p.url), number = +p.number, from = +p.from, to = +p.to;
   if (!file) return done({ returnValue: false, errorText: 'unknown file' });
+  var inWindow = function () {
+    var lines = file.lines[number] || {};
+    return Object.keys(lines).map(function (k) { return lines[k]; }).filter(function (e) { return e.start < to && e.end > from; });
+  };
+  var newer = p.newer >= 0 ? function () { return inWindow().length > p.newer; } : null;
   windowed(file, p, function (covered, until) {
     var track = file.meta && file.meta.tracks.filter(function (t) { return t.number === number && t.ass; })[0];
     if (!track) return done({ returnValue: false, errorText: 'no ASS track ' + number });
-    var lines = file.lines[number] || {}, events = Object.keys(lines).map(function (k) { return lines[k]; })
-      .filter(function (e) { return e.start < to && e.end > from; })
-      .sort(function (a, b) { return a.order - b.order; });
+    var events = inWindow().sort(function (a, b) { return a.order - b.order; });
     var header = track.header.replace(/\[Events\][\s\S]*$/i, '').trim(), ssa = track.codec === 'S_TEXT/SSA';
     done({ returnValue: true, complete: covered(until), text: header + '\n\n[Events]\nFormat: ' + (ssa ? 'Marked' : 'Layer') + ', Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n' +
       events.map(function (e) { return e.line; }).join('\n') + '\n' });
-  });
+  }, newer);
 }
 
-/** Waits as ass() describes for the window p.from-p.to; then(covered (end) → whether the player loaded up to end, until). */
-function windowed(file, p, then) {
+/**
+ * Waits as ass() describes for the window p.from-p.to; then(covered (end) → whether the player loaded up to end, until).
+ * more: an extra condition that ends the wait (new lines), waiting up to WAIT_FULL; only: it alone ends it.
+ */
+function windowed(file, p, then, more, only) {
   var here = Math.max(+p.from, +p.now || 0), until = Math.min(+p.to, here + LOOKAHEAD);
   var covered = function (end) {
     return file.meta !== null && file.reads.some(function (r) { return r.first !== null && r.first <= here + 2000 && r.last >= end; });
   };
-  wait(file, function () { return covered(p.full ? until : Math.min(until, here + SOON)); }, p.full ? WAIT_FULL : WAIT_SOON, function () { then(covered, until); });
+  var ready = more ? function () { return more() || (!only && covered(until)); } : function () { return covered(p.full ? until : Math.min(until, here + SOON)); };
+  wait(file, ready, more || p.full ? WAIT_FULL : WAIT_SOON, function () { then(covered, until); });
 }
 
 /**
  * payload: as ass(), for a PGS track. done({ returnValue: true, sets: [{ time (ms), data (base64: the PGS segments of
  * one display set, without the "PG" headers) }] (the window's, and the last before it: it may still be on screen),
  * complete }). The app draws them (src/pgs.js).
+ * newer (time of the newest set the app has): the answer waits until a later set of the window has passed whole
+ * (a later cluster came), up to WAIT_FULL, so the app hears of each set the moment it can be drawn.
  */
 function pgs(payload, done) {
   var p = payload || {}, file = fileOf(p.url), number = +p.number, from = +p.from, to = +p.to;
   if (!file) return done({ returnValue: false, errorText: 'unknown file' });
+  // A set is whole once a later cluster passed: the blocks of one set lie in one cluster.
+  var passed = function () { return Math.max.apply(null, file.reads.map(function (r) { return r.last === null ? -1 : r.last; }).concat(-1)); };
+  var newer = p.newer === undefined || p.newer === null ? null : function () {
+    var all = file.pgs[number] || {}, until = passed();
+    return Object.keys(all).some(function (k) { var t = all[k].time; return t > +p.newer && t >= from && t < to && t < until; });
+  };
   windowed(file, p, function (covered, until) {
     // A muxer may put each segment of a display set in a block of its own: the blocks of one time (in file order) are one set.
     var all = file.pgs[number] || {}, byTime = {};
     Object.keys(all).sort(function (a, b) { return a - b; }).forEach(function (k) { (byTime[all[k].time] = byTime[all[k].time] || []).push(all[k].data); });
     var sets = Object.keys(byTime).map(function (t) { return { time: +t, data: Buffer.concat(byTime[t]).toString('base64') }; }).sort(function (a, b) { return a.time - b.time; });
-    var before = sets.filter(function (s) { return s.time < from; }).slice(-1);
-    done({ returnValue: true, complete: covered(until), sets: before.concat(sets.filter(function (s) { return s.time >= from && s.time < to; })) });
-  });
+    var before = sets.filter(function (s) { return s.time < from; }).slice(-1), whole = newer ? passed() : Infinity;
+    done({ returnValue: true, complete: covered(until), sets: before.concat(sets.filter(function (s) { return s.time >= from && s.time < to && s.time < whole; })) });
+  }, newer, true);
 }
 
 // ---- speed: what the connection delivers against what the video needs ----

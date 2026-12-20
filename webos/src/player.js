@@ -67,20 +67,21 @@
   /**
    * One window of an ASS track (url: ASS + '<track number>.ass?mediaURL=…&from=…&to=…') as an ASS file, from the lines
    * that passed the pass-through. The TV loads only some tens of seconds ahead, so a window comes back as soon as the
-   * next seconds are there; if it was not complete yet, the service is asked again until it is, and with more lines
-   * the track is picked again, so the player takes the window anew (it asks for each window once).
+   * next seconds are there; if it was not complete yet, the service reports each new line of it, and the track is
+   * picked again, so the player takes the window anew (it asks for each window once).
    * A failed read hands the track back to the TV's renderer (tags as text). Only the first window of a track may do
    * that: once one was read, a failing window is tried again and then shown empty, so the track stays ours.
    */
-  var assEmpty = {}; // input path -> that track's ASS file without lines
+  // input path -> that track's ASS file without lines / how many windows were asked; assReady: { at (window), res } to hand the player next
+  var assEmpty = {}, assAsks = {}, assReady = null;
   function fileAss(input) {
     var u = new URL(input), q = u.searchParams, key = u.pathname + '?' + q.get('mediaURL'), v = video;
     var number = parseInt(u.pathname.split('/').pop(), 10);
-    var ask = function (full) {
+    var ask = function (newer) {
       return new Promise(function (resolve, reject) {
         window.webOS.service.request(SERVICE, {
           method: 'videoAss',
-          parameters: { url: q.get('mediaURL'), number: number, from: +q.get('from'), to: +q.get('to'), now: props.time || 0, full: full },
+          parameters: { url: q.get('mediaURL'), number: number, from: +q.get('from'), to: +q.get('to'), now: props.time || 0, newer: newer },
           onSuccess: function (res) {
             if (!res || res.returnValue === false || typeof res.text !== 'string') return reject(new Error((res && res.errorText) || 'no subtitles'));
             if (styled && plainTracks[number]) res.text = plainStyle(res.text);
@@ -91,21 +92,46 @@
         });
       });
     };
-    var lines = function (text) { return (text.match(/^Dialogue:/gm) || []).length; };
-    var later = function (first, tries) {
-      ask(true).then(function (res) {
-        var on = props.selectedSubtitlesTrackId, mine = assSources[on] === number;
-        if (video !== v || !mine) return;
-        if (lines(res.text) > lines(first)) { setProp('selectedSubtitlesTrackId', null); setProp('selectedSubtitlesTrackId', on); }
-        else if (!res.complete && tries < 3) later(first, tries + 1);
+    // [start, end] (ms) of the lines of an answer.
+    var times = function (text) {
+      var list = [], re = /^Dialogue: [^,]*,(\d+):(\d+):(\d+)\.(\d+),(\d+):(\d+):(\d+)\.(\d+),/gm, m;
+      var ms = function (h, mi, s, cs) { return ((+h * 60 + +mi) * 60 + +s) * 1000 + +cs * 10; };
+      while ((m = re.exec(text))) list.push([ms(m[1], m[2], m[3], m[4]), ms(m[5], m[6], m[7], m[8])]);
+      return list;
+    };
+    var now = function () { var el = document.querySelector('#pvideo video'); return el ? el.currentTime * 1000 : props.time || 0; };
+    // A slow source keeps the TV only seconds ahead, so the window rarely fills up: the app keeps a request open with
+    // newer, which the service answers the moment a new line of the window passes. The track is then picked again,
+    // and the player takes the window anew (from assReady, at once). Picking it again clears the screen for a moment,
+    // so that waits for a pause between lines, once the new line is due within 10 s (or for the line itself).
+    var gen = assAsks[key] = (assAsks[key] || 0) + 1, windowKey = key + '#' + q.get('from');
+    var current = function (on) { return video === v && assAsks[key] === gen && props.selectedSubtitlesTrackId === on; };
+    var listen = function (had, seen) {
+      var on = props.selectedSubtitlesTrackId;
+      if (!current(on) || assSources[on] !== number) return;
+      ask(seen).then(function (res) {
+        if (!current(on)) return;
+        var all = times(res.text), fresh = all.filter(function (l) { return had.indexOf(l[0]) < 0; });
+        if (!fresh.length) { if (!res.complete) listen(had, all.length); return; }
+        var next = Math.min.apply(null, fresh.map(function (l) { return l[0]; }));
+        (function pick() {
+          if (!current(on)) return;
+          var t = now(), showing = all.some(function (l) { return l[0] <= t && t < l[1]; });
+          if (next - t > 300 && (showing || next - t > 10000)) return setTimeout(pick, 100);
+          assReady = { at: windowKey, res: res };
+          setProp('selectedSubtitlesTrackId', null);
+          setProp('selectedSubtitlesTrackId', on);
+        })();
       }).catch(function () {});
     };
-    return ask(false).then(function (res) {
-      if (!res.complete) later(res.text, 0);
+    var ready = assReady && assReady.at === windowKey ? assReady.res : null;
+    assReady = null;
+    return (ready ? Promise.resolve(ready) : ask(-1)).then(function (res) {
+      if (!res.complete) { var all = times(res.text); listen(all.map(function (l) { return l[0]; }), all.length); }
       return res.text;
     }).catch(function (error) {
       if (!(key in assEmpty)) throw error;
-      return new Promise(function (resolve) { setTimeout(resolve, 3000); }).then(function () { return ask(false); })
+      return new Promise(function (resolve) { setTimeout(resolve, 3000); }).then(function () { return ask(-1); })
         .then(function (res) { return res.text; }, function () { return assEmpty[key]; });
     }).then(function (text) { return new Response(text, { headers: { 'content-type': 'text/plain; charset=utf-8' } }); });
   }
@@ -175,28 +201,38 @@
   function pgsStop() {
     if (!pgsOn) return;
     clearTimeout(pgsOn.timer);
+    clearInterval(pgsOn.watch);
     pgsOn.renderer.destroy();
     pgsOn = null;
   }
   function pgsStart(number) {
     pgsStop();
-    var on = pgsOn = { number: number, renderer: window.Pgs.create($('pvideo')), have: -1, timer: 0 }, v = video;
+    var on = pgsOn = { number: number, renderer: window.Pgs.create($('pvideo')), have: -1, at: null, ask: 0, timer: 0, watch: 0 }, v = video;
     on.renderer.opacity(app.pref('subsOpacity'));
+    // After the first answer for a place the app keeps a request open with newer, which the service answers the
+    // moment a new set has passed whole; a seek (time far from where it asked) asks anew at once.
     var poll = function () {
       if (pgsOn !== on || video !== v) return;
-      var t = props.time || 0, seeked = on.have < t - 70000 || on.have > t + 70000;
+      clearTimeout(on.timer);
+      var t = props.time || 0, seeked = on.at === null || (on.have >= 0 && (on.have < t - 70000 || on.have > t + 70000));
       if (seeked) { on.renderer.clear(); on.have = -1; }
-      var from = on.have >= 0 ? on.have + 1 : Math.max(0, t - 5000);
-      serviceCall('videoPgs', { url: passed, number: number, from: from, to: t + 60000, now: t, full: false }, function (res) {
-        if (pgsOn !== on) return;
+      var from = on.have >= 0 ? on.have + 1 : Math.max(0, t - 5000), ask = ++on.ask, args = { url: passed, number: number, from: from, to: t + 60000, now: t };
+      if (!seeked) args.newer = on.have;
+      on.at = t;
+      serviceCall('videoPgs', args, function (res) {
+        if (pgsOn !== on || on.ask !== ask) return;
         if (res && res.sets && res.sets.length) {
           on.renderer.add(res.sets);
           on.have = Math.max(on.have, res.sets[res.sets.length - 1].time);
           on.renderer.draw(props.time || 0);
         }
-        on.timer = setTimeout(poll, 2000);
+        on.timer = setTimeout(poll, res && res.returnValue !== false ? 0 : 2000);
       });
     };
+    on.watch = setInterval(function () {
+      var t = props.time || 0;
+      if (on.at !== null && (t < on.at - 5000 || t > on.at + 50000)) { on.at = null; poll(); }
+    }, 500);
     poll();
   }
 
@@ -245,12 +281,14 @@
     clearTimeout(hideTimer);
     $('osd').classList.add('hide');
     liftSubtitles();
+    syncSkips();
     // The hidden bar keeps the focus, so the next key press lands in key(); a skip button on screen gets it instead.
-    N.focus($('pskip').hidden ? $('seek') : $('pskip'));
+    N.focus($('pskip').hidden || $('pskips').classList.contains('hide') ? $('seek') : $('pskip'));
   }
   function showOsd() {
     $('osd').classList.remove('hide');
     liftSubtitles();
+    syncSkips();
     wake();
     clearTimeout(hideTimer);
     hideTimer = setTimeout(autoHide, 8000);
@@ -333,6 +371,7 @@
   }
   function commitSeek() {
     if (seekTarget === null || !manifest) return;
+    skipped = null;
     setProp('time', seekTarget);
     core('Seek', { time: Math.round(seekTarget), duration: Math.round(props.duration || 0), device: manifest.name });
     seekTarget = null;
@@ -341,6 +380,7 @@
   // ---- Skip Intro plugin: intro, recap, credits and preview from IntroDB, TheIntroDB and AniSkip ----
 
   var segments = [], segment = null, autoSkipped = {}, segmentsAsked = false, tmdbId = null, skipAt = 0;
+  var skipGraceUntil = 0, skipGraceTimer = 0, skipped = null;
   var ids = { imdb: null, tmdb: null, season: 0, episode: 0 }; // who the video is, for the skip services
   var SKIP_LABELS = { intro: msK('intro'), recap: msK('recap'), credits: msK('credits'), preview: msK('preview') };
   /**
@@ -381,38 +421,90 @@
     marked = null;
     updateBar();
   }
-  function skip() {    if (!segment || !manifest) return;
-    var target = segment.end == null ? Math.max(0, (props.duration || 0) - 1000) : segment.end;
+  /** Restarts the fill behind the Skip label: 'fill' up to an AutoSkip, 'drain' until the button hides, null clears it. */
+  function countdown(kind, ms) {
+    var b = $('pskip');
+    b.classList.remove('fill', 'drain');
+    if (!kind) return;
+    b.style.setProperty('--pskip-ms', ms + 'ms');
+    void b.offsetWidth; // restart the animation
+    b.classList.add(kind);
+  }
+  function clearGrace() {
+    clearTimeout(skipGraceTimer);
+    skipGraceTimer = 0;
+    skipGraceUntil = 0;
+    countdown(null);
+  }
+  function startGrace() {
+    clearTimeout(skipGraceTimer);
+    var ms = (app.pref('autoskipDelay') || 10) * 1000;
+    skipGraceUntil = Date.now() + ms;
+    skipGraceTimer = setTimeout(syncSkips, ms);
+    countdown('drain', ms);
+  }
+  /** As on Windows: visible during the initial grace window (or an AutoSkip countdown), then follows the OSD. */
+  function syncSkips() {
+    var on = !$('pskip').hidden && (skipAt > 0 || Date.now() < skipGraceUntil || !$('osd').classList.contains('hide'));
+    $('pskips').classList.toggle('hide', !on);
+    if (!on && (document.activeElement === $('pskip') || document.activeElement === $('psubmit'))) N.focus($('seek'));
+  }
+  function hideSkips() {
+    var hadFocus = document.activeElement === $('pskip') || document.activeElement === $('psubmit');
+    segment = null;
     skipAt = 0;
+    clearGrace();
+    $('pskip').hidden = true;
+    $('psubmit').hidden = true;
+    $('pskips').classList.remove('hide');
+    if (hadFocus) N.focus($('seek'));
+  }
+  function skip() {
+    if (!segment || !manifest) return;
+    var s = segment, now = props.time || 0;
+    var target = L.skipTarget(s, props.duration, app.pref('options').creditsToEnd);
+    skipAt = 0;
+    if (!(target > now)) return hideSkips();
+    clearTimeout(seekTimer);
+    seekTarget = null;
+    // Hide at once and ignore stale pre-seek time updates until playback leaves this segment (or the user seeks back).
+    skipped = { type: s.type, from: now, until: Date.now() + 8000 };
+    hideSkips();
     setProp('time', target);
     core('Seek', { time: Math.round(target), duration: Math.round(props.duration || 0), device: manifest.name });
   }
   /** Called with every time update: shows "Skip …" while inside a segment, or skips by itself if set so. */
   function checkSkip() {
-    var now = L.segmentAt(segments, props.time || 0, props.duration || 0), button = $('pskip');
-    if (now === segment) {
-      // AutoSkip counts down on the button, as on the desktop: OK skips now, Back keeps watching.
-      var left = skipAt && Math.ceil((skipAt - Date.now()) / 1000);
-      if (skipAt && left <= 0) skip();
-      else if (skipAt) button.textContent = msT('Skipping {segment} in {seconds} s · Back cancels', { segment: msT(SKIP_LABELS[now.type]), seconds: left });
+    var t = props.time || 0, raw = L.segmentAt(segments, t, props.duration || 0), button = $('pskip');
+    if (skipped) {
+      if (props.buffering) skipped.until = Math.max(skipped.until, Date.now() + 4000);
+      if (!raw || raw.type !== skipped.type || t < skipped.from - 1500 || Date.now() >= skipped.until) skipped = null;
+    }
+    var now = skipped ? null : raw;
+    if ((now && segment && now.type === segment.type && now.start === segment.start) || (!now && !segment)) {
+      if (now) {
+        if (now !== segment) { segment = now; offerSubmit(now); } // only a new segment object re-offers Submit: a submitted time stays hidden
+        // AutoSkip counts down as a fill on the button: OK skips now, Back keeps watching.
+        if (skipAt && Date.now() >= skipAt) skip();
+      }
       return;
     }
+    if (!now) return hideSkips();
     segment = now;
     skipAt = 0;
-    var hadFocus = document.activeElement === button || document.activeElement === $('psubmit');
     offerSubmit(now);
-    if (!now) {
-      button.hidden = true;
-      if (hadFocus) N.focus($('seek'));
-      return;
-    }
     if (app.pref('autoskip')[now.type] && !autoSkipped[now.type + now.start]) {
       autoSkipped[now.type + now.start] = true; // once: seeking back into it must stay possible
       if (!app.pref('autoskipDelay')) { app.toast(msT('Skipped the {segment}.', { segment: msT(SKIP_LABELS[now.type]) })); return skip(); }
       skipAt = Date.now() + app.pref('autoskipDelay') * 1000;
+      clearGrace();
+      countdown('fill', app.pref('autoskipDelay') * 1000);
+    } else {
+      startGrace();
     }
-    button.textContent = skipAt ? msT('Skipping {segment} in {seconds} s · Back cancels', { segment: msT(SKIP_LABELS[now.type]), seconds: app.pref('autoskipDelay') }) : msT('Skip {segment}', { segment: msT(SKIP_LABELS[now.type]) });
+    button.textContent = msT('Skip {segment}', { segment: msT(SKIP_LABELS[now.type]) }) + (skipAt ? ' · ' + msT('Back cancels') : '');
     button.hidden = false;
+    syncSkips();
     // With the controls away, OK should skip; with them up, the user is busy there. A countdown always gets the focus: Back must reach it.
     if (skipAt || $('osd').classList.contains('hide')) N.focus(button);
   }
@@ -430,7 +522,7 @@
     if (!s || !s.chapter) return;
     var hadFocus = document.activeElement === $('psubmit');
     $('psubmit').hidden = true;
-    if (hadFocus) N.focus($('pskip').hidden ? $('seek') : $('pskip'));
+    if (hadFocus) N.focus($('pskip').hidden || $('pskips').classList.contains('hide') ? $('seek') : $('pskip'));
     app.toast(msT('Submitting…'));
     D.submit({ segment: s.type, start: s.start, end: s.end, duration: props.duration || 0, imdb: ids.imdb, tmdb: tmdbId || ids.tmdb, type: r.seg[3],
       season: ids.season, episode: ids.episode }, app.pref('keys')).then(function (results) {
@@ -921,10 +1013,11 @@
       video = null; manifest = null; props = {}; started = false; failed = false; look = {};
       seekTarget = null; lastReport = 0; subtitlesSent = 0; subsPicked = false; audioPicked = false; playingSince = 0;
       lifted = false; soundWarned = false; tracksBase = null; fileTracks = []; assLater = null; nativeListed = false; assSources = {}; plainTracks = {}; fileFonts = 0; passed = null; clearTimeout(speedTimer); pgsStop();
-      segments = []; chapters = []; segment = null; autoSkipped = {}; segmentsAsked = false; tmdbId = null; skipAt = 0;
+      segments = []; chapters = []; segment = null; autoSkipped = {}; segmentsAsked = false; tmdbId = null; skipAt = 0; skipGraceUntil = 0; skipped = null; clearTimeout(skipGraceTimer);
       mark = { segment: 'intro', start: null, end: null }; markSet = false;
       $('pskip').hidden = true;
       $('psubmit').hidden = true;
+      $('pskips').classList.remove('hide');
       $('pmark').hidden = !app.pref('skipIntro');
       $('ppic').hidden = !app.pref('picture');
       $('pcast').hidden = !app.pref('castOverlay');
@@ -987,6 +1080,7 @@
       clearTimeout(hideTimer);
       clearTimeout(restTimer);
       clearTimeout(speedTimer);
+      clearTimeout(skipGraceTimer);
       pgsStop();
       loadScreen(false);
       if (video) {
@@ -1004,14 +1098,14 @@
     /** Remote keys while the player is open; true = handled here. */
     key: function (key) {
       wake();
-      if (key === 'Back' && skipAt) { skipAt = 0; $('pskip').textContent = msT('Skip {segment}', { segment: msT(SKIP_LABELS[segment.type]) }); return true; }
+      if (key === 'Back' && skipAt) { skipAt = 0; $('pskip').textContent = msT('Skip {segment}', { segment: msT(SKIP_LABELS[segment.type]) }); clearGrace(); syncSkips(); return true; }
       // Back always leaves, whatever is on screen (the TV convention), to the title page of what played.
       if (key === 'Back') { app.leave(); return true; }
       if (!video || failed) return true;
       if (key === 'Enter' && document.activeElement === $('pskip')) { skip(); return true; }
       if (key === 'Enter' && document.activeElement === $('psubmit')) { submitChapter(); return true; }
       // Between Submit and Skip, also while the controls are away.
-      if ((key === 'Left' || key === 'Right') && document.activeElement && document.activeElement.parentNode === $('pskips')) { N.move(key); return true; }
+      if ((key === 'Left' || key === 'Right') && document.activeElement && document.activeElement.parentNode === $('pskips')) { if (!skipAt) startGrace(); N.move(key); return true; }
       var step = app.settings().seekTimeDuration || 10000;
       if (key === 'Play' || key === 'Pause') { setProp('paused', key === 'Pause'); return true; }
       if (key === 'Stop') { app.leave(); return true; }

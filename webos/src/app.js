@@ -30,6 +30,7 @@
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     down: '<path d="m6 9 6 6 6-6"/>',
     right: '<path d="m9 6 6 6-6 6"/>',
+    back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
     // The settings pages, beside their names in the menu (as on Windows).
     sliders: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
@@ -95,8 +96,8 @@
     keys: {}, // API keys: tmdb, mdblist, theintrodb, introdb
     // The plugins of the other platforms, as far as a TV has a use for them.
     metaPanel: true, covers: true, skipIntro: true, seekButtons: true, picture: true, castOverlay: true, streamUi: true, posterTitles: false,
-    // What the plugins' own settings say (Settings > Plugins): skip sources, stream grouping, Debrid Search merge, pages without poster titles. Unset counts as on.
-    options: { introdb: true, theintrodb: true, aniskip: true, chapters: true, groupByAddon: true, mergeDebrid: true, titlesBoard: true, titlesDiscover: true, titlesLibrary: true, titlesSearch: true },
+    // What the plugins' own settings say (Settings > Plugins): skip sources, credits-to-end, stream grouping, Debrid Search merge, pages without poster titles.
+    options: { introdb: true, theintrodb: true, aniskip: true, chapters: true, creditsToEnd: false, groupByAddon: true, mergeDebrid: true, titlesBoard: true, titlesDiscover: true, titlesLibrary: true, titlesSearch: true },
     autoskipDelay: 10, // seconds AutoSkip counts down before it skips; 0 = at once
     dim: 0, // Dim: how much the player darkens the picture, in percent
     subsOpacity: 100, // how opaque the subtitles are, in percent (the player's Subtitles menu)
@@ -477,13 +478,18 @@
     return d.metaDetailsStreams || d.metaDetailsVideos || '#/';
   }
   /** cover: the Enhanced Covers look, a wide backdrop with the title logo (Metahub has them for IMDb ids; else the poster, cropped). */
+  /** A poster at card size; when the smaller picture is missing, the original. */
+  function posterImg(url) {
+    var small = L.cardArt(url);
+    return '<img loading="lazy" alt="" src="' + esc(small) + '"' + (small !== url ? ' data-full="' + esc(url) + '" onerror="this.onerror=function(){this.remove()};this.src=this.getAttribute(\'data-full\')"' : ' onerror="this.remove()"') + '>';
+  }
   function card(item, k, href, progress, cover) {
     var imdb = cover && /tt\d{7,8}/.exec(item._id + ' ' + href), art = 'https://images.metahub.space/';
     items[k] = item;
     return '<a class="card ' + (cover ? 'cover' : esc(item.posterShape || 'poster')) + '" href="' + esc(href) + '" data-k="' + esc(k) + '"><div class="img">' +
-      (imdb ? '<img loading="lazy" alt="" src="' + art + 'background/medium/' + imdb[0] + '/img" data-poster="' + esc(item.poster || '') + '" onerror="this.onerror=function(){this.remove()};this.src=this.getAttribute(\'data-poster\')">' +
+      (imdb ? '<img loading="lazy" alt="" src="' + art + 'background/small/' + imdb[0] + '/img" data-poster="' + esc(L.cardArt(item.poster)) + '" onerror="this.onerror=function(){this.remove()};this.src=this.getAttribute(\'data-poster\')">' +
         '<img class="logo" loading="lazy" alt="" src="' + art + 'logo/medium/' + imdb[0] + '/img" onerror="this.remove()">'
-        : item.poster ? '<img loading="lazy" alt="" src="' + esc(item.poster) + '" onerror="this.remove()">' : '') +
+        : item.poster ? posterImg(item.poster) : '') +
       (progress ? '<i><u style="width:' + Math.round(progress) + '%"></u></i>' : '') +
       (/^cw:/.test(k) ? '<b class="x" title="' + msT('Remove from Continue watching') + '">' + ico('close') + '</b>' : '') + '</div><span>' + esc(item.name) + '</span></a>';
   }
@@ -617,7 +623,7 @@
   function drawPanel() { $('hpanel').innerHTML = panelHtml(withFacts(panelItem), panelBadges); }
   function panelHtml(item, badges) {
     var tags = names(item, 'Genres').slice(0, 3).map(genreName), cast = names(item, 'Cast').slice(0, 3);
-    return (item.logo ? '<img class="logo" alt="" src="' + esc(item.logo) + '" onerror="this.nextSibling.hidden=false;this.remove()"><h2 hidden>' : '<h2>') + esc(item.name) + '</h2>' +
+    return (item.logo ? '<img class="logo" alt="" src="' + esc(L.screenArt(item.logo, true)) + '" onerror="this.nextSibling.hidden=false;this.remove()"><h2 hidden>' : '<h2>') + esc(item.name) + '</h2>' +
       '<p class="facts">' + [item.releaseInfo, item.runtime, typeName(item.type)].filter(Boolean).map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + badgesHtml(item, badges) + '</p>' +
       '<p class="desc">' + esc(item.description || '') + '</p>' +
       '<p class="pills">' + tags.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + (cast.length ? '<small>' + cast.map(esc).join(' · ') + '</small>' : '') + '</p>';
@@ -660,7 +666,7 @@
     clearTimeout(heroTimer);
     // The picture follows a moment later: skimming along a row must not load every backdrop.
     heroTimer = setTimeout(function () {
-      var art = $('hart'), src = item.background || '', top = art.lastElementChild;
+      var art = $('hart'), src = L.screenArt(item.background), top = art.lastElementChild;
       if (top && top.getAttribute('src') === src) return;
       // A new layer over the old one: it fades in once loaded, then the layers under it go (Windows' Spotlight).
       var fadeOld = function () {
@@ -709,7 +715,7 @@
       // In Windows' order: the title's logo (the plain name when there is none or it does not load), facts, plot.
       var slide = document.createElement('div');
       slide.className = 'slide' + (old ? ' enter' : '');
-      slide.innerHTML = (item.logo ? '<img class="logo" alt="" src="' + esc(item.logo) + '" onerror="this.nextElementSibling.hidden=false;this.remove()"><h1 hidden>' : '<h1>') +
+      slide.innerHTML = (item.logo ? '<img class="logo" alt="" src="' + esc(L.screenArt(item.logo, true)) + '" onerror="this.nextElementSibling.hidden=false;this.remove()"><h1 hidden>' : '<h1>') +
         esc(item.name || '') + '</h1><p class="meta">' + heroMeta(item) + '</p><p class="desc">' + esc(item.description || '') + '</p>';
       Array.prototype.forEach.call(box.querySelectorAll('.out'), function (el) { el.remove(); });
       if (old) {
@@ -874,7 +880,10 @@
       clearTimeout(quickTimer);
       autoWatch = null;
       autoPlay = null;
-      if (location.hash !== quickFrom) history.back(); // started on the board: its title page was only passed through
+      if (location.hash !== quickFrom) {
+        if (L.parseRoute(quickFrom).name === 'detail') replaceHash(quickFrom);
+        else history.back(); // started on the board: its title page was only passed through
+      }
       schedule();
     });
     Loader.status(msT('Finding a stream'));
@@ -1189,8 +1198,8 @@
     var videos = m.videos.filter(function (v) { return v.season > 0 && !v.upcoming; });
     var v = videos.filter(function (x) { return x.id === last; })[0] || videos.filter(function (x) { return !x.watched; })[0] || videos[0];
     if (!v) { Loader.hide(); schedule(); return toast(msT('No episode to play')); }
-    // Started on the board: the series page is replaced, so one step back from the loader or the episode is the board again.
-    if (location.hash !== quickFrom) replaceHash(v.deepLinks.metaDetailsStreams); else location.hash = v.deepLinks.metaDetailsStreams;
+    // Replaced in place so one history entry serves the whole visit to this series.
+    replaceHash(v.deepLinks.metaDetailsStreams);
     autoPlayAt(v.id);
   }
   function autoPlayAt(videoId) {
@@ -1212,15 +1221,13 @@
     var streams = mine ? readyStreams(md) : [], picked = L.pickStream(streams, langs, res, qual, hasServer(), tvCaps());
     var loading = !mine || !md.streams.length || md.streams.some(function (g) { return g.content.type === 'Loading'; });
     if (loading && !L.isPerfect(picked, res, qual) && Date.now() < autoPlay.until) return void setTimeout(tryAutoPlay, 400);
-    var chained = autoPlay.chained;
     autoPlay = null;
     // Nothing to play: the loader says so and then gives way to the title page with its stream list.
     if (!picked) return quickEnd(streams.length ? msT('No stream fits the quick play settings') : msT('No playable stream found'), []);
     var why = L.explain(picked, langs, res, qual);
     var from = md.streams.filter(function (g) { return g.content.type === 'Ready' && g.content.content.indexOf(picked.stream) >= 0; })[0];
     quickEnd(why.length ? msT('Playing the closest match') : msT('Playing via {addon}', { addon: from ? from.addon.manifest.name : msT('addon') }), why, function () {
-      // A page that was only passed through (the title page from the board, the episode page after the last episode) gives way to the player; the page quick play started on stays.
-      if (location.hash !== quickFrom || chained) replaceHash(picked.stream.deepLinks.player); else location.hash = picked.stream.deepLinks.player;
+      replaceHash(picked.stream.deepLinks.player);
     });
   }
   var Facts = window.Detail;
@@ -1245,7 +1252,7 @@
   function similarHtml(list) {
     return list.length ? '<h3 class="label">' + esc(msT('More like this')) + '</h3><div class="facts posters" data-row>' + list.map(function (t, i) {
       return '<a class="card" tabindex="0" data-act="similar" data-v="' + esc(t.tmdb) + '" data-type="' + esc(t.type) + '" data-k="sim:' + i + '"><div class="img">' +
-        (t.poster ? '<img alt="" loading="lazy" src="' + esc(t.poster) + '" onerror="this.remove()">' : '') + '</div><span>' + esc(t.name) + '</span></a>';
+        (t.poster ? posterImg(t.poster) : '') + '</div><span>' + esc(t.name) + '</span></a>';
     }).join('') + '</div>' : '';
   }
 
@@ -1356,7 +1363,9 @@
 
       var right;
       if (videoId) {
-        right = (episode ? '<h2>' + esc(video.season ? msT('S{season} E{episode}', { season: video.season, episode: video.episode }) + ' · ' : '') + esc(video.title) + '</h2>' : '') + streamsHtml(md);
+        // An episode: an arrow left of its name leads to the season's episode list (as on Windows).
+        right = (episode ? '<div class="eph"><button class="chip back" data-act="episodes" data-k="episodes" aria-label="' + esc(video.season ? msT('Season {n}', { n: video.season }) : msT('Specials')) + '">' + ico('back') + '</button>' +
+          '<h2>' + esc(video.season ? msT('S{season} E{episode}', { season: video.season, episode: video.episode }) + ' · ' : '') + esc(video.title) + '</h2></div>' : '') + streamsHtml(md);
       } else {
         var seasons = videos.map(function (v) { return v.season || 0; }).filter(function (s, i, a) { return a.indexOf(s) === i; }).sort(function (a, b) { return (a || 1e9) - (b || 1e9); });
         if (detailSeason === null || seasons.indexOf(detailSeason) < 0) {
@@ -1401,10 +1410,12 @@
         var simType = el.getAttribute('data-type');
         D.imdbOf(Number(el.getAttribute('data-v')), simType, pref('keys')).then(function (imdb) {
           if (!imdb) return toast(msT('Stremio does not know this title'));
-          location.hash = '#/detail/' + simType + '/' + imdb + (simType === 'movie' ? '/' + imdb : '');
+          var target = '#/detail/' + simType + '/' + imdb + (simType === 'movie' ? '/' + imdb : '');
+          if (imdb === route.seg[1]) replaceHash(target); else location.hash = target;
         });
         return;
       }
+      if (act === 'episodes') return leaveEpisode();
       if (act === 'group') {
         var open = groupsOpen();
         open[el.getAttribute('data-v')] = !el.classList.contains('open');
@@ -1613,7 +1624,7 @@
   var PLUGINS = [
     ['metaPanel', msK('Meta Hover Panel'), msK('Rating, tags, plot and cast of the title under the focus on the board.')],
     ['covers', msK('Enhanced Covers'), msK('Continue watching as wide backdrops with the title logo.')],
-    ['skipIntro', msK('Skip Intro'), msK('Skip intro, recap, credits and preview (IntroDB, TheIntroDB, AniSkip); Submit timestamp in the player.'), [['introdb', msK('Use IntroDB')], ['theintrodb', msK('Use TheIntroDB')], ['aniskip', msK('Use AniSkip')], ['chapters', msK('Use chapters of the file')]]],
+    ['skipIntro', msK('Skip Intro'), msK('Skip intro, recap, credits and preview (IntroDB, TheIntroDB, AniSkip); Submit timestamp in the player.'), [['introdb', msK('Use IntroDB')], ['theintrodb', msK('Use TheIntroDB')], ['aniskip', msK('Use AniSkip')], ['chapters', msK('Use chapters of the file')], ['creditsToEnd', msK('Skip credits to episode end'), false]]],
     ['seekButtons', msK('Seek Buttons'), msK('Jump back and forward buttons in the player bar.'), []],
     ['picture', msK('Dim'), msK('Darken the picture from the player bar.')],
     ['castOverlay', msK('Cast Overlay'), msK('Who plays whom, with photos from TMDB, from the player bar (needs the TMDB key).')],
@@ -1622,13 +1633,13 @@
   ];
   /** A plugin's own settings (the gear beside it): the side panel with its switches. */
   function pluginMenu(p, focusValue) {
-    var o = pref('options');
+    var o = pref('options'), on = function (x) { return x[0] in o ? !!o[x[0]] : x[2] !== false; };
     var delays = [0, 3, 5, 10, 15], delay = pref('autoskipDelay');
-    var list = p[3].map(function (x) { return { label: msT(x[1]), value: x[0], tick: o[x[0]] !== false }; });
+    var list = p[3].map(function (x) { return { label: msT(x[1]), value: x[0], tick: on(x) }; });
     if (p[0] === 'skipIntro') list.push({ label: msT('AutoSkip delay: {delay}  (OK changes)', { delay: delay ? delay + ' s' : msT('none') }), value: 'delay' });
     openMenu(msT(p[1]), list, function (v) {
-      var next = Object.assign({}, o);
-      next[v] = o[v] === false;
+      var next = Object.assign({}, o), item = p[3].filter(function (x) { return x[0] === v; })[0];
+      if (item) next[v] = !on(item);
       if (v === 'delay') setPref('autoskipDelay', delays[(delays.indexOf(delay) + 1) % delays.length]); else setPref('options', next);
       pluginMenu(p, v);
       return true;
@@ -1792,7 +1803,7 @@
       P.open(r, { state: S, settings: settings, updateSettings: updateSettings, colours: COLOURS, pref: pref, setPref: setPref, hasServer: hasServer, toast: toast, openMenu: openMenu, closeMenu: closeMenu, leave: leavePlayer, replaceHash: replaceHash, autoPlayAt: function (videoId) {
         // Next episode: the player has already put that episode's page in its own place.
         quickStart(L.readyContent(S.player && S.player.metaItem) || {});
-        autoPlay = { videoId: videoId, until: Date.now() + 8000, chained: true }; // its page replaces the next episode's player in the history
+        autoPlay = { videoId: videoId, until: Date.now() + 8000 };
         setTimeout(tryAutoPlay, 400);
       } });
       Loader.hide(); // quick play ends here; its screen fades over the player's black
@@ -1812,8 +1823,17 @@
       if (view) view.render();
     });
   }
+  // One read of a state at a time: changes that come in meanwhile are read once after it. Each addon's answer
+  // changes the board, and reading the whole board (up to 1 MB) for each of them queued up seconds of work on
+  // the TV while the remote scrolled.
+  var reading = {};
   function fetchState(model) {
-    C.getState(model).then(function (state) { S[model] = state; if (model === 'ctx') { askSpotlight(); MsI18n.use(settings().interfaceLanguage); } if (model === 'meta_details') panelLoaded(); schedule(); });
+    if (reading[model]) { reading[model] = 'again'; return; }
+    reading[model] = 'once';
+    var done = function () { var again = reading[model] === 'again'; reading[model] = null; if (again) fetchState(model); };
+    C.getState(model).then(function (state) {
+      S[model] = state; if (model === 'ctx') { askSpotlight(); MsI18n.use(settings().interfaceLanguage); } if (model === 'meta_details') panelLoaded(); schedule();
+    }).then(done, done);
   }
 
   // Every history entry remembers the address under it (history.state.below), so Back can tell whether the
@@ -1841,10 +1861,15 @@
     if (isTitlePage(below, id, videoId)) history.back();
     else replaceHash('#/detail/' + [type, id, videoId].map(encodeURIComponent).join('/'));
   }
-  /** Back on an episode page leads to its series page, with the focus on that episode. */
+  var fromEpisode = false;
+  /** The arrow on an episode page leads to its series page, with the focus on that episode. */
   function leaveEpisode() {
     var id = route.seg[1], videoId = route.seg[2], v = (L.readyContent(S.meta_details && S.meta_details.metaItem) || { videos: [] }).videos.filter(function (x) { return x.id === videoId; })[0];
-    if (v) { detailSeason = v.season || 0; detailRangeAt = videoId; }
+    var parsed = L.mediaIds(id, videoId);
+    if (v) detailSeason = v.season || 0;
+    else if (parsed.season > 0) detailSeason = parsed.season;
+    detailRangeAt = videoId;
+    fromEpisode = true;
     if (isTitlePage(below, id, '')) { memo[below] = 'e:' + videoId; return history.back(); }
     var series = '#/detail/' + encodeURIComponent(route.seg[0]) + '/' + encodeURIComponent(id);
     memo[series] = 'e:' + videoId;
@@ -1866,6 +1891,7 @@
     if (view && view.leave) view.leave();
     var before = route.name;
     route = L.parseRoute(location.hash);
+    if (!(route.name === 'detail' && !route.seg[2])) fromEpisode = false;
     if (route.name !== 'detail' && route.name !== 'player') Loader.hide(); // only a title page can finish quick play
     // A genre or a person opened from a title page: Back returns to that title instead of the board.
     fromTitle = before === 'detail' && TABS.indexOf(route.name) >= 0;
@@ -1895,14 +1921,19 @@
     schedule();
   }
 
-  // Buttons and stream links of the pages.
+  // Buttons, episode links and stream links of the pages. Moving within one title (series <-> episode <-> player)
+  // replaces its history entry, so leaving after multiple episodes takes only episode -> series -> where it opened from.
   $('page').addEventListener('click', function (e) {
-    var el = e.target.closest('[data-act], .stream');
+    var el = e.target.closest('[data-act], .stream, .ep');
     if (!el) return;
+    if (el.classList.contains('ep')) {
+      e.preventDefault();
+      return replaceHash(el.getAttribute('href'));
+    }
     if (el.classList.contains('stream')) {
       var kind = el.getAttribute('data-kind');
-      if (kind === 'play') return;
       e.preventDefault();
+      if (kind === 'play') return replaceHash(el.getAttribute('href'));
       if (kind === 'server') toast(msT('Torrent streams need a streaming server. Set one up under Settings.'));
       else if (!N.openUrl(el.getAttribute('data-url'))) toast(msT('This stream opens a web page; that needs the TV browser'));
       return;
@@ -1963,22 +1994,25 @@
       if (route.name === 'home' && heroOn() && a && $('rows').contains(a)) { heroState(true); N.first($('hbtns')); }
       else if (route.name === 'home') N.exit();
       else if (TABS.indexOf(route.name) >= 0 && !fromTitle) replaceHash('#/');
-      // In an episode list Back first climbs to the chip of the shown season (or range), as Up from the first episode wraps.
-      else if (route.name === 'detail' && a && a.matches('.panel .ep') && N.focus([].slice.call($('page').querySelectorAll('.panel .chips .on')).pop())) return true;
-      else if (route.name === 'detail' && route.seg[2] && route.seg[2] !== route.seg[1]) leaveEpisode();
-      else history.back();
+      // In an episode list Back first climbs to the chip of the shown season (or range) from any episode —
+      // except right after backing out of an episode, where the next Back leaves the series straight away.
+      else if (route.name === 'detail' && !fromEpisode && a && a.matches('.panel .ep') && N.focus([].slice.call($('page').querySelectorAll('.panel .chips .on')).pop())) return true;
+      // Back on an episode page skips its series page and leaves the title (the arrow above the streams leads to the episodes).
+      else if (below && !(route.name === 'detail' && route.seg[2] && isTitlePage(below, route.seg[1], ''))) history.back();
+      else replaceHash('#/');
       return true;
     }
+    fromEpisode = false;
     if (key === 'Enter' && holdOk(a, e)) return true;
     // A panel or dialog is open: it gets the arrows and OK; the media keys still reach the player behind it.
     if (sliderKey(key, e)) return true;
     if (!$('dialog').hidden || !$('menu').hidden) return P.active() && /^(Play|Pause|Rewind|Forward)$/.test(key) ? P.key(key, e) : false;
     if (P.active()) return P.key(key, e);
-    // An episode list wraps around: Up on the first episode goes to the last one, Down on the last to the first
-    // (a fresh press only: a held key or the wheel stops at the end instead of running on from the other one).
-    if ((key === 'Up' || key === 'Down') && e.type === 'keydown' && !e.repeat && a && a.matches('.panel .ep')) {
+    // Episode list: Right jumps to the last episode (on the last one back to the first), Down on the last wraps to the first
+    // (a fresh press only: a held key or the wheel stops at the end). Up on the first stays free for the season chips above.
+    if ((key === 'Right' || key === 'Down') && e.type === 'keydown' && !e.repeat && a && a.matches('.panel .ep')) {
       var eps = a.parentNode.querySelectorAll('.ep'), last = eps[eps.length - 1];
-      if (eps.length > 1 && a === (key === 'Up' ? eps[0] : last)) return N.focus(key === 'Up' ? last : eps[0]) || true;
+      if (eps.length > 1 && (key === 'Right' || a === last)) return N.focus(a === last ? eps[0] : last) || true;
     }
     // The Play key is quick play: on a poster for that title, on the hero for the featured one.
     if (key === 'Play' && a && items[a.getAttribute('data-k')]) { watchTitle(items[a.getAttribute('data-k')]); return true; }
@@ -1995,7 +2029,7 @@
     // Each side gets the focus back where it last was; the first time, the top of the list and the main button.
     if (route.name === 'detail' && key === 'Right' && a && a.closest('.detail .left') && !a.nextElementSibling) {
       sideFocus.left = a.getAttribute('data-k');
-      return N.focus(byKey($('page'), sideFocus.panel)) || N.first($('page').querySelector('.panel')) || true;
+      return N.focus(byKey($('page'), sideFocus.panel)) || N.focus($('page').querySelector('.panel .fold, .panel .stream')) || N.first($('page').querySelector('.panel')) || true;
     }
     if (route.name === 'detail' && (key === 'Up' || key === 'Down') && a && a.closest('.detail .left [data-row]')) return detailRowStep(a, key);
     if (route.name === 'detail' && key === 'Left' && a && a.closest('.panel') && !(a.closest('[data-row]') && a.previousElementSibling)) {
@@ -2052,7 +2086,7 @@
   // Back from the TV's home screen or another app: bring the account's data up to date.
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { pull(); askWho(); } });
   // The profile lock: using the pointer counts like a key, and the time without either is checked now and then.
-  document.addEventListener('click', function () { if (!Profiles.isOpen()) Profiles.touch(Date.now()); }, true); // a click on the locked picker is not use of a profile
+  document.addEventListener('click', function () { fromEpisode = false; if (!Profiles.isOpen()) Profiles.touch(Date.now()); }, true); // a click on the locked picker is not use of a profile
   setInterval(askWho, 30000);
 
   Screensaver.init({

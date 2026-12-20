@@ -338,6 +338,23 @@
     var v = parseFloat(String(text == null ? '' : text).replace(',', '.'));
     return v > 0 && v <= 10 ? v.toFixed(1) : null;
   }
+  /**
+   * A card's picture at about the size it is shown (a poster is 188 px wide). Catalogs hand out 500-680 px posters
+   * and 1280 px backgrounds: decoding dozens of those at once froze the board on the TV while it slid fast.
+   */
+  function cardArt(url) {
+    return String(url || '')
+      .replace(/^(https:\/\/image\.tmdb\.org\/t\/p\/)(w500|w780|original|w600_and_h900_bestv2)\//, '$1w342/')
+      .replace(/^(https:\/\/artworks\.thetvdb\.com\/banners\/(?:.*\/)?posters\/[^/._]+)\.jpg$/, '$1_t.jpg')
+      .replace(/^(https:\/\/images\.metahub\.space\/background\/)medium\//, '$1small/');
+  }
+  /**
+   * The board's backdrop or a title logo at screen size. TMDB's "original" is up to 4K for a backdrop and was once
+   * a 14481 px wide logo: decoding it held the TV's screen still for 3-4 s while the hover panel came in.
+   */
+  function screenArt(url, logo) {
+    return String(url || '').replace(/^(https:\/\/image\.tmdb\.org\/t\/p\/)original\//, logo ? '$1w500/' : '$1w1280/');
+  }
   /** The score of an IMDb Ratings addon answer: a stream whose text reads "IMDb: 9.1/10". Null without one. */
   function imdbAddonScore(answer) {
     var streams = (answer && answer.streams) || [];
@@ -367,10 +384,15 @@
   /** The segment the player is in at time t (ms), if any. The last second does not count: nothing left to skip. */
   function segmentAt(segments, t, duration) {
     for (var i = 0; i < segments.length; i++) {
-      var end = segments[i].end == null ? duration : segments[i].end;
+      var end = segments[i].end == null || (duration > 0 && segments[i].end > duration) ? duration : segments[i].end;
       if (t >= segments[i].start && t < end - 1000) return segments[i];
     }
     return null;
+  }
+  /** Where skipping a segment jumps to (ms). Credits jump to the episode end when creditsToEnd is on. */
+  function skipTarget(segment, duration, creditsToEnd) {
+    var d = duration || 0;
+    return segment.end == null || (creditsToEnd && segment.type === 'credits' && d > 0) ? Math.max(0, d - 1000) : segment.end;
   }
 
   // ---- Settings > Content: order and visibility of catalogs and stream addons, same storage as the desktop ----
@@ -547,8 +569,8 @@
   }
 
   var api = { RESOLUTIONS: RESOLUTIONS, QUALITIES: QUALITIES, resolution: resolution, resolutionLabel: resolutionLabel, streamKind: streamKind, pickStream: pickStream,
-    isPerfect: isPerfect, explain: explain, skipSegments: skipSegments, chapterSegments: chapterSegments, segmentAt: segmentAt, animeIds: animeIds, pickMal: pickMal, submitBodies: submitBodies,
-    ratingBadges: ratingBadges, imdbScore: imdbScore, imdbAddonScore: imdbAddonScore, mediaIds: mediaIds, formatTime: formatTime, lang: lang, langName: langName, LANG_NAMES: LANG_NAMES, NATIVE_NAMES: NATIVE_NAMES, parseRoute: parseRoute,
+    isPerfect: isPerfect, explain: explain, skipSegments: skipSegments, chapterSegments: chapterSegments, segmentAt: segmentAt, skipTarget: skipTarget, animeIds: animeIds, pickMal: pickMal, submitBodies: submitBodies,
+    ratingBadges: ratingBadges, imdbScore: imdbScore, cardArt: cardArt, screenArt: screenArt,imdbAddonScore: imdbAddonScore, mediaIds: mediaIds, formatTime: formatTime, lang: lang, langName: langName, LANG_NAMES: LANG_NAMES, NATIVE_NAMES: NATIVE_NAMES, parseRoute: parseRoute,
     contentPrefs: contentPrefs, catalogKey: catalogKey, arrange: arrange, moveContent: moveContent, toggleContent: toggleContent, showsOn: showsOn,
     firstDiscoverRequest: firstDiscoverRequest, migrateBoardRows: migrateBoardRows, groupOpen: groupOpen, pickAudioTrack: pickAudioTrack,
     pickSubtitleTrack: pickSubtitleTrack, streamStatePatch: streamStatePatch, streamTags: streamTags, streamSilent: streamSilent, audioCaps: audioCaps, readyContent: readyContent,
