@@ -220,23 +220,25 @@
     return { name: seg[0] || 'home', seg: seg.slice(1), query: parts.slice(1).join('?') };
   }
 
-  // ---- Skip Intro: three sources, as on the desktop ----
+  // ---- Skip Intro: four sources, as on the desktop ----
 
   var SEGMENT_TYPES = ['intro', 'recap', 'credits', 'preview'];
   var num = function (v) { return typeof v === 'number' && isFinite(v) ? v : null; };
   /**
    * Skip segments of an episode or film as { type, start, end } in milliseconds; end null = until the end.
-   * Takes the raw answers of IntroDB (one object per type), TheIntroDB (lists per type) and AniSkip (op, ed,
-   * recap in seconds); any may be null. Per segment type the first source that knows it wins, in that order.
+   * Takes the raw answers of IntroDB (one object per type), TheIntroDB (lists per type), AniSkip (op, ed,
+   * recap in seconds) and SkipDB (one object per type under "segments"); any may be null. Per segment type the first source that knows it wins, in that order.
    */
-  function skipSegments(introdb, tidb, aniskip) {
-    var a = {}, b = {}, c = {};
-    [['intro', 'intro'], ['recap', 'recap'], ['outro', 'credits']].forEach(function (pair) {
-      var s = introdb && introdb[pair[0]];
+  function skipSegments(introdb, tidb, aniskip, skipdb) {
+    var a = {}, b = {}, c = {}, d = {};
+    var perType = function (answer, into) { [['intro', 'intro'], ['recap', 'recap'], ['outro', 'credits'], ['preview', 'preview']].forEach(function (pair) {
+      var s = answer && answer[pair[0]];
       if (!s || typeof s !== 'object') return;
       var start = num(s.start_sec) !== null ? s.start_sec * 1000 : num(s.start_ms), end = num(s.end_sec) !== null ? s.end_sec * 1000 : num(s.end_ms);
-      if (start !== null) a[pair[1]] = { start: start, end: end };
-    });
+      if (start !== null) into[pair[1]] = { start: start, end: end };
+    }); };
+    perType(introdb, a);
+    perType(skipdb && skipdb.segments, d);
     SEGMENT_TYPES.forEach(function (type) {
       var s = ((tidb && tidb[type]) || [])[0];
       if (s) b[type] = { start: s.start_ms == null ? 0 : s.start_ms, end: s.end_ms == null ? null : s.end_ms };
@@ -247,7 +249,7 @@
       if (type && !c[type] && start !== null && end !== null && end > start) c[type] = { start: start * 1000, end: end * 1000 };
     });
     return SEGMENT_TYPES.map(function (type) {
-      var s = a[type] || b[type] || c[type];
+      var s = a[type] || b[type] || c[type] || d[type];
       return s && { type: type, start: s.start, end: s.end };
     }).filter(Boolean);
   }

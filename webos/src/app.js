@@ -97,7 +97,7 @@
     // The plugins of the other platforms, as far as a TV has a use for them.
     metaPanel: true, covers: true, skipIntro: true, seekButtons: true, picture: true, castOverlay: true, streamUi: true, posterTitles: false,
     // What the plugins' own settings say (Settings > Plugins): skip sources, credits-to-end, stream grouping, Debrid Search merge, pages without poster titles.
-    options: { introdb: true, theintrodb: true, aniskip: true, chapters: true, creditsToEnd: false, groupByAddon: true, mergeDebrid: true, titlesBoard: true, titlesDiscover: true, titlesLibrary: true, titlesSearch: true },
+    options: { introdb: true, theintrodb: true, aniskip: true, skipdb: true, chapters: true, creditsToEnd: false, groupByAddon: true, mergeDebrid: true, titlesBoard: true, titlesDiscover: true, titlesLibrary: true, titlesSearch: true },
     autoskipDelay: 10, // seconds AutoSkip counts down before it skips; 0 = at once
     dim: 0, // Dim: how much the player darkens the picture, in percent
     subsOpacity: 100, // how opaque the subtitles are, in percent (the player's Subtitles menu)
@@ -792,11 +792,13 @@
     if (!browsing()) showFeatured(0);
   }
   /** Quick play: opens the title and starts the best stream. A title in Continue watching resumes its stream. */
+  var retries = 0; // fresh streams the player may still ask for when a resumed title's saved link is dead (replay)
   /**
    * Resumes a Continue watching title. The player goes straight on top of where it was started (the board), so
    * one Back leaves it; the title page and its other streams stay one step further (open the title for them).
    */
   function resume(item) {
+    retries = 2;
     location.hash = item.deepLinks.player;
   }
   $('rows').addEventListener('click', function (e) {
@@ -1209,6 +1211,18 @@
     tryAutoPlay();
   }
   /**
+   * The saved link of a resumed title is dead (addons let their links expire): its streams are asked for anew. First
+   * the release watched last, whose link may be the same and work again; if that fails too, the best other one.
+   */
+  function replay(dead) {
+    var type = route.seg[3], id = route.seg[4], videoId = route.seg[5] || id, again = retries === 2, left = retries - 1;
+    var title = L.readyContent(S.player && S.player.metaItem) || {};
+    replaceHash('#/detail/' + [type, id, videoId].map(encodeURIComponent).join('/'));
+    quickStart(title);
+    autoPlay = { videoId: videoId, until: Date.now() + 8000, dead: dead, again: again, retries: left };
+    setTimeout(tryAutoPlay, 400);
+  }
+  /**
    * Quick play ("Watch Now"): starts the stream that fits the quick play settings (audio language, resolution,
    * quality), or the next better one. It waits until every addon has answered, at most 8 s, and not at all
    * once a stream is there that nothing could beat.
@@ -1219,15 +1233,19 @@
     var res = pref('qpResolution'), qual = pref('qpQuality');
     var langs = [settings().audioLanguage].concat(pref('favAudio')).filter(Boolean).map(L.lang).filter(function (c, i, all) { return all.indexOf(c) === i; });
     var mine = md && md.selected && md.selected.streamPath && md.selected.streamPath.id === autoPlay.videoId;
-    var streams = mine ? readyStreams(md) : [], picked = L.pickStream(streams, langs, res, qual, hasServer(), tvCaps());
+    var streams = mine ? readyStreams(md) : [], left = autoPlay.retries || 0;
+    var same = autoPlay.again && streams.filter(function (x) { return x.lastUsed === true && L.streamKind(x, hasServer()) === 'play'; })[0];
+    if (autoPlay.dead) streams = streams.filter(function (x) { return x.url !== autoPlay.dead; });
+    var picked = same ? { stream: same } : L.pickStream(streams, langs, res, qual, hasServer(), tvCaps());
     var loading = !mine || !md.streams.length || md.streams.some(function (g) { return g.content.type === 'Loading'; });
-    if (loading && !L.isPerfect(picked, res, qual) && Date.now() < autoPlay.until) return void setTimeout(tryAutoPlay, 400);
+    if (loading && !same && (autoPlay.again || !L.isPerfect(picked, res, qual)) && Date.now() < autoPlay.until) return void setTimeout(tryAutoPlay, 400);
     autoPlay = null;
     // Nothing to play: the loader says so and then gives way to the title page with its stream list.
     if (!picked) return quickEnd(streams.length ? msT('No stream fits the quick play settings') : msT('No playable stream found'), []);
-    var why = L.explain(picked, langs, res, qual);
+    var why = same ? [] : L.explain(picked, langs, res, qual);
     var from = md.streams.filter(function (g) { return g.content.type === 'Ready' && g.content.content.indexOf(picked.stream) >= 0; })[0];
     quickEnd(why.length ? msT('Playing the closest match') : msT('Playing via {addon}', { addon: from ? from.addon.manifest.name : msT('addon') }), why, function () {
+      retries = left;
       replaceHash(picked.stream.deepLinks.player);
     });
   }
@@ -1625,7 +1643,7 @@
   var PLUGINS = [
     ['metaPanel', msK('Meta Hover Panel'), msK('Rating, tags, plot and cast of the title under the focus on the board.')],
     ['covers', msK('Enhanced Covers'), msK('Continue watching as wide backdrops with the title logo.')],
-    ['skipIntro', msK('Skip Intro'), msK('Skip intro, recap, credits and preview (IntroDB, TheIntroDB, AniSkip); Submit timestamp in the player.'), [['introdb', msK('Use IntroDB')], ['theintrodb', msK('Use TheIntroDB')], ['aniskip', msK('Use AniSkip')], ['chapters', msK('Use chapters of the file')], ['creditsToEnd', msK('Skip credits to episode end'), false]]],
+    ['skipIntro', msK('Skip Intro'), msK('Skip intro, recap, credits and preview (IntroDB, TheIntroDB, AniSkip, SkipDB); Submit timestamp in the player.'), [['introdb', msK('Use IntroDB')], ['theintrodb', msK('Use TheIntroDB')], ['aniskip', msK('Use AniSkip')], ['skipdb', msK('Use SkipDB')], ['chapters', msK('Use chapters of the file')], ['creditsToEnd', msK('Skip credits to episode end'), false]]],
     ['seekButtons', msK('Seek Buttons'), msK('Jump back and forward buttons in the player bar.'), []],
     ['picture', msK('Dim'), msK('Darken the picture from the player bar.')],
     ['castOverlay', msK('Cast Overlay'), msK('Who plays whom, with photos from TMDB, from the player bar (needs the TMDB key).')],
@@ -1801,7 +1819,7 @@
     models: ['player'],
     enter: function (r) {
       S.player = null;
-      P.open(r, { state: S, settings: settings, updateSettings: updateSettings, colours: COLOURS, pref: pref, setPref: setPref, hasServer: hasServer, toast: toast, openMenu: openMenu, closeMenu: closeMenu, leave: leavePlayer, replaceHash: replaceHash, autoPlayAt: function (videoId) {
+      P.open(r, { state: S, settings: settings, updateSettings: updateSettings, colours: COLOURS, pref: pref, setPref: setPref, hasServer: hasServer, toast: toast, openMenu: openMenu, closeMenu: closeMenu, leave: leavePlayer, replaceHash: replaceHash, replay: retries > 0 && r.seg[4] ? replay : null, autoPlayAt: function (videoId) {
         // Next episode: the player has already put that episode's page in its own place.
         quickStart(L.readyContent(S.player && S.player.metaItem) || {});
         autoPlay = { videoId: videoId, until: Date.now() + 8000 };
@@ -1809,7 +1827,7 @@
       } });
       Loader.hide(); // quick play ends here; its screen fades over the player's black
     },
-    leave: function () { P.close(); Profiles.touch(Date.now()); }, // watching counts as using the TV (profile lock)
+    leave: function () { P.close(); retries = 0; Profiles.touch(Date.now()); }, // watching counts as using the TV (profile lock)
     render: function () { P.update(S.player); },
   };
 

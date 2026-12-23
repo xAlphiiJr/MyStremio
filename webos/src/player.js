@@ -348,6 +348,7 @@
 
   function report(force) {
     if (!manifest || typeof props.time !== 'number' || typeof props.duration !== 'number') return;
+    if (props.duration < leftAt()) return; // an error clip (isErrorClip) must not overwrite the place in the real video
     if (!force && Date.now() - lastReport < 1000) return;
     lastReport = Date.now();
     core('TimeChanged', { time: Math.max(0, Math.round(props.time)), duration: Math.max(0, Math.round(props.duration)), device: manifest.name });
@@ -377,10 +378,11 @@
     seekTarget = null;
   }
 
-  // ---- Skip Intro plugin: intro, recap, credits and preview from IntroDB, TheIntroDB and AniSkip ----
+  // ---- Skip Intro plugin: intro, recap, credits and preview from IntroDB, TheIntroDB, AniSkip and SkipDB ----
 
   var segments = [], segment = null, autoSkipped = {}, segmentsAsked = false, tmdbId = null, skipAt = 0;
   var skipGraceUntil = 0, skipGraceTimer = 0, skipped = null;
+  var stillSince = 0, moving = false, moveTimer = 0; // stillSince: the video stands since then, and the countdowns with it
   var ids = { imdb: null, tmdb: null, season: 0, episode: 0 }; // who the video is, for the skip services
   var SKIP_LABELS = { intro: msK('intro'), recap: msK('recap'), credits: msK('credits'), preview: msK('preview') };
   /**
@@ -436,21 +438,42 @@
     skipGraceUntil = 0;
     countdown(null);
   }
+  /** Time updates decide whether the video runs: after a jump the TV loads without reporting it as buffering. */
+  function noteMove(step) {
+    if (!step) return;
+    moving = step > 0 && step < 5000;
+    clearTimeout(moveTimer);
+    if (moving) moveTimer = setTimeout(function () { moving = false; holdSkips(); }, 1000);
+  }
+  /** Loading, buffering or paused: both countdowns stand still, and go on with what was left once the video runs. */
+  function holdSkips() {
+    var still = !moving || !!props.buffering || !!props.paused, now = Date.now();
+    if (still === !!stillSince) return;
+    $('pskip').classList.toggle('still', still);
+    clearTimeout(skipGraceTimer);
+    if (still) { stillSince = now; return; }
+    if (skipAt) skipAt += now - stillSince;
+    if (skipGraceUntil) { skipGraceUntil += now - stillSince; skipGraceTimer = setTimeout(syncSkips, skipGraceUntil - now); }
+    stillSince = 0;
+  }
   function startGrace() {
     clearTimeout(skipGraceTimer);
+    if (stillSince) stillSince = Date.now();
     var ms = (app.pref('autoskipDelay') || 10) * 1000;
     skipGraceUntil = Date.now() + ms;
-    skipGraceTimer = setTimeout(syncSkips, ms);
+    if (!stillSince) skipGraceTimer = setTimeout(syncSkips, ms);
     countdown('drain', ms);
   }
   /** As on Windows: visible during the initial grace window (or an AutoSkip countdown), then follows the OSD. */
   function syncSkips() {
-    var on = !$('pskip').hidden && (skipAt > 0 || Date.now() < skipGraceUntil || !$('osd').classList.contains('hide'));
+    var on = !$('pskip').hidden && (skipAt > 0 || (stillSince || Date.now()) < skipGraceUntil || !$('osd').classList.contains('hide'));
     $('pskips').classList.toggle('hide', !on);
     if (!on && (document.activeElement === $('pskip') || document.activeElement === $('psubmit'))) N.focus($('seek'));
   }
   function hideSkips() {
     var hadFocus = document.activeElement === $('pskip') || document.activeElement === $('psubmit');
+    // Left before the countdown was over (a jump can land just before the segment first): AutoSkip still has its turn.
+    if (segment && skipAt) autoSkipped[segment.type + segment.start] = false;
     segment = null;
     skipAt = 0;
     clearGrace();
@@ -482,7 +505,7 @@
       if (now) {
         if (now !== segment) { segment = now; offerSubmit(now); } // only a new segment object re-offers Submit: a submitted time stays hidden
         // AutoSkip counts down as a fill on the button: OK skips now, Back keeps watching.
-        if (skipAt && Date.now() >= skipAt) skip();
+        if (skipAt && !stillSince && Date.now() >= skipAt) skip();
       }
       return;
     }
@@ -493,6 +516,7 @@
     if (app.pref('autoskip')[now.type] && !autoSkipped[now.type + now.start]) {
       autoSkipped[now.type + now.start] = true; // once: seeking back into it must stay possible
       if (!app.pref('autoskipDelay')) { app.toast(msT('Skipped the {segment}.', { segment: msT(SKIP_LABELS[now.type]) })); return skip(); }
+      if (stillSince) stillSince = Date.now();
       skipAt = Date.now() + app.pref('autoskipDelay') * 1000;
       clearGrace();
       countdown('fill', app.pref('autoskipDelay') * 1000);
@@ -647,7 +671,29 @@
     }) } });
   }
 
+  var replaying = false; // on the way to a fresh stream
+  /** A resumed title whose saved link is dead: the app looks for a fresh stream. Nothing of the dead one is reported as watched. */
+  function replay() {
+    var again = app.replay, r = route, dead = state && state.selected && (state.selected.stream || {}).url;
+    replaying = true;
+    props = {};
+    // Not from inside the video's own event.
+    setTimeout(function () { if (!opened || route !== r) return; window.Player.close(); again(dead); }, 0);
+  }
+  /**
+   * Addons answer a dead link with a clip that says so (2 minutes long at AIOStreams), which plays like any video.
+   * shortcut: a resumed video under 2.5 minutes, or one that ends before the place it was left at, is taken for one.
+   */
+  function isErrorClip(duration) { return leftAt() > 0 && duration > 0 && (duration < 150000 || duration < leftAt()); }
+  /** Where this video was left (ms), 0 for one not started. */
+  function leftAt() {
+    var lib = state && state.libraryItem;
+    return lib && lib.state.video_id === route.seg[5] ? lib.state.timeOffset : 0;
+  }
+
   function onProp(name, value) {
+    if (replaying) return;
+    if (name === 'duration' && app.replay && isErrorClip(value)) return replay();
     // A track the player draws itself (drawAssItself) is listed twice under one id: once is enough.
     if (name === 'subtitlesTracks' && Array.isArray(value)) value = value.filter(function (t, i) { return !value.slice(0, i).some(function (x) { return x.id === t.id; }); });
     // stremio-video leaves the last line of a track it drew (drawAssItself) on screen when another track is picked:
@@ -656,7 +702,9 @@
       var overlay = document.querySelector('#pvideo > div[style*="text-align: center"]');
       if (overlay) overlay.textContent = '';
     }
+    if (name === 'time') noteMove((value || 0) - (props.time || 0));
     props[name] = value;
+    if (name === 'time' || name === 'buffering' || name === 'paused') holdSkips();
     if (name === 'time' && value > 0 && !$('pload').hidden) loadScreen(false);
     if (name === 'subtitlesTracks' && !nativeListed && value && value.some(function (t) { return t.nativeIndex !== undefined; })) {
       nativeListed = true; // WebOsVideo's own list (its tracks carry nativeIndex); before autoSubtitles picks from it
@@ -743,10 +791,12 @@
   }
 
   function onError(error) {
+    if (replaying) return;
     console.warn('[MyStremio] player error', error && error.code, error && error.message);
     // A track of the file the player could not draw itself (drawAssItself): the TV draws it again, nothing to say.
     if (error && !error.critical && error.track && String(error.track.url).indexOf(ASS) === 0) return;
     if (!error || !error.critical) return app.toast((error && error.message) || msT('Playback problem.'));
+    if (app.replay && !props.loaded) return replay(); // not one frame came
     failed = true;
     loadScreen(false);
     var say = function (message) {
@@ -795,6 +845,8 @@
     app.autoPlayAt(v.id);
   }
   function onEnded() {
+    if (replaying) return;
+    if (props.duration < leftAt()) return app.leave(); // an error clip: the episode was not watched
     core('Ended');
     if (state && state.nextVideo && app.settings().bingeWatching) next(); else app.leave();
   }
@@ -1007,10 +1059,10 @@
     /** r: the parsed #/player/<stream>/<streamTransportUrl>/<metaTransportUrl>/<type>/<id>/<videoId> route. */
     open: function (r, appApi) {
       opened = true; app = appApi; route = r; state = null;
-      video = null; manifest = null; props = {}; started = false; failed = false; look = {};
+      video = null; manifest = null; props = {}; started = false; failed = false; replaying = false; look = {};
       seekTarget = null; lastReport = 0; subtitlesSent = 0; subsPicked = false; audioPicked = false; playingSince = 0;
       lifted = false; soundWarned = false; tracksBase = null; fileTracks = []; assLater = null; nativeListed = false; assSources = {}; plainTracks = {}; fileFonts = 0; passed = null; clearTimeout(speedTimer); pgsStop();
-      segments = []; chapters = []; segment = null; autoSkipped = {}; segmentsAsked = false; tmdbId = null; skipAt = 0; skipGraceUntil = 0; skipped = null; clearTimeout(skipGraceTimer);
+      segments = []; chapters = []; segment = null; autoSkipped = {}; segmentsAsked = false; tmdbId = null; skipAt = 0; skipGraceUntil = 0; skipped = null; clearTimeout(skipGraceTimer); stillSince = Date.now(); moving = false; clearTimeout(moveTimer); $('pskip').classList.add('still');
       mark = { segment: 'intro', start: null, end: null }; markSet = false;
       $('pskip').hidden = true;
       $('psubmit').hidden = true;
@@ -1078,6 +1130,7 @@
       clearTimeout(restTimer);
       clearTimeout(speedTimer);
       clearTimeout(skipGraceTimer);
+      clearTimeout(moveTimer);
       pgsStop();
       loadScreen(false);
       if (video) {

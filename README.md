@@ -48,7 +48,7 @@ The same ideas run on every screen. Pick your languages and quality once and **W
 - Streams grouped per addon in collapsible folders, so long stream lists stay readable
 
 **Player**
-- Skip intros, recaps, credits and previews automatically with TheIntroDB, IntroDB and AniSkip, and submit your own timestamps
+- Skip intros, recaps, credits and previews automatically with TheIntroDB, IntroDB, AniSkip and SkipDB, and submit your own timestamps
 - Favorite audio and subtitle languages, seek buttons, picture controls, Anime4K, sleep timer, picture-in-picture and a screensaver (features vary by platform)
 
 **You and your household**
@@ -81,11 +81,11 @@ MyStremio is developed with AI assistance. Most of the code, patches and documen
 
 MyStremio started as a fun personal project, is built with the help of AI and grows step by step. If you find a bug or have an idea, please [open an issue](https://github.com/xAlphiiJr/MyStremio/issues). If you would like to support the work, a small tip on [Ko-fi](https://ko-fi.com/xalphiijr) is very much appreciated.
 
-MyStremio builds on the work of [Stremio](https://github.com/Stremio), [REVENGE977/stremio-enhanced](https://github.com/REVENGE977/stremio-enhanced), [Fxy6969/Stremio-Glass-Theme](https://github.com/Fxy6969/Stremio-Glass-Theme), [allecsc/Stremio-Kai](https://github.com/allecsc/Stremio-Kai), [bloc97/Anime4K](https://github.com/bloc97/Anime4K), [TheIntroDB](https://theintrodb.org/) and [IntroDB](https://introdb.app/).
+MyStremio builds on the work of [Stremio](https://github.com/Stremio), [REVENGE977/stremio-enhanced](https://github.com/REVENGE977/stremio-enhanced), [Fxy6969/Stremio-Glass-Theme](https://github.com/Fxy6969/Stremio-Glass-Theme), [allecsc/Stremio-Kai](https://github.com/allecsc/Stremio-Kai), [bloc97/Anime4K](https://github.com/bloc97/Anime4K), [TheIntroDB](https://theintrodb.org/), [IntroDB](https://introdb.app/) and [SkipDB](https://skipdb.tv/).
 
 ## Privacy
 
-MyStremio has no server of its own and collects nothing. Your device talks directly to the services you use, and like every internet request this shows them your IP address. Depending on your settings and plugins these are Stremio and your addons, TMDB, MDBList, Trakt, TheIntroDB, IntroDB, AniSkip, Kitsu, Jikan, community rating services and Discord (only with Discord presence on). API keys you enter stay on your device and are only sent to the service they belong to.
+MyStremio has no server of its own and collects nothing. Your device talks directly to the services you use, and like every internet request this shows them your IP address. Depending on your settings and plugins these are Stremio and your addons, TMDB, MDBList, Trakt, TheIntroDB, IntroDB, AniSkip, SkipDB, Kitsu, Jikan, community rating services and Discord (only with Discord presence on). API keys you enter stay on your device and are only sent to the service they belong to.
 
 ## License
 

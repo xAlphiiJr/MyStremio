@@ -250,10 +250,12 @@ class Player(
     /**
      * TV boxes cannot copy 4K frames back from the decoder fast enough, so they decode straight to a GPU
      * texture and fall back to copying. Phones copy: decoding straight to the GPU was tried there and gave
-     * stutter and broken frames for the first 10-20 seconds of every video. 32-bit TVs copy too: they are
-     * old sets without 4K whose chips lack what decoding straight to the GPU needs.
+     * stutter and broken frames for the first 10-20 seconds of every video. 32-bit TVs up to Android 9 copy
+     * too: they are old sets without 4K whose chips lack what decoding straight to the GPU needs.
+     * Newer 32-bit ones can be 4K boxes: the onn 4K Pro runs 32-bit Android on a 64-bit chip.
      */
-    private fun hwdec() = if (tv && Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()) "mediacodec,mediacodec-copy" else "mediacodec-copy"
+    private fun hwdec() =
+        if (tv && (Build.SUPPORTED_64_BIT_ABIS.isNotEmpty() || Build.VERSION.SDK_INT > 28)) "mediacodec,mediacodec-copy" else "mediacodec-copy"
 
     /** A TV has no log to look at: mpv's messages go to the player, which shows them if a video does not start (tv-shell.js). */
     override fun logMessage(prefix: String, level: Int, text: String) {

@@ -189,6 +189,13 @@ MyStremio also adds **On/Off toggles** on the Addons page: Disabled addons stay 
 
 ## Patch Notes
 
+### 3.0.8
+- **Skip Intro** — SkipDB is a new source for skip times. It fills in what the other services don't know and can be switched off in the plugin settings
+- **Skip Intro** — The countdown on the Skip button waits while the video is buffering or paused
+- **Skip Intro** — Skip times are looked up fresh every time, so corrected times show up right away
+- **UI** — Text on light buttons and badges is dark, so it stays readable in Stremio's pop-ups
+- **UI** — Stremio's new promo pop-ups match the MyStremio look
+
 ### 3.0.7
 - **App** — The startup screen no longer shows a white border
 - **App** — Media keys work while MyStremio is in the background
@@ -349,6 +356,7 @@ MyStremio includes parts of the following independent community projects:
 - [bloc97/Anime4K](https://github.com/bloc97/Anime4K)
 - [TheIntroDB](https://theintrodb.org/)
 - [IntroDB](https://introdb.app/)
+- [SkipDB](https://skipdb.tv/)
 
 These are the projects I used as inspiration and some of their features for my own custom build. Definitely check out TheIntroDB and IntroDB, both of them deliver intro timestamps for us to enjoy for free.
 

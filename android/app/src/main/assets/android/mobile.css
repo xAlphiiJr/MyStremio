@@ -534,6 +534,8 @@ html.mystremio-phone:not(#mp):not(#mp):has([class*="bottom-sheet-"][class*="open
   pointer-events: none !important;
 }
 html.mystremio-phone:not(#mp):not(#mp) [class*="bottom-sheet-"] > [class*="container-"] {
+  /* Stremio's fades inside any sheet end on this colour; keep it equal to the sheet so no edge shows. */
+  --modal-background-color: var(--ms-sheet-bg);
   background: var(--ms-sheet-bg) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;

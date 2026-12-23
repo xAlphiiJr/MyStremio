@@ -494,15 +494,157 @@
       color: var(--ms-text) !important;
       white-space: nowrap !important;
     }
+
+    /* Stremio's newer promo prompt (RemoteNotification: card on desktop, bottom sheet on phones).
+       Its primary button is the accent colour with white text, so white on white for us.
+       Its image fade ended on --modal-background-color, not on our surface: a hard edge. Mask it instead. */
+    html body [class*="prompt-"] > [class*="card-"]:has(h2) {
+      border: 1px solid var(--ms-glass-border) !important;
+      border-radius: var(--ms-panel-radius) !important;
+      background: var(--ms-glass) !important;
+      box-shadow: var(--ms-glass-shadow) !important;
+      overflow: hidden !important;
+    }
+    html body [class*="media-"]:has(+ [class*="content-"] > h2) [class*="image-"] {
+      -webkit-mask-image: linear-gradient(to bottom, #000 55%, rgba(0,0,0,.738) 63.6%, rgba(0,0,0,.541) 70.3%, rgba(0,0,0,.382) 76.2%, rgba(0,0,0,.194) 84.3%, rgba(0,0,0,.075) 91%, rgba(0,0,0,.021) 96%, transparent 100%);
+      mask-image: linear-gradient(to bottom, #000 55%, rgba(0,0,0,.738) 63.6%, rgba(0,0,0,.541) 70.3%, rgba(0,0,0,.382) 76.2%, rgba(0,0,0,.194) 84.3%, rgba(0,0,0,.075) 91%, rgba(0,0,0,.021) 96%, transparent 100%);
+    }
+    html body [class*="media-"]:has(+ [class*="content-"] > h2) [class*="image-"]::after { display: none !important; }
+    html body [class*="content-"]:has(> h2) > [class*="actions-"] > [class*="action-"] {
+      border: 1px solid var(--ms-btn-border) !important;
+      background: var(--ms-btn) !important;
+      color: var(--ms-text-btn) !important;
+      filter: none !important;
+    }
+    html body [class*="content-"]:has(> h2) > [class*="actions-"] > [class*="action-"][class*="primary-"] {
+      border-color: var(--ms-btn-primary-border) !important;
+      background: var(--ms-btn-primary) !important;
+      color: var(--ms-text) !important;
+    }
+    @media (hover: hover) {
+      html body [class*="content-"]:has(> h2) > [class*="actions-"] > [class*="action-"]:hover { background: var(--ms-btn-hover) !important; }
+      html body [class*="content-"]:has(> h2) > [class*="actions-"] > [class*="action-"][class*="primary-"]:hover { background: var(--ms-btn-active) !important; }
+    }
+    html body [class*="content-"]:has(> h2) > [class*="actions-"] > [class*="action-"]:active { background: var(--ms-btn-active) !important; }
+    html body [class*="content-"]:has(> h2) > [class*="actions-"] > [class*="action-"]:focus-visible {
+      outline: var(--ms-focus) !important;
+      outline-offset: -2px !important;
+    }
   `;
 
   // Never at load: the shell runs this module before <html> exists.
   function ensurePanelStyles() {
+    ensureOnLightText();
     if (document.getElementById(PANEL_STYLE_ID)) return;
     const panelStyle = document.createElement('style');
     panelStyle.id = PANEL_STYLE_ID;
     panelStyle.textContent = PANEL_CSS;
     (document.head || document.documentElement).appendChild(panelStyle);
+  }
+
+  // Our accent is white, but Stremio fills buttons and badges with the accent (or white) and puts
+  // light text on them: white on white. Any element that a stylesheet (Stremio's, a theme's, loaded
+  // now or later) gives such a fill is checked where it renders: if its background really is light,
+  // it gets dark text. Themes or our own styles that repaint the fill dark keep their text.
+  const ON_LIGHT_STYLE_ID = 'mystremio-on-light-text';
+  const ON_LIGHT_ATTR = 'data-ms-on-light';
+  const LIGHT_FILL = /^(var\(--primary-(accent|foreground)-color\)|white|#fff(fff)?|rgb\(255, 255, 255\))$/i;
+  const STATE = /:(hover|focus-visible|focus|active)\b/g;
+  const ON_LIGHT_CSS = `
+    :where([${ON_LIGHT_ATTR}]), :where([${ON_LIGHT_ATTR}]) * { color: #141414 !important; }
+  `;
+
+  function splitSelectors(text) {
+    const out = [];
+    let depth = 0;
+    let start = 0;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === '(') depth++;
+      else if (ch === ')') depth--;
+      else if (ch === ',' && depth === 0) {
+        out.push(text.slice(start, i).trim());
+        start = i + 1;
+      }
+    }
+    out.push(text.slice(start).trim());
+    return out;
+  }
+
+  function collectStyleRules(rules, out) {
+    for (const rule of rules) {
+      if (rule.selectorText && rule.style) out.push(rule);
+      else if (rule.cssRules) collectStyleRules(rule.cssRules, out);
+    }
+  }
+
+  // Selectors of every rule with a light fill, hover/focus states stripped so the element matches at rest.
+  let lightFillSelector = '';
+  const scannedSheets = new WeakSet();
+  function scanLightFills() {
+    const found = new Set(lightFillSelector ? splitSelectors(lightFillSelector) : []);
+    for (const sheet of document.styleSheets) {
+      if (scannedSheets.has(sheet) || sheet.ownerNode?.id === ON_LIGHT_STYLE_ID) continue;
+      scannedSheets.add(sheet);
+      const rules = [];
+      try { collectStyleRules(sheet.cssRules, rules); } catch (_) { continue; /* cross-origin sheet */ }
+      for (const rule of rules) {
+        const bg = (rule.style.getPropertyValue('background-color') || rule.style.getPropertyValue('background')).trim();
+        if (!LIGHT_FILL.test(bg)) continue;
+        for (const selector of splitSelectors(rule.selectorText)) {
+          if (/::|:(before|after)\b/.test(selector)) continue;
+          const base = selector.replace(STATE, '');
+          try { document.querySelector(base); found.add(base); } catch (_) { /* selector this engine rejects */ }
+        }
+      }
+    }
+    lightFillSelector = [...found].join(',');
+  }
+
+  function isLight(color) {
+    const m = color.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
+    if (!m) return false;
+    const alpha = m[4] === undefined ? 1 : Number(m[4]);
+    return alpha >= 0.6 && 0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3] >= 180;
+  }
+
+  function markOnLight(el) {
+    const light = Boolean(el.textContent.trim() || el.querySelector('svg')) && isLight(getComputedStyle(el).backgroundColor);
+    if (light !== el.hasAttribute(ON_LIGHT_ATTR)) el.toggleAttribute(ON_LIGHT_ATTR, light);
+  }
+
+  function checkOnLight() {
+    if (!document.body) return;
+    if (!document.getElementById(ON_LIGHT_STYLE_ID)) {
+      const style = document.createElement('style');
+      style.id = ON_LIGHT_STYLE_ID;
+      style.textContent = ON_LIGHT_CSS;
+      (document.head || document.documentElement).appendChild(style);
+    }
+    scanLightFills();
+    if (!lightFillSelector) return;
+    document.querySelectorAll(lightFillSelector).forEach(markOnLight);
+    document.querySelectorAll(`[${ON_LIGHT_ATTR}]`).forEach((el) => { if (!el.matches(lightFillSelector)) el.removeAttribute(ON_LIGHT_ATTR); });
+  }
+
+  let onLightTimer = 0;
+  function scheduleOnLight(delay = 150) {
+    if (onLightTimer) return;
+    onLightTimer = setTimeout(() => { onLightTimer = 0; checkOnLight(); }, delay);
+  }
+
+  let onLightWatching = false;
+  function ensureOnLightText() {
+    scheduleOnLight(0);
+    if (onLightWatching || !document.body) return;
+    onLightWatching = true;
+    new MutationObserver(() => scheduleOnLight()).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    // Fills that change on hover/focus (e.g. white on hover, transparent on hover): check once the transition is done.
+    const recheck = (event) => {
+      const el = lightFillSelector && event.target instanceof Element ? event.target.closest(lightFillSelector) : null;
+      if (el) setTimeout(() => markOnLight(el), 250);
+    };
+    for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout']) document.addEventListener(type, recheck, true);
   }
 
   let layingOutPlayerButtons = false;

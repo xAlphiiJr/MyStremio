@@ -54,4 +54,4 @@ Android: AndroidX core-ktx, activity-ktx and webkit, Kotlin standard library: Ap
 
 ## Online services
 
-Used at runtime under their own terms: TMDB (this product uses the TMDB API but is not endorsed or certified by TMDB), IntroDB (data under ODbL: "Contains data from IntroDB (introdb.app), available under the ODbL"), TheIntroDB, AniSkip, MDBList, Trakt, Kitsu, Jikan.
+Used at runtime under their own terms: TMDB (this product uses the TMDB API but is not endorsed or certified by TMDB), IntroDB (data under ODbL: "Contains data from IntroDB (introdb.app), available under the ODbL"), SkipDB (data under ODbL: "Contains data from SkipDB (skipdb.tv), available under the ODbL"), TheIntroDB, AniSkip, MDBList, Trakt, Kitsu, Jikan.

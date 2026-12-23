@@ -5,7 +5,7 @@ var https = require('https');
 var parse = require('url').parse;
 
 // Trust boundary: other apps on the TV can call this service too, so it reaches these hosts and nothing else.
-var HOSTS = ['api.introdb.app', 'api.theintrodb.org', 'api.aniskip.com', 'kitsu.io', 'api.jikan.moe', 'api.mdblist.com', 'api.themoviedb.org', 'v3-cinemeta.strem.io'];
+var HOSTS = ['api.introdb.app', 'api.theintrodb.org', 'api.aniskip.com', 'api.skipdb.tv', 'kitsu.io', 'api.jikan.moe', 'api.mdblist.com', 'api.themoviedb.org', 'v3-cinemeta.strem.io'];
 var HEADERS = ['accept', 'content-type', 'authorization', 'x-api-key'];
 
 /** payload: { url, method: 'GET' | 'POST', headers, body (string) }. done({ returnValue, status, body } | { returnValue: false, errorText }). */

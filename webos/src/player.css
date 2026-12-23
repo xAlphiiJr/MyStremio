@@ -57,7 +57,9 @@
 #seek i { position: absolute; left: 0; top: 8px; height: 8px; border-radius: 4px; }
 #pbuf { background: rgba(255, 255, 255, .45); }
 #ppos { background: #fff; }
-/* Skip segments on the bar, in the colours of the desktop plugin. */
+/* Skip segments on the bar, in the colours of the desktop plugin. Cut to the bar: the services' times can end after this video does. */
+#psegs { position: absolute; left: 0; right: 0; top: 8px; height: 8px; border-radius: 4px; overflow: hidden; }
+#psegs i { top: 0; }
 #seek .seg { border-radius: 0; }
 #seek .seg.intro { background: rgba(255, 217, 0, .6); }
 #seek .seg.recap { background: rgba(255, 165, 0, .6); }
@@ -81,6 +83,7 @@
 #pskip::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; background: var(--ms-btn-active); transform-origin: left; transform: scaleX(0); }
 #pskip.fill::before { animation: pskip-fill var(--pskip-ms) linear forwards; }
 #pskip.drain::before { animation: pskip-fill var(--pskip-ms) linear reverse forwards; }
+#pskip.still::before { animation-play-state: paused; }
 @keyframes pskip-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* While the player is open, the side panel (the same glass and pills as everywhere, app.css #menu) is a bubble above

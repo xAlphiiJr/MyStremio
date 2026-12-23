@@ -34,6 +34,13 @@
   },
   {
     "defaultValue": true,
+    "description": "Load intro, recap, credits, and preview segments from SkipDB. Disable to ignore this provider entirely.",
+    "key": "use_skipdb",
+    "label": "SkipDB",
+    "type": "toggle"
+  },
+  {
+    "defaultValue": true,
     "description": "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.",
     "key": "use_chapters",
     "label": "Chapters",

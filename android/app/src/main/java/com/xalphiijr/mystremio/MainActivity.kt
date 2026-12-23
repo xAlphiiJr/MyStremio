@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
         val BACKGROUND = Color.rgb(20, 20, 20)
         // What tvFetch may reach and pass on; the lists of the webOS app's service.
         val TV_FETCH_HOSTS = setOf(
-            "api.introdb.app", "api.theintrodb.org", "api.aniskip.com", "kitsu.io", "api.jikan.moe",
+            "api.introdb.app", "api.theintrodb.org", "api.aniskip.com", "api.skipdb.tv", "kitsu.io", "api.jikan.moe",
             "api.mdblist.com", "api.themoviedb.org", "v3-cinemeta.strem.io",
         )
         val TV_FETCH_HEADERS = setOf("accept", "content-type", "authorization", "x-api-key")

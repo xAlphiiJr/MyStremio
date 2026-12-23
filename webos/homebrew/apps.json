@@ -7,17 +7,17 @@
       "shortDescription": "Stremio with extras, built for the TV remote",
       "manifest": {
         "id": "com.xalphiijr.mystremio",
-        "version": "1.2.7",
+        "version": "1.2.8",
         "type": "web",
         "title": "MyStremio",
         "appDescription": "Stremio with extras, built for the TV remote",
         "iconUri": "https://raw.githubusercontent.com/xAlphiiJr/MyStremio/main/webos/largeIcon.png",
         "sourceUrl": "https://github.com/xAlphiiJr/MyStremio",
         "rootRequired": false,
-        "ipkUrl": "https://github.com/xAlphiiJr/MyStremio/releases/download/webos-v1.2.7/MyStremio-webOS-v1.2.7.ipk",
-        "ipkSize": 3748208,
+        "ipkUrl": "https://github.com/xAlphiiJr/MyStremio/releases/download/webos-v1.2.8/MyStremio-webOS-v1.2.8.ipk",
+        "ipkSize": 3749964,
         "ipkHash": {
-          "sha256": "ba8b77b5d1182c8731ef4f2bee9159809ede359a4ef6d060f983b9362144cc93"
+          "sha256": "a19630fab87db3a4e3bd20373176ca3cdc4b6ead4fe60123c35f7297332d361f"
         }
       }
     }

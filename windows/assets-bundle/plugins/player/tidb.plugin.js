@@ -1,6 +1,6 @@
 /**
  * @name Intro Skip
- * @description Skip intros, recaps, credits, and previews using TheIntroDB, IntroDB, and AniSkip
+ * @description Skip intros, recaps, credits, and previews using TheIntroDB, IntroDB, AniSkip, and SkipDB
  * @version 2.2.0
  * @author MyStremio
  */
@@ -19,6 +19,7 @@
 	// Writes live on v4. Frozen v3 only still serves GET /media.
 	const THEINTRODB_SUBMIT_URL = "https://api.theintrodb.org/v4/submit";
 	const INTRODB_SERVER_URL = "https://api.introdb.app";
+	const SKIPDB_SERVER_URL = "https://api.skipdb.tv";
 	const ACTIVE_BTN_ID = "tidb-active-btn";
 	const CONTRIBUTE_BTN_ID = "tidb-contribute-btn";
 	const CONTRIBUTE_PANEL_ID = "tidb-contribute-panel";
@@ -32,6 +33,7 @@
 	const USE_THEINTRODB_SETTING = "use_theintrodb";
 	const USE_INTRODB_SETTING = "use_introdb";
 	const USE_ANISKIP_SETTING = "use_aniskip";
+	const USE_SKIPDB_SETTING = "use_skipdb";
 	const USE_CHAPTERS_SETTING = "use_chapters";
 	const ANALYTICS_SETTING = "anonymous_usage_reporting";
 	const AUTOSKIP_COUNTDOWN_SETTING = "autoskip_countdown_seconds";
@@ -263,169 +265,6 @@
 
 	function emptySegments() {
 		return Object.fromEntries(SEGMENT_TYPES.map((type) => [type, []]));
-	}
-
-	const FILE_SEGMENTS_LS = "mystremio-tidb-file-segments-v1";
-	const FILE_SEGMENTS_MAX = 60;
-	const FILE_SEGMENTS_TTL_MS = 14 * 24 * 60 * 60 * 1000;
-	const INFO_HASH_RE = /^[0-9a-f]{40}$/i;
-
-	function normalizeFileName(name) {
-		return String(name || "")
-			.replace(/\\/g, "/")
-			.split("/")
-			.pop()
-			.trim()
-			.toLowerCase();
-	}
-
-	function parseInfoHashFromUrl(url) {
-		try {
-			const parsed = new URL(String(url || ""), location.href);
-			const parts = parsed.pathname.split("/").filter(Boolean);
-			if (parts[0] === "proxy") parts.shift();
-			if (!parts.length || !INFO_HASH_RE.test(parts[0])) return null;
-			const infoHash = parts[0].toLowerCase();
-			const rawIndex = parts[1];
-			const numericIndex = Number(rawIndex);
-			if (Number.isInteger(numericIndex) && numericIndex >= 0) {
-				return { infoHash, fileIndex: numericIndex, fileName: null };
-			}
-			return {
-				infoHash,
-				fileIndex: null,
-				fileName: rawIndex ? decodeURIComponent(rawIndex) : null
-			};
-		} catch (_) {
-			return null;
-		}
-	}
-
-	function streamFileCacheKey(stream, video) {
-		const fromUrl = parseInfoHashFromUrl(video && (video.currentSrc || video.src));
-		const infoHash = String((stream && stream.infoHash) || (fromUrl && fromUrl.infoHash) || "").toLowerCase();
-		const hints = stream && stream.behaviorHints ? stream.behaviorHints : {};
-		const fileName = normalizeFileName(
-			hints.filename || (stream && stream.name) || (fromUrl && fromUrl.fileName) || ""
-		);
-		const fileIdx = stream && (stream.fileIdx != null ? stream.fileIdx : stream.fileIndex);
-		const fromUrlIdx = fromUrl && fromUrl.fileIndex;
-		if (INFO_HASH_RE.test(infoHash)) {
-			if (fileName) return `ih:${infoHash}:${fileName}`;
-			if (fileIdx != null && Number.isInteger(Number(fileIdx))) return `ih:${infoHash}:${fileIdx}`;
-			if (fromUrlIdx != null) return `ih:${infoHash}:${fromUrlIdx}`;
-			return `ih:${infoHash}`;
-		}
-		if (fileName && fileName.length > 8) return `fn:${fileName}`;
-		return null;
-	}
-
-	function segmentsHaveHits(segments) {
-		if (!segments || typeof segments !== "object") return false;
-		return Object.values(segments).flat().length > 0;
-	}
-
-	function cloneSegments(segments) {
-		const cloned = emptySegments();
-		if (!segments || typeof segments !== "object") return cloned;
-		for (const type of SEGMENT_TYPES) {
-			const list = Array.isArray(segments[type]) ? segments[type] : [];
-			cloned[type] = list
-				// Chapter segments come from the file each time; the cache keeps only what a provider or the user gave.
-				.filter((item) => !(item && item.chapter))
-				.map((item) => ({
-					start: Number(item && item.start),
-					end: item && item.end != null && Number.isFinite(Number(item.end)) ? Number(item.end) : null
-				}))
-				.filter((item) => Number.isFinite(item.start));
-		}
-		return cloned;
-	}
-
-	function readFileSegmentCache(fileKey) {
-		if (!fileKey) return null;
-		try {
-			const raw = localStorage.getItem(FILE_SEGMENTS_LS);
-			if (!raw) return null;
-			const store = JSON.parse(raw);
-			const entry = store && store[fileKey];
-			if (!entry || !entry.at || Date.now() - Number(entry.at) > FILE_SEGMENTS_TTL_MS) return null;
-			const segments = cloneSegments(entry.segments);
-			return segmentsHaveHits(segments) ? segments : null;
-		} catch (_) {
-			return null;
-		}
-	}
-
-	function deleteFileSegmentCache(fileKey) {
-		if (!fileKey) return;
-		try {
-			const raw = localStorage.getItem(FILE_SEGMENTS_LS);
-			if (!raw) return;
-			const store = JSON.parse(raw);
-			if (!store || typeof store !== "object" || !store[fileKey]) return;
-			delete store[fileKey];
-			localStorage.setItem(FILE_SEGMENTS_LS, JSON.stringify(store));
-		} catch (_) {}
-	}
-
-	function deleteFileSegmentCacheForUnload(stream) {
-		const ctx = window.StremioCustomStreamCache?.getStreamContext?.() || null;
-		const keys = new Set();
-		const add = (value) => {
-			const key = streamFileCacheKey(value, null);
-			if (key) keys.add(key);
-		};
-		add(stream);
-		if (ctx && ctx.infoHash) {
-			add({
-				infoHash: ctx.infoHash,
-				fileIdx: ctx.fileIndex,
-				name: ctx.fileName || "",
-				behaviorHints: ctx.fileName ? { filename: ctx.fileName } : {}
-			});
-		}
-		keys.forEach((key) => deleteFileSegmentCache(key));
-		const hash = String((ctx && ctx.infoHash) || (stream && stream.infoHash) || "").toLowerCase();
-		if (!INFO_HASH_RE.test(hash)) return;
-		try {
-			const raw = localStorage.getItem(FILE_SEGMENTS_LS);
-			if (!raw) return;
-			const store = JSON.parse(raw);
-			if (!store || typeof store !== "object") return;
-			const prefix = `ih:${hash}`;
-			let changed = false;
-			for (const key of Object.keys(store)) {
-				if (key === prefix || key.startsWith(`${prefix}:`)) {
-					delete store[key];
-					changed = true;
-				}
-			}
-			if (changed) localStorage.setItem(FILE_SEGMENTS_LS, JSON.stringify(store));
-		} catch (_) {}
-	}
-
-	function writeFileSegmentCache(fileKey, segments) {
-		if (!fileKey || !segmentsHaveHits(segments)) return;
-		try {
-			let store = {};
-			const raw = localStorage.getItem(FILE_SEGMENTS_LS);
-			if (raw) {
-				const parsed = JSON.parse(raw);
-				if (parsed && typeof parsed === "object") store = parsed;
-			}
-			store[fileKey] = { at: Date.now(), segments: cloneSegments(segments) };
-			const keys = Object.keys(store);
-			if (keys.length > FILE_SEGMENTS_MAX) {
-				keys
-					.sort((a, b) => Number(store[a] && store[a].at) - Number(store[b] && store[b].at))
-					.slice(0, keys.length - FILE_SEGMENTS_MAX)
-					.forEach((key) => {
-						delete store[key];
-					});
-			}
-			localStorage.setItem(FILE_SEGMENTS_LS, JSON.stringify(store));
-		} catch (_) {}
 	}
 
 	/**
@@ -1342,6 +1181,7 @@
 			this.useTheIntroDb = true;
 			this.useIntroDb = true;
 			this.useAniSkip = true;
+			this.useSkipDb = true;
 			this.useChapters = true;
 			this.analyticsEnabled = true;
 			this.autoSkipCountdownSec = DEFAULT_AUTOSKIP_COUNTDOWN_SEC;
@@ -1388,6 +1228,7 @@
 		}
 
 		init() {
+			localStorage.removeItem("mystremio-tidb-file-segments-v1"); // left by versions that kept found times per file
 			this.startDomObserver();
 			this._checkTimer = setInterval(() => this.checkPlaybackChange(), 700);
 			document.addEventListener("stremio-custom-route-change", () => {
@@ -1398,8 +1239,6 @@
 				}, 80);
 			});
 			document.addEventListener("stremio-custom-episode-ended", () => {
-				const stream = this._lastStateContext && this._lastStateContext.stream;
-				deleteFileSegmentCacheForUnload(stream);
 				this.segments = emptySegments();
 				this._segmentsLoadedEpisodeId = null;
 				this._segmentsStreamPath = null;
@@ -1532,6 +1371,14 @@
 						defaultValue: true
 					},
 					{
+						key: USE_SKIPDB_SETTING,
+						type: "toggle",
+						label: "SkipDB",
+						description:
+							"Load intro, recap, credits, and preview segments from SkipDB. Disable to ignore this provider entirely.",
+						defaultValue: true
+					},
+					{
 						key: USE_CHAPTERS_SETTING,
 						type: "toggle",
 						label: "Chapters",
@@ -1622,6 +1469,7 @@
 			this.useTheIntroDb = normalizeToggleValue(await this.getSetting(USE_THEINTRODB_SETTING));
 			this.useIntroDb = normalizeToggleValue(await this.getSetting(USE_INTRODB_SETTING));
 			this.useAniSkip = normalizeToggleValue(await this.getSetting(USE_ANISKIP_SETTING));
+			this.useSkipDb = normalizeToggleValue(await this.getSetting(USE_SKIPDB_SETTING));
 			this.useChapters = normalizeToggleValue(await this.getSetting(USE_CHAPTERS_SETTING));
 			this.applyChapterSegments();
 			this.userApiKey = normalizeTheIntroDbApiKey(await this.getSetting(TIDB_API_KEY_SETTING));
@@ -1837,6 +1685,21 @@
 			return playbackReadyForSkip(window.StremioCustomPlayback?.getMpvSnapshot?.());
 		}
 
+		/**
+		 * The skip countdowns run only while the picture really moves. The snapshot alone is not enough: mpv reports
+		 * buffering late, and a resume jumps the position before anything plays.
+		 */
+		isPlaybackRunning() {
+			const snap = window.StremioCustomPlayback?.getMpvSnapshot?.();
+			const now = Date.now();
+			const step = Number(snap?.position) - this._runPosition;
+			if (step !== 0) {
+				this._runPosition = Number(snap?.position);
+				if (step > 0 && step < 5) this._runMovedAt = now;
+			}
+			return playbackReadyForSkip(snap) && now - (this._runMovedAt || 0) < 800;
+		}
+
 		isSkipButtonShowReady() {
 			const snap = window.StremioCustomPlayback?.getMpvSnapshot?.();
 			if (!snap) return false;
@@ -1891,7 +1754,7 @@
 				if (existingKey === segKey || segmentsOverlap(this._displayedSegment, seg)) {
 					this.updateSkipButtonSegment(existing, seg);
 					this.syncSkipButtonChromeVisibility();
-					this.syncAutoSkipCountdown(video, seg);
+					this.syncSkipCountdown(video, seg);
 					return;
 				}
 			}
@@ -1943,11 +1806,16 @@
 			return this.useAniSkip === true;
 		}
 
+		isSkipDbServiceEnabled() {
+			return this.useSkipDb === true;
+		}
+
 		canLoadFromAnyProvider() {
 			return (
 				this.isTheIntroDbServiceEnabled() ||
 				this.isIntroDbServiceEnabled() ||
-				this.isAniSkipServiceEnabled()
+				this.isAniSkipServiceEnabled() ||
+				this.isSkipDbServiceEnabled()
 			);
 		}
 
@@ -2720,6 +2588,48 @@
 		}
 
 		/**
+		 * Fetch segment data from SkipDB (episodes and films, by IMDb ID).
+		 *
+		 * @param {string} imdbId
+		 * @param {number|null} season Null for films.
+		 * @param {number|null} episode Null for films.
+		 * @returns {Promise<Record<string, Array<{start: number, end: number|null}>>>}
+		 */
+		async fetchSkipDbSegments(imdbId, season, episode) {
+			const segments = emptySegments();
+			const params = new URLSearchParams({ imdb_id: imdbId });
+			if (season != null && episode != null) {
+				params.set("season", String(season));
+				params.set("episode", String(episode));
+			}
+			const url = `${SKIPDB_SERVER_URL}/api/segments?${params}`;
+			// A starting video asks again every second until a source answers: those repeats share one request.
+			if (this._skipDbAsked?.url !== url) {
+				const controller = new AbortController();
+				const timer = window.setTimeout(() => controller.abort(), 4000);
+				const answer = fetch(url, { credentials: "omit", signal: controller.signal })
+					.then((res) => {
+						if (!res.ok) throw new Error(`HTTP ${res.status}`);
+						return res.json();
+					})
+					.finally(() => window.clearTimeout(timer));
+				this._skipDbAsked = { url, answer };
+			}
+			const asked = this._skipDbAsked;
+			try {
+				const found = (await asked.answer).segments || {};
+				for (const segmentType of SEGMENT_TYPES) {
+					const segment = segmentObjectToSeconds(found[segmentType === "credits" ? "outro" : segmentType]);
+					if (segment) segments[segmentType] = [segment];
+				}
+			} catch (error) {
+				if (this._skipDbAsked === asked) this._skipDbAsked = null;
+				console.warn(`${LOG_PREFIX} SkipDB segment fetch failed:`, error);
+			}
+			return segments;
+		}
+
+		/**
 		 * Resolve a MAL ID for AniSkip (meta links → Kitsu mappings → Jikan title search).
 		 *
 		 * @param {object} options
@@ -2881,8 +2791,6 @@
 				this.episodeId === episodeId &&
 				(this._activeStreamPath || "") === fetchPath;
 
-			// Set once the stream is known (inside the try below); applyIncoming caches under it.
-			let fileKey = null;
 			const applyIncoming = (incoming, replacePresent) => {
 				if (!stillThis() || !incoming) return;
 				this.segments = replacePresent
@@ -2900,9 +2808,6 @@
 				this._segmentsStreamPath = fetchPath || null;
 				this.waitAndHighlight();
 				this.startSegmentWatcher();
-				if (fileKey && Object.values(this.segments).flat().length > 0) {
-					writeFileSegmentCache(fileKey, this.segments);
-				}
 			};
 
 			console.log(`${LOG_PREFIX} Fetching segments for episode ${episodeId}`);
@@ -2923,8 +2828,9 @@
 						this.isTheIntroDbServiceEnabled() && Boolean(imdbId || tmdbFromId);
 					const loadIntroDbNow = this.isIntroDbServiceEnabled() && isTvShow && Boolean(imdbId);
 					const loadAniSkip = this.isAniSkipServiceEnabled();
+					const loadSkipDb = this.isSkipDbServiceEnabled() && Boolean(imdbId || tmdbFromId);
 
-					if (!loadTheIntroDb && !loadIntroDbNow && !loadAniSkip && !(this.isIntroDbServiceEnabled() && isTvShow && tmdbFromId)) {
+					if (!loadTheIntroDb && !loadIntroDbNow && !loadAniSkip && !loadSkipDb && !(this.isIntroDbServiceEnabled() && isTvShow && tmdbFromId)) {
 						console.warn(
 							`${LOG_PREFIX} No provider can load for episode ${episodeId} (missing IMDB/TMDB and AniSkip off)`
 						);
@@ -2937,29 +2843,6 @@
 							this._lastStateContext.metaItem &&
 							this._lastStateContext.metaItem.content) ||
 						null;
-					const stream =
-						(this._lastStateContext && this._lastStateContext.stream) ||
-						null;
-					fileKey = streamFileCacheKey(stream, video);
-					const cachedFileSegments =
-						fileKey && !/^ih:[^:]+$/i.test(fileKey) ? readFileSegmentCache(fileKey) : null;
-					if (cachedFileSegments && stillThis()) {
-						this.segments = cachedFileSegments;
-						this._segmentsStreamPath = fetchPath || null;
-						console.log(`${LOG_PREFIX} File-cache hit for ${fileKey}`);
-						this._segmentsLoadedEpisodeId = episodeId;
-						this.waitAndHighlight();
-						this.startSegmentWatcher();
-						this.track("segments_loaded", {
-							has_intro: this.segments.intro && this.segments.intro.length > 0,
-							has_recap: this.segments.recap && this.segments.recap.length > 0,
-							has_credits: this.segments.credits && this.segments.credits.length > 0,
-							has_preview: this.segments.preview && this.segments.preview.length > 0,
-							total: Object.values(this.segments).reduce((acc, list) => acc + (list ? list.length : 0), 0),
-							source: "file-cache"
-						});
-						return null;
-					}
 
 					const sourceLengths = seasonLengthsFromVideos(meta && meta.videos);
 					let introSeason = season;
@@ -3023,7 +2906,7 @@
 							? this.resolveImdbFromTmdb(tmdbFromId, isTvShow)
 							: Promise.resolve(imdbId);
 
-					imdbPromise.then(async (resolved) => {
+					const lateIntroDbDone = imdbPromise.then(async (resolved) => {
 						if (!stillThis() || !resolved) return;
 						if (!imdbId) {
 							imdbId = resolved;
@@ -3073,7 +2956,7 @@
 						}
 					}).catch(() => {});
 
-					malPromise.then(async (aniSkipMalId) => {
+					const aniSkipDone = malPromise.then(async (aniSkipMalId) => {
 						if (!stillThis()) return;
 						const aniSkipEpisode = isPlausibleEpisode(absEpisode)
 							? absEpisode
@@ -3098,7 +2981,7 @@
 								(segmentType) => !(this.segments[segmentType] || []).some((s) => !s.chapter)
 							);
 							if (missingTypes.length && isPlausibleAniSkipLength(durationSecs)) {
-								this.fetchAniSkipSegments(aniSkipMalId, aniSkipEpisode, durationSecs)
+								await this.fetchAniSkipSegments(aniSkipMalId, aniSkipEpisode, durationSecs)
 									.then((scaled) => {
 										if (!stillThis()) return;
 										const fill = emptySegments();
@@ -3115,6 +2998,18 @@
 							console.log(`${LOG_PREFIX} AniSkip: could not resolve MAL id`);
 						}
 					}).catch(() => {});
+
+					// SkipDB is the last source: the first answer keeps a segment type, so it only asks once the others are done.
+					if (loadSkipDb) {
+						Promise.allSettled([introDbPromise, theIntroDbPromise, lateIntroDbDone, mapPromise, aniSkipDone]).then(async () => {
+							if (!stillThis() || !imdbId) return;
+							if (SEGMENT_TYPES.every((type) => (this.segments[type] || []).some((s) => !s.chapter))) return;
+							applyIncoming(
+								await this.fetchSkipDbSegments(imdbId, isTvShow ? introSeason : null, isTvShow ? introEpisode : null),
+								false
+							);
+						}).catch(() => {});
+					}
 
 					return null;
 			} catch (err) {
@@ -3248,7 +3143,6 @@
 		}
 
 		removeActiveButton() {
-			this.clearSkipGraceTimer();
 			this.clearSkipCountdownTimer();
 			this._skipBtnHovered = false;
 			this._autoSkipPending = false;
@@ -3257,7 +3151,6 @@
 			document.querySelectorAll(".tidb-skip-btn").forEach((button) => button.remove());
 			this.displayedSegmentType = null;
 			this._displayedSegment = null;
-			this._skipGraceUntil = 0;
 			this._skipGraceLeft = 0;
 			this._skipGraceTickAt = 0;
 			this._skipGraceSegmentKey = null;
@@ -3296,6 +3189,7 @@
 			if (!segment) return;
 			this._autoSkipCancelledKeys.add(this.getAutoSkipKey(segment));
 			this._autoSkipPending = false;
+			this._skipGraceLeft = 0;
 			this.clearSkipCountdownTimer();
 			const btn = document.getElementById(ACTIVE_BTN_ID);
 			btn?.querySelector(".tidb-skip-cancel")?.remove();
@@ -3303,13 +3197,6 @@
 			if (label) label.textContent = msT(SEGMENT_LABELS[segment.type] || "Skip segment");
 			btn?.classList.remove("tidb-skip-grace");
 			this.syncSkipButtonChromeVisibility();
-		}
-
-		clearSkipGraceTimer() {
-			if (this._skipGraceTimer) {
-				clearTimeout(this._skipGraceTimer);
-				this._skipGraceTimer = null;
-			}
 		}
 
 		getSkipSegmentKey(segment) {
@@ -3333,21 +3220,20 @@
 		}
 
 		isSkipGraceActive() {
-			if (this._autoSkipPending) return true;
-			return Date.now() < Number(this._skipGraceUntil || 0);
+			return this._autoSkipPending || this._skipGraceLeft > 0;
 		}
 
-		// Countdown ticks only while playback is ready. A false start stays paused.
-		syncAutoSkipCountdown(video, segment) {
-			if (!this._autoSkipPending) return;
-			const ready = this.isPlaybackReadyForSkip();
+		// AutoSkip and the grace window tick only while the video runs; buffering or pause holds them.
+		syncSkipCountdown(video, segment) {
+			const ready = this.isPlaybackRunning();
+			if (!this.isSkipGraceActive()) return;
 			const now = Date.now();
 			if (this._skipGraceTickAt) {
 				this._skipGraceLeft = Math.max(0, this._skipGraceLeft - (now - this._skipGraceTickAt));
 			}
 			this._skipGraceTickAt = ready ? now : 0;
 			document.getElementById(ACTIVE_BTN_ID)?.classList.toggle("tidb-skip-paused", !ready);
-			if (ready && !(this._skipGraceLeft > 0)) this.tryAutoSkip(video, segment);
+			if (ready && this._autoSkipPending && !(this._skipGraceLeft > 0)) this.tryAutoSkip(video, segment);
 		}
 
 		ensureSkipButtonStyles() {
@@ -3525,11 +3411,10 @@
 			const autoSkip = this.isAutoSkipPendingFor(segment);
 			this._autoSkipPending = autoSkip;
 			const graceMs = this.getAutoSkipCountdownMs();
-			this._skipGraceLeft = autoSkip ? graceMs : 0;
+			this._skipGraceLeft = graceMs;
 			this._skipGraceTickAt = 0;
-			this._skipGraceUntil = autoSkip ? 0 : Date.now() + graceMs;
 			skipBtn.style.setProperty("--tidb-skip-grace-ms", `${graceMs}ms`);
-			if (autoSkip) skipBtn.classList.add("tidb-skip-paused");
+			skipBtn.classList.add("tidb-skip-paused");
 			const labelEl = document.createElement("span");
 			labelEl.className = "tidb-skip-label";
 			labelEl.textContent = autoSkip
@@ -3605,15 +3490,7 @@
 
 			this._skipBtnHovered = false;
 			this._skipGraceSegmentKey = segmentKey;
-			this.clearSkipGraceTimer();
 			this.clearSkipCountdownTimer();
-			if (!autoSkip) {
-				this._skipGraceTimer = setTimeout(() => {
-					this._skipGraceTimer = null;
-					skipBtn.classList.remove("tidb-skip-grace");
-					this.syncSkipButtonChromeVisibility();
-				}, graceMs);
-			}
 			this.startSkipChromeWatcher();
 			this.syncSkipButtonChromeVisibility();
 		}

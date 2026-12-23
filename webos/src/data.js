@@ -1,5 +1,5 @@
 // Everything the app asks other services directly (not through stremio-core): ratings for the Meta Hover
-// Panel, cast photos for the title page, skip times (IntroDB, TheIntroDB, AniSkip) and submitting them.
+// Panel, cast photos for the title page, skip times (IntroDB, TheIntroDB, AniSkip, SkipDB) and submitting them.
 (function () {
   'use strict';
   var L = window.Logic;
@@ -133,7 +133,7 @@
   function segments(o, keys, update) {
     var use = o.use || {}; // the Skip Intro plugin's source switches
     var ids = o.ids, episode = ids.season > 0 && ids.episode > 0, numbers = episode ? '&season=' + ids.season + '&episode=' + ids.episode : '';
-    var answers = [null, null, null];
+    var answers = [null, null, null, null];
     [
       // IntroDB: episodes, by IMDb id.
       episode && use.introdb !== false ? imdbId(ids, o.type, keys).then(function (imdb) { return imdb ? get('https://api.introdb.app/segments?imdb_id=' + imdb + numbers) : null; }) : NONE,
@@ -142,11 +142,13 @@
       (ids.imdb || ids.tmdb) && use.theintrodb !== false ? get('https://api.theintrodb.org/v3/media?' + (ids.imdb ? 'imdb_id=' + ids.imdb : 'tmdb_id=' + ids.tmdb) + numbers,
         keys.theintrodb ? { Authorization: 'Bearer ' + keys.theintrodb } : undefined) : NONE,
       use.aniskip !== false ? aniskip(o) : NONE,
+      // SkipDB: films and episodes, by IMDb id.
+      (episode || o.type === 'movie') && use.skipdb !== false ? imdbId(ids, o.type, keys).then(function (imdb) { return imdb ? get('https://api.skipdb.tv/api/segments?imdb_id=' + imdb + numbers) : null; }) : NONE,
     ].forEach(function (source, i) {
       source.then(function (answer) {
         if (!answer) return;
         answers[i] = answer;
-        update(L.skipSegments(answers[0], answers[1], answers[2]), (answers[1] && answers[1].tmdb_id) || null);
+        update(L.skipSegments(answers[0], answers[1], answers[2], answers[3]), (answers[1] && answers[1].tmdb_id) || null);
       });
     });
   }
