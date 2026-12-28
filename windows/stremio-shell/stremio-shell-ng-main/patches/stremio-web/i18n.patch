@@ -1,13 +1,42 @@
 diff --git a/src/index.js b/src/index.js
-index 6523cd7..a67f77c 100755
+index 6523cd7..dfdfb1b 100755
 --- a/src/index.js
 +++ b/src/index.js
-@@ -39,6 +39,9 @@ i18n
+@@ -16,7 +16,7 @@ const ReactDOM = require('react-dom/client');
+ const { HashRouter } = require('react-router-dom');
+ const i18n = require('i18next');
+ const { initReactI18next } = require('react-i18next');
+-const stremioTranslations = require('stremio-translations');
++const englishTranslation = require('stremio-translations/en-US.json');
+ const App = require('./App');
+ const { default: WebUpdateScreen } = require('./App/WebUpdateScreen');
+ const { CoreProvider } = require('./core');
+@@ -24,14 +24,11 @@ const { FileDropProvider, PlatformProvider } = require('./common');
+ const { WindowFocusedProvider } = require('./common/useRouteFocused');
+ const { name: os } = require('./common/Platform/device');
+ 
+-const translations = Object.fromEntries(Object.entries(stremioTranslations()).map(([key, value]) => [key, {
+-    translation: value
+-}]));
+-
+ i18n
+     .use(initReactI18next)
+     .init({
+-        resources: translations,
++        // The other languages load on demand: common/mystremioI18n.
++        resources: { 'en-US': { translation: englishTranslation } },
+         lng: 'en-US',
+         fallbackLng: 'en-US',
+         interpolation: {
+@@ -39,6 +36,12 @@ i18n
          }
      });
  
 +// MyStremio strings follow the interface language; also exposes window.MyStremioI18n for shell plugins.
 +require('./common/mystremioI18n');
++
++// MyStremio: black background from the first frame when "OLED black" is on.
++require('./common/oledBlack');
 +
  const appInfo = {
      appVersion: process.env.VERSION,

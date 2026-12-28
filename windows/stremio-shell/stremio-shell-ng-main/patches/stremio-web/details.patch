@@ -92,6 +92,186 @@ index 12461c0f0..6b5ae557a 100644
                      }
                  </div>
                  {
+diff --git a/src/routes/Details/Hero/Description.less b/src/routes/Details/Hero/Description.less
+index 123d25f..7590ae0 100644
+--- a/src/routes/Details/Hero/Description.less
++++ b/src/routes/Details/Hero/Description.less
+@@ -21,11 +21,32 @@
+         }
+     }
+ 
+-    &.expanded {
++    // MyStremio: twice, to win over the Hero's two lines on short windows.
++    &.expanded.expanded {
+         -webkit-line-clamp: unset;
+     }
+ }
+ 
++// MyStremio: the visible way to the full text, also for the keyboard.
++.more {
++    flex: none;
++    align-self: flex-start;
++    margin-top: 0.75rem;
++    padding: 0.25rem 0.875rem;
++    border: 1px solid rgba(255, 255, 255, 0.14);
++    border-radius: 999px;
++    font-size: 0.8125rem;
++    line-height: 1.25rem;
++    font-weight: 500;
++    color: rgba(255, 255, 255, 0.88);
++    background: rgba(255, 255, 255, 0.08);
++    transition: background 0.15s @ease;
++
++    &:hover {
++        background: rgba(255, 255, 255, 0.16);
++    }
++}
++
+ @media @desktop-short {
+     .description {
+         font-size: 0.875rem;
+@@ -39,4 +60,15 @@
+         font-size: 0.875rem;
+         line-height: 1.75;
+     }
++
++    // As the Hero's own "Show more" there.
++    .more {
++        align-self: center;
++        padding: 0.25rem 0.75rem;
++        border: none;
++        font-size: 0.9375rem;
++        font-weight: 700;
++        color: var(--primary-accent-color);
++        background: none;
++    }
+ }
+diff --git a/src/routes/Details/Hero/Description.tsx b/src/routes/Details/Hero/Description.tsx
+index 790d336..b537c33 100644
+--- a/src/routes/Details/Hero/Description.tsx
++++ b/src/routes/Details/Hero/Description.tsx
+@@ -1,47 +1,67 @@
+ // Copyright (C) 2017-2026 Smart code 203358507
+ 
+-import React, { useCallback, useEffect, useState } from 'react';
++import React, { useEffect, useRef, useState } from 'react';
++import { useTranslation } from 'react-i18next';
+ import classNames from 'classnames';
++import Button from 'stremio/components/Button';
+ import styles from './Description.less';
+ 
+ type Props = {
+     className?: string,
+     text: string | null | undefined,
++    // MyStremio: given onToggle, the parent holds the state and shows its own "Show more".
++    open?: boolean,
++    onToggle?: () => void,
+ };
+ 
+ const isClamped = (element: HTMLElement) => element.scrollHeight > element.clientHeight + 1;
+ 
+-const Description = ({ className, text }: Props) => {
+-    const [expanded, setExpanded] = useState(false);
++const Description = ({ className, text, open, onToggle }: Props) => {
++    const { t } = useTranslation();
++    const ref = useRef<HTMLParagraphElement>(null);
++    const [ownExpanded, setOwnExpanded] = useState(false);
+     const [clamped, setClamped] = useState(false);
++    const expanded = onToggle ? open === true : ownExpanded;
++    const toggle = onToggle ?? (() => setOwnExpanded(!ownExpanded));
+ 
+-    const onMouseEnter = useCallback((event: React.MouseEvent<HTMLParagraphElement>) => {
+-        setClamped(isClamped(event.currentTarget));
+-    }, []);
++    useEffect(() => {
++        setOwnExpanded(false);
++    }, [text]);
+ 
+-    const onClick = useCallback((event: React.MouseEvent<HTMLParagraphElement>) => {
+-        if (expanded || isClamped(event.currentTarget)) {
+-            setExpanded(!expanded);
++    // MyStremio: whether the text is cut off, measured while it is collapsed (again when its width changes).
++    useEffect(() => {
++        const element = ref.current;
++        if (element === null || expanded) {
++            return;
+         }
+-    }, [expanded]);
+ 
+-    useEffect(() => {
+-        setExpanded(false);
+-    }, [text]);
++        const observer = new ResizeObserver(() => setClamped(isClamped(element)));
++        observer.observe(element);
++        return () => observer.disconnect();
++    }, [text, expanded]);
+ 
+     if (typeof text !== 'string' || text.length === 0) {
+         return null;
+     }
+ 
+     return (
+-        <p
+-            className={classNames(className, styles['description'], { [styles['expandable']]: expanded || clamped, [styles['expanded']]: expanded })}
+-            aria-expanded={expanded}
+-            onMouseEnter={onMouseEnter}
+-            onClick={onClick}
+-        >
+-            {text}
+-        </p>
++        <React.Fragment>
++            <p
++                ref={ref}
++                className={classNames(className, styles['description'], { [styles['expandable']]: clamped, [styles['expanded']]: expanded })}
++                onClick={clamped ? toggle : undefined}
++            >
++                {text}
++            </p>
++            {
++                clamped && !onToggle ?
++                    <Button className={styles['more']} aria-expanded={expanded} onClick={toggle}>
++                        {t(expanded ? 'SHOW_LESS' : 'SHOW_MORE')}
++                    </Button>
++                    :
++                    null
++            }
++        </React.Fragment>
+     );
+ };
+ 
+diff --git a/src/routes/Details/Hero/Hero.less b/src/routes/Details/Hero/Hero.less
+index b57a242..d18d5ae 100644
+--- a/src/routes/Details/Hero/Hero.less
++++ b/src/routes/Details/Hero/Hero.less
+@@ -59,10 +59,6 @@
+         margin-top: 1rem;
+     }
+ 
+-    .description.expanded {
+-        -webkit-line-clamp: unset;
+-    }
+-
+     .more {
+         flex: none;
+         align-self: center;
+diff --git a/src/routes/Details/Hero/Hero.tsx b/src/routes/Details/Hero/Hero.tsx
+index 188c3b8..969e606 100644
+--- a/src/routes/Details/Hero/Hero.tsx
++++ b/src/routes/Details/Hero/Hero.tsx
+@@ -51,7 +51,12 @@ const Hero = ({ className, metaItem, video, libraryItem, compact = false, childr
+                             ]}
+                             imdb={imdb}
+                         />
+-                        <Description className={classNames(styles['description'], { [styles['expanded']]: collapsible && expanded })} text={metaItem.description} />
++                        <Description
++                            className={styles['description']}
++                            text={metaItem.description}
++                            open={expanded}
++                            onToggle={collapsible ? () => setExpanded(!expanded) : undefined}
++                        />
+                         {
+                             collapsible ?
+                                 <Button className={styles['more']} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
 diff --git a/src/routes/Details/Panel/Panel.less b/src/routes/Details/Panel/Panel.less
 index 430b5033a..2d5498d07 100644
 --- a/src/routes/Details/Panel/Panel.less

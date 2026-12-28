@@ -320,6 +320,7 @@
     activeAudio: 'stremio-custom-active-audio',
     favSubs: 'stremio-custom-fav-subs',
     activeSubs: 'stremio-custom-active-subs',
+    subsOrder: 'stremio-custom-subs-order',
   };
   const TMDB_NOTICE_KEY = 'stremio-custom-tmdb-notice-shown-v211d';
   const DEFAULTS_APPLIED_KEY = 'stremio-custom-defaults-applied-v211a';
@@ -537,12 +538,22 @@
     }
   }
 
+  function readJsonObject(key) {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(key) || '{}');
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
   function getLanguagePreferences() {
     return {
       favAudio: readJsonList(LANGUAGE_KEYS.favAudio),
       activeAudio: localStorage.getItem(LANGUAGE_KEYS.activeAudio) || '',
       favSubs: readJsonList(LANGUAGE_KEYS.favSubs),
       activeSubs: localStorage.getItem(LANGUAGE_KEYS.activeSubs) || '',
+      subsOrder: readJsonObject(LANGUAGE_KEYS.subsOrder),
     };
   }
 
@@ -561,6 +572,9 @@
     if (typeof prefs.activeSubs === 'string') {
       if (prefs.activeSubs) localStorage.setItem(LANGUAGE_KEYS.activeSubs, prefs.activeSubs);
       else localStorage.removeItem(LANGUAGE_KEYS.activeSubs);
+    }
+    if (prefs.subsOrder && typeof prefs.subsOrder === 'object') {
+      localStorage.setItem(LANGUAGE_KEYS.subsOrder, JSON.stringify(prefs.subsOrder));
     }
   }
 
@@ -994,8 +1008,8 @@
 
   const OPAQUE_UI_CSS = `
     html, html body, body, #root, #root > div {
-      background-color: rgb(20, 20, 20) !important;
-      background: rgb(20, 20, 20) !important;
+      background-color: rgb(var(--ms-bg-rgb, 20, 20, 20)) !important;
+      background: rgb(var(--ms-bg-rgb, 20, 20, 20)) !important;
     }
   `;
 
@@ -1057,8 +1071,10 @@
       style = document.createElement('style');
       style.id = PLAYER_FIX_STYLE_ID;
     }
-    style.textContent = PLAYER_TRANSPARENCY_CSS;
-    (document.head || document.documentElement).appendChild(style);
+    // Runs every few seconds during playback: touch the page only when something changed.
+    if (style.textContent !== PLAYER_TRANSPARENCY_CSS) style.textContent = PLAYER_TRANSPARENCY_CSS;
+    const parent = document.head || document.documentElement;
+    if (parent.lastElementChild !== style) parent.appendChild(style);
   }
 
   window.__stremioCustomPlayerTransparencyEnsure = ensurePlayerTransparencyFix;

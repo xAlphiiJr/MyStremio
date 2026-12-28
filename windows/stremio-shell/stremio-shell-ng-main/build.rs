@@ -96,7 +96,10 @@ fn main() {
 
     let preboot_src = PathBuf::from("assets/custom_preboot.js");
     let preboot_dst = PathBuf::from("webui/mystremio-preboot.js");
+    // One of these lines turns off cargo's default (any file), so list every input.
     println!("cargo:rerun-if-changed=assets/custom_preboot.js");
+    println!("cargo:rerun-if-changed=images/stremio.ico");
+    println!("cargo:rerun-if-changed=images/stremio.png");
     if preboot_src.exists() {
         if let Some(parent) = preboot_dst.parent() {
             let _ = fs::create_dir_all(parent);

@@ -90,6 +90,7 @@
 
   var PREFS = {
     posters: 'm', favAudio: [], favSubs: [],
+    subsOrder: {}, // audio language -> the kinds of subtitles to show with it, best first (Logic.SUB_KINDS; 'off' at the end: else none)
     // Quick play, as on the desktop: resolutions and release qualities the user ticked (ids of Logic.RESOLUTIONS / QUALITIES).
     qpResolution: ['1080p'], qpQuality: [],
     autoskip: { intro: false, recap: false, credits: false, preview: false },
@@ -101,17 +102,31 @@
     autoskipDelay: 10, // seconds AutoSkip counts down before it skips; 0 = at once
     dim: 0, // Dim: how much the player darkens the picture, in percent
     subsOpacity: 100, // how opaque the subtitles are, in percent (the player's Subtitles menu)
+    torrentOk: false, // "Don't ask again" in the notice before a torrent plays
     screensaver: 5, // minutes without input until the screensaver starts; 0 = off
+    oled: false, // OLED black: the page colour is pure black
   };
   // Kept per profile: the admin and an account without profiles use 'mystremio.tv', a member 'mystremio.tv.<profileId>'.
+  var prefCacheKey = null, prefCacheRaw = null, prefCacheObj = null;
+  function readPrefsObj() {
+    var k = Profiles.prefsKey();
+    var raw = localStorage.getItem(k);
+    if (k === prefCacheKey && raw === prefCacheRaw && prefCacheObj) return prefCacheObj;
+    prefCacheKey = k;
+    prefCacheRaw = raw;
+    try { prefCacheObj = JSON.parse(raw) || {}; } catch (e) { prefCacheObj = {}; }
+    return prefCacheObj;
+  }
   function pref(key) {
-    try { var saved = JSON.parse(localStorage.getItem(Profiles.prefsKey())) || {}; return key in saved ? saved[key] : PREFS[key]; } catch (e) { return PREFS[key]; }
+    var saved = readPrefsObj();
+    return key in saved ? saved[key] : PREFS[key];
   }
   function setPref(key, value) {
-    var saved;
-    try { saved = JSON.parse(localStorage.getItem(Profiles.prefsKey())) || {}; } catch (e) { saved = {}; }
+    var saved = Object.assign({}, readPrefsObj());
     saved[key] = value;
-    localStorage.setItem(Profiles.prefsKey(), JSON.stringify(saved));
+    var k = Profiles.prefsKey(), raw = JSON.stringify(saved);
+    localStorage.setItem(k, raw);
+    prefCacheKey = k; prefCacheRaw = raw; prefCacheObj = saved;
     applyPrefs();
     pageHtml = null;
     schedule();
@@ -120,6 +135,9 @@
     document.body.className = 'posters-' + pref('posters');
     $('home').classList.toggle('nohero', !heroOn());
     $('home').classList.toggle('nopanel', !pref('metaPanel'));
+    document.documentElement.classList.toggle('oled', pref('oled'));
+    // Android TV: the app's own colour behind the page.
+    if (window.__mystremioShell) window.__mystremioShell.send('win-set-oled', { enabled: pref('oled') });
     applyTitles();
   }
   // Hide Poster Titles plugin: no names under the posters on the pages ticked in its settings.
@@ -161,15 +179,35 @@
   }
   function auth() { return S.ctx && S.ctx.profile.auth; }
   function hasServer() { var s = S.streaming_server; return !!(s && s.settings && s.settings.type === 'Ready'); }
+  /**
+   * Whether this device plays torrents itself: a TV from webOS 5 on (the app's torrent service, player.js startTorrent),
+   * or Android TV, whose tv-shell.js sets the flag. A server on another device, set up in Settings, goes first.
+   */
+  function ownTorrents() {
+    var s = S.streaming_server, at = s && s.selected && s.selected.transportUrl;
+    if (hasServer() && !/^https?:\/\/(127\.0\.0\.1|localhost)[:\/]/i.test(at || '')) return false;
+    return window.__mystremioTorrents === true || (/Web0S/i.test(navigator.userAgent) && /SmartTV/i.test(navigator.userAgent) && N.tv.chrome >= 68);
+  }
+  /** Says once (or until "Don't ask again") what playing a torrent means, before it starts: done(whether to play). */
+  function askTorrent(done) {
+    if (pref('torrentOk')) return done(true);
+    var yes = false;
+    openDialog('<h3>' + esc(msT('Play this torrent?')) + '</h3><p class="dim">' + esc(msT('While it plays, your device also uploads parts of the video to others, and your IP address is visible to them.')) + '</p>' +
+      '<div class="btns" data-row><button class="btn main" data-act="play">' + esc(msT('Play')) + '</button><button class="btn" data-act="always">' + esc(msT('Don\'t ask again')) + '</button><button class="btn" data-act="cancel">' + esc(msT('Cancel')) + '</button></div>', function (name) {
+      yes = name !== 'cancel';
+      if (name === 'always') setPref('torrentOk', true);
+      closeDialog();
+    }, function () { done(yes); });
+  }
 
   // ---------------- layers: toast, side panel, dialog ----------------
 
   var toastTimer;
-  function toast(text) {
+  function toast(text, ms) {
     $('toast').textContent = text;
     $('toast').hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { $('toast').hidden = true; }, 4500);
+    toastTimer = setTimeout(function () { $('toast').hidden = true; }, ms || 4500);
   }
 
   var menuItems = [], menuPick = null, menuBack = null, menuClosed = null;
@@ -728,7 +766,8 @@
     if (changed) heroScore();
     $('hlib').className = toggleClass('library', item.inLibrary);
     $('hlib').innerHTML = toggleArt('library', item.inLibrary);
-    $('hlib').title = $('hlib').ariaLabel = item.inLibrary ? msT('Remove from library') : msT('Add to library');
+    $('hlib').title = item.inLibrary ? msT('Remove from library') : msT('Add to library');
+    $('hlib').setAttribute('aria-label', $('hlib').title);
     showBackdrop(item);
   }
   function browsing() { return $('home').classList.contains('browse') || !heroOn(); }
@@ -745,9 +784,11 @@
    */
   function placeBoard(el) {
     var section = el && $('rows').contains(el) ? el.closest('section') : null;
+    // Read layout geometry BEFORE mutating .past classes to avoid forced synchronous reflow.
+    var targetY = section ? ((pref('metaPanel') ? 560 : 56) - section.offsetTop) : null;
     var past = !!section; // the rows stand in DOM order: no layout read per row
     Array.prototype.forEach.call($('rows').children, function (s) { if (s === section) past = false; s.classList.toggle('past', past); });
-    $('board').style.transform = section ? 'translateY(' + ((pref('metaPanel') ? 560 : 56) - section.offsetTop) + 'px)' : '';
+    $('board').style.transform = section ? 'translateY(' + targetY + 'px)' : '';
   }
   function showFeatured(step) {
     if (!featured.length) return;
@@ -786,7 +827,7 @@
     try {
       localStorage.setItem('mystremio_hero_titles_v1', JSON.stringify(list.map(function (m) {
         var year = m.released ? new Date(m.released).getFullYear() : NaN;
-        return { id: m.id, type: m.type, title: m.name, background: m.background, logo: m.logo, description: m.description, year: m.releaseInfo || (isNaN(year) ? null : String(year)), duration: m.runtime };
+        return { id: m.id, type: m.type, title: m.name, background: L.screenArt(m.background), logo: L.screenArt(m.logo, true), description: m.description, year: m.releaseInfo || (isNaN(year) ? null : String(year)), duration: m.runtime };
       })));
     } catch (e) {}
     if (!browsing()) showFeatured(0);
@@ -879,7 +920,7 @@
     clearTimeout(quickTimer);
     quickFrom = location.hash;
     memo[hashKey()] = a && a.getAttribute ? a.getAttribute('data-k') : null; // the loader takes the focus before the page is left
-    Loader.show(item, function () {
+    Loader.show({ name: item.name, background: L.screenArt(item.background), logo: L.screenArt(item.logo, true) }, function () {
       clearTimeout(quickTimer);
       autoWatch = null;
       autoPlay = null;
@@ -944,6 +985,7 @@
     var k = page.contains(a) ? a.getAttribute('data-k') : null, left = k && a.closest('.detail .left');
     pageHtml = html;
     page.innerHTML = html;
+    showPlot(plotOpen);
     // A button on the left of a title page that is gone for a moment: its main button, not the episode list.
     if (k && !N.focus(byKey(page, k)) && left) N.focus(byKey(page, 'watch'));
     ensureFocus();
@@ -1163,7 +1205,7 @@
   }
   /** One group per addon that OK opens and closes (a long list is no fun with a remote); open by itself: the only group, or the one with the stream used last. */
   function streamsHtml(md) {
-    var server = hasServer(), saved = groupsOpen(), shown = shownStreams(md);
+    var server = hasServer() || ownTorrents(), saved = groupsOpen(), shown = shownStreams(md);
     var groups = shown.filter(function (r) { return r.item.content.type === 'Ready' && r.item.content.content.length; });
     // An addon that failed is named, so missing streams are not a riddle. One that answered "no streams" did not fail.
     var failed = shown.filter(function (r) { var c = r.item.content; return c.type === 'Err' && !(c.content && c.content.type === 'EmptyContent'); })
@@ -1284,12 +1326,39 @@
     else if (right > row.scrollLeft + row.clientWidth) row.scrollLeft = right - row.clientWidth + (el.nextElementSibling ? 64 : 0);
   });
   /** Up / Down on the left of the title page: to the row above or below, onto its pill nearest the focused one. */
+  var plotOpen = false; // the title page shows its whole plot
+  /** The plot of a title page, whole or cut to a few lines. Only a plot that is cut can take the focus; OK opens it. */
+  function showPlot(open) {
+    var box = $('page').querySelector('.plot');
+    if (!box) return;
+    var was = plotOpen;
+    box.classList.remove('open');
+    var p = box.firstElementChild, cut = p.scrollHeight > p.clientHeight + 1;
+    plotOpen = open && cut;
+    if (!cut) return;
+    box.classList.toggle('open', plotOpen);
+    box.tabIndex = 0;
+    box.setAttribute('role', 'button');
+    box.setAttribute('aria-expanded', plotOpen);
+    if (was && !plotOpen) box.closest('.scroll').scrollTop = 0;
+  }
+  /** A key on the focused plot: up and down first scroll one that is longer than the screen. */
+  function plotKey(a, key, e) {
+    if (key === 'Enter') return e.repeat; // a held OK must not open and close it in turns
+    if (!plotOpen || (key !== 'Up' && key !== 'Down')) return false;
+    var box = a.closest('.scroll'), r = a.getBoundingClientRect(), b = box.getBoundingClientRect();
+    if (key === 'Down' ? r.bottom <= b.bottom : r.top >= b.top) return false;
+    box.scrollTop += key === 'Down' ? 240 : -240;
+    return true;
+  }
+  // Leaving the plot cuts it again, before nav.js works out how far to scroll.
+  document.addEventListener('focusin', function (e) { if (plotOpen && $('page').contains(e.target) && !e.target.matches('.plot')) showPlot(false); }, true);
   function detailRowStep(a, key) {
     var rows = Array.prototype.slice.call($('page').querySelectorAll('.detail .left [data-row]'));
     var to = rows[rows.indexOf(a.closest('[data-row]')) + (key === 'Down' ? 1 : -1)];
     if (!to) return true;
     // Back to where the row was left; else its pill on screen nearest the focused one.
-    var r = a.getBoundingClientRect(), x = r.left + r.width / 2, best = N.recall(to, a), bestGap = best ? -1 : Infinity;
+    var r = a.getBoundingClientRect(), x = a.matches('.plot') ? r.left : r.left + r.width / 2, best = N.recall(to, a), bestGap = best ? -1 : Infinity;
     Array.prototype.forEach.call(to.children, function (el) {
       if (N.cutOff(el, a)) return;
       var b = el.getBoundingClientRect(), d = Math.abs(b.left + b.width / 2 - x);
@@ -1320,6 +1389,7 @@
     enter: function (r) {
       if (!S.meta_details || !S.meta_details.selected || S.meta_details.selected.metaPath.id !== r.seg[1]) { detailSeason = detailRangeAt = null; sideFocus = { left: null, panel: null }; }
       S.meta_details = null;
+      plotOpen = false;
       loadDetail(r.seg[0], r.seg[1], r.seg[2]);
     },
     leave: function () { C.dispatch({ action: 'Unload' }, 'meta_details'); },
@@ -1366,9 +1436,10 @@
       // The series page shows the series' scores, an episode page only the episode's own, under their label.
       var badges = !episode ? badgesHtml(m, rated.badges) : epRated.id === videoId && epRated.badges.length ? '<small>' + esc(msT('Episode')) + '</small>' + epRated.badges.map(badgeHtml).join('') : '';
 
-      var left = (m.logo ? '<img class="logo" alt="" src="' + esc(m.logo) + '" onerror="this.hidden=true;this.nextElementSibling.hidden=false">' : '') +
-        '<h1' + (m.logo ? ' hidden' : '') + '>' + esc(m.name) + '</h1>' +
-        '<p class="meta">' + metaLine(m, true, badges || episode) + '</p>' + (badges ? '<p class="badges">' + badges + '</p>' : '') + (m.description ? '<p class="desc">' + esc(m.description.trim()) + '</p>' : '');
+      var logoUrl = L.screenArt(m.logo, true);
+      var left = (logoUrl ? '<img class="logo" alt="" src="' + esc(logoUrl) + '" onerror="this.hidden=true;this.nextElementSibling.hidden=false">' : '') +
+        '<h1' + (logoUrl ? ' hidden' : '') + '>' + esc(m.name) + '</h1>' +
+        '<p class="meta">' + metaLine(m, true, badges || episode) + '</p>' + (badges ? '<p class="badges">' + badges + '</p>' : '') + (m.description ? '<div data-row><div class="plot" data-act="plot" data-k="plot"><p class="desc">' + esc(m.description.trim()) + '</p></div></div>' : '');
       // A chip that shows a state: a check mark and what is, or an icon and what OK does.
       var state = function (cls, act, k, on, done, todo, icon) { return '<button class="' + cls + '" data-act="' + act + '" data-k="' + k + '">' + ico(on ? 'check' : icon) + (on ? done : todo) + '</button>'; };
       var actions = '<div class="actions btns" data-row>' +
@@ -1414,14 +1485,15 @@
           state('chip', 'season-watched', 'seasonw', seasonWatched, msT('Season watched'), msT('Mark season watched'), 'eye') + '</div>' +
           episodes.map(function (v) {
             // A still of the episode left of its name, when the addon has them; the slot stays for one without, so the names keep one line.
-            var still = thumbs ? '<i class="still">' + (v.thumbnail ? '<img alt="" loading="lazy" src="' + esc(v.thumbnail) + '" onerror="this.remove()">' : '') + '</i>' : '';
+            var still = thumbs ? '<i class="still">' + (v.thumbnail ? posterImg(v.thumbnail) : '') + '</i>' : '';
             return '<a class="ep' + (v.watched ? ' watched' : '') + '" href="' + esc(v.deepLinks.metaDetailsStreams) + '" data-k="e:' + esc(v.id) + '">' + still + '<span><b>' +
               esc((v.episode ? v.episode + '. ' : '') + (v.title || msT('Episode {n}', { n: v.episode }))) + '</b><small>' + esc(v.upcoming ? msT('Not released yet') : (v.released || '').slice(0, 10)) + '</small></span>' +
               (v.watched ? ico('check', 'end') : v.progress ? '<em>' + Math.round(v.progress) + '%</em>' : '') + '</a>';
           }).join('');
         if (!videos.length) right = '<p class="dim">' + esc(msT('No episodes')) + '</p>';
       }
-      setPage((m.background ? '<img class="bg" alt="" src="' + esc(m.background) + '" onerror="this.remove()">' : '') + '<div class="bgshade"></div>' +
+      var bgUrl = L.screenArt(m.background);
+      setPage((bgUrl ? '<img class="bg" alt="" src="' + esc(bgUrl) + '" onerror="this.remove()">' : '') + '<div class="bgshade"></div>' +
         '<div class="detail"><div class="left scroll">' + left + actions + '</div><div class="panel scroll">' + right + '</div></div>');
     },
     act: function (act, el) {
@@ -1434,6 +1506,7 @@
         });
         return;
       }
+      if (act === 'plot') return showPlot(!plotOpen);
       if (act === 'episodes') return leaveEpisode();
       if (act === 'group') {
         var open = groupsOpen();
@@ -1556,6 +1629,28 @@
       if (!isList) next[v] = !has(v);
       setPref(key, next);
       pickMany(title, options, key, v, max);
+      return true;
+    }, focusValue);
+  }
+  var SUB_ORDER = [['full', msK('Full')], ['sdh', msK('CC / SDH')], ['signs', msK('Signs and songs')], ['forced', msK('Forced')], ['off', msK('Off')]];
+  /** The audio languages an order of subtitle kinds can be set for: the chosen one, the favourites, those that have one. */
+  function subsOrderLanguages() {
+    return [settings().audioLanguage].concat(pref('favAudio'), Object.keys(pref('subsOrder'))).filter(Boolean).map(L.lang)
+      .filter(function (c, i, all) { return all.indexOf(c) === i; });
+  }
+  /** The kinds of subtitles for one audio language: OK ticks them in the order wanted; Off stays last. */
+  function pickSubsOrder(code, focusValue) {
+    var all = pref('subsOrder'), chosen = all[code] || [];
+    openMenu(L.langName(code), SUB_ORDER.map(function (o) {
+      var at = chosen.indexOf(o[0]);
+      return { label: msT(o[1]), value: o[0], tick: at >= 0, note: at >= 0 ? String(at + 1) : '' };
+    }), function (v) {
+      var next = chosen.indexOf(v) >= 0 ? chosen.filter(function (c) { return c !== v; }) : chosen.concat(v);
+      next = next.filter(function (c) { return c !== 'off'; }).concat(next.indexOf('off') >= 0 ? 'off' : []);
+      var saved = Object.assign({}, all);
+      if (next.length) saved[code] = next; else delete saved[code];
+      setPref('subsOrder', saved);
+      pickSubsOrder(code, v);
       return true;
     }, focusValue);
   }
@@ -1686,6 +1781,10 @@
           line('subtitles-language', 'subtitles-language', msT('Subtitles'), msT('Switched on by themselves; Off for none.'), s.subtitlesLanguage ? L.langName(s.subtitlesLanguage) : msT('Off')) +
           line('fav-audio', 'fav-audio', msT('Favourite audio languages'), msT('Up to 6. Offered first above; used when a stream lacks the chosen one.'), languages(pref('favAudio'))) +
           line('fav-subs', 'fav-subs', msT('Favourite subtitle languages'), msT('Up to 6'), languages(pref('favSubs')))) +
+          group(msT('Subtitle types by audio language'), subsOrderLanguages().map(function (code) {
+            var order = pref('subsOrder')[code] || [];
+            return line('subs-order', 'subs-order:' + code, L.langName(code), '', order.length ? order.map(function (k) { return label(translated(SUB_ORDER), k); }).join(', ') : msT('Automatic'), ' data-v="' + esc(code) + '"');
+          }).join('')) + '<p class="hint">' + msT('For subtitles in the language of the audio. Tick the types in the order you want them. With Off, no subtitles are shown when none of them exists.') + '</p>' +
           group(msT('Quick play'), line('qp-resolution', 'qp-resolution', msT('Resolution'), msT('Watch Now takes a stream in one of these; none ticked: the highest there is.'), ticked(RESOLUTIONS, 'qpResolution', msT('Any'))) +
           line('qp-quality', 'qp-quality', msT('Quality'), msT('The release quality Watch Now prefers; none ticked: any.'), ticked(QUALITIES, 'qpQuality', msT('Any')))) +
           group(msT('Autoskip'), line('autoskip', 'autoskip', msT('Autoskip'), pref('skipIntro') ? msT('What the player skips without asking.') : msT('Needs the Skip Intro plugin.'), ticked(translated(SEGMENTS), 'autoskip', msT('Off'))));
@@ -1715,7 +1814,8 @@
           line('spotlight-catalogs', 'spotlight-catalogs', msT('Spotlight catalogs'), msT('Up to 3 catalogs the Spotlight takes its titles from.'),
             (spot.catalogs || []).length && picks.length ? picks.map(function (c) { return catalogName(c, c.addon) + ' · ' + typeName(c.type); }).join(', ') : msT('Default')) +
           line('spotlight-rows', 'spotlight-rows', msT('Show catalog rows'), msT('Keep the rows of the Spotlight catalogs on the board.'), spot.showCatalogRows !== false)) +
-          group(msT('Posters'), line('posters', 'posters', msT('Poster size'), '', label(translated(SIZES), pref('posters'))));
+          group(msT('Posters'), line('posters', 'posters', msT('Poster size'), '', label(translated(SIZES), pref('posters')))) +
+          group('', line('oled', 'oled', msT('OLED black'), msT('Pure black app background for OLED screens'), !!pref('oled')));
         // The core has answered a tick in the open catalog panel: draw it again with the new ticks.
         if (spotlightShown !== null && spotlightShown !== spotlightTicks()) spotlightMenu();
       } else if (settingsCat === 'player') {
@@ -1726,7 +1826,7 @@
           group(msT('Playback'), line('seek', 'seek', msT('Seek step'), msT('How far left and right jump in the player.'), (s.seekTimeDuration || 10000) / 1000 + ' s') +
           line('binge', 'binge', msT('Next episode'), msT('Play the next episode when one ends.'), !!s.bingeWatching));
       } else if (settingsCat === 'server') {
-        right = group('', line('server', 'server', msT('Address'), msT('Torrent streams need a Stremio streaming server, for example a PC running MyStremio.'), s.streamingServerUrl) +
+        right = group('', line('server', 'server', msT('Address'), ownTorrents() ? msT('This TV plays torrents itself. With the address of a PC running MyStremio here, the PC does it instead.') : msT('Torrent streams need a Stremio streaming server, for example a PC running MyStremio.'), s.streamingServerUrl) +
           info(msT('Status'), hasServer() ? msT('Connected') : msT('Not connected')));
       } else if (settingsCat === 'account') {
         right = group('', a ? line('logout', 'logout', esc(a.user.email), msT('Addons, library and watch progress are synced with this account.'), msT('Log out'))
@@ -1735,13 +1835,13 @@
         var me = Profiles.current(a), all = Profiles.list(), many = all.length > 1, most = Profiles.max();
         if (me) {
           var rows = (many ? line('switch-profile', 'switch-profile', msT('Switch profile'), '', me.name) : '') +
-            (many || me.hasPin ? line('profile-lock', 'profile-lock', msT('Profile lock'), msT('When this TV asks who\'s watching.'), label(translated(LOCKS), Profiles.lockTimeout())) : '');
-          // Manage profiles, as on Windows: a row per profile (OK opens its settings), then Add profile while there is room.
+            (me.isAdmin && (many || me.hasPin) ? line('profile-lock', 'profile-lock', msT('Profile lock'), msT('When this TV asks who\'s watching.'), label(translated(LOCKS), Profiles.lockTimeout())) : '');
+          // Manage profiles, as on Windows for the admin only: a row per profile (OK opens its settings), then Add profile while there is room.
           var manage = all.map(function (p) {
             return line('profile', 'profile:' + p.id, esc(p.name), [p.isAdmin && msT('Admin'), p.hasPin && msT('PIN'), p.selected && msT('Watching now')].filter(Boolean).join(' · '), msT('Edit'), ' data-v="' + esc(p.id) + '"');
           }).join('') + (all.length < most ? line('profile-add', 'profile-add', msT('Add profile'), msT('Up to {n} profiles on this account.', { n: most })) : '');
-          right += (rows ? group(msT('Profiles'), rows) : '') + group(msT('Manage profiles'), manage) +
-            (all.length < most ? '' : '<p class="hint">' + (most === 1 ? msT('You have reached your limit of {n} profile.', { n: most }) : msT('You have reached your limit of {n} profiles. Delete one to add another.', { n: most })) + '</p>');
+          right += (rows ? group(msT('Profiles'), rows) : '') + (!me.isAdmin ? '' : group(msT('Manage profiles'), manage) +
+            (all.length < most ? '' : '<p class="hint">' + (most === 1 ? msT('You have reached your limit of {n} profile.', { n: most }) : msT('You have reached your limit of {n} profiles. Delete one to add another.', { n: most })) + '</p>'));
         }
       } else {
         var tv = N.tv, silent = L.audioCaps(tv.edidType).undecodable;
@@ -1792,11 +1892,13 @@
       else if (act === 'spotlight-catalogs') spotlightMenu();
       else if (act === 'spotlight-rows') updateSpotlight({ showCatalogRows: (s.boardSpotlight || {}).showCatalogRows === false });
       else if (act === 'subtitles-bold') updateSettings({ subtitlesBold: !s.subtitlesBold });
+      else if (act === 'oled') setPref('oled', !pref('oled'));
       else if (act === 'posters') pick(msT('Poster size'), translated(SIZES), pref('posters'), function (x) { setPref('posters', x); });
       else if (act === 'audio-language') pickLanguage(msT('Audio'), 'audioLanguage', false, pref('favAudio'));
       else if (act === 'subtitles-language') pickLanguage(msT('Subtitles'), 'subtitlesLanguage', true, pref('favSubs'));
       else if (act === 'fav-audio') pickMany(msT('Favourite audio languages'), LANGUAGES, 'favAudio', undefined, 6);
       else if (act === 'fav-subs') pickMany(msT('Favourite subtitle languages'), LANGUAGES, 'favSubs', undefined, 6);
+      else if (act === 'subs-order') pickSubsOrder(el.getAttribute('data-v'));
       else if (act === 'subtitles-size') pick(msT('Subtitles size'), [50, 75, 100, 125, 150, 175, 200].map(function (n) { return [n, n + ' %']; }), s.subtitlesSize, function (n) { updateSettings({ subtitlesSize: n }); });
       else if (act === 'subtitles-colour') pick(msT('Subtitles colour'), translated(COLOURS), String(s.subtitlesTextColor).toUpperCase(), function (c) { updateSettings({ subtitlesTextColor: c }); });
       else if (act === 'subtitles-background') updateSettings({ subtitlesBackgroundColor: /00$/.test(String(s.subtitlesBackgroundColor)) ? '#000000B3' : '#00000000' });
@@ -1819,7 +1921,7 @@
     models: ['player'],
     enter: function (r) {
       S.player = null;
-      P.open(r, { state: S, settings: settings, updateSettings: updateSettings, colours: COLOURS, pref: pref, setPref: setPref, hasServer: hasServer, toast: toast, openMenu: openMenu, closeMenu: closeMenu, leave: leavePlayer, replaceHash: replaceHash, replay: retries > 0 && r.seg[4] ? replay : null, autoPlayAt: function (videoId) {
+      P.open(r, { state: S, settings: settings, updateSettings: updateSettings, colours: COLOURS, pref: pref, setPref: setPref, hasServer: hasServer, ownTorrents: ownTorrents, askTorrent: askTorrent, toast: toast, openMenu: openMenu, closeMenu: closeMenu, leave: leavePlayer, replaceHash: replaceHash, replay: retries > 0 && r.seg[4] ? replay : null, autoPlayAt: function (videoId) {
         // Next episode: the player has already put that episode's page in its own place.
         quickStart(L.readyContent(S.player && S.player.metaItem) || {});
         autoPlay = { videoId: videoId, until: Date.now() + 8000 };
@@ -1995,6 +2097,8 @@
   N.setKeyHandler(function (key, e) {
     var a = document.activeElement;
     if (Screensaver.key()) return true; // the key that wakes the TV does nothing else
+    // OK still held from the press that opened a layer must not press what is in it (here the loader's Cancel, a PIN digit).
+    if (key === 'Enter' && e.repeat && (Profiles.isOpen() || Loader.active())) return true;
     if (Profiles.isOpen()) {
       Profiles.key(key);
       if (!Profiles.isOpen()) ensureFocus(); // closed without a switch: opened at the start, it has no focus to return to
@@ -2009,6 +2113,7 @@
     if (key === 'Back') {
       if (closeDialog(true) || closeMenu()) return true;
       if (P.active()) return P.key(key, e);
+      if (route.name === 'detail' && plotOpen) { showPlot(false); return true; }
       // Back climbs one level: rows -> hero -> out of the app; a tab -> the board; anything deeper -> where it was opened from.
       if (route.name === 'home' && heroOn() && a && $('rows').contains(a)) { heroState(true); N.first($('hbtns')); }
       else if (route.name === 'home') N.exit();
@@ -2025,6 +2130,8 @@
     if (key === 'Enter' && holdOk(a, e)) return true;
     // A panel or dialog is open: it gets the arrows and OK; the media keys still reach the player behind it.
     if (sliderKey(key, e)) return true;
+    // The same for a dialog (the torrent notice) and the side panel.
+    if (key === 'Enter' && e.repeat && (!$('dialog').hidden || !$('menu').hidden)) return true;
     if (!$('dialog').hidden || !$('menu').hidden) return P.active() && /^(Play|Pause|Rewind|Forward)$/.test(key) ? P.key(key, e) : false;
     if (P.active()) return P.key(key, e);
     // Episode list: Right jumps to the last episode (on the last one back to the first), Down on the last wraps to the first
@@ -2050,11 +2157,14 @@
       sideFocus.left = a.getAttribute('data-k');
       return N.focus(byKey($('page'), sideFocus.panel)) || N.focus($('page').querySelector('.panel .fold, .panel .stream')) || N.first($('page').querySelector('.panel')) || true;
     }
+    if (route.name === 'detail' && a && a.matches('.plot') && plotKey(a, key, e)) return true;
     if (route.name === 'detail' && (key === 'Up' || key === 'Down') && a && a.closest('.detail .left [data-row]')) return detailRowStep(a, key);
     if (route.name === 'detail' && key === 'Left' && a && a.closest('.panel') && !(a.closest('[data-row]') && a.previousElementSibling)) {
       sideFocus.panel = a.getAttribute('data-k');
       return N.focus(byKey($('page'), sideFocus.left)) || N.focus(byKey($('page'), 'watch')) || true;
     }
+    // The last card of a row ("See All", or the last title of Continue watching): right stays there instead of jumping to another row.
+    if (key === 'Right' && a && a.matches('.strip > :last-child')) return true;
     if (route.name === 'home' && a) {
       // Board: left and right on the hero switch between the featured titles; up from the first row goes back to the hero.
       if ($('hbtns').contains(a) && ((key === 'Left' && !a.previousElementSibling) || (key === 'Right' && !a.nextElementSibling))) { showFeatured(key === 'Left' ? -1 : 1); return true; }
@@ -2110,7 +2220,7 @@
 
   Screensaver.init({
     minutes: function () { return pref('screensaver'); },
-    slides: function () { return featured; },
+    slides: function () { return featured.map(function (m) { return Object.assign({}, m, { background: L.screenArt(m.background), logo: L.screenArt(m.logo, true) }); }); },
     // Not while typing, not while the phone login shows its code (the user is on the phone), not over a playing video.
     // It does start over "Who's watching?" and its PIN pad: a locked TV left alone is a still picture too, and the key
     // that closes the screensaver is used up, so it types no digit.
@@ -2134,7 +2244,7 @@
     });
   }
   setInterval(offerUpdate, 30000);
-  Update.check(C.version,function (v) { update = v; offerUpdate(); });
+  Update.check(C.version, function (v) { update = v; offerUpdate(); });
 
   // Another interface language: every page is built again in it.
   MsI18n.onChange(function () { pageHtml = null; homeInputs = null; schedule(); });

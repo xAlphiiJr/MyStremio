@@ -43,7 +43,7 @@ html.mdl-busy .mdl-open i {
   height: 8px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 0 0 2px rgb(20, 20, 20);
+  box-shadow: 0 0 0 2px var(--mp-bg);
 }
 
 /* ---- Offline anywhere but the player: one line above the tab bar that leads to the downloads ---- */

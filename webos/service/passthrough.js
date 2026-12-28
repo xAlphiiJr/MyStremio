@@ -12,13 +12,14 @@ var crypto = require('crypto');
 var mkv = require('./mkv.js');
 var ID = mkv.ID;
 
-var PORT = 11471, HEAD = 1 << 20, KEEP = 4, PGS = 'S_HDMV/PGS';
+var PORT = 11471, HEAD = 1 << 20, KEEP = 2, PGS = 'S_HDMV/PGS', PGS_MAX = 4000; // PGS_MAX: blocks kept per track
 // Fonts attached to the file (for ASS styling): kept up to FONT_MAX each, FONTS_MAX together.
 var ATTACHMENTS = 0x1941A469, ATTACHED = 0x61A7, FONT_MAX = 20 << 20, FONTS_MAX = 48 << 20;
 var LOOKAHEAD = 36000, SOON = 8000, WAIT_SOON = 2500, WAIT_FULL = 30000, WAIT_TRACKS = 20000;
 // The element ids the walk through the passing bytes expects; anything else means it lost its place.
-var KNOWN = [ID.EBML, ID.SEGMENT, ID.SEEKHEAD, ID.INFO, ID.TRACKS, ID.CUES, ID.CLUSTER, ID.TIMECODE, ID.SIMPLEBLOCK, ID.BLOCKGROUP,
-  0xEC, 0xBF, 0x1254C367, 0x1043A770, ATTACHMENTS, ATTACHED, 0xA7, 0xAB, 0x5854, 0xAF]; // Void, CRC-32, Tags, Chapters, Attachments, AttachedFile, Position, PrevSize, SilentTracks, EncryptedBlock
+var KNOWN_MAP = {};
+[ID.EBML, ID.SEGMENT, ID.SEEKHEAD, ID.INFO, ID.TRACKS, ID.CUES, ID.CLUSTER, ID.TIMECODE, ID.SIMPLEBLOCK, ID.BLOCKGROUP,
+  0xEC, 0xBF, 0x1254C367, 0x1043A770, ATTACHMENTS, ATTACHED, 0xA7, 0xAB, 0x5854, 0xAF].forEach(function (id) { KNOWN_MAP[id] = true; });
 var CLUSTER_MARK = Buffer.from([0x1F, 0x43, 0xB6, 0x75]);
 
 var server = null, port = null, starting = [];
@@ -57,7 +58,7 @@ function open(payload, done) {
     var token = order.filter(function (t) { return files[t].url === url; })[0];
     if (!token) {
       token = crypto.randomBytes(12).toString('hex');
-      files[token] = { url: url, head: null, headHave: 0, meta: null, lines: {}, reads: [], taps: [], waiting: [], pgs: {}, fonts: [], requests: 0, arrivals: [], need: null, status: null };
+      files[token] = { url: url, head: null, headHave: 0, meta: null, subTracks: null, lines: {}, reads: [], taps: [], waiting: [], pgs: {}, pgsCounts: {}, fonts: [], requests: 0, arrivals: [], need: null, status: null };
       order.push(token);
       while (order.length > KEEP) delete files[order.shift()];
     }
@@ -82,17 +83,32 @@ function serve(req, res) {
   if (!file || (req.method !== 'GET' && req.method !== 'HEAD')) { res.writeHead(404); return res.end(); }
   var headers = {};
   Object.keys(req.headers).forEach(function (name) { if (HOP.indexOf(name) < 0) headers[name] = req.headers[name]; });
+  res.on('error', function () { /* the player went away; 'close' follows */ });
   forward(file, file.url, req, res, headers, 0);
+}
+
+// This TV itself, however it is written: a source elsewhere must not lead the player to a service in here (the torrent one takes GETs).
+var LOCAL = /^(localhost\.?|127\.[\d.]+|0x[\da-f]+|0[\d.]*|\d+|::1?|::ffff:(127\..*|7f.*))$/i;
+/** Whether a redirect may be followed: http(s) only, and not from outside into this TV. */
+function mayFollow(from, to) {
+  return (to.protocol === 'http:' || to.protocol === 'https:') && !!to.hostname && (!LOCAL.test(to.hostname) || LOCAL.test(from.hostname));
 }
 
 function forward(file, url, req, res, headers, hops) {
   var u = urlLib.parse(url), lib = u.protocol === 'https:' ? https : http, closed = false;
   file.requests++;
-  var up = lib.request({ hostname: u.hostname, port: u.port, path: u.path, method: req.method, headers: Object.assign({}, headers, { host: u.host }) }, function (answer) {
+  var up;
+  // An address Node refuses throws; the service must outlive it.
+  try { up = lib.request({ hostname: u.hostname, port: u.port, auth: u.auth, path: u.path, method: req.method, headers: Object.assign({}, headers, { host: u.host }) }); } catch (e) { file.status = 502; res.writeHead(502); return res.end(); }
+  up.on('response', function (answer) {
     // A redirect is followed here, as the player would.
     if (answer.statusCode >= 300 && answer.statusCode < 400 && answer.headers.location && hops < 8) {
       answer.resume();
-      return forward(file, urlLib.resolve(url, answer.headers.location), req, res, headers, hops + 1);
+      var next = urlLib.resolve(url, answer.headers.location), to = urlLib.parse(next);
+      if (!mayFollow(u, to)) { file.status = 502; res.writeHead(502); return res.end(); }
+      // As a browser does: what belongs to one host (a cookie it set) is not sent to another.
+      if (to.host !== u.host) { headers = Object.assign({}, headers); delete headers.cookie; delete headers.authorization; }
+      return forward(file, next, req, res, headers, hops + 1);
     }
     file.status = answer.statusCode >= 400 ? answer.statusCode : null; // the app names a refusal (videoSpeed)
     var out = {};
@@ -162,10 +178,28 @@ Tap.prototype.feed = function (chunk) {
   this.pos += chunk.length;
   if (file.meta === null && chunkStart <= file.headHave && chunkStart < HEAD) {
     if (!file.head) file.head = Buffer.alloc(HEAD);
+    var prevHave = file.headHave;
     var n = chunk.copy(file.head, file.headHave, file.headHave - chunkStart, Math.min(chunk.length, HEAD - chunkStart));
     file.headHave += n;
-    var meta = mkv.headOf(file.head.slice(0, file.headHave), file.headHave >= HEAD);
-    if (meta || file.headHave >= HEAD) { file.meta = meta || false; file.head = null; settle(file); }
+    // Only run headOf when the head is full or a Cluster marker just arrived (avoids up to 64 full re-parses).
+    // From 11 bytes back: the marker and the size after it (4 + 8 bytes) may be split between two chunks.
+    var scanFrom = Math.max(0, prevHave - 11);
+    if (file.headHave >= HEAD || file.head.indexOf(CLUSTER_MARK, scanFrom) !== -1) {
+      var meta = mkv.headOf(file.head.subarray(0, file.headHave), file.headHave >= HEAD);
+      if (meta || file.headHave >= HEAD) {
+        file.meta = meta || false;
+        file.head = null;
+        if (meta && meta.tracks) {
+          var map = {};
+          for (var ti = 0; ti < meta.tracks.length; ti++) {
+            var tr = meta.tracks[ti];
+            if (tr.ass || tr.codec === PGS) map[tr.number] = tr;
+          }
+          file.subTracks = map;
+        }
+        settle(file);
+      }
+    }
   }
   if (this.pos <= this.cursor) return;
   var keepFrom = Math.max(this.cursor, chunkStart) - chunkStart, piece = chunk.slice(keepFrom);
@@ -208,7 +242,7 @@ Tap.prototype.step = function () {
   }
   var id = mkv.vint(buf, 0, true), sz = id && mkv.vint(buf, id.length);
   if (!sz) { if (buf.length >= 12) this.lose(); return buf.length >= 12; }
-  if (id.length > 4 || KNOWN.indexOf(id.value) < 0) { this.lose(); return true; }
+  if (id.length > 4 || !KNOWN_MAP[id.value]) { this.lose(); return true; }
   var hdr = id.length + sz.length, length = sz.value;
   if (id.value === ID.SEGMENT || id.value === ID.CLUSTER) {
     if (id.value === ID.CLUSTER) this.clusterTime = null;
@@ -240,19 +274,37 @@ Tap.prototype.step = function () {
     return true;
   }
   if ((id.value === ID.SIMPLEBLOCK || id.value === ID.BLOCKGROUP) && meta && this.clusterTime !== null && length <= 1 << 20) {
-    // The track number: first in a SimpleBlock; in a BlockGroup first in its Block (almost always its first child).
+    var subTracks = this.file.subTracks;
+    if (!subTracks) {
+      subTracks = {};
+      for (var sti = 0; sti < meta.tracks.length; sti++) {
+        var str = meta.tracks[sti];
+        if (str.ass || str.codec === PGS) subTracks[str.number] = str;
+      }
+      this.file.subTracks = subTracks;
+    }
+    // The track number: first in a SimpleBlock; in a BlockGroup first in its Block (usually first or second child).
     var at = hdr;
     if (id.value === ID.BLOCKGROUP) {
-      var cid = mkv.vint(buf, hdr, true), csz = cid && mkv.vint(buf, hdr + cid.length);
-      if (!csz) return buf.length < hdr + 12 ? false : (this.skip(hdr + length), true);
-      at = cid.value === ID.BLOCK ? hdr + cid.length + csz.length : -1;
+      var pos = hdr, endBg = Math.min(buf.length, hdr + length);
+      at = -1;
+      for (var tries = 0; tries < 3 && pos < endBg; tries++) {
+        var cid = mkv.vint(buf, pos, true), csz = cid && mkv.vint(buf, pos + cid.length);
+        if (!csz) {
+          if (buf.length < hdr + length && buf.length < pos + 12) return false;
+          break;
+        }
+        if (cid.value === ID.BLOCK) { at = pos + cid.length + csz.length; break; }
+        if (csz.value < 0) break;
+        pos += cid.length + csz.length + csz.value;
+      }
     }
     var track = at >= 0 && mkv.vint(buf, at);
     if (at >= 0 && !track) return false;
-    var wanted = track && meta.tracks.filter(function (x) { return (x.ass || x.codec === PGS) && x.number === track.value; })[0];
+    var wanted = track && subTracks[track.value];
     if (wanted || at < 0) {
       if (buf.length < hdr + length) return false;
-      this.keep(buf.slice(hdr, hdr + length), id.value, this.cursor);
+      this.keep(buf.subarray(hdr, hdr + length), id.value, this.cursor);
     }
   }
   this.skip(hdr + length);
@@ -277,14 +329,21 @@ function keepFont(file, el) {
 /** A subtitle block: kept as an ASS Dialogue line of its track, or (PGS) as the picture data of one display set. */
 Tap.prototype.keep = function (data, eid, offset) {
   var meta = this.file.meta, block = mkv.parseBlock(data, eid, meta.scale);
-  var track = block && !block.laced && meta.tracks.filter(function (x) { return (x.ass || x.codec === PGS) && x.number === block.track; })[0];
+  var subTracks = this.file.subTracks;
+  var track = block && !block.laced && (subTracks ? subTracks[block.track] : meta.tracks.filter(function (x) { return (x.ass || x.codec === PGS) && x.number === block.track; })[0]);
   if (!track) return;
   var start = (this.clusterTime + block.time) * meta.scale;
   if (track.codec === PGS) {
     var sets = this.file.pgs[track.number] || (this.file.pgs[track.number] = {}), bytes = mkv.unpack(block.data, track.packing, true);
-    if (bytes) sets[offset] = { time: start, data: bytes };
-    var keys = Object.keys(sets);
-    if (keys.length > 4000) delete sets[keys[0]]; // blocks: a film has some thousand; the oldest read go first
+    var pgsCounts = this.file.pgsCounts || (this.file.pgsCounts = {});
+    if (bytes) {
+      if (!(offset in sets)) pgsCounts[track.number] = (pgsCounts[track.number] || 0) + 1;
+      sets[offset] = { time: start, data: Buffer.from(bytes) }; // a copy: a slice would keep the whole chunk of video around it in memory
+      if (pgsCounts[track.number] > PGS_MAX) {
+        // The blocks furthest from the one that just passed go (a tenth at a time), so what is loaded again after a jump back stays.
+        Object.keys(sets).sort(function (a, b) { return Math.abs(b - offset) - Math.abs(a - offset); }).slice(0, PGS_MAX / 10).forEach(function (k) { delete sets[k]; pgsCounts[track.number]--; });
+      }
+    }
     return settle(this.file);
   }
   var text = mkv.unpack(block.data, track.packing);
@@ -296,18 +355,19 @@ Tap.prototype.keep = function (data, eid, offset) {
     var body = text.trim().replace(/<(\/?)([ibu])>/gi, function (m, close, tag) { return '{\\' + tag.toLowerCase() + (close ? 0 : 1) + '}'; })
       .replace(/<[^>]*>/g, '').replace(/\r?\n/g, '\\N');
     lines[offset] = { order: start, start: start, end: end, line: 'Dialogue: 0,' + times + 'Default,,0,0,0,,' + body };
-    return settle(this.file);
+  } else {
+    // "ReadOrder,Layer,Style,Name,MarginL,MarginR,MarginV,Effect,Text"
+    var first = text.indexOf(','), second = first >= 0 ? text.indexOf(',', first + 1) : -1;
+    if (second < 0) return;
+    lines[offset] = { order: +text.slice(0, first), start: start, end: end,
+      line: 'Dialogue: ' + (ssa ? 'Marked=0' : text.slice(first + 1, second) || '0') + ',' + times + text.slice(second + 1) };
   }
-  // "ReadOrder,Layer,Style,Name,MarginL,MarginR,MarginV,Effect,Text"
-  var first = text.indexOf(','), second = first >= 0 ? text.indexOf(',', first + 1) : -1;
-  if (second < 0) return;
-  lines[offset] = { order: +text.slice(0, first), start: start, end: end,
-    line: 'Dialogue: ' + (ssa ? 'Marked=0' : text.slice(first + 1, second) || '0') + ',' + times + text.slice(second + 1) };
   settle(this.file);
 };
 
 /** Wakes the requests waiting on this file whose condition now holds. */
 function settle(file) {
+  if (!file.waiting.length) return;
   file.waiting = file.waiting.filter(function (w) { return !w.check(); });
 }
 function wait(file, ready, ms, done) {
@@ -322,7 +382,7 @@ function tracks(payload, done) {
   var file = fileOf((payload || {}).url);
   if (!file) return done({ returnValue: false, errorText: 'unknown file' });
   wait(file, function () { return file.meta !== null; }, WAIT_TRACKS, function () {
-    if (file.meta) done({ returnValue: true, tracks: file.meta.tracks, chapters: file.meta.chapters, fonts: file.fonts.length });
+    if (file.meta) done({ returnValue: true, tracks: file.meta.tracks, video: file.meta.tracks.video, chapters: file.meta.chapters, fonts: file.fonts.length });
     else done({ returnValue: false, errorText: file.meta === false ? 'not a Matroska file' : 'the player did not load the head' });
   });
 }
@@ -341,15 +401,21 @@ function tracks(payload, done) {
 function ass(payload, done) {
   var p = payload || {}, file = fileOf(p.url), number = +p.number, from = +p.from, to = +p.to;
   if (!file) return done({ returnValue: false, errorText: 'unknown file' });
-  var inWindow = function () {
-    var lines = file.lines[number] || {};
-    return Object.keys(lines).map(function (k) { return lines[k]; }).filter(function (e) { return e.start < to && e.end > from; });
+  var countInWindow = function () {
+    var lines = file.lines[number], n = 0;
+    if (!lines) return 0;
+    for (var k in lines) { var e = lines[k]; if (e.start < to && e.end > from) n++; }
+    return n;
   };
-  var newer = p.newer >= 0 ? function () { return inWindow().length > p.newer; } : null;
+  var newer = p.newer >= 0 ? function () { return countInWindow() > p.newer; } : null;
   windowed(file, p, function (covered, until) {
-    var track = file.meta && file.meta.tracks.filter(function (t) { return t.number === number && t.ass; })[0];
+    var track = file.meta && (file.subTracks && file.subTracks[number] && file.subTracks[number].ass ? file.subTracks[number] : file.meta.tracks.filter(function (t) { return t.number === number && t.ass; })[0]);
     if (!track) return done({ returnValue: false, errorText: 'no ASS track ' + number });
-    var events = inWindow().sort(function (a, b) { return a.order - b.order; });
+    var lines = file.lines[number], events = [];
+    if (lines) {
+      for (var k in lines) { var e = lines[k]; if (e.start < to && e.end > from) events.push(e); }
+    }
+    events.sort(function (a, b) { return a.order - b.order; });
     var header = track.header.replace(/\[Events\][\s\S]*$/i, '').trim(), ssa = track.codec === 'S_TEXT/SSA';
     done({ returnValue: true, complete: covered(until), text: header + '\n\n[Events]\nFormat: ' + (ssa ? 'Marked' : 'Layer') + ', Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n' +
       events.map(function (e) { return e.line; }).join('\n') + '\n' });
@@ -380,18 +446,55 @@ function pgs(payload, done) {
   var p = payload || {}, file = fileOf(p.url), number = +p.number, from = +p.from, to = +p.to;
   if (!file) return done({ returnValue: false, errorText: 'unknown file' });
   // A set is whole once a later cluster passed: the blocks of one set lie in one cluster.
-  var passed = function () { return Math.max.apply(null, file.reads.map(function (r) { return r.last === null ? -1 : r.last; }).concat(-1)); };
+  var passed = function () {
+    var max = -1, reads = file.reads;
+    for (var i = 0; i < reads.length; i++) if (reads[i].last !== null && reads[i].last > max) max = reads[i].last;
+    return max;
+  };
   var newer = p.newer === undefined || p.newer === null ? null : function () {
-    var all = file.pgs[number] || {}, until = passed();
-    return Object.keys(all).some(function (k) { var t = all[k].time; return t > +p.newer && t >= from && t < to && t < until; });
+    var all = file.pgs[number];
+    if (!all) return false;
+    var until = passed(), newerTime = +p.newer;
+    for (var k in all) {
+      var t = all[k].time;
+      if (t > newerTime && t >= from && t < to && t < until) return true;
+    }
+    return false;
   };
   windowed(file, p, function (covered, until) {
-    // A muxer may put each segment of a display set in a block of its own: the blocks of one time (in file order) are one set.
-    var all = file.pgs[number] || {}, byTime = {};
-    Object.keys(all).sort(function (a, b) { return a - b; }).forEach(function (k) { (byTime[all[k].time] = byTime[all[k].time] || []).push(all[k].data); });
-    var sets = Object.keys(byTime).map(function (t) { return { time: +t, data: Buffer.concat(byTime[t]).toString('base64') }; }).sort(function (a, b) { return a.time - b.time; });
-    var before = sets.filter(function (s) { return s.time < from; }).slice(-1), whole = newer ? passed() : Infinity;
-    done({ returnValue: true, complete: covered(until), sets: before.concat(sets.filter(function (s) { return s.time >= from && s.time < to && s.time < whole; })) });
+    // Filter to [from, to) plus the single latest set before `from` BEFORE base64-encoding!
+    var all = file.pgs[number], whole = newer ? passed() : Infinity;
+    if (!all) return done({ returnValue: true, complete: covered(until), sets: [] });
+    var bestBefore = -Infinity, inRangeKeys = [], beforeKeys = [];
+    for (var k in all) {
+      var t = all[k].time;
+      if (t < from) {
+        if (t > bestBefore) { bestBefore = t; beforeKeys = [+k]; }
+        else if (t === bestBefore) beforeKeys.push(+k);
+      } else if (t < to && t < whole) {
+        inRangeKeys.push(+k);
+      }
+    }
+    var result = [];
+    if (beforeKeys.length) {
+      beforeKeys.sort(function (a, b) { return a - b; });
+      var bParts = beforeKeys.map(function (key) { return all[key].data; });
+      result.push({ time: bestBefore, data: (bParts.length === 1 ? bParts[0] : Buffer.concat(bParts)).toString('base64') });
+    }
+    if (inRangeKeys.length) {
+      inRangeKeys.sort(function (a, b) { return a - b; });
+      var byTime = {};
+      for (var i = 0; i < inRangeKeys.length; i++) {
+        var entry = all[inRangeKeys[i]];
+        (byTime[entry.time] = byTime[entry.time] || []).push(entry.data);
+      }
+      var times = Object.keys(byTime).map(Number).sort(function (a, b) { return a - b; });
+      for (var j = 0; j < times.length; j++) {
+        var parts = byTime[times[j]];
+        result.push({ time: times[j], data: (parts.length === 1 ? parts[0] : Buffer.concat(parts)).toString('base64') });
+      }
+    }
+    done({ returnValue: true, complete: covered(until), sets: result });
   }, newer, true);
 }
 
@@ -427,4 +530,4 @@ function stats(payload, done) {
     : { returnValue: false, errorText: 'unknown file' });
 }
 
-module.exports = { open: open, tracks: tracks, ass: ass, pgs: pgs, speed: speed, stats: stats, fileOf: fileOf, Tap: Tap, files: files };
+module.exports = { open: open, tracks: tracks, ass: ass, pgs: pgs, speed: speed, stats: stats, fileOf: fileOf, mayFollow: mayFollow, Tap: Tap, files: files };

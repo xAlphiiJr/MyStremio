@@ -166,11 +166,11 @@
     document.addEventListener('stremio-custom-bootstrap-ready', ensurePlayerGlassStyles);
     let ticks = 0;
     const timer = setInterval(() => {
+      ticks += 1;
       if (!isPlayerRoute()) {
         if (ticks > 3) clearInterval(timer);
         return;
       }
-      ticks += 1;
       ensurePlayerGlassStyles();
       if (ticks >= 45) clearInterval(timer);
     }, 2000);
@@ -623,12 +623,23 @@
     }
     scanLightFills();
     if (!lightFillSelector) return;
-    document.querySelectorAll(lightFillSelector).forEach(markOnLight);
-    document.querySelectorAll(`[${ON_LIGHT_ATTR}]`).forEach((el) => { if (!el.matches(lightFillSelector)) el.removeAttribute(ON_LIGHT_ATTR); });
+    // Batch all style reads before attribute writes to prevent interleaved layout thrashing.
+    const matches = Array.from(document.querySelectorAll(lightFillSelector));
+    const updates = [];
+    for (const el of matches) {
+      const light = Boolean(el.textContent.trim() || el.querySelector('svg')) && isLight(getComputedStyle(el).backgroundColor);
+      if (light !== el.hasAttribute(ON_LIGHT_ATTR)) updates.push([el, light]);
+    }
+    const stale = [];
+    document.querySelectorAll(`[${ON_LIGHT_ATTR}]`).forEach((el) => {
+      if (!el.matches(lightFillSelector)) stale.push(el);
+    });
+    for (const [el, light] of updates) el.toggleAttribute(ON_LIGHT_ATTR, light);
+    for (const el of stale) el.removeAttribute(ON_LIGHT_ATTR);
   }
 
   let onLightTimer = 0;
-  function scheduleOnLight(delay = 150) {
+  function scheduleOnLight(delay = 250) {
     if (onLightTimer) return;
     onLightTimer = setTimeout(() => { onLightTimer = 0; checkOnLight(); }, delay);
   }
@@ -638,11 +649,24 @@
     scheduleOnLight(0);
     if (onLightWatching || !document.body) return;
     onLightWatching = true;
-    new MutationObserver(() => scheduleOnLight()).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(() => {
+      if (isPlayerRoute()) {
+        const pc = document.querySelector('[class*="player-container"]');
+        if (pc && Array.from(pc.classList).some((c) => c.includes('overlayHidden'))) return;
+      }
+      scheduleOnLight(250);
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     // Fills that change on hover/focus (e.g. white on hover, transparent on hover): check once the transition is done.
+    const recheckTimers = new WeakMap();
     const recheck = (event) => {
       const el = lightFillSelector && event.target instanceof Element ? event.target.closest(lightFillSelector) : null;
-      if (el) setTimeout(() => markOnLight(el), 250);
+      if (!el) return;
+      const prev = recheckTimers.get(el);
+      if (prev) clearTimeout(prev);
+      recheckTimers.set(el, setTimeout(() => {
+        recheckTimers.delete(el);
+        markOnLight(el);
+      }, 250));
     };
     for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout']) document.addEventListener(type, recheck, true);
   }

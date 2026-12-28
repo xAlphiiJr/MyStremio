@@ -39,7 +39,7 @@
   const boundInputs = new WeakSet();
   let positionRaf = null;
   let suppressUntilUserInput = false;
-  let collapseRaf = 0;
+  let collapseTimer = 0;
   const SEARCH_INPUT_SEL =
     '.search-bar-container-asfq1 input, .search-input-IQ0ZW, input[class*="search-input"], [class*="search-input"]';
 
@@ -312,7 +312,7 @@
     const root = document.getElementById(ROOT_ID);
     if (!root) return;
     root.classList.remove('open');
-    root.innerHTML = '';
+    if (root.firstChild) root.innerHTML = '';
     activeIndex = -1;
     currentMetas = [];
   }
@@ -567,21 +567,21 @@
   }
 
   function stopCollapseLoop() {
-    if (collapseRaf) {
-      cancelAnimationFrame(collapseRaf);
-      collapseRaf = 0;
-    }
+    clearTimeout(collapseTimer);
+    collapseTimer = 0;
   }
 
+  /** Every frame while the page settles, then slowly. Ends off the search page; entering it starts it again. */
   function startCollapseLoop() {
-    if (collapseRaf) return;
+    if (collapseTimer) return;
+    const settledAt = Date.now() + 1500;
     const tick = () => {
-      collapseRaf = 0;
-      if (!suppressUntilUserInput) return;
-      if (isSearchRoute()) keepSearchClosed();
-      collapseRaf = requestAnimationFrame(tick);
+      collapseTimer = 0;
+      if (!suppressUntilUserInput || !isSearchRoute()) return;
+      keepSearchClosed();
+      collapseTimer = setTimeout(tick, Date.now() < settledAt ? 16 : 200);
     };
-    collapseRaf = requestAnimationFrame(tick);
+    collapseTimer = setTimeout(tick, 16);
   }
 
   function suppressSuggestionsOnce() {

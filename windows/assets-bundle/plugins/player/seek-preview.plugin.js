@@ -74,6 +74,8 @@
   let requestGen = 0;
   let inflightKey = '';
   let hoverBucket = null;
+  /** Frame on the canvas now, so moving within one frame does not decode it again. */
+  let paintedFrame = null;
   /** @type {Map<string, {w:number,h:number,rgb:string}>} */
   const frames = new Map();
 
@@ -164,6 +166,7 @@
     if (!card) {
       card = document.createElement('div');
       card.id = CARD_ID;
+      paintedFrame = null;
       const canvas = document.createElement('canvas');
       canvas.width = 192;
       canvas.height = 108;
@@ -193,6 +196,11 @@
     const card = getCard();
     const canvas = card.querySelector('canvas');
     if (!canvas || !frame?.rgb) return;
+    if (frame === paintedFrame) {
+      card.classList.remove('is-loading');
+      card.style.display = 'block';
+      return;
+    }
     const binary = atob(frame.rgb);
     const rgb = new Uint8ClampedArray(binary.length);
     for (let i = 0; i < binary.length; i += 1) rgb[i] = binary.charCodeAt(i);
@@ -204,6 +212,7 @@
       image.data[dst + 3] = 255;
     }
     canvas.getContext('2d')?.putImageData(image, 0, 0);
+    paintedFrame = frame;
     card.classList.remove('is-loading');
     card.style.display = 'block';
   }
@@ -215,6 +224,7 @@
   }
 
   function hideFrame() {
+    paintedFrame = null;
     const card = document.getElementById(CARD_ID);
     if (!card) return;
     card.classList.remove('is-loading');

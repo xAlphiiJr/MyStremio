@@ -45,14 +45,24 @@ const DWMWA_COLOR_NONE: DWORD = 0xFFFF_FFFE;
 
 /// Read by the main window's WM_NCCALCSIZE handler: no frame while fullscreen.
 pub static FULL_SCREEN: AtomicBool = AtomicBool::new(false);
+/// "OLED black" setting: title bar and window background in pure black (win-set-oled).
+pub static OLED_BLACK: AtomicBool = AtomicBool::new(false);
 const PIP_WIDTH: i32 = 480;
 const PIP_HEIGHT: i32 = 270;
 const PIP_MARGIN: i32 = 16;
-const STREMIO_CAPTION_COLOR: DWORD = colorref(20, 20, 20);
 const WHITE_TEXT_COLOR: DWORD = colorref(0xff, 0xff, 0xff);
 
 const fn colorref(red: DWORD, green: DWORD, blue: DWORD) -> DWORD {
     red | (green << 8) | (blue << 16)
+}
+
+/// The page colour of the web UI.
+fn caption_color() -> DWORD {
+    if OLED_BLACK.load(Ordering::Relaxed) {
+        colorref(0, 0, 0)
+    } else {
+        colorref(20, 20, 20)
+    }
 }
 
 // https://doc.qt.io/qt-5/qt.html#WindowState-enum
@@ -215,7 +225,7 @@ impl WindowStyle {
      */
     pub fn set_dark_window_background(&self, hwnd: HWND) {
         unsafe {
-            let brush = CreateSolidBrush(STREMIO_CAPTION_COLOR);
+            let brush = CreateSolidBrush(caption_color());
             if !brush.is_null() {
                 SetClassLongPtrW(hwnd, GCLP_HBRBACKGROUND, brush as isize);
             }
@@ -298,6 +308,7 @@ impl WindowStyle {
     pub fn set_title_bar_color(&self, hwnd: HWND) {
         let dark: i32 = 1;
         let corner = DWMWCP_DONOTROUND;
+        let caption = caption_color();
         unsafe {
             DwmSetWindowAttribute(
                 hwnd,
@@ -308,14 +319,14 @@ impl WindowStyle {
             DwmSetWindowAttribute(
                 hwnd,
                 DWMWA_BORDER_COLOR,
-                &STREMIO_CAPTION_COLOR as *const _ as *const c_void,
-                mem::size_of_val(&STREMIO_CAPTION_COLOR) as DWORD,
+                &caption as *const _ as *const c_void,
+                mem::size_of_val(&caption) as DWORD,
             );
             DwmSetWindowAttribute(
                 hwnd,
                 DWMWA_CAPTION_COLOR,
-                &STREMIO_CAPTION_COLOR as *const _ as *const c_void,
-                mem::size_of_val(&STREMIO_CAPTION_COLOR) as DWORD,
+                &caption as *const _ as *const c_void,
+                mem::size_of_val(&caption) as DWORD,
             );
             DwmSetWindowAttribute(
                 hwnd,
@@ -672,12 +683,13 @@ impl WindowStyle {
             };
             FULL_SCREEN.store(false, Ordering::Relaxed);
             Self::mark_taskbar_fullscreen(hwnd, false);
+            let caption = caption_color();
             unsafe {
                 DwmSetWindowAttribute(
                     hwnd,
                     DWMWA_BORDER_COLOR,
-                    &STREMIO_CAPTION_COLOR as *const _ as *const c_void,
-                    mem::size_of_val(&STREMIO_CAPTION_COLOR) as DWORD,
+                    &caption as *const _ as *const c_void,
+                    mem::size_of_val(&caption) as DWORD,
                 );
             }
             // SWP_FRAMECHANGED re-runs WM_NCCALCSIZE, bringing the frame back.
@@ -738,7 +750,7 @@ impl WindowStyle {
             if !hdc.is_null() {
                 let mut rect: RECT = mem::zeroed();
                 GetClientRect(hwnd, &mut rect);
-                let brush = CreateSolidBrush(STREMIO_CAPTION_COLOR);
+                let brush = CreateSolidBrush(caption_color());
                 FillRect(hdc, &rect, brush);
                 DeleteObject(brush as _);
                 ReleaseDC(hwnd, hdc);

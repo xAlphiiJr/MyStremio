@@ -7,6 +7,8 @@ use libmpv2::{events::Event, events::EventContext, Format, Mpv, SetData};
 use native_windows_gui::{self as nwg, PartialUi};
 use std::{
     cell::RefCell,
+    ffi::CString,
+    os::raw::c_char,
     sync::{Arc, Mutex},
     thread::{self, JoinHandle},
 };
@@ -364,9 +366,9 @@ fn create_event_thread(
 
         loop {
             for ObserveProperty { name, format } in observe_property_receiver.drain() {
-                event_context
-                    .observe_property(&name, format, 0)
-                    .expect("failed to observer MPV property");
+                if let Err(error) = event_context.observe_property(&name, format, 0) {
+                    eprintln!("cannot observe MPV property {name}: '{error:#}'");
+                }
             }
 
             // -1.0 means to block and wait for an event.
@@ -415,11 +417,30 @@ fn create_event_thread(
                 _ => continue,
             };
 
-            rpc_response_sender
+            if rpc_response_sender
                 .send(RPCResponse::response_message(player_response.to_value()))
-                .expect("failed to send RPCResponse");
+                .is_err()
+            {
+                break;
+            }
         }
     })
+}
+
+/// Sends the arguments as an array. `Mpv::command` joins them into one string that mpv parses,
+/// so a quote in a URL or subtitle name could end the argument and start another command.
+fn run_command(mpv: &Mpv, args: Vec<String>) -> Result<(), String> {
+    let owned = args
+        .into_iter()
+        .map(CString::new)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|error| error.to_string())?;
+    let mut ptrs: Vec<*const c_char> = owned.iter().map(|arg| arg.as_ptr()).collect();
+    ptrs.push(std::ptr::null());
+    match unsafe { libmpv2_sys::mpv_command(mpv.ctx.as_ptr(), ptrs.as_mut_ptr()) } {
+        code if code < 0 => Err(format!("mpv error {code}")),
+        _ => Ok(()),
+    }
 }
 
 fn create_message_thread(
@@ -443,41 +464,8 @@ fn create_message_thread(
                 apply_stored_player_volume(&mpv);
                 apply_stored_subtitle_styles(&mpv);
             }
-            let cmd = cmd.clone();
-            let a1;
-            let a2;
-            let a3;
-            let a4;
-            let (name, args) = match cmd {
-                CmdVal::Quintuple(name, arg1, arg2, arg3, arg4) => {
-                    a1 = format!(r#""{arg1}""#);
-                    a2 = format!(r#""{arg2}""#);
-                    a3 = format!(r#""{arg3}""#);
-                    a4 = format!(r#""{arg4}""#);
-                    (
-                        name,
-                        vec![a1.as_ref(), a2.as_ref(), a3.as_ref(), a4.as_ref()],
-                    )
-                }
-                CmdVal::Quadruple(name, arg1, arg2, arg3) => {
-                    a1 = format!(r#""{arg1}""#);
-                    a2 = format!(r#""{arg2}""#);
-                    a3 = format!(r#""{arg3}""#);
-                    (name, vec![a1.as_ref(), a2.as_ref(), a3.as_ref()])
-                }
-                CmdVal::Tripple(name, arg1, arg2) => {
-                    a1 = format!(r#""{arg1}""#);
-                    a2 = format!(r#""{arg2}""#);
-                    (name, vec![a1.as_ref(), a2.as_ref()])
-                }
-                CmdVal::Double(name, arg1) => {
-                    a1 = format!(r#""{arg1}""#);
-                    (name, vec![a1.as_ref()])
-                }
-                CmdVal::Single((name,)) => (name, vec![]),
-            };
-            if let Err(error) = mpv.command(&name.to_string(), &args) {
-                eprintln!("failed to execute MPV command: '{error:#}'")
+            if let Err(error) = run_command(&mpv, cmd.clone().into()) {
+                eprintln!("failed to execute MPV command: '{error}'")
             }
             if is_loadfile {
                 apply_stored_glsl_shaders(&mpv);
@@ -562,5 +550,28 @@ impl MpvExt for Mpv {
     // @TODO create a PR to the `libmpv` crate and then remove `libmpv-sys` from Cargo.toml?
     fn wake_up(&self) {
         unsafe { libmpv2_sys::mpv_wakeup(self.ctx.as_ptr()) }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn command_arguments_stay_one_argument() {
+        let mpv = Mpv::with_initializer(|init| {
+            init.set_property("vo", "null")?;
+            init.set_property("ao", "null")?;
+            init.set_property("volume", 50i64)
+        })
+        .unwrap();
+        let name = r#"missing" ; set volume 11 ; show-text "${volume} \n ü"#;
+        let cmd = CmdVal::Double(MpvCmd::Loadfile, name.to_string());
+        run_command(&mpv, cmd.into()).unwrap();
+        assert_eq!(
+            mpv.get_property::<String>("playlist/0/filename").unwrap(),
+            name
+        );
+        assert_eq!(mpv.get_property::<i64>("volume").unwrap(), 50);
     }
 }

@@ -268,7 +268,7 @@
     style.textContent = `
       #${APP_LOADING_MASK_ID} {
         position: fixed; inset: 0; z-index: 119;
-        background: rgb(20, 20, 20); opacity: 0; display: none;
+        background: rgb(var(--ms-bg-rgb, 20, 20, 20)); opacity: 0; display: none;
         pointer-events: none; transition: opacity 120ms ease;
       }
       #${APP_LOADING_MASK_ID}.content-only { top: var(--horizontal-nav-bar-size, 5.5rem); }
@@ -536,11 +536,19 @@
     return false;
   }
 
+  let pollVideoTicks = 0;
   function startPoll() {
     if (pollTimer) return;
+    pollVideoTicks = 0;
     pollTimer = window.setInterval(() => {
-      if (phase === Phase.LOADING) checkReady();
-      else if (phase === Phase.VIDEO) maintainMpvViewport();
+      if (phase === Phase.LOADING) {
+        pollVideoTicks = 0;
+        checkReady();
+      } else if (phase === Phase.VIDEO) {
+        pollVideoTicks += 1;
+        // Maintain viewport every 2s during active video instead of 4x/sec.
+        if (pollVideoTicks % 8 === 0) maintainMpvViewport();
+      }
     }, 250);
   }
 

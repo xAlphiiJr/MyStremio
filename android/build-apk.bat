@@ -8,10 +8,22 @@ if not exist keystore.properties (
   pause
   exit /b 1
 )
-call gradlew.bat assembleRelease
+rem Two builds: all types, then once more without x86_64 for a smaller universal APK. The x86_64 APK is kept from the first.
+set "x86=app\build\outputs\x86_64"
+if exist %x86% rmdir /s /q %x86%
+mkdir %x86%
+call gradlew.bat assembleRelease && move /y app\build\outputs\apk\release\*-x86_64-release.apk %x86% >nul && call gradlew.bat assembleRelease -PwithoutX86
 if errorlevel 1 (
   echo.
   echo BUILD FAILED - nothing was copied.
+  pause
+  exit /b 1
+)
+move /y %x86%\*.apk app\build\outputs\apk\release >nul
+node ..\windows\stremio-shell\stremio-shell-ng-main\scripts\check-personal-data.mjs app\build\outputs\apk\release
+if errorlevel 1 (
+  echo.
+  echo PERSONAL DATA CHECK FAILED - nothing was copied.
   pause
   exit /b 1
 )

@@ -99,7 +99,12 @@
   function isDisabledUrl(url) {
     const target = normalizeTransportBase(url) || String(url || '').trim();
     if (!target) return false;
-    return readDisabled().some((base) => target === base || target.startsWith(base + '/'));
+    return readDisabled().some((base) => isUnderBase(target, base));
+  }
+
+  /** A bare host keeps its slash ("https://host/"), every other base has none. */
+  function isUnderBase(target, base) {
+    return Boolean(base) && (target === base || target.startsWith(base.replace(/\/$/, '') + '/'));
   }
 
   function setDisabled(url, disabled) {
@@ -114,10 +119,7 @@
   function matchesDisabledTransport(href) {
     const target = String(href || '');
     if (!target) return false;
-    return readDisabled().some((base) => {
-      if (!base) return false;
-      return target === base || target.startsWith(base + '/');
-    });
+    return readDisabled().some((base) => isUnderBase(target, base));
   }
 
   function shouldBlockRequest(url) {

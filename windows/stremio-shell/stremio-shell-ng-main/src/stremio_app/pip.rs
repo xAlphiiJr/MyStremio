@@ -75,6 +75,8 @@ struct Live {
     resize: u8,
     resize_origin: (i32, i32, i32, i32),
     aspect: f64,
+    chrome_visible: bool,
+    last_paint: Option<((i32, i32, i32, i32), i32, i32, bool, bool, bool, Option<i32>)>,
 }
 
 #[allow(dead_code)]
@@ -148,6 +150,8 @@ pub(crate) fn open(main: HWND, mpv: Arc<Mpv>, close_notice: nwg::NoticeSender) -
         resize: 0,
         resize_origin: (x, y, w, h),
         aspect: stream_aspect(&mpv),
+        chrome_visible: false,
+        last_paint: None,
     }));
 
     // full_bind subclasses mpv's child. Closing moves `wid`, mpv destroys that child, unbind panics.
@@ -301,28 +305,55 @@ fn tick(video: HWND, tools: HWND, bar: HWND, vol: HWND, live: &Arc<Mutex<Live>>,
         resize_cursor(edges);
     }
     if over_video || over_chrome || dragging || resizing {
-        let mut state = live.lock().expect("pip state");
-        let hold = state.hold_until > Instant::now();
-        if state.sliding.is_none() && !hold {
-            if let (Some(duration), Some(pos)) = (prop(mpv, "duration"), prop(mpv, "time-pos")) {
-                if duration > 0.0 {
-                    state.seek = (pos.max(0.0) / duration).clamp(0.0, 1.0);
+        let (seek, volume, maximized, needs_paint) = {
+            let mut state = live.lock().expect("pip state");
+            let hold = state.hold_until > Instant::now();
+            if state.sliding.is_none() && !hold {
+                if let (Some(duration), Some(pos)) = (prop(mpv, "duration"), prop(mpv, "time-pos")) {
+                    if duration > 0.0 {
+                        state.seek = (pos.max(0.0) / duration).clamp(0.0, 1.0);
+                    }
                 }
+                state.volume = (volume_level(mpv) / VOL_MAX).clamp(0.0, 1.0);
             }
-            state.volume = (volume_level(mpv) / VOL_MAX).clamp(0.0, 1.0);
-        }
-        let seek = state.seek;
-        let volume = state.volume;
-        let maximized = state.maximized;
-        drop(state);
-        let hot_tool = if over_tools {
-            tool_slot(local_x(tools, cursor.x), TOP_W)
-        } else {
-            None
+            let hot_tool = if over_tools {
+                tool_slot(local_x(tools, cursor.x), TOP_W)
+            } else {
+                None
+            };
+            let paint_key = (
+                rect,
+                (state.seek * 500.0).round() as i32,
+                (state.volume * 200.0).round() as i32,
+                state.maximized,
+                over_bar,
+                over_vol,
+                hot_tool,
+            );
+            let dirty = !state.chrome_visible || state.last_paint != Some(paint_key);
+            if dirty {
+                state.chrome_visible = true;
+                state.last_paint = Some(paint_key);
+            }
+            (state.seek, state.volume, state.maximized, (dirty, hot_tool))
         };
-        paint(tools, bar, vol, video, seek, volume, maximized, over_bar, over_vol, hot_tool);
+        if needs_paint.0 {
+            paint(tools, bar, vol, video, seek, volume, maximized, over_bar, over_vol, needs_paint.1);
+        }
     } else {
-        hide(tools, bar, vol);
+        let should_hide = {
+            let mut state = live.lock().expect("pip state");
+            if state.chrome_visible {
+                state.chrome_visible = false;
+                state.last_paint = None;
+                true
+            } else {
+                false
+            }
+        };
+        if should_hide {
+            hide(tools, bar, vol);
+        }
     }
 }
 

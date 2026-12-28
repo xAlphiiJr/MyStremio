@@ -142,8 +142,9 @@
     /** o: { minutes(): number, 0 = off; slides(): hero items; canStart(): false while it must not come up }. */
     init: function (o) {
       opts = o;
-      ['keydown', 'mousemove', 'mousedown', 'wheel', 'click'].forEach(function (type) { window.addEventListener(type, onInput, { capture: true, passive: false }); });
-      setInterval(tick, 1000);
+      ['keydown', 'mousedown', 'click'].forEach(function (type) { window.addEventListener(type, onInput, { capture: true, passive: false }); });
+      ['mousemove', 'wheel'].forEach(function (type) { window.addEventListener(type, onInput, { capture: true, passive: true }); });
+      setInterval(tick, 5000);
     },
     active: function () { return !!el; },
     /** For the app's key handler: true = the key closed the screensaver (here or in the listener above) and is used up. */

@@ -1198,6 +1198,12 @@
     }
   }
 
+  /** The poster link takes the focus, not its wrapper. */
+  function focusItem(item) {
+    (item.querySelector('a, [tabindex="0"]') || item).focus({ preventScroll: true });
+    scrollItemIntoRow(item);
+  }
+
   /**
    * Keep Left/Right navigation inside the focused board row.
    * @param {KeyboardEvent} event
@@ -1237,16 +1243,14 @@
           const after = getRowDirectItems(row);
           const next = after[Math.min(idx + 1, after.length - 1)];
           if (next instanceof HTMLElement && next !== focused) {
-            next.focus({ preventScroll: true });
-            scrollItemIntoRow(next);
+            focusItem(next);
           }
         });
         return;
       }
       const next = items[idx + 1];
       if (next instanceof HTMLElement) {
-        next.focus({ preventScroll: true });
-        scrollItemIntoRow(next);
+        focusItem(next);
       }
       return;
     }
@@ -1257,8 +1261,7 @@
     }
     const prev = items[idx - 1];
     if (prev instanceof HTMLElement) {
-      prev.focus({ preventScroll: true });
-      scrollItemIntoRow(prev);
+      focusItem(prev);
     }
   }
 

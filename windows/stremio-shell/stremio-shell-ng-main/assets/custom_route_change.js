@@ -92,13 +92,17 @@
   };
 
   // Synchronous popstate so leave/enter cleanup runs before paint.
-  window.addEventListener('popstate', () => {
+  // This module's listeners are the first ones, so the addon manager can hold back a leave here
+  // (__mystremioHistoryGuard stops the event and returns true).
+  window.addEventListener('popstate', (event) => {
+    if (window.__mystremioHistoryGuard?.(event)) return;
     pendingSource = '';
     notifyScheduled = false;
     sealIfLeavingPlayer();
     notifyIfHashChanged('popstate');
   });
-  window.addEventListener('hashchange', () => {
+  window.addEventListener('hashchange', (event) => {
+    if (window.__mystremioHistoryGuard?.(event)) return;
     sealIfLeavingPlayer();
     scheduleNotify('hashchange');
   });

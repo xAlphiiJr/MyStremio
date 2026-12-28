@@ -19,14 +19,19 @@ module.exports = function proxy(payload, done) {
   });
   var body = p.method === 'POST' && typeof p.body === 'string' ? p.body : null;
   if (body !== null) headers['Content-Length'] = Buffer.byteLength(body);
-  var req = https.request({ hostname: u.hostname, path: u.path, method: body !== null ? 'POST' : 'GET', headers: headers }, function (res) {
+  var req;
+  // A header or address Node refuses (a key with a character headers cannot carry) throws: that must not end the service, the video runs through it.
+  try { req = https.request({ hostname: u.hostname, path: u.path, method: body !== null ? 'POST' : 'GET', headers: headers }, answered); } catch (error) { return finish({ returnValue: false, errorText: String(error && error.message) }); }
+  function answered(res) {
     var chunks = [], size = 0;
     res.on('data', function (chunk) {
       size += chunk.length;
       if (size > 2e6) req.abort(); else chunks.push(chunk); // these APIs answer in kilobytes
     });
+    // Too big, too slow or broken off: said so, not half an answer or none.
+    ['aborted', 'close'].forEach(function (name) { res.on(name, function () { finish({ returnValue: false, errorText: 'answer cut off' }); }); });
     res.on('end', function () { finish({ returnValue: true, status: res.statusCode, body: Buffer.concat(chunks).toString('utf8') }); });
-  });
+  }
   req.setTimeout(8000, function () { req.abort(); });
   req.on('error', function (error) { finish({ returnValue: false, errorText: String(error && error.message) }); });
   req.end(body === null ? undefined : body);

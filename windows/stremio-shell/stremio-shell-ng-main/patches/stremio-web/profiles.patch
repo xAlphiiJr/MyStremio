@@ -1,8 +1,16 @@
 diff --git a/src/App/App.js b/src/App/App.js
-index f366b7b..20add3f 100644
+index f366b7b..7265328 100644
 --- a/src/App/App.js
 +++ b/src/App/App.js
-@@ -16,6 +16,7 @@ const { default: UpdaterBanner } = require('./UpdaterBanner');
+@@ -3,6 +3,7 @@
+ require('spatial-navigation-polyfill');
+ const React = require('react');
+ const { useTranslation } = require('react-i18next');
++const { changeInterfaceLanguage } = require('stremio/common/mystremioI18n');
+ const { createPath, useLocation, useNavigate } = require('react-router');
+ const { useCore } = require('stremio/core');
+ const { Routes, useGoBack } = require('stremio-router');
+@@ -16,6 +17,7 @@ const { default: UpdaterBanner } = require('./UpdaterBanner');
  const { default: ShortcutsModal } = require('./ShortcutsModal');
  const { default: GamepadModal } = require('./GamepadModal');
  const { default: useInterfaceScale } = require('./useInterfaceScale');
@@ -10,7 +18,16 @@ index f366b7b..20add3f 100644
  const styles = require('./styles');
  
  const ProtectedRoutes = withCoreSuspender(Routes);
-@@ -183,7 +184,9 @@ const App = () => {
+@@ -106,7 +108,7 @@ const App = () => {
+ 
+     React.useEffect(() => {
+         if (typeof profile.settings?.interfaceLanguage === 'string') {
+-            i18n.changeLanguage(profile.settings.interfaceLanguage);
++            changeInterfaceLanguage(profile.settings.interfaceLanguage);
+         }
+ 
+         if (typeof profile.settings?.gamepadSupport === 'boolean') {
+@@ -183,7 +185,9 @@ const App = () => {
                                      <DeepLinkHandler />
                                      <ShellOpenHandler />
                                      <UpdaterBanner className={styles['updater-banner-container']} />

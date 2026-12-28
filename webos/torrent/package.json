@@ -1,0 +1,6 @@
+{
+  "name": "com.xalphiijr.mystremio.torrent",
+  "version": "1.0.0",
+  "description": "MyStremio: plays torrents, running only while one is open",
+  "main": "service.js"
+}

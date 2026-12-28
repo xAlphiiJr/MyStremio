@@ -5,6 +5,7 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URL
+import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
 /**
@@ -16,13 +17,16 @@ import kotlin.concurrent.thread
 internal object HttpsRelay {
     // Only this app knows the key, so no other app on the device can fetch through the relay.
     private val key = java.util.UUID.randomUUID().toString()
+    private val uriRegex = Regex("URI=\"([^\"]+)\"")
+    private val skipHeaders = setOf("host", "connection", "accept-encoding")
+    private val pool = Executors.newCachedThreadPool { r -> Thread(r, "https-relay-worker").apply { isDaemon = true } }
     private val server by lazy {
         // Spelled out: Android's getLoopbackAddress() is the IPv6 one (::1), and mpv is sent to 127.0.0.1.
         ServerSocket(0, 50, InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))).also { s ->
             thread(isDaemon = true, name = "https-relay") {
                 while (true) {
                     val client = runCatching { s.accept() }.getOrNull() ?: break
-                    thread(isDaemon = true) {
+                    pool.execute {
                         client.use { runCatching { serve(it) }.onFailure { e -> android.util.Log.w("MyStremio", "relay: $e") } }
                     }
                 }
@@ -42,12 +46,13 @@ internal object HttpsRelay {
     internal fun playlist(text: String, base: URL) = text.lines().joinToString("\n") { line ->
         when {
             line.isBlank() -> line
-            line.startsWith("#") -> line.replace(Regex("URI=\"([^\"]+)\"")) { "URI=\"${through(base, it.groupValues[1])}\"" }
+            line.startsWith("#") -> line.replace(uriRegex) { "URI=\"${through(base, it.groupValues[1])}\"" }
             else -> through(base, line.trim())
         }
     }
 
     private fun serve(client: Socket) {
+        client.soTimeout = 10_000
         val input = client.getInputStream().bufferedReader(Charsets.ISO_8859_1)
         val path = input.readLine()?.split(' ')?.getOrNull(1) ?: return
         val headers = generateSequence { input.readLine()?.takeIf { it.isNotEmpty() } }.toList()
@@ -62,14 +67,14 @@ internal object HttpsRelay {
             c.readTimeout = 30_000
             for (line in headers) {
                 val name = line.substringBefore(':').trim()
-                if (name.lowercase() !in setOf("host", "connection", "accept-encoding")) c.setRequestProperty(name, line.substringAfter(':').trim())
+                if (name.lowercase() !in skipHeaders) c.setRequestProperty(name, line.substringAfter(':').trim())
             }
             // Unpacked by nobody: the length and range headers must describe the bytes that are passed on.
             c.setRequestProperty("Accept-Encoding", "identity")
             val status = c.responseCode
             android.util.Log.i("MyStremio", "relay: ${c.url.host} answered HTTP $status for ${headers.firstOrNull { it.startsWith("Range", true) } ?: "the whole file"}")
             val isPlaylist = status in 200..299 && (c.contentType.orEmpty().contains("mpegurl", true) || c.url.path.endsWith(".m3u8", true))
-            val list = if (isPlaylist) playlist(c.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8), c.url).toByteArray() else null
+            val list = if (isPlaylist) playlist(java.io.ByteArrayOutputStream().also { list -> c.inputStream.use { it.copyAtMost(list, 8L shl 20) } }.toString("UTF-8"), c.url).toByteArray() else null
             val head = StringBuilder("HTTP/1.1 $status ${c.responseMessage.orEmpty()}\r\nConnection: close\r\n")
             for (name in listOf("Content-Type", "Content-Range", "Accept-Ranges")) c.getHeaderField(name)?.let { head.append("$name: $it\r\n") }
             (list?.size?.toString() ?: c.getHeaderField("Content-Length"))?.let { head.append("Content-Length: $it\r\n") }

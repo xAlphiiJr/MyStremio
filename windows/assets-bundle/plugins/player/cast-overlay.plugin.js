@@ -413,7 +413,7 @@
       (document.head || document.documentElement).appendChild(style);
     }
 
-    style.textContent = `
+    const css = `
       #${OVERLAY_ID} {
         padding: 1.25rem 0.75rem 0.75rem;
         overflow: hidden;
@@ -495,6 +495,7 @@
         pointer-events: none !important;
       }
     `;
+    if (style.textContent !== css) style.textContent = css;
   }
 
   /**

@@ -624,7 +624,7 @@ pub fn resolve_asset_path(relative_path: &str) -> Option<PathBuf> {
         .map(|name| name.to_string_lossy().to_string())?;
 
     for file in walk_files(&plugins, PLUGIN_EXT) {
-        if file.ends_with(&file_name) {
+        if file.rsplit('/').next() == Some(file_name.as_str()) {
             let path = plugins.join(&file);
             if is_path_inside(&plugins, &path) {
                 return Some(path);
@@ -633,7 +633,7 @@ pub fn resolve_asset_path(relative_path: &str) -> Option<PathBuf> {
     }
 
     for file in walk_files(&themes, THEME_EXT) {
-        if file.ends_with(&file_name) {
+        if file.rsplit('/').next() == Some(file_name.as_str()) {
             let path = themes.join(&file);
             if is_path_inside(&themes, &path) {
                 return Some(path);

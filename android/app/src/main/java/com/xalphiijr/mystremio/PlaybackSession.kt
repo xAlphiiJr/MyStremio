@@ -27,6 +27,7 @@ class PlaybackSession(private val context: Context, private val player: Player) 
     private var paused = false
     private var hasFocus = false
     private var durationMs = -1L
+    private var shownTitle = ""
     // Paused by a call or a navigation prompt, not by the user: continue when it is over.
     private var resumeOnGain = false
 
@@ -111,11 +112,13 @@ class PlaybackSession(private val context: Context, private val player: Player) 
                 .build(),
         )
         val duration = (durationSeconds * 1000).toLong()
-        if (duration != durationMs) {
+        val name = title?.takeIf { it.isNotBlank() } ?: "MyStremio"
+        if (duration != durationMs || name != shownTitle) {
             durationMs = duration
+            shownTitle = name
             session.setMetadata(
                 MediaMetadata.Builder()
-                    .putString(MediaMetadata.METADATA_KEY_TITLE, title?.takeIf { it.isNotBlank() } ?: "MyStremio")
+                    .putString(MediaMetadata.METADATA_KEY_TITLE, name)
                     .putLong(MediaMetadata.METADATA_KEY_DURATION, duration)
                     .build(),
             )

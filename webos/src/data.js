@@ -23,6 +23,7 @@
         // Timed out: the request may have arrived, so it is not sent a second time.
         if ((error && error.name) === 'AbortError' || typeof window.PalmServiceBridge !== 'function') return { status: 0, body: null };
         return new Promise(function (resolve) {
+          setTimeout(function () { resolve({ status: 0, body: null }); }, 10000); // the service gives up after 8 s; one that died never answers
           window.webOS.service.request(SERVICE, { method: 'fetch', parameters: { url: url, method: o.method || 'GET', headers: o.headers || {}, body: o.body },
             onSuccess: function (r) { resolve({ status: r.status || 0, body: parse(r.body) }); },
             onFailure: function () { resolve({ status: 0, body: null }); } });
@@ -33,12 +34,16 @@
   function get(url, headers) {
     return http(url, { headers: headers }).then(function (r) { return r.status >= 200 && r.status < 300 ? r.body : null; });
   }
-  /** fn(key) -> promise, asked once per key. A failed lookup is asked again next time. */
+  /** fn(key) -> promise, asked once per key (bounded LRU). A failed lookup is asked again next time. */
   function once(fn) {
-    var cache = {};
+    var cache = {}, order = [];
     return function (key) {
       var args = arguments;
-      if (!cache[key]) cache[key] = fn.apply(null, args).then(function (v) { if (v == null) delete cache[key]; return v; });
+      if (!cache[key]) {
+        order.push(key);
+        if (order.length > 80) delete cache[order.shift()];
+        cache[key] = fn.apply(null, args).then(function (v) { if (v == null) delete cache[key]; return v; });
+      }
       return cache[key];
     };
   }

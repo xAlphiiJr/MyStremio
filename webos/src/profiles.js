@@ -52,7 +52,8 @@
   function isUnlocked(lock, now) {
     if (lock.timeout === null) return true;
     if (!lock.timeout || !lock.lastActivity) return false;
-    return now - Date.parse(lock.lastActivity) < lock.timeout;
+    // Both ways: after a clock that jumped back, a use "in the future" must not keep the lock open.
+    return Math.abs(now - Date.parse(lock.lastActivity)) < lock.timeout;
   }
   /** unlockedThisStart: a profile was picked (or a login happened) since the app started. */
   function isLocked(lock, now, unlockedThisStart) {
@@ -83,12 +84,18 @@
 
   // ---------------- storage and API ----------------
 
+  var jsonCache = {}, jsonRaw = {};
   function readJson(key) {
-    try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
+    try {
+      var raw = localStorage.getItem(key);
+      if (key in jsonRaw && jsonRaw[key] === raw) return jsonCache[key];
+      jsonRaw[key] = raw;
+      return (jsonCache[key] = JSON.parse(raw));
+    } catch (e) { return null; }
   }
   function writeJson(key, value) {
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(value));
+    if (value === null) { localStorage.removeItem(key); delete jsonRaw[key]; delete jsonCache[key]; }
+    else { var s = JSON.stringify(value); localStorage.setItem(key, s); jsonRaw[key] = s; jsonCache[key] = value; }
   }
   function readStored() { return readJson(STORAGE_KEY); }
   function readLock() { return Object.assign({ timeout: 0, lastActivity: null }, readJson(LOCK_KEY)); }
@@ -136,7 +143,8 @@
   /** One change to the account with the admin key; then the list is read back. authKey: the session on this TV now. */
   function manage(path, type, fields, authKey) {
     var stored = readStored();
-    if (!stored) return Promise.reject(new Error(msT('Not logged in')));
+    // Only the admin manages profiles (as on Windows): the kept admin key would let a member take off the admin's PIN.
+    if (!stored || uid !== stored.masterId) return Promise.reject(new Error(msT('Not logged in')));
     return request('premiumPrefs/' + path, Object.assign({ type: type, authKey: stored.masterKey }, fields)).then(function () { return refresh(authKey); });
   }
   /** fields: { name, pin?, avatar?, canManageAddons, cloneAddons }. */
@@ -165,7 +173,7 @@
     return isLocked(readLock(), now, unlockedThisStart);
   }
   function setTimeoutChoice(value) {
-    if (LOCK_TIMEOUTS.indexOf(value) >= 0) writeJson(LOCK_KEY, Object.assign(readLock(), { timeout: value }));
+    if (isAdmin() && LOCK_TIMEOUTS.indexOf(value) >= 0) writeJson(LOCK_KEY, Object.assign(readLock(), { timeout: value }));
   }
 
   // ---------------- switch ----------------

@@ -1,6 +1,7 @@
 use reqwest::blocking::Client;
 use reqwest::header::{HeaderMap, HeaderValue, ACCEPT, USER_AGENT};
 use serde_json::Value;
+use std::sync::OnceLock;
 use std::time::Duration;
 
 const ANISKIP_API_BASE: &str = "https://api.aniskip.com";
@@ -10,12 +11,18 @@ const USER_AGENT_VALUE: &str = "MyStremio Intro Skip Plugin";
 const GET_TIMEOUT: Duration = Duration::from_secs(4);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
 
-fn http_client() -> Result<Client, String> {
-    Client::builder()
-        .connect_timeout(CONNECT_TIMEOUT)
-        .timeout(GET_TIMEOUT)
-        .build()
-        .map_err(|error| format!("AniSkip HTTP client failed: {error}"))
+fn http_client() -> Result<&'static Client, String> {
+    static CLIENT: OnceLock<Result<Client, String>> = OnceLock::new();
+    CLIENT
+        .get_or_init(|| {
+            Client::builder()
+                .connect_timeout(CONNECT_TIMEOUT)
+                .timeout(GET_TIMEOUT)
+                .build()
+                .map_err(|error| format!("AniSkip HTTP client failed: {error}"))
+        })
+        .as_ref()
+        .map_err(Clone::clone)
 }
 
 fn default_headers() -> HeaderMap {

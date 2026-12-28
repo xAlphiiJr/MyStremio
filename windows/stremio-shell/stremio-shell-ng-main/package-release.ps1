@@ -113,11 +113,19 @@ if (-not (Test-Path (Join-Path $ReleaseDir "plugins"))) {
 
 Sync-ReleaseArtifacts -ReleaseDirectory $ReleaseDir
 
+# The installer is packed and cannot be searched afterwards: check exactly the files that go into it.
+$Shipped = @(Select-String -Path (Join-Path $ProjectRoot "setup\MyStremio.iss") -Pattern '^Source: "\{#ReleaseDir\}([^"*]+?)\\?\*?"' |
+    ForEach-Object { Join-Path $ReleaseDir $_.Matches[0].Groups[1].Value.Replace("{#MyAppExeName}", $ExeName) })
+& node (Join-Path $ProjectRoot "scripts\check-personal-data.mjs") $Shipped (Join-Path $RepoRoot "..\LICENSE") (Join-Path $RepoRoot "..\THIRD_PARTY_NOTICES.md")
+if ($LASTEXITCODE -ne 0) { throw "Personal data in the files for the installer" }
+
 $Inno = Find-InnoSetup
 if ($Inno) {
     $Iss = Join-Path $ProjectRoot "setup\MyStremio.iss"
     Write-Host "Building installer with Inno Setup..."
     & $Inno $Iss
+    # An older installer of this version may still be there and must not be signed instead.
+    if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
     if (-not (Test-Path $SetupPath)) {
         throw "Installer build failed: $SetupPath"
     }

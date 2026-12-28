@@ -1,6 +1,7 @@
 use reqwest::blocking::Client;
 use reqwest::header::{HeaderMap, HeaderValue, ACCEPT, USER_AGENT};
 use serde_json::{json, Value};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 const IMDB_SUGGEST_BASE: &str = "https://v3.sg.media-imdb.com/suggestion/titles";
@@ -8,12 +9,18 @@ const USER_AGENT_VALUE: &str = "MyStremio Search Suggestions";
 const GET_TIMEOUT: Duration = Duration::from_secs(4);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
 
-fn http_client() -> Result<Client, String> {
-    Client::builder()
-        .connect_timeout(CONNECT_TIMEOUT)
-        .timeout(GET_TIMEOUT)
-        .build()
-        .map_err(|error| format!("IMDb suggest HTTP client failed: {error}"))
+fn http_client() -> Result<&'static Client, String> {
+    static CLIENT: OnceLock<Result<Client, String>> = OnceLock::new();
+    CLIENT
+        .get_or_init(|| {
+            Client::builder()
+                .connect_timeout(CONNECT_TIMEOUT)
+                .timeout(GET_TIMEOUT)
+                .build()
+                .map_err(|error| format!("IMDb suggest HTTP client failed: {error}"))
+        })
+        .as_ref()
+        .map_err(Clone::clone)
 }
 
 fn headers() -> HeaderMap {

@@ -7,7 +7,7 @@
 use super::paths::{plugins_dir, walk_files};
 use super::storage::{
     get_plugin_config, load_registered_schemas, read_asset_metadata, read_user_preferences,
-    save_user_preferences, RegisteredSchemas,
+    update_user_preferences, RegisteredSchemas,
 };
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashMap};
@@ -139,12 +139,13 @@ fn read_api_keys_map() -> Map<String, Value> {
         .unwrap_or_default()
 }
 
-fn write_api_keys_map(map: Map<String, Value>) {
-    let mut prefs = read_user_preferences();
-    if let Some(obj) = prefs.as_object_mut() {
-        obj.insert("apiKeys".to_string(), Value::Object(map));
-        save_user_preferences(&prefs);
-    }
+fn update_api_keys(change: impl FnOnce(&mut Map<String, Value>)) {
+    update_user_preferences(|prefs| {
+        let keys = prefs.entry("apiKeys").or_insert_with(|| json!({}));
+        if let Some(keys) = keys.as_object_mut() {
+            change(keys);
+        }
+    });
 }
 
 /// Returns the shared key for a service, or empty string.
@@ -162,9 +163,9 @@ pub fn get_api_key(service_id: &str) -> String {
 pub fn set_api_key(service_id: &str, value: &str) -> String {
     ensure_api_keys_migrated();
     let trimmed = value.trim().to_string();
-    let mut map = read_api_keys_map();
-    map.insert(service_id.to_string(), json!(trimmed));
-    write_api_keys_map(map);
+    update_api_keys(|keys| {
+        keys.insert(service_id.to_string(), json!(trimmed));
+    });
     trimmed
 }
 
@@ -416,7 +417,15 @@ pub fn ensure_api_keys_migrated() {
         }
 
         if changed {
-            write_api_keys_map(map);
+            update_api_keys(|keys| {
+                for (service, value) in map {
+                    // The vault may have been unreadable above: never replace a key it holds.
+                    let stored = keys.get(&service).and_then(|v| v.as_str()).unwrap_or("");
+                    if stored.trim().is_empty() {
+                        keys.insert(service, value);
+                    }
+                }
+            });
         }
     });
 }

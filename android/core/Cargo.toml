@@ -16,11 +16,12 @@ serde_json = "1.0"
 flume = "0.11"
 jni = "0.21"
 # rustls: Android has no system OpenSSL for native-tls.
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "blocking", "json", "stream"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "blocking", "json"] }
 # Upstream calls `open::that`; on Android the Kotlin shell opens URLs instead.
 open = { package = "mystremio-open-stub", path = "open-stub" }
 
 [profile.release]
 lto = true
+codegen-units = 1
 opt-level = "z"
 strip = true

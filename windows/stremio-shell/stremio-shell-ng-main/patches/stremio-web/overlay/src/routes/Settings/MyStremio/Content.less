@@ -26,15 +26,29 @@
     min-height: 3.5rem;
     padding: 0.5rem 0.5rem 0.5rem 0.25rem;
     border-radius: 0.75rem;
+    user-select: none;
     transition: background-color 0.15s ease-out, opacity 0.15s ease-out;
 
     &:hover {
         background-color: var(--overlay-color);
     }
 
-    &.dragging {
+    &[data-picked] {
         background-color: var(--overlay-color);
-        opacity: 0.55;
+    }
+
+    // Lifted above the rows that make room for it, so it needs a solid background.
+    &[data-dragging] {
+        position: relative;
+        z-index: 1;
+        cursor: grabbing;
+        background-color: rgb(58, 58, 62);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.38);
+
+        .handle {
+            cursor: grabbing;
+            opacity: 1;
+        }
     }
 
     &.off {
@@ -58,6 +72,7 @@
         color: var(--primary-foreground-color);
         opacity: 0.45;
         cursor: grab;
+        touch-action: none;
 
         &:hover, &:focus {
             opacity: 1;

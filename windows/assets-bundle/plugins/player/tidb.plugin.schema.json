@@ -79,13 +79,6 @@
     "type": "toggle"
   },
   {
-    "defaultValue": true,
-    "description": "Send anonymous feature usage events (e.g. button shown/clicked) to help improve the plugin. No media IDs or titles are sent.",
-    "key": "anonymous_usage_reporting",
-    "label": "Anonymous usage reporting",
-    "type": "toggle"
-  },
-  {
     "defaultValue": "10",
     "description": "Seconds to wait before AutoSkip jumps over a segment. Default 10.",
     "key": "autoskip_countdown_seconds",

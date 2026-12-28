@@ -98,7 +98,17 @@
    * @param {string} apiKey
    * @returns {Promise<string|null>}
    */
-  async function fetchTagline(imdbId, apiKey) {
+  function fetchTagline(imdbId, apiKey) {
+    // The page changes many times while a title loads: later checks wait for the running request.
+    if (!inflight.has(imdbId)) {
+      inflight.set(imdbId, loadTagline(imdbId, apiKey).finally(() => inflight.delete(imdbId)));
+    }
+    return inflight.get(imdbId);
+  }
+
+  const inflight = new Map();
+
+  async function loadTagline(imdbId, apiKey) {
     if (taglineCache.has(imdbId)) return taglineCache.get(imdbId);
 
     try {
@@ -296,7 +306,12 @@
   function onRouteChange() {
     generation += 1;
     removeSloganNodes();
-    scheduleCheck(60);
+    if (isDetailRoute()) {
+      bindSloganObserver();
+      scheduleCheck(60);
+    } else {
+      try { observer?.disconnect(); } catch (_) {}
+    }
   }
 
   function setupObserver() {
@@ -309,13 +324,19 @@
         checkAndInject();
       }, 100);
     });
-    observer.observe(document.body || document.documentElement, {
-      childList: true,
-      subtree: true,
-    });
+    if (isDetailRoute()) {
+      observer.observe(document.body || document.documentElement, {
+        childList: true,
+        subtree: true,
+      });
+    }
   }
 
   function bindSloganObserver() {
+    if (!isDetailRoute()) {
+      try { observer?.disconnect(); } catch (_) {}
+      return;
+    }
     if (!observer) setupObserver();
     else {
       observer.observe(document.body || document.documentElement, {

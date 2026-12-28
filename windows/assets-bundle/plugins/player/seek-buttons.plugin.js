@@ -293,7 +293,7 @@
 
 		}
 
-		style.textContent = `
+		const css = `
 
 			#${GROUP_ID} {
 
@@ -318,6 +318,7 @@
 			}
 
 		`;
+		if (style.textContent !== css) style.textContent = css;
 
 	}
 

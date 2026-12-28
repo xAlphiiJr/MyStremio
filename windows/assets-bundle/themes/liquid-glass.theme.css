@@ -18,7 +18,8 @@
     --secondary-background-color: #1a1a1e;
     --modal-background-color: rgb(20, 20, 20);
     --outer-glow: 0 8px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    --background: rgb(20, 20, 20);
+    /* --ms-bg-rgb is set by the OLED black setting (oledBlack.ts). */
+    --background: rgb(var(--ms-bg-rgb, 20, 20, 20));
 
     --bg-color: rgba(250, 251, 255, 0.74);
     --bg-color-img: linear-gradient(45deg, #f4f4fc, #f4f4fc);
@@ -970,8 +971,9 @@ html.stremio-custom-player-route .context-menu-portal [class*="menu-container"][
     min-height: 1.3rem;
 }
 
-.meta-item-container-Tj0Ib .title-bar-container-1Ba0x .menu-label-container-ChuX8 .icon-gh1t9 {
-    visibility: hidden;
+/* No three dots on posters: a right-click opens the same menu at this spot (so no display: none). */
+.meta-item-container-Tj0Ib .menu-label-container-ChuX8 {
+    visibility: hidden !important;
 }
 
 .meta-item-container-Tj0Ib .poster-container-qkw48 .dismiss-icon-layer-BWztF {
@@ -2434,6 +2436,16 @@ body.ghost-clicking {
     border: 1px solid rgba(255, 255, 255, 0.08);
     transition: background 0.16s ease;
     cursor: pointer;
+}
+
+.enhanced-cast-item:focus-visible {
+    outline: var(--ms-focus, 2px solid rgba(255, 255, 255, 0.9));
+    outline-offset: 2px;
+}
+
+/* The profile menu clips a ring outside its entries. */
+.nav-menu-option-container-Qj9Xh:focus-visible {
+    outline-offset: -2px !important;
 }
 
 .enhanced-cast-item:hover {

@@ -16,21 +16,18 @@ impl PlayerProprChange {
     fn value_from_format(data: PropertyData, as_json: bool) -> serde_json::Value {
         match data {
             PropertyData::Flag(d) => serde_json::Value::Bool(d),
-            PropertyData::Int64(d) => serde_json::Value::Number(
-                serde_json::Number::from_f64(d as f64).expect("MPV returned invalid number"),
-            ),
-            PropertyData::Double(d) => serde_json::Value::Number(
-                serde_json::Number::from_f64(d).expect("MPV returned invalid number"),
-            ),
+            // Not finite, broken or unsupported values become null: a panic here ends the event thread.
+            PropertyData::Int64(d) => serde_json::Value::from(d as f64),
+            PropertyData::Double(d) => serde_json::Value::from(d),
             PropertyData::OsdStr(s) => serde_json::Value::String(s.to_string()),
             PropertyData::Str(s) => {
                 if as_json {
-                    serde_json::from_str(s).expect("MPV returned invalid JSON data")
+                    serde_json::from_str(s).unwrap_or(serde_json::Value::Null)
                 } else {
                     serde_json::Value::String(s.to_string())
                 }
             }
-            PropertyData::Node(_) => unimplemented!("`PropertyData::Node` is not supported"),
+            PropertyData::Node(_) => serde_json::Value::Null,
         }
     }
     pub fn from_name_value(name: String, value: PropertyData) -> Self {
@@ -156,6 +153,7 @@ stringable!(InMsgFn);
 #[display(style = "kebab-case")]
 pub enum BoolProp {
     Pause,
+    Mute,
     PausedForCache,
     Seeking,
     EofReached,
@@ -184,7 +182,6 @@ stringable!(IntProp);
 pub enum FpProp {
     AudioDelay,
     TimePos,
-    Mute,
     Volume,
     Brightness,
     Contrast,

@@ -1,0 +1,84 @@
+diff --git a/src/routes/Board/styles.less b/src/routes/Board/styles.less
+index ae9b689..47cbb60 100644
+--- a/src/routes/Board/styles.less
++++ b/src/routes/Board/styles.less
+@@ -36,7 +36,7 @@
+                 bottom: 0;
+                 left: 0;
+                 z-index: 0;
+-                background: linear-gradient(41deg, var(--primary-background-color) 0%, var(--secondary-background-color) 100%);
++                background: var(--ms-page-background, linear-gradient(41deg, var(--primary-background-color) 0%, var(--secondary-background-color) 100%));
+                 clip-path: inset(0 0 calc(100% - var(--horizontal-nav-bar-size) - var(--safe-area-inset-top)) 0);
+                 opacity: 0;
+                 pointer-events: none;
+diff --git a/src/routes/Details/Background/Background.less b/src/routes/Details/Background/Background.less
+index a5cd04c..5539626 100644
+--- a/src/routes/Details/Background/Background.less
++++ b/src/routes/Details/Background/Background.less
+@@ -28,9 +28,9 @@
+         bottom: 0;
+         left: 0;
+         background:
+-            linear-gradient(90deg, fade(@scrim-color, 94%) 0%, fade(@scrim-color, 86%) 22%, fade(@scrim-color, 60%) 40%, fade(@scrim-color, 20%) 58%, fade(@scrim-color, 0%) 70%),
+-            linear-gradient(0deg, fade(@scrim-color, 90%) 0%, fade(@scrim-color, 40%) 26%, fade(@scrim-color, 0%) 46%),
+-            linear-gradient(180deg, fade(@scrim-color, 55%) 0%, fade(@scrim-color, 0%) 18%);
++            linear-gradient(90deg, ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0.94)" 0%, ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0.86)" 22%, ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0.6)" 40%, ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0.2)" 58%, ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0)" 70%),
++            linear-gradient(0deg, ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0.9)" 0%, ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0.4)" 26%, ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0)" 46%),
++            linear-gradient(180deg, ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0.55)" 0%, ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0)" 18%);
+     }
+ }
+ 
+@@ -49,7 +49,7 @@
+ 
+         .tint {
+             background:
+-                linear-gradient(0deg, fade(@scrim-color, 96%) 0%, fade(@scrim-color, 70%) 40%, fade(@scrim-color, 30%) 70%, fade(@scrim-color, 45%) 100%);
++                linear-gradient(0deg, ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0.96)" 0%, ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0.7)" 40%, ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0.3)" 70%, ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0.45)" 100%);
+         }
+     }
+ }
+diff --git a/src/routes/Details/HeroArt/HeroArt.less b/src/routes/Details/HeroArt/HeroArt.less
+index 138240c..6fb725d 100644
+--- a/src/routes/Details/HeroArt/HeroArt.less
++++ b/src/routes/Details/HeroArt/HeroArt.less
+@@ -32,7 +32,7 @@
+             right: 0;
+             bottom: 0;
+             left: 0;
+-            background: linear-gradient(0deg, fade(@scrim-color, 70%) 0%, fade(@scrim-color, 25%) 34%, fade(@scrim-color, 0%) 56%, fade(@scrim-color, 45%) 100%);
++            background: linear-gradient(0deg, ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0.7)" 0%, ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0.25)" 34%, ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0)" 56%, ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0.45)" 100%);
+         }
+ 
+         .image {
+@@ -61,7 +61,7 @@
+             right: 0;
+             left: 0;
+             height: calc(@nav-size + 1.5rem);
+-            background: linear-gradient(180deg, fade(@scrim-color, 70%) 0%, fade(@scrim-color, 35%) 45%, fade(@scrim-color, 0%) 100%);
++            background: linear-gradient(180deg, ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0.7)" 0%, ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0.35)" 45%, ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0)" 100%);
+         }
+     }
+ }
+diff --git a/src/routes/Details/variables.less b/src/routes/Details/variables.less
+index 1d31e4e..aa99a83 100644
+--- a/src/routes/Details/variables.less
++++ b/src/routes/Details/variables.less
+@@ -7,7 +7,8 @@
+ @overlay-hover: rgba(255, 255, 255, 0.1);
+ @overlay-strong: rgba(255, 255, 255, 0.15);
+ @live-color: #e50914;
+-@panel-background: rgba(12, 11, 17, 0.62);
++// MyStremio: --ms-bg-rgb and --ms-page-background are set by common/oledBlack.ts.
++@panel-background: ~"rgba(var(--ms-bg-rgb, 12, 11, 17), 0.62)";
+ @hero-base-fallback: ~"min(calc(var(--dynamic-viewport-width) * 4 / 3), calc(var(--dynamic-viewport-height) * 0.7))";
+ @hero-base: ~"var(--hero-base, @{hero-base-fallback})";
+ @hero-limit: ~"var(--hero-limit, calc(@{hero-base-fallback} * 0.493))";
+@@ -31,7 +32,7 @@
+ @desktop-narrow: ~"only screen and (min-width: @{desktop-min}) and (max-width: @{xsmall})";
+ 
+ .page-background(@position) {
+-    background-image: linear-gradient(41deg, var(--primary-background-color) 0%, var(--secondary-background-color) 100%);
++    background-image: var(--ms-page-background, linear-gradient(41deg, var(--primary-background-color) 0%, var(--secondary-background-color) 100%));
+     background-position: @position;
+     background-size: calc(max(var(--small-viewport-width), var(--dynamic-viewport-width))) calc(max(var(--small-viewport-height), var(--dynamic-viewport-height)));
+     background-repeat: no-repeat;

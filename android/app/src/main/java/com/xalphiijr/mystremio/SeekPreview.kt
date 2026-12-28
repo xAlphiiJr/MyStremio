@@ -43,6 +43,11 @@ internal class SeekPreview {
         path = null
     }
 
+    private var reusableOut: Bitmap? = null
+    private var reusableCanvas: Canvas? = null
+    private val pixels = IntArray(W * H)
+    private val rgb = ByteArray(W * H * 3)
+
     private fun frame(path: String, seconds: Double): JSONObject? {
         if (path != this.path) {
             runCatching { retriever?.release() }
@@ -57,23 +62,27 @@ internal class SeekPreview {
         // The scaled call (API 27) never allocates the full 4K frame.
         val source = (if (Build.VERSION.SDK_INT >= 27) grabber.getScaledFrameAtTime(micros, option, W, H) else grabber.getFrameAtTime(micros, option))
             ?: return null
-        // Fit into 192x108 with black bars, whatever the film's shape.
-        val scale = minOf(W.toFloat() / source.width, H.toFloat() / source.height)
-        val w = source.width * scale
-        val h = source.height * scale
-        val out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
-        Canvas(out).apply {
-            drawColor(Color.BLACK)
-            drawBitmap(source, null, RectF((W - w) / 2, (H - h) / 2, (W + w) / 2, (H + h) / 2), null)
+        try {
+            // Fit into 192x108 with black bars, whatever the film's shape.
+            val scale = minOf(W.toFloat() / source.width, H.toFloat() / source.height)
+            val w = source.width * scale
+            val h = source.height * scale
+            val out = reusableOut ?: Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888).also {
+                reusableOut = it
+                reusableCanvas = Canvas(it)
+            }
+            val canvas = reusableCanvas!!
+            canvas.drawColor(Color.BLACK)
+            canvas.drawBitmap(source, null, RectF((W - w) / 2, (H - h) / 2, (W + w) / 2, (H + h) / 2), null)
+            out.getPixels(pixels, 0, W, 0, 0, W, H)
+            for (i in pixels.indices) {
+                rgb[i * 3] = (pixels[i] shr 16).toByte()
+                rgb[i * 3 + 1] = (pixels[i] shr 8).toByte()
+                rgb[i * 3 + 2] = pixels[i].toByte()
+            }
+            return JSONObject().put("w", W).put("h", H).put("rgb", Base64.encodeToString(rgb, Base64.NO_WRAP))
+        } finally {
+            source.recycle()
         }
-        val pixels = IntArray(W * H)
-        out.getPixels(pixels, 0, W, 0, 0, W, H)
-        val rgb = ByteArray(W * H * 3)
-        for (i in pixels.indices) {
-            rgb[i * 3] = (pixels[i] shr 16).toByte()
-            rgb[i * 3 + 1] = (pixels[i] shr 8).toByte()
-            rgb[i * 3 + 2] = pixels[i].toByte()
-        }
-        return JSONObject().put("w", W).put("h", H).put("rgb", Base64.encodeToString(rgb, Base64.NO_WRAP))
     }
 }

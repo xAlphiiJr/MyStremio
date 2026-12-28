@@ -49,7 +49,7 @@ object Core {
     private fun retirePlugins(context: Context) {
         val data = File(context.filesDir, "MyStremio")
         val settings = File(data, "mystremio-settings.json")
-        for (line in context.assets.open("upstream/retired-plugins.txt").bufferedReader().readLines()) {
+        for (line in context.assets.open("upstream/retired-plugins.txt").bufferedReader().use { it.readLines() }) {
             val (old, new) = line.split('=', limit = 2).takeIf { it.size == 2 } ?: continue
             for (ext in PLUGIN_FILES) File(data, "plugins/$old$ext").delete()
             if (new.isNotEmpty() && settings.exists()) {

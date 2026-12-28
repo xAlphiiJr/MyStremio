@@ -13,7 +13,7 @@ MyStremio's own code is licensed under GPL-2.0-or-later (see [LICENSE](LICENSE))
 | stremio-video (bundled build, includes hls.js) | `webos/vendor/stremio-video.js` (also Android TV) | MIT (hls.js: Apache-2.0) | © Smart Code OOD; hls.js © video-dev | https://github.com/Stremio/stremio-video |
 | stremio-shell-ng (base of the Windows shell) | `windows/stremio-shell/stremio-shell-ng-main/` | No licence published upstream | © Smart Code OOD | https://github.com/Stremio/stremio-shell-ng |
 | native-windows-gui (Stremio fork) | Rust dependency of the Windows shell | MIT | © 2019 Gabriel Dube | https://github.com/Stremio/native-windows-gui |
-| Stremio streaming server `server.js` | Not distributed by MyStremio: the Windows app downloads it from Stremio (`dl.strem.io`) on first start | Proprietary, separate program | © Smart Code OOD | https://www.stremio.com |
+| Stremio streaming server `server.js` | Not distributed by MyStremio: the Windows app downloads it from Stremio (`dl.strem.io`) on first start, the webOS app when the first torrent is opened | Proprietary, separate program | © Smart Code OOD | https://www.stremio.com |
 | stremio-runtime.exe (Node.js 18.12.1; includes OpenSSL 3, ICU, libuv, V8) | Windows installer | MIT (Node.js), Apache-2.0 (OpenSSL 3), Unicode-3.0 (ICU); separate program | © Node.js contributors | https://github.com/nodejs/node/blob/v18.12.1/LICENSE |
 
 ## Video playback
@@ -23,6 +23,7 @@ MyStremio's own code is licensed under GPL-2.0-or-later (see [LICENSE](LICENSE))
 | libmpv (mpv-winbuild-cmake build, mpv commit f6c116491) | Windows installer `libmpv-2.dll` | GPL-2.0-or-later (GPL-3.0-or-later with its bundled FFmpeg) | © mpv developers | https://github.com/mpv-player/mpv, https://github.com/shinchiro/mpv-winbuild-cmake |
 | FFmpeg 4.4.1-Jellyfin (`--enable-gpl --enable-version3`) | Windows installer `ffmpeg.exe`, `ffprobe.exe`, `av*.dll`, `postproc`, `sw*.dll`; separate program / dynamic libraries | GPL-3.0-or-later | © 2000-2021 the FFmpeg developers | https://github.com/jellyfin/jellyfin-ffmpeg (tag v4.4.1) |
 | libmpv-android `dev.jdtech.mpv:libmpv:1.0.0` (libmpv, FFmpeg, libplacebo and others) | Android APK | GPL-3.0-or-later (binaries) | © mpv and FFmpeg developers, Ilya Zhuravlev, sfan5 | https://github.com/jarnedemeulemeester/libmpv-android |
+| libtorrent4j `org.libtorrent4j:libtorrent4j:2.1.0-39` (libtorrent, Boost, OpenSSL) | Android APK | MIT; libtorrent: BSD-3-Clause; Boost: BSL-1.0; OpenSSL: Apache-2.0 | © Alden Torres; libtorrent © Arvid Norberg | https://github.com/aldenml/libtorrent4j |
 | libmpv2 / libmpv2-sys crates | Rust dependency of the Windows shell | LGPL-2.1 | © libmpv2 authors | https://crates.io/crates/libmpv2 |
 | Microsoft Visual C++ runtime (`vcruntime140*.dll`) | Windows installer | Microsoft Visual C++ Redistributable terms | © Microsoft Corporation | https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files |
 

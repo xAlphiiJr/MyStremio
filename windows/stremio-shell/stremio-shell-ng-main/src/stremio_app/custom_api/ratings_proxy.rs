@@ -198,6 +198,17 @@ fn cache_store_inner(key: String, payload: &Value, is_episode: bool) {
         );
         if cache.len() > 256 {
             cache.retain(|_, item| item.at.elapsed() < item.ttl);
+            while cache.len() > 256 {
+                if let Some(oldest_key) = cache
+                    .iter()
+                    .min_by_key(|(_, item)| item.at)
+                    .map(|(k, _)| k.clone())
+                {
+                    cache.remove(&oldest_key);
+                } else {
+                    break;
+                }
+            }
         }
     }
 }
@@ -646,6 +657,10 @@ fn video_season_episode(video: &Value) -> Option<(u32, u32)> {
         .and_then(parse_tt_season_episode_id)
 }
 
+/// The lists below hold one entry per season up to the highest, so one bogus number from an
+/// addon would fill the memory. Seasons can be years (2024), hence the generous limit.
+const MAX_SEASON: u32 = 10_000;
+
 fn cinemeta_season_lengths(videos: &[Value]) -> Vec<u32> {
     let mut counts: HashMap<u32, u32> = HashMap::new();
     let mut max_season = 0u32;
@@ -653,6 +668,9 @@ fn cinemeta_season_lengths(videos: &[Value]) -> Vec<u32> {
         let Some((season, _)) = video_season_episode(video) else {
             continue;
         };
+        if season > MAX_SEASON {
+            continue;
+        }
         *counts.entry(season).or_insert(0) += 1;
         max_season = max_season.max(season);
     }
@@ -1125,7 +1143,7 @@ fn fetch_episode_imdb_score(
         if let Some(ext) = stream
             .get("externalUrl")
             .and_then(|v| v.as_str())
-            .filter(|s| !s.is_empty())
+            .filter(|s| s.starts_with("https://"))
         {
             set_rating_url(out, "imdb", ext);
         } else {
@@ -1588,7 +1606,7 @@ fn fetch_tmdb_season_lengths(client: &Client, ids: &ResolvedIds, failures: &Fail
         let Some(number) = season.get("season_number").and_then(json_u32) else {
             continue;
         };
-        if number < 1 {
+        if !(1..=MAX_SEASON).contains(&number) {
             continue;
         }
         let count = season.get("episode_count").and_then(json_u32).unwrap_or(0);
@@ -3250,8 +3268,9 @@ mod tests {
         assert_eq!(video_season_episode(&video), Some((3, 3)));
         let with_fields = json!({ "id": "tt0409591:3:3", "season": 0, "episode": 0 });
         assert_eq!(video_season_episode(&with_fields), Some((3, 3)));
-        let lengths = cinemeta_season_lengths(&[video]);
-        assert_eq!(lengths.get(2), Some(&1));
+        let bogus = json!({ "season": u32::MAX, "episode": 1 });
+        let lengths = cinemeta_season_lengths(&[video, bogus]);
+        assert_eq!(lengths, vec![0, 0, 1]);
     }
 
     fn videos_for_lengths(lengths: &[u32]) -> Vec<Value> {

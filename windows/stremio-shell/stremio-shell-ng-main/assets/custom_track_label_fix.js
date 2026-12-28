@@ -4,23 +4,8 @@
   if (window.__stremioCustomTrackLabelFix) return;
   window.__stremioCustomTrackLabelFix = true;
 
-  const MOJIBAKE_MARKERS = [
-    '×',
-    'Ã',
-    'â',
-    'ä',
-    'å',
-    'ç',
-    'è',
-    'é',
-    'ö',
-    'ü',
-    'ð',
-    'Ø',
-    '§',
-    'ù',
-    'ÿ',
-  ];
+  /** Windows-1252 characters for the bytes 0x80-0x9f. */
+  const CP1252 = '€\x81‚ƒ„…†‡ˆ‰Š‹Œ\x8dŽ\x8f\x90‘’“”•–—˜™š›œ\x9džŸ';
 
   const ISO2_TO_ISO3 = {
     de: 'ger',
@@ -40,30 +25,35 @@
     cs: 'ces',
   };
 
-  function looksMojibake(value) {
-    if (!value || typeof value !== 'string') return false;
-    if (value.isascii?.() === true) return false;
-    if (/^[\x00-\x7f]*$/.test(value)) return false;
-    if (MOJIBAKE_MARKERS.some((ch) => value.includes(ch))) return true;
-    if (
-      /[\u0080-\u00ff]{2,}/.test(value) &&
-      !/[\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0900-\u097f\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(
-        value
-      )
-    ) {
-      return true;
+  /**
+   * Undo UTF-8 that was read as Latin-1/Windows-1252 ("FranÃ§ais"). Correct text ("Français") is not
+   * valid UTF-8 when turned back into bytes, so the strict decoder rejects it and it stays as it is.
+   */
+  function fixMojibake(value) {
+    if (!value || typeof value !== 'string' || /^[\x00-\x7f]*$/.test(value)) return value;
+    const bytes = [];
+    for (const ch of value) {
+      const special = CP1252.indexOf(ch);
+      const code = special >= 0 ? 0x80 + special : ch.codePointAt(0);
+      if (code > 0xff) return value;
+      bytes.push(code);
     }
-    return false;
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bytes));
+    } catch (_) {
+      return value;
+    }
   }
 
-  function fixMojibake(value) {
-    if (!value || typeof value !== 'string') return value;
-    try {
-      const bytes = Uint8Array.from([...value].map((ch) => ch.charCodeAt(0) & 0xff));
-      const fixed = new TextDecoder('utf-8').decode(bytes);
-      if (fixed && fixed !== value && !looksMojibake(fixed)) return fixed;
-    } catch (_) {}
-    return value;
+  function looksMojibake(value) {
+    return fixMojibake(value) !== value;
+  }
+
+  if (
+    fixMojibake('Fran\u00c3\u00a7ais') !== 'Français' ||
+    ['Français', 'Deutsch (Hörgeschädigte)', '日本語', 'Português'].some(looksMojibake)
+  ) {
+    throw new Error('track label mojibake');
   }
 
   function normalizeLangCode(code) {

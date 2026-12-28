@@ -30,20 +30,30 @@
       }
       if (!/stremio_core_web_bg\.wasm/.test(url)) return nativeFetch.apply(scope, arguments);
       var binary = atob(wasmBase64);
+      wasmBase64 = null; // Free the ~6 MB base64 string once decoded.
       var bytes = new Uint8Array(binary.length);
       for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
       return Promise.resolve(new Response(bytes, { headers: { 'Content-Type': 'application/wasm' } }));
     };
   }
 
-  var worker = new Worker(URL.createObjectURL(new Blob(
+  var blobUrl = URL.createObjectURL(new Blob(
     ['(', prepare.toString(), ')(self,"', data.wasm, '",', JSON.stringify(location.href.split('#')[0]), ');\n', data.worker],
     { type: 'application/javascript' }
-  )));
+  ));
+  var worker = new Worker(blobUrl);
+  setTimeout(function () { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }, 5000);
   data = null;
 
+  var disabledCache = null, disabledRaw = null;
   function disabledAddons() {
-    try { return JSON.parse(localStorage.getItem('mystremio.disabledAddons')) || []; } catch (e) { return []; }
+    try {
+      var raw = localStorage.getItem('mystremio.disabledAddons');
+      if (raw === disabledRaw && disabledCache) return disabledCache;
+      disabledRaw = raw;
+      disabledCache = JSON.parse(raw) || [];
+      return disabledCache;
+    } catch (e) { return []; }
   }
   function syncDisabled() {
     worker.postMessage({ disabledAddons: disabledAddons().map(function (u) { return u.replace(/\/manifest\.json$/, '').replace(/\/+$/, ''); }) });

@@ -1,0 +1,21 @@
+diff --git a/src/router/Routes.tsx b/src/router/Routes.tsx
+index 24ebcbc..c5b8ab6 100644
+--- a/src/router/Routes.tsx
++++ b/src/router/Routes.tsx
+@@ -6,6 +6,8 @@ import { Routes as RRoutes, Route as RRoute, useLocation, useNavigate, useNaviga
+ import type { Location } from 'react-router';
+ import { useProfile } from 'stremio/common';
+ import { supportsViewTransitions } from 'stremio/common/Platform/device';
++import useMystremioLeaveGuard from 'stremio/common/useMystremioLeaveGuard';
++import 'stremio/common/mystremioReorder';
+ import routerPaths from './routerPaths';
+ import Route from './Route';
+ 
+@@ -47,6 +49,7 @@ const getNextViews = (currentViews: (CachedView | null)[], location: Location) =
+ 
+ const Routes = () => {
+     const location = useLocation();
++    useMystremioLeaveGuard();
+     const navigate = useNavigate();
+     const navigationType = useNavigationType();
+     const profile = useProfile();

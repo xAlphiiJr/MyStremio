@@ -201,7 +201,7 @@
       style.id = STYLE_ID;
       document.head.appendChild(style);
     }
-    style.textContent = `
+    const css = `
       [class*="library-container"]
         [class*="library-content"],
       [class*="library-container"]
@@ -452,6 +452,7 @@
         background: rgba(255, 255, 255, 0.86);
       }
     `;
+    if (style.textContent !== css) style.textContent = css;
   }
 
   function ensureNameModal() {
@@ -558,6 +559,7 @@
       document.body.appendChild(menu);
       document.addEventListener('click', closeMenu, true);
       window.addEventListener('resize', closeMenu);
+      window.addEventListener('keydown', (event) => event.key === 'Escape' && closeMenu());
       window.addEventListener('hashchange', closeMenu);
       window.addEventListener('scroll', closeMenu, true);
     }
@@ -1889,18 +1891,6 @@
       },
       true
     );
-
-    document.addEventListener(
-      'click',
-      (event) => {
-        const button = event.target.closest?.('[class*="menu-label-container"]');
-        const itemRoot = button && libraryItemFor(event);
-        if (!itemRoot) return;
-        const rect = button.getBoundingClientRect();
-        openItemFolderMenu(event, itemRoot, rect.left, rect.bottom);
-      },
-      true
-    );
   }
 
   function bindItemInteractions() {
@@ -1966,28 +1956,41 @@
     }, 120);
   }
 
-  window.__stremioCustomLibraryFoldersEnsure = scheduleInject;
+  const observer = new MutationObserver(scheduleInject);
+  let observing = false;
+  const syncObserver = () => {
+    if (!isLibraryPage()) {
+      if (observing) {
+        observer.disconnect();
+        observing = false;
+      }
+      scheduleInject(); // off the library it clears the active collection, also at app start
+      return;
+    }
+    const root = document.body || document.documentElement;
+    if (!root) {
+      window.setTimeout(syncObserver, 200);
+      return;
+    }
+    if (!observing) {
+      observer.observe(root, { childList: true, subtree: true });
+      observing = true;
+    }
+    scheduleInject();
+  };
 
-  window.addEventListener('hashchange', scheduleInject);
+  window.__stremioCustomLibraryFoldersEnsure = syncObserver;
+
   window.addEventListener('hashchange', () => {
     if (!isLibraryPage()) {
       clearLibraryRouteState();
     }
+    syncObserver();
   });
-  window.addEventListener('popstate', scheduleInject);
-  document.addEventListener('stremio-custom-bootstrap-ready', scheduleInject);
-
-  const observer = new MutationObserver(scheduleInject);
-  const observeTarget = () => {
-    const root = document.body || document.documentElement;
-    if (!root) {
-      window.setTimeout(observeTarget, 200);
-      return;
-    }
-    observer.observe(root, { childList: true, subtree: true });
-    scheduleInject();
-  };
-  observeTarget();
+  window.addEventListener('popstate', syncObserver);
+  document.addEventListener('stremio-custom-route-change', syncObserver);
+  document.addEventListener('stremio-custom-bootstrap-ready', syncObserver);
+  syncObserver();
 
   window.StremioCustomLibraryFolders = {
     exportLibraryCsv,

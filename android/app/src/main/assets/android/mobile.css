@@ -28,7 +28,7 @@ html.mystremio-phone:not(#mp):not(#mp) {
   --mp-fs-body: 15px;
   --mp-fs-small: 13px;
 
-  --mp-bg: rgb(20, 20, 20);
+  --mp-bg: rgb(var(--ms-bg-rgb, 20, 20, 20));
   --mp-surface: rgba(255, 255, 255, 0.06);
   --mp-surface-2: rgba(255, 255, 255, 0.12);
   --mp-line: rgba(255, 255, 255, 0.1);
@@ -563,6 +563,9 @@ html.mystremio-phone:not(#mp):not(#mp) [class*="bottom-sheet-"] [class*="footer-
   from { transform: translateY(40px); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
+@media (prefers-reduced-motion: reduce) {
+  @keyframes mp-sheet-in { from { opacity: 0; } to { opacity: 1; } }
+}
 
 /* Sheet rows: options, toggle rows. All 56px, 20px in from the edge. */
 html.mystremio-phone:not(#mp):not(#mp) div[class^="dropdown-"][class*=" open-"] > [class*="option-"],
@@ -1050,7 +1053,7 @@ html.mystremio-phone:not(#mp):not(#mp).mp-search-route .mp-search-bar {
   gap: 4px;
   padding: var(--mp-safe-top, 0px) 12px 0 4px;
   box-sizing: border-box;
-  background: rgba(20, 20, 20, 0.95);
+  background: rgba(var(--ms-bg-rgb, 20, 20, 20), 0.95);
 }
 .mp-search-field {
   flex: 1 1 auto;
@@ -1117,7 +1120,7 @@ html.mystremio-phone:not(#mp):not(#mp) [class*="metadetails-content"] {
      that left a dead strip of the same height at the bottom of the screen. */
   margin: 0 !important;
   /* scrolls with the content: once past the artwork, text always sits on the solid page colour */
-  background: linear-gradient(to bottom, transparent 0, rgba(20, 20, 20, 0) calc(40vh - 73px), rgba(20, 20, 20, .021) calc(41.44vh - 73px), rgba(20, 20, 20, .075) calc(43.2vh - 73px), rgba(20, 20, 20, .194) calc(45.6vh - 73px), rgba(20, 20, 20, .382) calc(48.48vh - 73px), rgba(20, 20, 20, .541) calc(50.56vh - 73px), rgba(20, 20, 20, .738) calc(52.96vh - 73px), var(--mp-bg) calc(56vh - 73px)) local !important;
+  background: linear-gradient(to bottom, transparent 0, rgba(var(--ms-bg-rgb, 20, 20, 20), 0) calc(40vh - 73px), rgba(var(--ms-bg-rgb, 20, 20, 20), .021) calc(41.44vh - 73px), rgba(var(--ms-bg-rgb, 20, 20, 20), .075) calc(43.2vh - 73px), rgba(var(--ms-bg-rgb, 20, 20, 20), .194) calc(45.6vh - 73px), rgba(var(--ms-bg-rgb, 20, 20, 20), .382) calc(48.48vh - 73px), rgba(var(--ms-bg-rgb, 20, 20, 20), .541) calc(50.56vh - 73px), rgba(var(--ms-bg-rgb, 20, 20, 20), .738) calc(52.96vh - 73px), var(--mp-bg) calc(56vh - 73px)) local !important;
   overflow-y: auto !important;
   overflow-x: hidden !important;
 }
@@ -1865,7 +1868,7 @@ html.mystremio-phone:not(#mp):not(#mp).mp-settings-open .mp-page-head {
   gap: 4px;
   padding: var(--mp-safe-top, 0px) 12px 0 4px;
   box-sizing: border-box;
-  background: rgba(20, 20, 20, 0.95);
+  background: rgba(var(--ms-bg-rgb, 20, 20, 20), 0.95);
 }
 .mp-page-title {
   font-size: var(--mp-fs-h);
@@ -2122,6 +2125,11 @@ html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-card {
   box-shadow: none !important;
   box-sizing: border-box !important;
 }
+html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-card[data-dragging] {
+  /* Opaque like on Windows: the cards below must not shine through. */
+  background: rgb(54, 54, 58) !important;
+  box-shadow: var(--ms-glass-shadow) !important;
+}
 html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-row {
   display: flex !important;
   flex-wrap: wrap !important;
@@ -2147,10 +2155,8 @@ html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-copy {
   min-width: 0 !important;
 }
 html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-name {
-  width: 100% !important;
   font-size: 16px !important;
   font-weight: 600 !important;
-  padding: 0 !important;
 }
 html.mystremio-phone:not(#mp):not(#mp) .mystremio-am-desc {
   font-size: var(--mp-fs-small) !important;
@@ -2250,8 +2256,6 @@ html.mystremio-phone:not(#mp):not(#mp) .mystremio-catalog-kind {
   color: var(--mp-dim) !important;
 }
 html.mystremio-phone:not(#mp):not(#mp) .mystremio-catalog-name {
-  order: 1;
-  flex: 1 1 60% !important;
   min-width: 0 !important;
   height: 36px !important;
   font-size: 14px !important;
@@ -2266,7 +2270,6 @@ html.mystremio-phone:not(#mp):not(#mp) .mystremio-catalog-row > button {
   border-radius: 50% !important;
 }
 /* Move up / move down stacked on the right edge; name above, its type toggles and remove below. */
-html.mystremio-phone:not(#mp):not(#mp) .mystremio-catalog-name { flex: 1 1 calc(100% - 120px) !important; }
 html.mystremio-phone:not(#mp):not(#mp) .mystremio-catalog-row > button:nth-child(1) { order: 2; }
 html.mystremio-phone:not(#mp):not(#mp) .mystremio-catalog-row > .mystremio-catalog-toggle { order: 3; }
 html.mystremio-phone:not(#mp):not(#mp) .mystremio-catalog-row > button:last-child { order: 4; }
@@ -3777,4 +3780,41 @@ html.mystremio-phone:not(#mp):not(#mp) [class*="portal-menu-"] > [class^="menu-"
   html.mystremio-phone:not(#mp):not(#mp)[data-mp-route="detail"] [class*="horizontal-nav-bar-container"] [class*="back-button"] {
     left: 3.5rem !important;
   }
+}
+
+/* =========================== Torrent notice (shim.js) =========================== */
+
+.mp-torrent-notice {
+  box-sizing: border-box;
+  width: min(400px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  margin: auto;
+  padding: 20px;
+  overflow-y: auto;
+  border: 1px solid var(--ms-glass-border);
+  border-radius: var(--ms-panel-radius);
+  background: var(--ms-glass);
+  box-shadow: var(--ms-glass-shadow);
+  color: var(--ms-text);
+}
+.mp-torrent-notice::backdrop { background: rgba(0, 0, 0, 0.6); }
+.mp-torrent-notice h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+.mp-torrent-notice p { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.45; }
+.mp-torrent-notice div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.mp-torrent-notice button {
+  min-height: 40px;
+  padding: 0 20px;
+  border: 1px solid var(--ms-btn-border);
+  border-radius: 999px;
+  background: var(--ms-btn);
+  color: var(--ms-text-btn);
+  font-size: 14px;
+  font-weight: 500;
+}
+.mp-torrent-notice button.primary { border-color: var(--ms-btn-primary-border); background: var(--ms-btn-primary); color: var(--ms-text); font-weight: 600; }
+.mp-torrent-notice button:active { background: var(--ms-btn-active); }
+
+/* The player's error page: made for wide windows, on a phone held upright it cut the message off. */
+@media (orientation: portrait) {
+  [class*='player-container'] [class*='error-label'] { max-height: none; padding: 0 24px; font-size: 18px; line-height: 1.45; }
 }

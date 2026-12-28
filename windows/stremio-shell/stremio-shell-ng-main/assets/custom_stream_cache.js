@@ -7,12 +7,14 @@
   const SERVER_BASE = 'http://127.0.0.1:11470';
   const INFO_HASH_RE = /^[0-9a-f]{40}$/i;
   const POLL_MS = 3000;
+  const RESTORE_KEY = 'stremio-custom-cache-size-restore';
 
   let serverBase = SERVER_BASE;
   let serverBaseResolved = false;
   let streamContext = null;
   let cachedRatio = 0;
   let pollTimer = null;
+  let restoreTimer = null;
   let fetchHooked = false;
   let discoverInFlight = null;
 
@@ -83,16 +85,42 @@
     return serverBase;
   }
 
+  async function postCacheSize(base, cacheSize) {
+    const response = await fetch(`${base}/settings`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cacheSize }),
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  }
+
+  /** Also runs on page changes: closing the app during the cleanup left the cache at 1 byte for good. */
+  async function restoreCacheSize() {
+    restoreTimer = null;
+    const saved = localStorage.getItem(RESTORE_KEY);
+    if (saved === null) return;
+    try {
+      await postCacheSize(await resolveServerBase(), JSON.parse(saved));
+      localStorage.removeItem(RESTORE_KEY);
+    } catch (_) {} // server not up yet: the next page change tries again
+  }
+
   async function clearStreamCache() {
     const base = await resolveServerBase();
-    let originalCacheSize = 2147483648;
     let scheduledDiskCleanup = false;
 
     try {
       const settingsRes = await fetch(`${base}/settings`, { cache: 'no-store' });
       if (settingsRes.ok) {
         const settingsData = await settingsRes.json();
-        originalCacheSize = settingsData?.values?.cacheSize ?? originalCacheSize;
+        // null = unlimited. A size still waiting to be restored wins: the server reports 1 byte meanwhile.
+        const size = settingsData?.values?.cacheSize;
+        if (size !== undefined && localStorage.getItem(RESTORE_KEY) === null) {
+          localStorage.setItem(RESTORE_KEY, JSON.stringify(size));
+        }
+        // Set now already, so a page change during the cleanup does not restore too early.
+        window.clearTimeout(restoreTimer);
+        restoreTimer = window.setTimeout(restoreCacheSize, 11000);
         if (settingsData?.baseUrl) serverBase = settingsData.baseUrl;
       }
     } catch (_) {}
@@ -101,23 +129,15 @@
       await fetch(`${base}/removeAll`, { cache: 'no-store' });
     } catch (_) {}
 
-    try {
-      await fetch(`${base}/settings`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ cacheSize: 1 }),
-      });
-      scheduledDiskCleanup = true;
-      window.setTimeout(async () => {
-        try {
-          await fetch(`${base}/settings`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ cacheSize: originalCacheSize }),
-          });
-        } catch (_) {}
-      }, 11000);
-    } catch (_) {}
+    // Shrink the cache only when its size is known and can be put back.
+    if (localStorage.getItem(RESTORE_KEY) !== null) {
+      try {
+        await postCacheSize(base, 1);
+        scheduledDiskCleanup = true;
+      } catch (_) {}
+      window.clearTimeout(restoreTimer);
+      restoreTimer = window.setTimeout(restoreCacheSize, 11000);
+    }
 
     streamContext = null;
     cachedRatio = 0;
@@ -328,6 +348,7 @@
   function ensureActive() {
     hookFetch();
     hookShellPathUpdates();
+    if (!restoreTimer) restoreCacheSize();
     if (!isOnPlayerPage()) {
       resetState();
       return;

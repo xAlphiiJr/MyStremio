@@ -10,6 +10,7 @@
   let observer = null;
   let pageFilterRaf = 0;
   let started = false;
+  let languageHooked = false;
 
   const NAV_FOCUS_STYLE_ID = 'stremio-custom-nav-focus-style';
   const NAV_TRANSITION_STYLE_ID = 'stremio-custom-nav-transition-style';
@@ -563,17 +564,17 @@
       return;
     }
 
-    const next = source.cloneNode(true);
-    next.querySelectorAll('[class*="search-bar"], [class*="nav-menu-container"]').forEach((el) => el.remove());
-    restyleTabLinks(next);
-    applySelectedFromHash(next);
-
     const current = host.firstElementChild;
-    if (current && tabSignature(current) === tabSignature(next)) {
+    if (current && tabSignature(current) === tabSignature(source)) {
       applySelectedFromHash(current);
       wireHostLinks(current);
       return;
     }
+
+    const next = source.cloneNode(true);
+    next.querySelectorAll('[class*="search-bar"], [class*="nav-menu-container"]').forEach((el) => el.remove());
+    restyleTabLinks(next);
+    applySelectedFromHash(next);
 
     wireHostLinks(next);
     host.replaceChildren(next);
@@ -615,12 +616,12 @@
       observer.disconnect();
     }
     const root = findNavObserveRoot();
-    if (root) {
+    if (root && !String(window.location.hash || '').startsWith('#/player')) {
       observer.observe(root, {
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ['class', 'style'],
+        attributeFilter: ['class'],
       });
     }
   }
@@ -645,6 +646,15 @@
     window.addEventListener('hashchange', fixNavOnRouteChange);
     window.addEventListener('hashchange', ensureNavClickable);
     document.addEventListener('stremio-custom-route-change', fixNavOnRouteChange);
+    // Language files load on demand: the new labels can arrive after the last observed page change.
+    if (!languageHooked) {
+      languageHooked = true;
+      window.MyStremioI18n?.onChange(() => {
+        if (!started) return;
+        document.getElementById('mystremio-page-search')?.remove(); // rebuilt with the new texts
+        scheduleFix();
+      });
+    }
   }
 
   function stop() {

@@ -245,20 +245,18 @@
     }
     updateFullscreenButtonUi();
     if (!fullscreenObserver && typeof MutationObserver !== 'undefined') {
-      // One update per frame: hover class changes fire this many times per second.
-      let uiRaf = 0;
+      // Debounced childList-only observer: state updates arrive via shell transport IPC directly.
+      let uiTimer = 0;
       fullscreenObserver = new MutationObserver(() => {
-        if (uiRaf) return;
-        uiRaf = requestAnimationFrame(() => {
-          uiRaf = 0;
+        if (uiTimer) return;
+        uiTimer = setTimeout(() => {
+          uiTimer = 0;
           updateFullscreenButtonUi();
-        });
+        }, 120);
       });
       fullscreenObserver.observe(document.body || document.documentElement, {
         childList: true,
         subtree: true,
-        attributes: true,
-        attributeFilter: ['class', 'title', 'aria-label'],
       });
     }
   }

@@ -31,10 +31,21 @@ class Player(
             "time-pos", "mute", "volume", "brightness", "contrast", "gamma", "saturation", "duration",
             "sub-delay", "sub-scale", "cache-buffering-state", "demuxer-cache-time", "sub-pos", "speed", "panscan",
         )
-        val JSON = setOf("track-list", "video-params", "metadata", "chapter-list")        // Re-applied around loadfile like player.rs does, so shaders and subtitle style survive the next file.
+        val JSON = setOf("track-list", "video-params", "metadata", "chapter-list")
+        // Re-applied around loadfile like player.rs does, so shaders and subtitle style survive the next file.
         val STICKY = setOf(
             "glsl-shaders", "glsl-shader-opts", "sub-scale", "sub-pos", "sub-delay",
             "sub-ass-override", "sub-color", "sub-back-color", "sub-border-color",
+        )
+        // Everything the page (stremio-video, shell scripts, plugins, tv-shell.js) sends. mpv itself can also start
+        // programs and write files, which nothing on a page may reach. Refused ones are logged.
+        val COMMANDS = setOf("loadfile", "stop", "seek", "sub-add", "sub-remove")
+        val LOAD_OPTION = Regex("replace|-1|start=\\+\\d+")
+        val SETTABLE = STICKY + setOf(
+            "aid", "sid", "pause", "time-pos", "speed", "volume", "mute", "audio-spdif", "keepaspect", "panscan",
+            "sub-ass-force-margins", "sub-bold", "sub-border-style", "blend-subtitles", "vo", "hwdec", "vf", "osc",
+            "input-default-bindings", "input-vo-keyboard", "brightness", "contrast", "gamma", "saturation",
+            "cache-secs", "demuxer-readahead-secs", "demuxer-max-bytes", "demuxer-seekable-cache",
         )
     }
 
@@ -174,7 +185,7 @@ class Player(
         ).forEach { (k, v) -> m.setOptionString(k, v) }
         m.init()
         m.addObserver(this)
-        m.addLogObserver(this)
+        if (tv) m.addLogObserver(this)
         note("mpv created")
         for (name in listOf("time-pos", "duration", "demuxer-cache-time", "container-fps")) m.observeProperty(name, MpvFormat.MPV_FORMAT_DOUBLE)
         mpv = m
@@ -190,6 +201,7 @@ class Player(
             "mpv-set-prop" -> {
                 val prop = args.getJSONArray(1)
                 val name = prop.getString(0)
+                if (name !in SETTABLE) return refused("property $name")
                 // Anime4K hands over a Windows list: backslashes, ";" between files. mpv on Android wants "/" and ":".
                 val value: Any = prop.get(1).let { if (name == "glsl-shaders") it.toString().replace('\\', '/').replace(';', ':') else it }
                 if (name in STICKY && !(name == "sub-ass-override" && value == "no")) sticky[name] = value
@@ -210,10 +222,9 @@ class Player(
                     // decoded straight to the GPU, and would cost CPU on every frame; mpv's renderer does the same.
                     "vf" -> {
                         val eq = eqOf(value.toString())
-                        if (eq == null) set(m, name, value) else {
-                            m.setPropertyString("vf", "")
-                            for ((control, amount) in eq) m.setPropertyInt(control, amount)
-                        }
+                        if (eq == null) return refused("filter $value")
+                        m.setPropertyString("vf", "")
+                        for ((control, amount) in eq) m.setPropertyInt(control, amount)
                     }
                     else -> set(m, name, value)
                 }
@@ -222,14 +233,18 @@ class Player(
                 val cmd = args.getJSONArray(1)
                 val argv = Array(cmd.length()) { cmd.get(it).toString() }
                 val loadfile = argv.firstOrNull() == "loadfile"
+                if (argv.firstOrNull() !in COMMANDS || loadfile && !argv.drop(2).all(LOAD_OPTION::matches)) return refused("command ${argv.firstOrNull()}")
                 // The file being replaced or stopped ends with reason "stop"; a new file that fails must not.
                 if (loadfile || argv.firstOrNull() == "stop") stopRequested = fileActive
-                if (loadfile) runCatching { applyStored(m) }.onFailure { android.util.Log.w("MyStremio", "applyStored", it) }
+                if (loadfile) runCatching { applyStored(m, readVolume = true) }.onFailure { android.util.Log.w("MyStremio", "applyStored", it) }
                 if (loadfile && argv.size > 1) {
                     val direct = unproxy(argv[1])
                     // shortcut: mpv splits this list on commas, so a header value with a comma breaks; fine for auth/referer headers.
                     m.setPropertyString("http-header-fields", direct?.second?.joinToString(",").orEmpty())
                     if (direct != null) argv[1] = direct.first
+                    Torrents.play(argv[1])
+                    // A torrent may take a while to find someone who sends it; Torrents.kt itself gives up in time.
+                    m.setPropertyString("network-timeout", if (Torrents.isTorrent(argv[1])) "1800" else "60")
                     // A stream that is in Downloads plays from its file, from where it was left (Downloads.kt).
                     if (!tv) m.setOptionString("start", Downloads.play(context, argv))
                 }
@@ -242,9 +257,13 @@ class Player(
                     videoReady(++loadId, false)
                 }
                 m.command(argv)
-                if (loadfile) runCatching { applyStored(m) }.onFailure { android.util.Log.w("MyStremio", "applyStored", it) }
+                if (loadfile) runCatching { applyStored(m, readVolume = false) }.onFailure { android.util.Log.w("MyStremio", "applyStored", it) }
             }
         }
+    }
+
+    private fun refused(what: String) {
+        android.util.Log.w("MyStremio", "mpv $what refused: not in the lists of Player.kt")
     }
 
     /**
@@ -271,19 +290,22 @@ class Player(
     }
 
     // Addresses are cut to the host: stream links carry the user's access keys, and the screen gets photographed.
+    private val urlStripRegex = Regex("""(https?://[^/\s]+)\S*""")
     private fun note(text: String) {
-        if (tv) send(JSONArray().put("mpv-log").put(text.replace(Regex("""(https?://[^/\s]+)\S*"""), "$1/…").take(160)))
+        if (tv) send(JSONArray().put("mpv-log").put(text.replace(urlStripRegex, "$1/…").take(160)))
     }
 
-    private fun applyStored(m: MPVLib) {
-        // Volume persists through the Rust API, as on Windows.
-        Core.handle("""{"stremioCustom":true,"id":0,"method":"get-player-volume"}""")
-            ?.let { runCatching { JSONObject(it).optJSONObject("result") }.getOrNull() }
-            ?.let { v ->
-                // A fresh install has no saved volume yet: the API answers {"level":null}.
-                v.optDouble("level").takeUnless { it.isNaN() }?.let { m.setPropertyDouble("volume", it.coerceIn(0.0, 200.0)) }
-                if (v.opt("muted") is Boolean) m.setPropertyBoolean("mute", v.getBoolean("muted"))
-            }
+    private fun applyStored(m: MPVLib, readVolume: Boolean = true) {
+        if (readVolume) {
+            // Volume persists through the Rust API, as on Windows.
+            Core.handle("""{"stremioCustom":true,"id":0,"method":"get-player-volume"}""")
+                ?.let { runCatching { JSONObject(it).optJSONObject("result") }.getOrNull() }
+                ?.let { v ->
+                    // A fresh install has no saved volume yet: the API answers {"level":null}.
+                    v.optDouble("level").takeUnless { it.isNaN() }?.let { m.setPropertyDouble("volume", it.coerceIn(0.0, 200.0)) }
+                    if (v.opt("muted") is Boolean) m.setPropertyBoolean("mute", v.getBoolean("muted"))
+                }
+        }
         sticky.forEach { (name, value) -> if (value != JSONObject.NULL) set(m, name, value) }
     }
 
@@ -382,11 +404,9 @@ class Player(
                     return
                 }
                 val ended = JSONObject().put("reason", reason)
-                // Torrents (and anything else the web UI sends to the streaming server) point at 127.0.0.1:11470,
-                // where nothing runs on Android (MainActivity.serverStub only answers status calls).
-                val needsServer = load?.getOrNull(1)?.startsWith("http://127.0.0.1:11470/") == true
-                val message = if (needsServer) I18n.msT("Torrent streams don't play on Android yet. Pick a Debrid or direct link stream.") else I18n.msT("Unknown error")
-                if (reason == "error") ended.put("error", JSONObject().put("message", message).put("critical", false))
+                // "critical" shows it as the player's error page; otherwise it is a short note, hidden while the video loads.
+                val torrent = Torrents.problem?.takeIf { Torrents.isTorrent(load?.getOrNull(1)) }
+                if (reason == "error") ended.put("error", JSONObject().put("message", torrent ?: I18n.msT("Unknown error")).put("critical", torrent != null))
                 send(JSONArray().put("mpv-event-ended").put(ended))
             }
         }

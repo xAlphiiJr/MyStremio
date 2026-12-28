@@ -13,7 +13,9 @@
   const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
 
   const CONFIG = {
-    HOVER_DELAY: 450,
+    // The mouse has to rest this long on a cover; passing over or scrolling past never opens the panel.
+    HOVER_DELAY: 500,
+    REST_TOLERANCE: 6,
     HIDE_GRACE: 240,
     API_BASE: 'https://v3-cinemeta.strem.io/meta',
     API_TIMEOUT: 2500,
@@ -38,6 +40,11 @@
   let trackedAnchor = null;
   let trackedMediaKey = null;
   let lastPointer = { x: 0, y: 0 };
+  let lastMove = { x: 0, y: 0 };
+  // False after a scroll or click until the mouse really moves: a cover sliding under it is no hover.
+  let pointerMoved = false;
+  // Where the mouse came to rest while hoverTimer counts; null once it has fired.
+  let restPoint = null;
   let showGeneration = 0;
   let moveRaf = null;
   let catalogCache = { at: 0, items: [] };
@@ -2019,6 +2026,11 @@
     return pointInRect(x, y, rect, pad);
   }
 
+  /** Something else (toast, dialog, menu, banner) lies over the card where el was hit. */
+  function isCovered(card, el) {
+    return Boolean(el && !card.contains(el) && !el.contains(card));
+  }
+
   /**
    * Hit-test by poster geometry, not elementFromPoint (CW overlays / Enhanced Covers).
    * Title-bar siblings are not part of the cover rect.
@@ -2029,8 +2041,7 @@
    */
   function cardFromPoint(x, y) {
     const el = hitAt(x, y);
-    // The update banner floats over the posters: pointing or tapping on it is not hovering a title.
-    if (el instanceof Element && el.closest('.meta-hover-panel, [class*="update-banner"]')) return null;
+    if (el instanceof Element && el.closest('.meta-hover-panel')) return null;
     const fromEl = el?.closest('[class*="meta-item-container"]');
     if (fromEl && isContinueWatchingCard(fromEl) && !isCwRowHidden(fromEl)) return fromEl;
     // Common case: the hit card's own cover holds the point. Skips measuring every card.
@@ -2043,7 +2054,7 @@
       '[class*="continue-watching-row"] [class*="meta-item-container"]',
     );
     for (const node of cwCards) {
-      if (isCwRowHidden(node)) continue;
+      if (isCwRowHidden(node) || isCovered(node, el)) continue;
       const rect = cwHitRect(node);
       if (rect && pointInRect(x, y, rect, 0)) return node;
     }
@@ -2052,7 +2063,7 @@
     let best = null;
     let bestArea = Infinity;
     for (const node of nodes) {
-      if (isContinueWatchingCard(node)) continue;
+      if (isContinueWatchingCard(node) || isCovered(node, el)) continue;
       const rect = getPosterHitRect(node);
       if (!rect || !pointInRect(x, y, rect, 0)) continue;
       const area = Math.max(1, rect.width * rect.height);
@@ -2328,6 +2339,7 @@
     showGeneration += 1;
     clearTimeout(hoverTimer);
     hoverTimer = null;
+    restPoint = null;
     cancelScheduledHide();
     panelPointerInside = false;
     trackedAnchor = null;
@@ -2439,7 +2451,7 @@
   }
 
   function scheduleHover(anchor) {
-    if (!anchor || !isHoverRouteAllowed()) return;
+    if (!anchor || !pointerMoved || !isHoverRouteAllowed()) return;
     if (isContinueWatchingCard(anchor) && isCwRowHidden(anchor)) {
       clearHoverState();
       return;
@@ -2462,9 +2474,14 @@
     cancelScheduledHide();
     trackedAnchor = anchor;
     trackedMediaKey = nextKey;
-    clearTimeout(hoverTimer);
+    armHoverTimer(anchor);
+  }
 
+  function armHoverTimer(anchor) {
+    clearTimeout(hoverTimer);
+    restPoint = { x: lastPointer.x, y: lastPointer.y };
     hoverTimer = setTimeout(async () => {
+      restPoint = null;
       const cw = isContinueWatchingCard(anchor);
       const live = rebindAnchorIfDetached(anchor) || anchor;
       if (!isHoverRouteAllowed()) {
@@ -2485,6 +2502,11 @@
       if (!isContinueWatchingCard(live) && !isHoverIntentActive(live)) {
         if (!isPointerOverPoster(live, lastPointer.x, lastPointer.y, 0)) restoreNativeHoverTitle(live);
         else hoverTimer = null;
+        return;
+      }
+      // Fresh hit test: a pop-up can appear while the mouse rests.
+      if (isCovered(live, document.elementFromPoint(lastPointer.x, lastPointer.y))) {
+        clearHoverState();
         return;
       }
       if (media.id) trackedMediaKey = String(media.id).toLowerCase();
@@ -2511,6 +2533,9 @@
 
   function handlePointerMove(event) {
     lastPointer = { x: event.clientX, y: event.clientY, target: event.target };
+    // Chromium also sends mousemove when only the page moved; the coordinates stay the same then.
+    if (event.clientX !== lastMove.x || event.clientY !== lastMove.y) pointerMoved = true;
+    lastMove = { x: event.clientX, y: event.clientY };
     if (!isHoverRouteAllowed()) {
       if (activePanel || trackedAnchor || hoverTimer) clearHoverState();
       return;
@@ -2525,6 +2550,10 @@
 
       const x = lastPointer.x;
       const y = lastPointer.y;
+
+      if (restPoint && trackedAnchor && Math.hypot(x - restPoint.x, y - restPoint.y) > CONFIG.REST_TOLERANCE) {
+        armHoverTimer(trackedAnchor);
+      }
 
       if (isContinueWatchingCard(trackedAnchor)) {
         if (isCwRowHidden(trackedAnchor)) {
@@ -2586,6 +2615,7 @@
     // Left click opens the title, right click opens the native item menu: both dismiss the panel.
     if (!(event instanceof PointerEvent) || (event.button !== 0 && event.button !== 2)) return;
     if (event.target instanceof Element && event.target.closest('.meta-hover-panel')) return;
+    pointerMoved = false;
     const anchor = getMetaItemAnchor(event.target);
     if (anchor || activePanel || trackedAnchor) {
       clearHoverState();
@@ -2597,8 +2627,12 @@
    * @param {Event} event
    */
   function handleScroll(event) {
-    if (!activePanel) return;
     const target = event?.target;
+    if (target instanceof Node && target.contains(lastPointer.target || null)) {
+      pointerMoved = false;
+      if (!activePanel && trackedAnchor) clearHoverState();
+    }
+    if (!activePanel) return;
     if (target instanceof Element) {
       if (
         target.closest('[class*="meta-items-container"]') ||
@@ -2625,10 +2659,7 @@
    * @returns {boolean}
    */
   function isMetaHoverRoute() {
-    const hash = location.hash || '';
-    if (/#\/player/.test(hash)) return false;
-    if (/#\/settings/.test(hash)) return false;
-    return true;
+    return isHoverRouteAllowed() && !/#\/settings/.test(location.hash || '');
   }
 
   /**

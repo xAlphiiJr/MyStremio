@@ -53,8 +53,8 @@
     }
     style.textContent = `
       html, html body, body, #root, #root > div, #app, #app > div {
-        background-color: rgb(20, 20, 20) !important;
-        background: rgb(20, 20, 20) !important;
+        background-color: rgb(var(--ms-bg-rgb, 20, 20, 20)) !important;
+        background: rgb(var(--ms-bg-rgb, 20, 20, 20)) !important;
       }
     `;
   }

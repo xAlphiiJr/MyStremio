@@ -64,6 +64,21 @@ fn propr_change_tokens() {
 }
 
 #[test]
+fn broken_property_values_become_null() {
+    for (name, value) in [
+        ("duration", PropertyData::Double(f64::NAN)),
+        ("duration", PropertyData::Double(f64::INFINITY)),
+        ("metadata", PropertyData::Str("{broken")),
+    ] {
+        let change = PlayerProprChange::from_name_value(name.to_string(), value);
+        assert_eq!(
+            serde_json::to_value(change).unwrap(),
+            serde_json::json!({ "name": name, "data": null })
+        );
+    }
+}
+
+#[test]
 fn ended_tokens() {
     let error_tokens: [Token; 12] = [
         Token::Struct {

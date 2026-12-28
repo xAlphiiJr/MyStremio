@@ -196,9 +196,11 @@ pub fn update_presence(payload: &Value) -> Result<(), String> {
         .client
         .as_mut()
         .ok_or_else(|| "Discord client not connected".to_string())?;
-    client
-        .set_activity(activity)
-        .map_err(|error| format!("Discord activity failed: {error}"))?;
+    if let Err(error) = client.set_activity(activity) {
+        state.client = None;
+        state.connected_app_id = None;
+        return Err(format!("Discord activity failed: {error}"));
+    }
 
     Ok(())
 }

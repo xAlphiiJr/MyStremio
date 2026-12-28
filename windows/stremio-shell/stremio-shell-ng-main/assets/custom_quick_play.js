@@ -616,7 +616,7 @@
 
   // Standalone full-screen loader: the hero that used to style it is gone since Stremio 5.2.
   const LOADER_CSS = `
-.mystremio-hero-watch-loader { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; background: #141414; color: #fff; font-family: inherit; }
+.mystremio-hero-watch-loader { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; background: rgb(var(--ms-bg-rgb, 20, 20, 20)); color: #fff; font-family: inherit; }
 .mystremio-hero-watch-loader > * { position: relative; }
 .mystremio-hero-watch-loader > .mystremio-hero-watch-loader-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.35; filter: blur(24px); transform: scale(1.1); }
 .mystremio-hero-watch-loader-logo { max-width: min(420px, 70vw); max-height: 30vh; object-fit: contain; }

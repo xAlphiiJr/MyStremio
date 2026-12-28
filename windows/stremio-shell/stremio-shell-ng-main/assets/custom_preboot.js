@@ -13,10 +13,10 @@
     const critical = document.createElement('style');
     critical.id = 'mystremio-critical-theme';
     critical.textContent =
-      'html,body,#root,#app{background:rgb(20,20,20)!important;color:#fff!important;}' +
+      'html,body,#root,#app{background:rgb(var(--ms-bg-rgb, 20, 20, 20))!important;color:#fff!important;}' +
       'a,a:visited,a:hover,a:active{color:#fff!important;}' +
       ':root{--primary-accent-color:#fff!important;--primary-foreground-color:#fff!important;' +
-      '--background:rgb(20,20,20)!important;}' +
+      '--background:rgb(var(--ms-bg-rgb, 20, 20, 20))!important;}' +
       '[class*="settings-content"] [class*="section"]>[class*="label"]:has(#mystremio-quick-settings-reload){' +
       'display:flex!important;align-items:center!important;justify-content:space-between!important;' +
       'gap:1rem!important;width:100%!important;box-sizing:border-box!important;}' +
@@ -84,7 +84,7 @@
         seal.id = 'mystremio-boot-seal';
         seal.setAttribute('aria-hidden', 'true');
         seal.style.cssText =
-          'position:fixed;inset:0;z-index:2147483647;background:rgb(20,20,20);' +
+          'position:fixed;inset:0;z-index:2147483647;background:rgb(var(--ms-bg-rgb, 20, 20, 20));' +
           'pointer-events:all;opacity:1;display:block;';
         (document.documentElement || document.body).appendChild(seal);
       }
@@ -95,7 +95,7 @@
           'html.mystremio-booting #app,html.mystremio-booting #root{' +
           'visibility:hidden!important;}' +
           '#mystremio-boot-seal{position:fixed!important;inset:0!important;' +
-          'z-index:2147483647!important;background:rgb(20,20,20)!important;' +
+          'z-index:2147483647!important;background:rgb(var(--ms-bg-rgb, 20, 20, 20))!important;' +
           'pointer-events:all!important;opacity:1!important;display:block!important;}';
         (document.head || document.documentElement).appendChild(style);
       }

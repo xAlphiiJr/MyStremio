@@ -174,7 +174,7 @@ Under **Settings → MyStremio → Content** you can drag catalogs and stream ad
 
 <img src="../docs/media/windows-content.png" alt="Content page, Streams tab" width="640">
 
-The addons page still has MyStremio's addon manager: you can rename catalogs and restore an addon's original catalogs. Those edits are stored in the addon manifest on your Stremio account when you sync, the same way the community addon managers do.
+The addons page still has MyStremio's addon manager: you can put the addons in order, rename addons and catalogs (pencil) and restore an addon's original catalogs. The order here does not touch the order on the Content page. If you leave with unsynced changes, it asks whether to discard or sync them. Those edits are stored in the addon manifest on your Stremio account when you sync, the same way the community addon managers do.
 Additionally you can pick which addons can contribute metadata for your streams. This can help to avoid having duplicate titles in the library. That choice is stored in the same manifest: addons you did not pick lose their metadata resource until you turn them back on.
 MyStremio also adds **On/Off toggles** on the Addons page: Disabled addons stay installed but stop contributing catalogs/streams in this desktop client. This only works locally!
 
@@ -188,6 +188,28 @@ MyStremio also adds **On/Off toggles** on the Addons page: Disabled addons stay 
 ---
 
 ## Patch Notes
+
+### 3.0.9
+- **Subtitles** — New in Quick Settings: *Subtitle types by audio language*. Choose per audio language which subtitles you want and in which order: Full, CC / SDH, Signs and songs, Forced or Off
+- **Subtitles** — Your subtitle choice stays for the whole series, also when the next episode comes from a different release
+- **Navigation** — The arrow keys now work in the whole app, and Back returns to the title you came from
+- **Interface** — New option *OLED black* in Settings > Interface: a pure black background for OLED screens (off by default)
+- **Details** — Long descriptions open in full with *Show more*
+- **Addons** — Clearer addon manager: the metadata source is explained and easier to choose, a pencil renames addons and catalogs, and addon cards can be put in order by dragging
+- **Addons** — Leaving the addons page with unsynced changes asks whether you want to discard or sync them
+- **App** — Faster start: only the language you use is loaded
+- **App** — API keys and login no longer get lost when the settings file is briefly locked by another program
+- **App** — Stremio's newest translations, mostly for Catalan, Czech, Finnish, Dutch and Swedish
+- **Board** — The hover panel opens only after the mouse rests on a title for half a second, and never under a pop-up
+- **Board** — The three dots on the highlighted title are gone; right-click still opens the menu
+- **Player** — Audio and subtitle track names with accents and umlauts are shown correctly
+- **Addons** — Switching addons off and choosing the metadata source also works for addons hosted directly on a domain
+- **Plugins** — Plugins with their own category show up in the settings
+- **Settings** — Clearing the stream cache no longer changes your cache size limit
+- **App** — Less background work on the search, details, addons and player pages
+- **Setup** — MyStremio now shows up as an app for .torrent files if you choose that during setup
+- **Security** — Safer handling of stream links, subtitle names and plugin settings
+- **Privacy** — Skip Intro no longer sends anonymous usage data, and its setting is gone
 
 ### 3.0.8
 - **Skip Intro** — SkipDB is a new source for skip times. It fills in what the other services don't know and can be switched off in the plugin settings

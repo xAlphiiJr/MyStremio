@@ -181,12 +181,20 @@
 
   function onRoute() {
     ensureTries = 0;
-    if (isPlayerRoute()) scheduleEnsure();
-    else removeButton();
+    if (isPlayerRoute()) {
+      bindLayoutObserver();
+      scheduleEnsure();
+    } else {
+      if (layoutObserver) {
+        layoutObserver.disconnect();
+        layoutObserver = null;
+      }
+      removeButton();
+    }
   }
 
   function bindLayoutObserver() {
-    if (layoutObserver) return;
+    if (layoutObserver || !isPlayerRoute()) return;
     layoutObserver = new MutationObserver(() => {
       if (!isPlayerRoute()) return;
       const container = document.querySelector(
@@ -200,6 +208,10 @@
   }
 
   function suspend() {
+    if (layoutObserver) {
+      layoutObserver.disconnect();
+      layoutObserver = null;
+    }
     removeButton();
   }
 

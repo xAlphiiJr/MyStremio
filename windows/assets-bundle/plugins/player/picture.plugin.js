@@ -657,7 +657,7 @@
       style.id = STYLE_ID;
       (document.head || document.documentElement).appendChild(style);
     }
-    style.textContent = `
+    const css = `
       #${PANEL_ID} .mystremio-eq-row {
         display: grid;
         grid-template-columns: 5.25rem minmax(0, 1fr) 3rem 2rem;
@@ -739,6 +739,7 @@
         pointer-events: none !important;
       }
     `;
+    if (style.textContent !== css) style.textContent = css;
   }
 
   /**
@@ -1216,13 +1217,13 @@
 
     let ticks = 0;
     const timer = setInterval(() => {
+      ticks += 1;
       if (!isPlayerRoute()) {
         if (ticks > 3) clearInterval(timer);
         return;
       }
       if (isOverlayHidden()) return;
       if (needsLayoutEnsure()) ensureAll();
-      ticks += 1;
       if (ticks >= 12) clearInterval(timer);
     }, 1000);
   }

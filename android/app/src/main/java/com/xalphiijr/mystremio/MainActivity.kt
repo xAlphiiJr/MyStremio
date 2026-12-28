@@ -74,6 +74,8 @@ class MainActivity : ComponentActivity() {
         const val PIP_TOGGLE = "com.xalphiijr.mystremio.PIP_TOGGLE"
         const val INSTALL_STATUS = "com.xalphiijr.mystremio.INSTALL_STATUS"
         const val CORS_HOSTS = "corsHosts"
+        // One at a time and in order, so an older value never lands after a newer one.
+        val settingsWrites: java.util.concurrent.ExecutorService = Executors.newSingleThreadExecutor()
         // Chromium's console text for an answer it discarded because that header was missing.
         val CORS_BLOCKED = Regex("""^Access to fetch at 'https://([^/':]+)[^']*' from origin .* No 'Access-Control-Allow-Origin' header""")
         val BACKGROUND = Color.rgb(20, 20, 20)
@@ -118,6 +120,7 @@ class MainActivity : ComponentActivity() {
     private var paused = false
     // What the web UI last asked for; applied only while a video plays (see applyWebBackground).
     private var webTransparent = false
+    private var background = BACKGROUND
     private val seekPreview = SeekPreview()
     // Last position mpv reported, to notice jumps (seeks) for the media session.
     @Volatile private var position = 0.0
@@ -132,7 +135,8 @@ class MainActivity : ComponentActivity() {
     /**
      * A video without a picture can be mpv's surface being black or the web page above it not being
      * see-through; from outside they look the same. Every 15 s of playback this logs one pixel of each:
-     * "page" #00000000 is see-through, anything with FF in front covers the video.
+     * "page" #00000000 is see-through, anything with FF in front covers the video. Once a picture was visible it
+     * stops, until the next video or the return to the app.
      */
     private val logLayers = object : Runnable {
         override fun run() {
@@ -152,10 +156,14 @@ class MainActivity : ComponentActivity() {
                                 "layers: video=#%08X (copy %d) page=#%08X (copy %d)"
                                     .format(video.getPixel(8, 4), videoResult, page.getPixel(0, 0), pageResult),
                             )
+                            val visible = videoResult == PixelCopy.SUCCESS && video.getPixel(8, 4) and 0xFFFFFF != 0 && Color.alpha(page.getPixel(0, 0)) == 0
+                            if (visible) webView.removeCallbacks(this)
+                            video.recycle()
+                            page.recycle()
                         }, handler)
-                    }
+                    }.onFailure { video.recycle(); page.recycle() }
                 }, handler)
-            }
+            }.onFailure { video.recycle(); page.recycle() }
         }
     }
     private val pipToggle = object : BroadcastReceiver() {
@@ -190,6 +198,7 @@ class MainActivity : ComponentActivity() {
         if (hadActivity) return restartProcess()
         hadActivity = true
         I18n.init(applicationContext)
+        Torrents.init(applicationContext)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         // TV: the keyboard slides the page up when it would cover the text field, the page keeps its size.
         if (isTv) window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
@@ -218,6 +227,7 @@ class MainActivity : ComponentActivity() {
             setBackgroundColor(BACKGROUND)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            settings.allowContentAccess = false
             settings.mediaPlaybackRequiresUserGesture = false
             settings.setSupportMultipleWindows(false)
             // The layout is sized in CSS px; Android's font scale would only make it overflow.
@@ -292,11 +302,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        Torrents.setPaused(false)
         // Same warm-resume signal the Windows shell sends when its window is shown again.
         deliver(transport(JSONArray().put("mystremio-window-resumed")))
         if (playing) {
             session.setOpen(true)
             updateSession()
+            watchLayers()
         }
     }
 
@@ -333,6 +345,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         player.setPaused(true)
+        Torrents.setPaused(true)
         // Off screen the video stays paused: a headset button must not start its sound in the background.
         session.setOpen(false)
         resetBrightness()
@@ -510,6 +523,18 @@ class MainActivity : ComponentActivity() {
             method == "tv-leave" -> runOnUiThread { moveTaskToBack(true) }
             method == "win-set-visibility" ->
                 (params as? JSONObject)?.takeIf { it.has("fullscreen") }?.let { p -> runOnUiThread { setFullscreen(p.getBoolean("fullscreen")) } }
+            // "OLED black" setting: the app's own colour behind the page follows it.
+            method == "win-set-oled" -> (params as? JSONObject)?.let { p ->
+                runOnUiThread {
+                    background = if (p.optBoolean("enabled")) Color.BLACK else BACKGROUND
+                    window.decorView.setBackgroundColor(background)
+                    @Suppress("DEPRECATION")
+                    window.statusBarColor = background
+                    @Suppress("DEPRECATION")
+                    window.navigationBarColor = background
+                    applyWebBackground()
+                }
+            }
             method == "webview-set-background" -> (params as? JSONObject)?.let { p ->
                 runOnUiThread {
                     webTransparent = p.optBoolean("transparent")
@@ -602,7 +627,11 @@ class MainActivity : ComponentActivity() {
             }
             "tv-fetch" -> customApi.execute { reply(id, tvFetch(params)) }
             "seek-preview" -> seekPreview.request(params?.optString("path").orEmpty(), params?.optDouble("seconds") ?: 0.0) { reply(id, it) }
-            else -> customApi.execute { Core.handle(raw)?.let(::deliver) }
+            else -> {
+                val method = msg.optString("method")
+                val queue = if (method.startsWith("save-") || method.startsWith("set-")) settingsWrites else customApi
+                queue.execute { Core.handle(raw)?.let(::deliver) }
+            }
         }
     }
 
@@ -634,10 +663,15 @@ class MainActivity : ComponentActivity() {
         if (!on) {
             seekPreview.release()
             player.videoClosed()
+            Torrents.play(null)
             resetBrightness()
         }
+        watchLayers()
+    }
+
+    private fun watchLayers() {
         webView.removeCallbacks(logLayers)
-        if (on) webView.postDelayed(logLayers, 5_000)
+        if (playing) webView.postDelayed(logLayers, 5_000)
     }
 
     /**
@@ -678,7 +712,7 @@ class MainActivity : ComponentActivity() {
     private fun applyWebBackground() {
         val transparent = playing && webTransparent
         Log.i("MyStremio", "web layer transparent=$transparent (web asked $webTransparent, playing=$playing)")
-        webView.setBackgroundColor(if (transparent) Color.TRANSPARENT else BACKGROUND)
+        webView.setBackgroundColor(if (transparent) Color.TRANSPARENT else background)
     }
 
     /** Back to the phone's own brightness. */
@@ -763,23 +797,27 @@ class MainActivity : ComponentActivity() {
         val url = java.net.URL(p?.optString("url").orEmpty())
         require(isTv && url.protocol == "https" && url.host in TV_FETCH_HOSTS) { "host not allowed" }
         val connection = url.openConnection() as java.net.HttpURLConnection
-        connection.connectTimeout = 8_000
-        connection.readTimeout = 8_000
-        connection.setRequestProperty("Accept", "application/json")
-        connection.setRequestProperty("User-Agent", "MyStremio-Android")
-        p?.optJSONObject("headers")?.let { headers ->
-            for (name in headers.keys()) if (name.lowercase() in TV_FETCH_HEADERS) connection.setRequestProperty(name, headers.optString(name))
+        try {
+            connection.connectTimeout = 8_000
+            connection.readTimeout = 8_000
+            connection.setRequestProperty("Accept", "application/json")
+            connection.setRequestProperty("User-Agent", "MyStremio-Android")
+            p?.optJSONObject("headers")?.let { headers ->
+                for (name in headers.keys()) if (name.lowercase() in TV_FETCH_HEADERS) connection.setRequestProperty(name, headers.optString(name))
+            }
+            val post = p?.takeIf { it.optString("method") == "POST" }?.opt("body") as? String
+            if (post != null) {
+                connection.requestMethod = "POST"
+                connection.doOutput = true
+                connection.outputStream.use { it.write(post.toByteArray()) }
+            }
+            val status = connection.responseCode
+            // These services answer in kilobytes.
+            val body = (connection.errorStream ?: connection.inputStream).bufferedReader().use { it.readText() }
+            JSONObject().put("returnValue", true).put("status", status).put("body", body)
+        } finally {
+            connection.disconnect()
         }
-        val post = p?.takeIf { it.optString("method") == "POST" }?.opt("body") as? String
-        if (post != null) {
-            connection.requestMethod = "POST"
-            connection.doOutput = true
-            connection.outputStream.use { it.write(post.toByteArray()) }
-        }
-        val status = connection.responseCode
-        // These services answer in kilobytes.
-        val body = (connection.errorStream ?: connection.inputStream).bufferedReader().use { it.readText() }
-        JSONObject().put("returnValue", true).put("status", status).put("body", body)
     }.getOrElse { JSONObject().put("returnValue", false).put("errorText", it.message ?: it.toString()) }
 
     private fun openUrl(url: String?): Boolean {
@@ -806,8 +844,14 @@ class MainActivity : ComponentActivity() {
     private inner class Client : WebViewClient() {
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
             val url = request.url
-            // Not on a TV: its interface plays without a server and says which streams need one (torrents).
-            if (!isTv && url.host == "127.0.0.1" && url.port == 11470) return serverStub(url.path.orEmpty())
+            if (url.host == "127.0.0.1" && url.port == 11470) {
+                val path = url.path.orEmpty()
+                Torrents.stats(path)?.let { return serverAnswer(it) }
+                // Not a status call: goes to the torrent server, and so does the browser's OPTIONS question before it.
+                if (path.endsWith("/create")) { Torrents.prepare(); return null }
+                // Not on a TV: its interface plays without a server.
+                return if (isTv) null else serverStub(path)
+            }
             if (request.method == "GET" && url.scheme == "https" && url.host in corsHosts) return corsFallback(request)
             if (url.host != "127.0.0.1" || url.port != 11475) return null
             val path = url.path.orEmpty().ifEmpty { "/" }
@@ -845,7 +889,7 @@ class MainActivity : ComponentActivity() {
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val url = request.url.toString()
-            if (url.startsWith(ORIGIN) || url.startsWith("about:")) return false
+            if (url.startsWith("$ORIGIN/") || url.startsWith("about:")) return false
             openUrl(url)
             return true
         }
@@ -874,9 +918,8 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * shortcut: no streaming server is bundled yet. The web UI refuses to play anything, direct links
-     * included, while the server at 127.0.0.1:11470 is offline, so the app answers its status calls itself.
-     * Torrent streams still fail (404). Replace with the real server when it is bundled.
+     * The web UI refuses to play anything, direct links included, while the server at 127.0.0.1:11470 is
+     * offline, so the app answers its status calls itself. The real one (Torrents.kt) only runs for a torrent.
      */
     private fun serverStub(path: String): WebResourceResponse {
         val body = when (path) {
@@ -887,6 +930,11 @@ class MainActivity : ComponentActivity() {
             "/heartbeat" -> """{"success":true}"""
             else -> null
         }
+        return serverAnswer(body)
+    }
+
+    /** Null: not found. */
+    private fun serverAnswer(body: String?): WebResourceResponse {
         val cors = mapOf("Access-Control-Allow-Origin" to "*", "Access-Control-Allow-Headers" to "*")
         return WebResourceResponse(
             "application/json", "utf-8", if (body == null) 404 else 200, if (body == null) "Not Found" else "OK",
@@ -938,7 +986,8 @@ class MainActivity : ComponentActivity() {
             type.substringAfter("charset=", "utf-8").trim(),
             status,
             connection.responseMessage.orEmpty().ifEmpty { "OK" },
-            mapOf("Access-Control-Allow-Origin" to "*"),
+            // Not "*": an embedded page (trailer) must not read through the app what the browser denies it.
+            mapOf("Access-Control-Allow-Origin" to ORIGIN),
             connection.errorStream ?: connection.inputStream,
         )
     }.onFailure { Log.w("MyStremio", "fetch for the page failed: ${request.url.host}: $it") }.getOrNull()

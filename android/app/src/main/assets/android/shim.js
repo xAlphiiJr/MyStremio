@@ -17,16 +17,24 @@
   }
 
   // Android-only texts (mobile.js, downloads.js) in the Stremio interface language: the English text is the key,
-  // the app looks it up (I18n.kt, assets/android/i18n). The web UI's msT says which language is chosen.
+  // the app looks it up (I18n.kt, assets/android/i18n). Memoized per language to avoid repeated sync JNI crossings.
+  var tCache = Object.create(null);
   window.__mystremioAndroidT = function (text, vars) {
-    var s = text;
-    try { s = MyStremioNative.translate(text) || text; } catch (e) {}
+    var s = tCache[text];
+    if (s === undefined) {
+      s = text;
+      try { s = MyStremioNative.translate(text) || text; } catch (e) {}
+      tCache[text] = s;
+    }
     return vars ? s.replace(/\{(\w+)\}/g, function (m, k) { return k in vars ? String(vars[k]) : m; }) : s;
   };
   window.addEventListener('load', function () {
     var i18n = window.MyStremioI18n;
     if (!i18n) return;
-    var tell = function () { try { MyStremioNative.setLanguage(i18n.language()); } catch (e) {} };
+    var tell = function () {
+      tCache = Object.create(null);
+      try { MyStremioNative.setLanguage(i18n.language()); } catch (e) {}
+    };
     i18n.onChange(tell);
     tell();
   });
@@ -35,12 +43,58 @@
   // for the short "API Key"; the long "API Read Access Token" (starts with eyJ) must go in a header.
   var plainFetch = window.fetch;
   window.fetch = function (input, init) {
+    // The web UI's first word to the torrent server.
+    var torrent = typeof input === 'string' && /^http:\/\/127\.0\.0\.1:11470\/([0-9a-f]{40})\/create$/i.exec(input);
+    if (torrent) {
+      return askTorrent(torrent[1]).then(function (ok) {
+        if (!ok) throw new Error('Torrent not wanted');
+        return plainFetch(input, init);
+      });
+    }
     var token = typeof input === 'string' && /^https:\/\/api\.themoviedb\.org\/.*[?&]api_key=(eyJ[^&]+)/.exec(input);
     if (!token) return plainFetch.apply(this, arguments);
     var headers = new Headers((init && init.headers) || {});
     headers.set('Authorization', 'Bearer ' + decodeURIComponent(token[1]));
     return plainFetch.call(this, input.replace(/([?&])api_key=[^&]+&?/, '$1'), Object.assign({}, init, { headers: headers }));
   };
+
+  // Before a torrent is joined: it uploads while it plays, and others see the IP address. Asked once per torrent,
+  // so the next episode of a season pack plays on. Resolves to false when the user would rather not.
+  var TORRENT_NOTICE = 'mystremio-torrent-notice';
+  var torrentOk = '';
+  function askTorrent(hash) {
+    hash = hash.toLowerCase();
+    if (hash === torrentOk || localStorage.getItem(TORRENT_NOTICE) === 'off') return Promise.resolve(true);
+    var msT = window.__mystremioAndroidT;
+    return new Promise(function (resolve) {
+      var dialog = document.createElement('dialog');
+      dialog.className = 'mp-torrent-notice';
+      dialog.setAttribute('aria-labelledby', 'mp-torrent-title');
+      dialog.innerHTML = '<h2 id="mp-torrent-title"></h2><p></p><div><button type="button" class="primary"></button><button type="button"></button><button type="button"></button></div>';
+      var buttons = dialog.querySelectorAll('button');
+      dialog.querySelector('h2').textContent = msT('Play this torrent?');
+      dialog.querySelector('p').textContent = msT('While it plays, your device also uploads parts of the video to others, and your IP address is visible to them.');
+      buttons[0].textContent = msT('Play');
+      buttons[1].textContent = msT('Don\'t ask again');
+      buttons[2].textContent = msT('Cancel');
+      var done = function (ok, leave) {
+        window.removeEventListener('hashchange', gone);
+        dialog.remove();
+        if (ok) torrentOk = hash;
+        else if (leave) history.back();
+        resolve(ok);
+      };
+      // Android's Back leaves the player underneath, and the question with it.
+      var gone = function () { done(false, false); };
+      window.addEventListener('hashchange', gone);
+      dialog.addEventListener('cancel', function (e) { e.preventDefault(); done(false, true); });
+      buttons[0].onclick = function () { done(true); };
+      buttons[1].onclick = function () { localStorage.setItem(TORRENT_NOTICE, 'off'); done(true); };
+      buttons[2].onclick = function () { done(false, true); };
+      document.body.appendChild(dialog);
+      dialog.showModal();
+    });
+  }
 
   // Leaving the player must always end opaque, even when the stream died before the web UI
   // reached its own cleanup; otherwise the whole app stays see-through (black).
@@ -96,7 +150,11 @@
   window.chrome = window.chrome || {};
   window.chrome.webview = {
     postMessage: function (message) {
-      MyStremioNative.postMessage(typeof message === 'string' ? message : JSON.stringify(message));
+      var text = typeof message === 'string' ? message : JSON.stringify(message);
+      // A torrent without trackers is opened by mpv alone, without the "create" call.
+      var torrent = text.indexOf('"loadfile"') >= 0 && /"http:\/\/127\.0\.0\.1:11470\/([0-9a-f]{40})\//i.exec(text);
+      if (torrent) askTorrent(torrent[1]).then(function (ok) { if (ok) MyStremioNative.postMessage(text); });
+      else MyStremioNative.postMessage(text);
     },
     addEventListener: function (type, fn) {
       if (type === 'message' && listeners.indexOf(fn) < 0) listeners.push(fn);

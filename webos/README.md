@@ -35,7 +35,8 @@ Not the desktop app in a TV window. The interface is written for the TV (`src/`,
 - **Audio**: the app asks the TV which formats it decodes. LG's 2025 and 2026 OLEDs decode no DTS and usually no TrueHD; Dolby Digital, Dolby Digital Plus and Atmos over Dolby Digital Plus play. Quick play therefore prefers streams with audio this TV can play and ranks Dolby Vision profile 7 last, the audio track choice skips tracks the TV cannot decode (when the track list names codecs), and the player says so instead of playing silently. Passing sound through to a soundbar is a TV setting (Sound Out).
 - **Stream tags**: every stream shows what its name promises: 4K, DV, HDR10+, HDR, Atmos, DD+, DTS, TrueHD.
 - **OLED care**: page background as in MyStremio, black in the player; no large white areas (focus is a white ring with a light fill); the display of a paused video dims after 30 s; the screensaver (Settings › MyStremio › Extras, 5 min by default) shows the Spotlight titles and moves its text with every slide, also over a paused video and over the profile picker.
-- **Subtitles and audio tracks inside MKV files** are listed without a streaming server: the app's webOS service reads the track list from the head of the file (`service/mkv.js`, MKV and WebM), and the TV draws the chosen track. With the address of a PC running MyStremio under Settings › Streaming server, the list comes from there instead. Picture-based subtitles (PGS, VobSub) are left out: the TV's player cannot draw them.
+- **Torrents** play on the TV itself (webOS 5 and newer) through a second webOS service (`torrent/`). It runs Stremio's own streaming server for LG TVs, which is not ours to share: the TV downloads it from Stremio when the first torrent is opened and checks its checksum. It starts with a torrent and ends a few seconds after the player closes. While a torrent plays, the TV also uploads parts of the video and its IP address is visible to others; the app says so before the first one. "Watch now" picks torrents only when a streaming server is set up.
+- **Subtitles and audio tracks inside MKV files** are listed without a streaming server: the app's webOS service reads the track list from the head of the file (`service/mkv.js`, MKV and WebM), and the TV draws the chosen track. With the address of a PC running MyStremio under Settings › Streaming server, the list comes from there instead. The TV's player cannot draw picture-based subtitles: the app draws PGS itself, VobSub is left out.
 - Settings › Help shows what the TV reported: model, webOS version, 4K panel, formats it cannot decode.
 
 ## How it is operated
@@ -54,8 +55,8 @@ One system everywhere: the **top bar** switches pages, a **page** shows content,
 In the order of Windows 3.0:
 
 - **MyStremio**: *Quick Settings* (audio and subtitle language, up to 6 favourites each, quick play resolution and quality, autoskip) · *Content* (show, hide and reorder catalogs for Board, Discover and Search, and stream addons for Streams; same storage format as Windows) · *Plugins* (API keys on top: TMDB, MDBList, TheIntroDB, IntroDB; then Meta Hover Panel, Enhanced Covers, Skip Intro, Seek Buttons, Dim) · *Extras* (screensaver).
-- **Preferences**: *Interface* (Spotlight on or off, up to 3 catalogs for it, catalog rows, poster size) · *Player* (subtitles size, colour, background, bold, seek step, next episode).
-- **This device**: *Streaming server*: torrent streams need a Stremio streaming server; a TV app cannot run one. Enter the address of a PC running MyStremio.
+- **Preferences**: *Interface* (Spotlight on or off, up to 3 catalogs for it, catalog rows, poster size, OLED black) · *Player* (subtitles size, colour, background, bold, seek step, next episode).
+- **This device**: *Streaming server*: from webOS 5 on the TV plays torrent streams itself (see *Torrents* above). On older TVs, or to let a PC do it, enter the address of a PC running MyStremio.
 - **Account**: log in with the phone (code for link.stremio.com) or e-mail, profiles, profile lock.
 - **Help**: version, this TV.
 
@@ -74,10 +75,10 @@ Not possible in a TV app: preload settings and stream cache (the TV's player buf
 Needs Node.js 18+. The Windows app is taken from `../windows` (or wherever `MYSTREMIO_UPSTREAM` points).
 
 ```
-npm run build        # writes build/app and build/service
+npm run build        # writes build/app, build/service and build/torrent
 npm test             # unit tests
 npm run simulator    # build, then: ares-launch -s 26 build/app
-npm run package      # build, then: ares-package --no-minify build/app build/service -o build   (the .ipk for a TV, as release/MyStremio-webOS-v<version>.ipk; older .ipk files there are deleted)
+npm run package      # build, then: ares-package --no-minify build/app build/service build/torrent -o build   (the .ipk for a TV, as release/MyStremio-webOS-v<version>.ipk; older .ipk files there are deleted)
 ```
 
 The first time, `ares-launch` wants to know where the simulator is: `ares-launch -s 26 -sp <simulator folder> build/app`.
@@ -100,9 +101,24 @@ npx esbuild entry.js --bundle --minify --format=iife --global-name=StremioVideo 
 
 Aimed at webOS 6 (2021) and newer; the code keeps to what Chromium 79 knows. Unit tests (`npm test`) cover the rules: quick play ranking, content order, track choice, stream tags, skip sources, profiles, screensaver positions. Every page, the player, profiles, the screensaver and quick play were driven with the remote keys in desktop Chrome against simulated Stremio, addon, rating and skip servers.
 
-Not tested: a real TV (hardware player, Dolby Vision, HDR, Atmos, track switching, the TV's own screensaver against the app's), the real servers, a real account with profiles, the service on a TV.
+Run on a real TV (webOS 26) as well: playback, subtitles, the services and torrents, those with a self-made test file in the home network. Not tested: torrents on webOS 5 to 25 and with many participants.
 
 ## Patch Notes
+
+### 1.2.9
+- **Torrents** — Torrent streams now play on the TV without a PC (webOS 5 and newer). Before one plays, the app tells you that the TV also uploads and that your IP address is visible to others
+- **Subtitles** — New in Quick Settings: *Subtitle types by audio language*. Choose per audio language which subtitles you want and in which order: Full, CC / SDH, Signs and songs, Forced or Off
+- **Subtitles** — Your subtitle choice stays for the whole series, also when the next episode comes from a different release
+- **Interface** — New option *OLED black* in Settings > Interface: a pure black background for OLED screens (off by default)
+- **Details** — Long descriptions open in full: press Up to select the text, then OK
+- **Player** — When a stream can't play, the app says why, for example which video or audio format the TV does not support
+- **Player** — Streams that need the login in their link play again instead of ending with error 401
+- **UI** — Newer Finnish, Dutch and Swedish texts
+- **Navigation** — Right on *See All* or on the last Continue Watching title no longer jumps to another row
+- **Navigation** — Holding OK a little too long no longer cancels Watch Now or closes a menu
+- **Profiles** — Only the admin profile can manage profiles, PINs and the profile lock
+- **App** — Smaller pictures for the loading screen, screensaver and episodes, so they load faster
+- **Player** — Picture subtitles and the TV service are more robust
 
 ### 1.2.8
 - **Player** — When the saved link of a title in Continue watching no longer works, the app looks for a new stream and resumes where you left off

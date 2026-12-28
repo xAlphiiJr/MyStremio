@@ -14,6 +14,7 @@
     }
     return list;
   }
+  var MAX = 4096; // widest and highest picture drawn (4K); a damaged file can claim 65535 x 65535, 4 GB
   function u16(d, i) { return (d[i] << 8) | d[i + 1]; }
 
   /** A palette entry (Y, Cr, Cb, alpha; BT.709) as RGBA packed for a Uint32Array (little-endian ABGR). */
@@ -76,26 +77,47 @@
     var canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
     canvas.className = 'pgs';
     container.appendChild(canvas);
-    var sets = [], shown = -2; // sets: sorted by time, { time, bytes }
+    var sets = [], shown; // sets: sorted by time, { time, bytes }; shown: the one drawn (null: none yet at this time, undefined: draw anew)
 
+    var byTime = {};
     function add(list) {
-      list.forEach(function (s) {
-        var raw = atob(s.data), bytes = new Uint8Array(raw.length), had = sets.filter(function (x) { return x.time === s.time; })[0];
-        if (had && had.bytes.length >= raw.length) return; // known (a longer copy: the first came before all its blocks had passed)
+      var changed = false;
+      for (var li = 0; li < list.length; li++) {
+        var s = list[li], had = byTime[s.time];
+        // Estimate decoded length before running atob() to skip known sets in O(1).
+        var estLen = Math.floor(s.data.length * 3 / 4);
+        if (had && had.bytes.length >= estLen) continue;
+        var raw = atob(s.data);
+        if (had && had.bytes.length >= raw.length) continue;
+        var bytes = new Uint8Array(raw.length);
         for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-        if (had) had.bytes = bytes; else sets.push({ time: s.time, bytes: bytes });
-      });
+        if (had) { had.bytes = bytes; }
+        else { var entry = { time: s.time, bytes: bytes }; byTime[s.time] = entry; sets.push(entry); }
+        changed = true;
+        // Only a set up to the one on screen can change it; the ones to come must not have it decoded again.
+        if (!shown || s.time <= shown.time) shown = undefined;
+      }
+      if (!changed) return;
       sets.sort(function (a, b) { return a.time - b.time; });
-      if (sets.length > 1500) sets = sets.slice(-1500);
-      shown = -2;
+      if (sets.length > 1500) {
+        var dropped = sets.slice(0, sets.length - 1500);
+        for (var d = 0; d < dropped.length; d++) delete byTime[dropped[d].time];
+        sets = sets.slice(-1500);
+      }
     }
 
     /** Paints the set on screen at time (ms). */
     function draw(time) {
-      var index = -1;
-      for (var i = sets.length - 1; i >= 0; i--) if (sets[i].time <= time) { index = i; break; }
-      if (index === shown) return;
-      shown = index;
+      // Binary search for latest set with set.time <= time.
+      var lo = 0, hi = sets.length - 1, index = -1;
+      while (lo <= hi) {
+        var mid = (lo + hi) >> 1;
+        if (sets[mid].time <= time) { index = mid; lo = mid + 1; }
+        else hi = mid - 1;
+      }
+      var set = index < 0 ? null : sets[index];
+      if (set === shown) return;
+      shown = set;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       if (index < 0) return;
       // The state at this set: replayed from the last epoch start (or acquisition point) before it.
@@ -103,13 +125,13 @@
       while (from > 0 && !(segments(sets[from].bytes).some(function (s) { return s.type === 0x16 && (s.data[7] & 0xC0); }))) from--;
       var state = { palettes: {}, objects: {} }, screen = null;
       for (var k = from; k <= index; k++) screen = compose(sets[k], state) || screen;
-      if (!screen || !screen.objects.length) return;
+      if (!screen || !screen.objects.length || screen.width > MAX || screen.height > MAX) return;
       if (canvas.width !== screen.width || canvas.height !== screen.height) { canvas.width = screen.width; canvas.height = screen.height; }
       var palette = state.palettes[screen.paletteId];
       if (!palette) return;
       screen.objects.forEach(function (o) {
         var obj = state.objects[o.id];
-        if (!obj || !obj.width || !obj.height) return;
+        if (!obj || !obj.width || !obj.height || obj.width > MAX || obj.height > MAX) return;
         var rle = obj.chunks.length === 1 ? obj.chunks[0] : concat(obj.chunks);
         var pixels = decodeRle(rle, obj.width, obj.height), image = ctx.createImageData(obj.width, obj.height);
         var out = new Uint32Array(image.data.buffer);
@@ -124,7 +146,7 @@
       draw: draw,
       count: function () { return sets.length; },
       opacity: function (percent) { canvas.style.opacity = percent / 100; },
-      clear: function () { sets = []; shown = -2; ctx.clearRect(0, 0, canvas.width, canvas.height); },
+      clear: function () { sets = []; byTime = {}; shown = undefined; ctx.clearRect(0, 0, canvas.width, canvas.height); },
       destroy: function () { canvas.remove(); },
     };
   }

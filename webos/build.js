@@ -52,10 +52,14 @@ fs.copyFileSync(path.join(webui, 'fonts', 'PlusJakartaSans.ttf'), path.join(out,
 fs.copyFileSync(path.join(webui, 'images', 'stremio_symbol.png'), path.join(out, 'stremio_symbol.png'));
 fs.writeFileSync(path.join(out, 'appinfo.json'), JSON.stringify(appinfo, null, 2) + '\n');
 
-// The app's webOS service (requests a TV's browser engine refuses), next to the app folder; ares-package takes both.
-const serviceOut = path.join(path.dirname(out), 'service');
-fs.mkdirSync(serviceOut, { recursive: true });
-for (const name of fs.readdirSync(path.join(root, 'service'))) fs.copyFileSync(path.join(root, 'service', name), path.join(serviceOut, name));
+// The app's webOS services (service: requests a TV's browser engine refuses; torrent: plays torrents), next to the app
+// folder; ares-package takes all three.
+for (const dir of ['service', 'torrent']) {
+  const serviceOut = path.join(path.dirname(out), dir);
+  if (!process.argv[2]) fs.rmSync(serviceOut, { recursive: true, force: true }); // build/<service>: no files of an earlier build in the package
+  fs.mkdirSync(serviceOut, { recursive: true });
+  for (const name of fs.readdirSync(path.join(root, dir))) fs.copyFileSync(path.join(root, dir, name), path.join(serviceOut, name));
+}
 
 // Every script the page names must be in the folder.
 for (const [, src] of read(path.join(out, 'index.html')).matchAll(/<script src="([^"]+)"/g)) {

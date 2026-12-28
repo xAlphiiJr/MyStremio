@@ -1,0 +1,7 @@
+{
+  "id": "com.xalphiijr.mystremio.torrent",
+  "description": "MyStremio: plays torrents, running only while one is open",
+  "services": [
+    { "name": "com.xalphiijr.mystremio.torrent", "description": "MyStremio: plays torrents, running only while one is open" }
+  ]
+}

@@ -103,6 +103,10 @@ fn is_disk_method(method: &str) -> bool {
     )
 }
 
+fn is_discord_method(method: &str) -> bool {
+    matches!(method, "update-discord-presence" | "clear-discord-presence")
+}
+
 fn is_ratings_method(method: &str) -> bool {
     matches!(
         method,
@@ -122,7 +126,7 @@ fn is_ratings_method(method: &str) -> bool {
 /// Work that must not block the WebView IPC loop.
 /// Disk reads run on their own thread so a ratings fetch cannot delay settings.
 pub fn is_slow_http_method(method: &str) -> bool {
-    is_disk_method(method) || is_ratings_method(method)
+    is_disk_method(method) || is_discord_method(method) || is_ratings_method(method)
 }
 
 #[cfg(not(target_os = "android"))]
@@ -130,17 +134,26 @@ pub fn enqueue_seek_preview(message: Value, tx: flume::Sender<String>) {
     seek_preview::enqueue(message, tx);
 }
 
+/// One worker thread: jobs run in the order they were sent.
+fn ordered_queue() -> flume::Sender<RatingsJob> {
+    let (tx, rx) = flume::unbounded::<RatingsJob>();
+    std::thread::spawn(move || {
+        while let Ok(job) = rx.recv() {
+            dispatch_ratings_job(job);
+        }
+    });
+    tx
+}
+
 fn disk_queue() -> &'static flume::Sender<RatingsJob> {
     static TX: OnceLock<flume::Sender<RatingsJob>> = OnceLock::new();
-    TX.get_or_init(|| {
-        let (tx, rx) = flume::unbounded::<RatingsJob>();
-        std::thread::spawn(move || {
-            while let Ok(job) = rx.recv() {
-                dispatch_ratings_job(job);
-            }
-        });
-        tx
-    })
+    TX.get_or_init(ordered_queue)
+}
+
+/// On its own so a slow Discord cannot delay settings, and a clear cannot overtake an update.
+fn discord_queue() -> &'static flume::Sender<RatingsJob> {
+    static TX: OnceLock<flume::Sender<RatingsJob>> = OnceLock::new();
+    TX.get_or_init(ordered_queue)
 }
 
 pub fn enqueue_slow_request(message: Value, tx: flume::Sender<String>) {
@@ -150,6 +163,10 @@ pub fn enqueue_slow_request(message: Value, tx: flume::Sender<String>) {
         .unwrap_or("");
     if is_disk_method(method) {
         let _ = disk_queue().send(RatingsJob { message, tx });
+        return;
+    }
+    if is_discord_method(method) {
+        let _ = discord_queue().send(RatingsJob { message, tx });
         return;
     }
     let background = ratings_is_background(&message);

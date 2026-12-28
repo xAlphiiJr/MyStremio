@@ -1,6 +1,7 @@
 use reqwest::blocking::Client;
 use reqwest::header::{HeaderMap, HeaderValue, ACCEPT, CONTENT_TYPE, USER_AGENT};
 use serde_json::{json, Value};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 const INTRODB_API_BASE: &str = "https://api.introdb.app";
@@ -10,12 +11,23 @@ const GET_CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
 const SUBMIT_TIMEOUT: Duration = Duration::from_secs(25);
 const SUBMIT_CONNECT_TIMEOUT: Duration = Duration::from_secs(8);
 
-fn http_client(timeout: Duration, connect: Duration) -> Result<Client, String> {
-    Client::builder()
-        .connect_timeout(connect)
-        .timeout(timeout)
-        .build()
-        .map_err(|error| format!("IntroDB HTTP client failed: {error}"))
+fn http_client(timeout: Duration, connect: Duration) -> Result<&'static Client, String> {
+    static GET_CLIENT: OnceLock<Result<Client, String>> = OnceLock::new();
+    static SUBMIT_CLIENT: OnceLock<Result<Client, String>> = OnceLock::new();
+    let slot = if timeout == GET_TIMEOUT {
+        &GET_CLIENT
+    } else {
+        &SUBMIT_CLIENT
+    };
+    slot.get_or_init(|| {
+        Client::builder()
+            .connect_timeout(connect)
+            .timeout(timeout)
+            .build()
+            .map_err(|error| format!("IntroDB HTTP client failed: {error}"))
+    })
+    .as_ref()
+    .map_err(Clone::clone)
 }
 
 /// Fetch aggregated IntroDB.app segments for a TV episode.
@@ -39,12 +51,11 @@ pub fn get_segments(imdb_id: &str, season: u64, episode: u64) -> Result<Value, S
     }
 
     let client = http_client(GET_TIMEOUT, GET_CONNECT_TIMEOUT)?;
-    let url =
-        format!("{INTRODB_API_BASE}/segments?imdb_id={imdb_id}&season={season}&episode={episode}");
-
     let response = client
-        .get(url)
-        .headers(default_headers(None))
+        .get(format!("{INTRODB_API_BASE}/segments"))
+        .query(&[("imdb_id", imdb_id)])
+        .query(&[("season", season), ("episode", episode)])
+        .headers(default_headers(None)?)
         .send()
         .map_err(|error| format!("IntroDB segment request failed: {error}"))?;
 
@@ -86,7 +97,7 @@ pub fn submit_segment(api_key: &str, body: &Value) -> Result<Value, String> {
     let client = http_client(SUBMIT_TIMEOUT, SUBMIT_CONNECT_TIMEOUT)?;
     let response = client
         .post(format!("{INTRODB_API_BASE}/submit"))
-        .headers(default_headers(Some(api_key)))
+        .headers(default_headers(Some(api_key))?)
         .json(body)
         .send()
         .map_err(|error| format!("IntroDB submit request failed: {error}"))?;
@@ -108,17 +119,15 @@ pub fn submit_segment(api_key: &str, body: &Value) -> Result<Value, String> {
     }))
 }
 
-fn default_headers(api_key: Option<&str>) -> HeaderMap {
+fn default_headers(api_key: Option<&str>) -> Result<HeaderMap, String> {
     let mut headers = HeaderMap::new();
     headers.insert(ACCEPT, HeaderValue::from_static("application/json"));
     headers.insert(USER_AGENT, HeaderValue::from_static(USER_AGENT_VALUE));
     if let Some(key) = api_key {
-        if let Ok(value) = HeaderValue::from_str(key) {
-            headers.insert("X-API-Key", value);
-        }
-    }
-    if api_key.is_some() {
+        let value = HeaderValue::from_str(key)
+            .map_err(|_| "IntroDB API key contains invalid header characters.".to_string())?;
+        headers.insert("X-API-Key", value);
         headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
     }
-    headers
+    Ok(headers)
 }

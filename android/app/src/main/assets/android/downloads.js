@@ -190,7 +190,7 @@
   var menuPending = false;
   function watchMenus() {
     new MutationObserver(function () {
-      if (menuPending || route() !== 'detail' || !pressed) return;
+      if (menuPending || route() !== 'detail' || !pressed || Date.now() - pressed.at > 4000) return;
       menuPending = true;
       requestAnimationFrame(function () {
         menuPending = false;
@@ -294,6 +294,10 @@
     b.firstChild.style.width = Math.round(Math.max(0, Math.min(1, part)) * 100) + '%';
     return b;
   }
+  function itemBar(it) {
+    var part = barPart(it), loading = it.state !== 'done' && it.state !== 'failed';
+    return bar(part, !loading && !(part > 0));
+  }
   function text(cls, value) {
     var t = el('div', cls);
     t.textContent = value; // titles and stream names come from addons: text, never markup
@@ -309,8 +313,7 @@
     body.appendChild(text('mdl-title', g.title));
     body.appendChild(text('mdl-detail', [g.year, it.stream].filter(Boolean).join(' · ')));
     body.appendChild(text('mdl-state', stateText(it)));
-    var part = barPart(it);
-    body.appendChild(bar(part, !(it.state !== 'done' && it.state !== 'failed') && !(part > 0)));
+    body.appendChild(itemBar(it));
     row.appendChild(body);
     row.appendChild(deleteButton([it.uid], msT('Delete download')));
     return row;
@@ -346,8 +349,7 @@
       var b = el('div', 'mdl-text');
       b.appendChild(text('mdl-title', ep ? (ep.title || msT('Episode {episode}', { episode: ep.episode })) : (it.detail || it.title)));
       b.appendChild(text('mdl-state', stateText(it)));
-      var part = barPart(it);
-      b.appendChild(bar(part, !(it.state !== 'done' && it.state !== 'failed') && !(part > 0)));
+      b.appendChild(itemBar(it));
       row.appendChild(b);
       row.appendChild(deleteButton([it.uid], msT('Delete episode')));
       list.appendChild(row);
@@ -372,7 +374,7 @@
     lastSig = '';
   }
 
-  var lastSig = '';
+  var lastSig = '', lastRows = '';
   function render() {
     if (!page) return;
     var data = read();
@@ -384,6 +386,21 @@
     // Redrawn only when something shown changed, so a tap is never lost to a redraw.
     var sig = JSON.stringify([data.items.map(function (it) { return [it.uid, it.state, percent(it), it.note, Math.round(it.position || 0), it.poster]; }), openGroups, sure]);
     if (sig === lastSig) return;
+    // Only the progress moved: the rows stay, or the posters would load again (and flicker) at every percent.
+    var rows = JSON.stringify([data.items.map(function (it) { return [it.uid, it.state, it.poster]; }), openGroups, sure]);
+    if (lastSig && rows === lastRows) {
+      lastSig = sig;
+      var byUid = {};
+      data.items.forEach(function (it) { byUid[it.uid] = it; });
+      listBox.querySelectorAll('.mdl-item').forEach(function (row) {
+        if (!row.__item) return;
+        var it = row.__item = byUid[row.__item.uid];
+        row.querySelector('.mdl-state').textContent = stateText(it);
+        row.querySelector('.mdl-bar').replaceWith(itemBar(it));
+      });
+      return;
+    }
+    lastRows = rows;
     lastSig = sig;
     listBox.textContent = '';
     groupsOf(data.items).forEach(function (g) { listBox.appendChild(g.series ? seriesCard(g) : movieRow(g)); });
@@ -507,13 +524,13 @@
     updateOpenButton();
     window.addEventListener('online', updateOfflineBar);
     window.addEventListener('offline', updateOfflineBar);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) updateOfflineBar(); });
     // Progress on the home button, and the network state DownloadManager knows. Asked only while a download
     // runs: each ask blocks the page for a native call, and downloads only start from this page (refreshAll).
     setInterval(function () {
       if (document.hidden || !root.classList.contains('mdl-busy')) return;
       updateOpenButton();
     }, 3000);
-    setInterval(function () { if (!document.hidden) updateOfflineBar(); }, 10000);
   }
   if (document.body) startAll(); else document.addEventListener('DOMContentLoaded', startAll);
 })();

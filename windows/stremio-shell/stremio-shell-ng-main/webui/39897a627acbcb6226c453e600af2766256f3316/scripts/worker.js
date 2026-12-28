@@ -48,7 +48,7 @@
       var base = transports[i];
       if (!base) continue;
       if (target === base) return true;
-      if (target.indexOf(base + "/") === 0) return true;
+      if (target.indexOf(base.replace(/\/$/, "") + "/") === 0) return true;
     }
     return false;
   }
@@ -159,7 +159,7 @@
       var base = bases[i];
       if (!base) continue;
       if (target === base) return true;
-      if (target.indexOf(base + "/") === 0) return true;
+      if (target.indexOf(base.replace(/\/$/, "") + "/") === 0) return true;
     }
     return false;
   }

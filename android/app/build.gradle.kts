@@ -1,4 +1,3 @@
-import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -42,12 +41,21 @@ android {
 
     // libmpv and the Rust core are native code, one copy per processor type, and make up most of the APK.
     // So there is one APK per type (phones and newer TVs: arm64-v8a, older TV boxes: armeabi-v7a,
-    // emulators: x86_64) and a "universal" one with all three for anyone who does not want to choose.
+    // emulators: x86_64) and a "universal" one for anyone who does not want to choose. build-apk.bat builds
+    // the released one with -PwithoutX86, because no phone or TV needs x86_64 and it adds 50 MB.
+    val withoutX86 = hasProperty("withoutX86")
+    packaging {
+        jniLibs {
+            excludes += "lib/x86/**" // comes with libmpv; our Rust core is not built for it
+            if (withoutX86) excludes += "lib/x86_64/**"
+        }
+    }
     splits {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            include("arm64-v8a", "armeabi-v7a")
+            if (!withoutX86) include("x86_64")
             isUniversalApk = true
         }
     }
@@ -81,6 +89,8 @@ android {
 
 dependencies {
     implementation("dev.jdtech.mpv:libmpv:1.0.0")
+    // Torrents (Torrents.kt): libtorrent, one library per processor type like libmpv.
+    for (part in listOf("", "-android-arm64", "-android-arm", "-android-x86_64")) implementation("org.libtorrent4j:libtorrent4j$part:2.1.0-39")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.webkit:webkit:1.12.1")
@@ -108,7 +118,13 @@ val retiredPlugins = mapOf(
 // Web UI, shell scripts, plugins, themes and shaders come straight from the Windows repo.
 val syncUpstream by tasks.registering(Sync::class) {
     into(assetsOut)
-    from(shellDir.resolve("webui")) { into("webui"); exclude("**/*.map") }
+    from(shellDir.resolve("webui")) {
+        into("webui")
+        exclude("**/*.map", "images/splash/**", "screenshots/**", "images/default_avatar.png", "images/anonymous.png")
+    }
+    // The two avatars above at 512 px instead of up to 1398 (2.9 MB less). They are WebP under the old names the
+    // web UI asks for; the WebView goes by the content.
+    from(file("src/main/webui-images")) { into("webui/images") }
     from(shellDir.resolve("assets")) { into("shell") }
     from(upstream.resolve("assets-bundle/plugins")) {
         into("bundled/plugins")
@@ -117,6 +133,7 @@ val syncUpstream by tasks.registering(Sync::class) {
     // Android-only plugins live in this repo.
     from(file("src/main/plugins")) { into("bundled/plugins") }
     inputs.property("retiredPlugins", retiredPlugins)
+    inputs.property("appVersion", appVersion) // written into tv/core.js
     from(upstream.resolve("assets-bundle/themes")) { into("bundled/themes") }
     from(shellDir.resolve("shaders")) { into("bundled/shaders") }
 
@@ -130,14 +147,14 @@ val syncUpstream by tasks.registering(Sync::class) {
     val shellOut = assetsOut.resolve("shell")
     inputs.file(webviewRs)
     doLast {
-        // stremio-core as one script, the way the webOS build (its build.js) hands it to transport.js.
+        // stremio-core for the TV as one script like in the webOS build (its build.js), but without the wasm inside:
+        // here the worker can fetch the file the phone interface uses.
         val tv = assetsOut.resolve("tv")
         val webui = shellDir.resolve("webui")
         val hash = Regex("""href="([0-9a-f]{40})/styles/main\.css"""").find(webui.resolve("index.html").readText())?.groupValues?.get(1)
             ?: throw GradleException("webpack hash folder not found in the Windows web UI")
-        val wasm = Base64.getEncoder().encodeToString(webui.resolve("$hash/binaries/stremio_core_web_bg.wasm").readBytes())
         val worker = groovy.json.JsonOutput.toJson(webui.resolve("$hash/scripts/worker.js").readText())
-        tv.resolve("core.js").writeText("""window.__mystremioCore={version:"$appVersion",wasm:"$wasm",worker:$worker};""")
+        tv.resolve("core.js").writeText("""window.__mystremioCore={version:"$appVersion",wasm:"",worker:$worker};""")
         patch(
             tv.resolve("index.html"),
             // 1920 px wide like on a TV panel; not scalable, or Android zooms in on a focused text field for good.
@@ -145,13 +162,21 @@ val syncUpstream by tasks.registering(Sync::class) {
             // The Android side loads first.
             "<script src=\"core.js\"></script>" to "<script src=\"/__mystremio/android/tv-shell.js\"></script>\n<script src=\"core.js\"></script>",
         )
+        patch(
+            tv.resolve("transport.js"),
+            "if (!/stremio_core_web_bg\\.wasm/.test(url)) return nativeFetch.apply(scope, arguments);" to
+                "return nativeFetch.apply(scope, /stremio_core_web_bg\\.wasm/.test(url) ? [new URL('/__mystremio/upstream/webui/$hash/binaries/stremio_core_web_bg.wasm', pageUrl).href] : arguments);",
+        )
+        // stremio-video's subtitle renderer for the browser's own player (8 MB). Everything plays through mpv here.
+        assetsOut.resolve("webui/$hash/scripts").listFiles().orEmpty()
+            .filter { it.name.matches(Regex("""\d+\.js""")) && it.length() > 1_000_000 && "workerSource:" in it.readText() }
+            .forEach { it.delete() }
         // With a shell transport stremio-video plays through mpv instead of the TV browser's own player.
         patch(
             tv.resolve("player.js"),
             "{ containerElement: \$('pvideo') }" to "{ containerElement: \$('pvideo'), shellTransport: window.__mystremioShell }",
             // Through a shell, stremio-video refuses every stream, plain links too, unless it is given a streaming
-            // server address. None runs on the TV and none is pretended (MainActivity.serverStub is for the phone),
-            // so torrent streams are marked as needing one, like on webOS. Player.unproxy knows this address.
+            // server address. This one is only there while a torrent plays (Torrents.kt); Player.unproxy knows it too.
             "streamingServerURL: serverUrl," to "streamingServerURL: serverUrl || 'http://127.0.0.1:11470/',",
         )
         // Settings > Help names the platform it runs on.
@@ -265,6 +290,8 @@ val cargoBuild by tasks.registering(Exec::class) {
     workingDir = rootProject.file("core")
     (props("local.properties")?.getProperty("sdk.dir") ?: System.getenv("ANDROID_HOME"))
         ?.let { environment("ANDROID_HOME", it) }
+    // Rust writes source paths into the library; keep the user name out of them.
+    environment("CARGO_ENCODED_RUSTFLAGS", "--remap-path-prefix=${System.getProperty("user.home")}=~")
     commandLine(
         "cargo", "ndk", "-t", "arm64-v8a", "-t", "armeabi-v7a", "-t", "x86_64", "-P", "26",
         "-o", jniLibsOut.absolutePath, "build", "--release",

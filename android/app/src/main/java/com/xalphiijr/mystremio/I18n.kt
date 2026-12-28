@@ -43,10 +43,20 @@ object I18n {
         }.getOrDefault(emptyMap())
     }
 
-    private fun resolve(code: String): String = runCatching {
-        val all = JSONArray(assets!!.open("upstream/shell/interfaceLanguages.json").bufferedReader().use { it.readText() })
-        (0 until all.length()).map { all.getJSONObject(it).getJSONArray("codes") }
-            .first { codes -> (0 until codes.length()).any { codes.getString(it).equals(code, ignoreCase = true) } }
-            .getString(0)
-    }.getOrDefault("en-US")
+    private var codeMap: Map<String, String>? = null
+
+    private fun resolve(code: String): String {
+        val map = codeMap ?: runCatching {
+            val all = JSONArray(assets!!.open("upstream/shell/interfaceLanguages.json").bufferedReader().use { it.readText() })
+            buildMap {
+                for (i in 0 until all.length()) {
+                    val codes = all.getJSONObject(i).getJSONArray("codes")
+                    val canonical = codes.getString(0)
+                    // "por" and "zho" are listed for several languages: the first one counts, as in the web UI.
+                    for (j in 0 until codes.length()) putIfAbsent(codes.getString(j).lowercase(), canonical)
+                }
+            }
+        }.getOrDefault(emptyMap()).also { codeMap = it }
+        return map[code.lowercase()] ?: "en-US"
+    }
 }

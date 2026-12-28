@@ -62,3 +62,48 @@ index be3a8de..a48299a 100644
                          video_id: video.id.to_string(),
                      })
                  }),
+diff --git a/src/types/streams/streams_item.rs b/src/types/streams/streams_item.rs
+index cf5dc14..bb2ea67 100644
+--- a/src/types/streams/streams_item.rs
++++ b/src/types/streams/streams_item.rs
+@@ -69,6 +69,9 @@ pub struct SubtitleTrack {
+     /// we should set it based on id and language.
+     #[serde(skip_serializing_if = "Option::is_none")]
+     pub language: Option<String>,
++    /// MyStremio: full, sdh, signs, forced… (subtitleKinds.ts), so the next episode gets the same kind.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub kind: Option<String>,
+ }
+ 
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+@@ -99,6 +102,8 @@ impl StreamsItem {
+     ///     Otherwise retain only playback speed and player type as these should not change
+     ///         regardless of the video, since you usually want to maintain these throughout
+     ///         the whole series;
++    ///     MyStremio: and the languages, the kind of subtitles and whether they are on, without
++    ///         the track ids, which mean nothing in another release;
+     #[inline]
+     pub fn adjusted_state(&self, new_stream: &Stream) -> Option<StreamItemState> {
+         self.state.clone().map(|state| {
+@@ -119,6 +124,21 @@ impl StreamsItem {
+                 };
+             }
+             StreamItemState {
++                subtitle_track: state
++                    .subtitle_track
++                    .filter(|track| track.language.is_some())
++                    .map(|track| SubtitleTrack {
++                        id: String::new(),
++                        ..track
++                    }),
++                subtitles_enabled: state.subtitles_enabled,
++                audio_track: state
++                    .audio_track
++                    .filter(|track| track.language.is_some())
++                    .map(|track| AudioTrack {
++                        id: String::new(),
++                        ..track
++                    }),
+                 playback_speed: state.playback_speed,
+                 player_type: state.player_type,
+                 ..Default::default()

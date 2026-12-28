@@ -14,7 +14,7 @@ Android (phone + TV) build of [MyStremio](../README.md).
 
 ## Install
 
-Download the newest [`android-v…` release](https://github.com/xAlphiiJr/MyStremio/releases?q=android-v&expanded=true) and install the APK that fits your device: `arm64-v8a` for phones and current TVs, `armeabi-v7a` for older TV boxes, or `universal` if unsure. Android asks once to allow installs from your browser or file manager.
+Download the newest [`android-v…` release](https://github.com/xAlphiiJr/MyStremio/releases?q=android-v&expanded=true) and install the APK that fits your device: `arm64-v8a` for phones and current TVs, `armeabi-v7a` for older TV boxes, or `universal` if unsure (it holds both). `x86_64` is only for emulators and the few devices with an Intel or AMD processor. Android asks once to allow installs from your browser or file manager.
 
 ## How it works
 
@@ -46,7 +46,8 @@ The web UI asks the shell what it can do (the handshake in `MainActivity.kt`). A
 - The display is told the video's frame rate (`Player.matchFrameRate`), so 24 fps films run without the 60 Hz stutter where the screen can switch. A TV only changes its HDMI mode for this if *Match content frame rate* is set to *Always* in the TV's settings.
 - Android TV: a stream that mpv's own HTTPS cannot open is asked for again through Android's HTTPS (`HttpsRelay.kt`); seen on a 32-bit Mi TV, where the server dropped every handshake from mpv.
 - Android TV: the launcher's *Continue watching* row shows the app's Continue Watching titles (`WatchNext.kt`).
-- Android TV: what the webOS interface asks of an LG TV is answered by the app (`tv-shell.js`): the remote's media keys arrive as the LG ones (Play on a poster is quick play), Back, device info for *Settings › Help*, and the request service for skip times (`MainActivity.tvFetch`). As on webOS, torrent streams need the address of a PC running MyStremio under *Settings › Streaming server*.
+- Android TV: what the webOS interface asks of an LG TV is answered by the app (`tv-shell.js`): the remote's media keys arrive as the LG ones (Play on a poster is quick play), Back, device info for *Settings › Help*, and the request service for skip times (`MainActivity.tvFetch`).
+- Torrents play on the device itself, on Android 9 and newer (`Torrents.kt`, over libtorrent). The part of Stremio's streaming server that this needs starts when a torrent is opened and stops, with its files deleted, when the video is closed; in the background it is paused. Before a torrent plays, the app says that the device also uploads and that its IP address is visible to others. It loads about 190 MB ahead, keeps at most 3 GB and always leaves 500 MB of storage free.
 - Leaving the app while a video plays continues it in a picture-in-picture window, if the Picture in Picture plugin is enabled.
 - Downloads for watching without internet (phone and tablet, `Downloads.kt`, `downloads.js`), see [Download a video](#download-a-video). Android's DownloadManager fetches the file into the app's own folder, so it carries on with the app closed and shows its progress as a notification ("Criminal Minds · S03E13 · Limelight"). A downloaded stream always plays from its file, also when it is picked on its title's page.
 - Phone: a tap on a title in Discover opens its page (Stremio 5.2 would open a preview sheet; `mobile.js`), and every list in Settings opens as a sheet from the bottom (`mobile.css`). Both lean on Stremio's markup (`data-index` on Discover posters, the `portal-menu` popup box), so check them after every web UI update.
@@ -83,7 +84,7 @@ gradlew assembleDebug
 
 The debug APKs land in `app/build/outputs/apk/debug/`, named `MyStremio-v<version>-<type>-debug.apk`: one per processor type (`arm64-v8a` for phones and current TVs, `armeabi-v7a` for older TV boxes, `x86_64` for emulators) and a larger `universal` one that runs everywhere.
 
-To get APKs to pass on, double-click `build-apk.bat`: it builds them and puts them into the folder `release` (next to `release/notes`), named `MyStremio-v<version>-<type>.apk`.
+To get APKs to pass on, double-click `build-apk.bat`: it builds them and puts them into the folder `release` (next to `release/notes`), named `MyStremio-v<version>-<type>.apk`. The `universal` one leaves out `x86_64` there.
 
 ## Release signing
 
@@ -104,10 +105,33 @@ Without that file `gradlew assembleRelease` builds an unsigned APK.
 - Windows plugins left out on purpose: Seek Buttons (replaced by the Android plugin *Double-Tap Seek*), SlashToSearch, Screensaver (a phone turns its screen off by itself); Picture Settings
 - Cache folder picker, own mpv config file, audio passthrough (see the handshake above)
 - Sleep timer: instead of sleep/shutdown it offers *Screen off* (pauses; the screen then turns off after the system timeout), *Do not disturb* and *Close*. Airplane mode cannot be switched by an app.
-- Built-in streaming server: use Debrid/Usenet streams, or point *Settings → Streaming server URL* at a PC running MyStremio
-- In-app updater: *Update now* on the Help page opens the releases page in the browser
 
 ## Patch Notes
+
+### 1.4.1
+- **Torrents** — Torrent streams now play on phones, tablets and Android TV without a PC (Android 9 and newer). Before one plays, the app tells you that your device also uploads and that your IP address is visible to others
+- **Subtitles** — New in Quick Settings: *Subtitle types by audio language*. Choose per audio language which subtitles you want and in which order: Full, CC / SDH, Signs and songs, Forced or Off
+- **Subtitles** — Your subtitle choice stays for the whole series, also when the next episode comes from a different release
+- **Interface** — New option *OLED black* in Settings > Interface: a pure black background for OLED screens (off by default)
+- **Details** — Long descriptions open in full with *Show more*; on Android TV press Up to select the text, then OK
+- **Phone** — Clearer addon manager: the metadata source is explained and easier to choose, a pencil renames addons and catalogs, and addon cards can be put in order by dragging
+- **Phone** — Leaving the addons page with unsynced changes asks whether you want to discard or sync them
+- **Phone** — Faster start: only the language you use is loaded
+- **Phone** — Settings changed quickly one after another are all saved
+- **Phone** — Stremio's newest translations, mostly for Catalan, Czech, Finnish, Dutch and Swedish
+- **Android TV** — Newer Finnish, Dutch and Swedish texts
+- **App** — The universal APK is about 40 MB smaller. It holds everything phones and TVs need; emulators use the x86_64 APK
+- **Phone** — Audio and subtitle track names with accents and umlauts are shown correctly
+- **Phone** — Switching addons off and choosing the metadata source also works for addons hosted directly on a domain
+- **Phone** — Plugins with their own category show up in the settings
+- **Phone** — Less background work on the search, details, addons and player pages
+- **Phone** — The downloads list no longer flickers while something downloads
+- **Android TV** — Right on *See All* or on the last Continue Watching title no longer jumps to another row
+- **Android TV** — Only the admin profile can manage profiles, PINs and the profile lock
+- **Android TV** — Holding OK a little too long no longer cancels Watch Now or closes a menu
+- **Android TV** — Smaller pictures for the loading screen, screensaver and episodes, so they load faster
+- **Security** — Safer player and torrent streaming
+- **Privacy** — Skip Intro on phones no longer sends anonymous usage data, and its setting is gone
 
 ### 1.4.0
 - **Skip Intro** — SkipDB is a new source for skip times, on phones and Android TV. It fills in what the other services don't know and can be switched off in the plugin settings
@@ -186,4 +210,4 @@ Without that file `gradlew assembleRelease` builds an unsigned APK.
 
 ## License
 
-Bundles libmpv/FFmpeg (GPL-3.0-or-later via `dev.jdtech.mpv:libmpv`) and the Stremio web UI (GPL-2.0).
+Bundles libmpv/FFmpeg (GPL-3.0-or-later via `dev.jdtech.mpv:libmpv`), libtorrent (BSD-3-Clause via `org.libtorrent4j:libtorrent4j`, MIT) and the Stremio web UI (GPL-2.0).

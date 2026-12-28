@@ -6,11 +6,12 @@ import { useCore } from 'stremio/core';
 import { useMsT } from 'stremio/common/mystremioI18n';
 import { Button } from 'stremio/components';
 import { Group, Row, RowButton } from '../components';
+import { readSubtitleOrders } from 'stremio/routes/Player/subtitleKinds';
 import { getCustom } from './bridge';
 import ChecklistMenu from './ChecklistMenu';
 import {
     CHANGED_EVENT, LANGUAGE_KEYS, MAX_FAVORITES, NONE_VALUE,
-    getLanguageOptions, normalizeLanguageCode, notifyChanged, readJsonList, writeJsonList,
+    getLanguageOptions, normalizeLanguageCode, notifyChanged, readJsonList, toggleSubtitleOrder, writeJsonList,
 } from './languagePrefs';
 import styles from './MyStremio.less';
 
@@ -77,6 +78,7 @@ const QuickSettings = ({ profile }: Props) => {
 
     const [favorites, setFavorites] = useState(() => ({ subs: readJsonList(KIND.subs.fav, true), audio: readJsonList(KIND.audio.fav, false) }));
     const [active, setActive] = useState(() => ({ subs: readActive(KIND.subs.active), audio: readActive(KIND.audio.active) }));
+    const [subtitleOrders, setSubtitleOrders] = useState(readSubtitleOrders);
     const [autoskip, setAutoskip] = useState(readAutoskip);
     const [resolutions, setResolutions] = useState<string[]>(() => quickPlay()?.readIds('resolution') ?? ['1080p']);
     const [qualities, setQualities] = useState<string[]>(() => quickPlay()?.readIds('quality') ?? []);
@@ -85,6 +87,7 @@ const QuickSettings = ({ profile }: Props) => {
         const reload = () => {
             setFavorites({ subs: readJsonList(KIND.subs.fav, true), audio: readJsonList(KIND.audio.fav, false) });
             setActive({ subs: readActive(KIND.subs.active), audio: readActive(KIND.audio.active) });
+            setSubtitleOrders(readSubtitleOrders());
             setAutoskip(readAutoskip());
         };
         document.addEventListener(CHANGED_EVENT, reload);
@@ -136,6 +139,21 @@ const QuickSettings = ({ profile }: Props) => {
         getCustom()?.helpers.setAutoskipEnabled?.(id, next);
     }, [autoskip]);
 
+    const subtitleKinds = [
+        { id: 'full', label: msT('Full') },
+        { id: 'sdh', label: msT('CC / SDH') },
+        { id: 'signs', label: msT('Signs and songs') },
+        { id: 'forced', label: msT('Forced') },
+        { id: 'off', label: msT('Off') },
+    ];
+
+    // No [...new Set()]: the build turns it into ES5, which gives an empty list.
+    const orderLanguages = [
+        normalizeLanguageCode(profile.settings.audioLanguage),
+        ...favorites.audio,
+        ...Object.keys(subtitleOrders),
+    ].filter((code, index, all): code is string => !!code && all.indexOf(code) === index);
+
     const quickRow = (kind: Kind, rowId: string, label: string) => (
         <Row rowId={rowId} label={label} stackOnPhone={true}>
             {
@@ -169,6 +187,26 @@ const QuickSettings = ({ profile }: Props) => {
                 {quickRow('audio', 'msQuickAudio', msT('Audio'))}
                 {favoriteRow('subs', 'msFavSubs', msT('Favorite subtitle languages'))}
                 {favoriteRow('audio', 'msFavAudio', msT('Favorite audio languages'))}
+            </Group>
+            <Group
+                title={msT('Subtitle types by audio language')}
+                description={msT('For subtitles in the language of the audio. Tick the types in the order you want them. With Off, no subtitles are shown when none of them exists.')}
+            >
+                {
+                    orderLanguages.map((audio, index) => {
+                        const order = subtitleOrders[audio] ?? [];
+                        return (
+                            <Row key={audio} rowId={index === 0 ? 'msSubsOrder' : `msSubsOrder-${audio}`} label={labelOf(audio)} control={'wide'}>
+                                <ChecklistMenu
+                                    items={subtitleKinds.map(({ id, label }) => ({ id, label: order.includes(id) ? `${order.indexOf(id) + 1}. ${label}` : label }))}
+                                    selected={order}
+                                    emptyLabel={msT('Automatic')}
+                                    onToggle={(kind, checked) => setSubtitleOrders(toggleSubtitleOrder(audio, kind, checked))}
+                                />
+                            </Row>
+                        );
+                    })
+                }
             </Group>
             <Group title={msT('Quick Play')} description={msT('Watch Now picks the first stream that matches these filters')}>
                 <Row rowId={'msQuickPlayRes'} label={msT('Resolution')} control={'wide'}>

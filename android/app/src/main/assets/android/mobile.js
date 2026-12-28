@@ -565,10 +565,15 @@
   // Android players. The levels are the phone's own (MainActivity.playerLevel), not mpv's.
   var ICON_SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M11 1h2v4h-2zm0 18h2v4h-2zM1 11h4v2H1zm18 0h4v2h-4zM4.2 5.6l1.4-1.4L8.4 7 7 8.4zM15.6 17l1.4-1.4 2.8 2.8-1.4 1.4zM4.2 18.4 7 15.6 8.4 17l-2.8 2.8zM15.6 7l2.8-2.8 1.4 1.4L17 8.4z"/></svg>';
   var ICON_VOLUME = '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
-  var swipe = null, levelBadge = null, levelTimer = 0;
+  var swipe = null, levelBadge = null, levelBar = null, levelKind = null, levelTimer = 0;
   function showLevel(kind, level) {
     if (!levelBadge) levelBadge = document.body.appendChild(el('div', 'mp-level'));
-    levelBadge.innerHTML = (kind === 'volume' ? ICON_VOLUME : ICON_SUN) + '<i><b style="width:' + Math.round(level * 100) + '%"></b></i>';
+    if (levelKind !== kind || !levelBar) {
+      levelKind = kind;
+      levelBadge.innerHTML = (kind === 'volume' ? ICON_VOLUME : ICON_SUN) + '<i><b></b></i>';
+      levelBar = levelBadge.querySelector('b');
+    }
+    levelBar.style.width = Math.round(level * 100) + '%';
     levelBadge.hidden = false;
     clearTimeout(levelTimer);
     levelTimer = setTimeout(function () { levelBadge.hidden = true; }, 700);
@@ -612,14 +617,16 @@
   function showSeekTime(slider, clientX) {
     var api = window.StremioCustomPlayback;
     var duration = Number(api && api.getDuration && api.getDuration());
+    // Batch both layout reads before DOM writes to prevent forced synchronous reflow on every touchmove.
     var rect = slider.getBoundingClientRect();
     if (!(duration > 0) || rect.width <= 0) return;
+    var top = slider.parentElement.getBoundingClientRect().top;
     var x = Math.max(rect.left, Math.min(clientX, rect.right));
     var s = Math.floor(duration * (x - rect.left) / rect.width);
     if (!seekTime) seekTime = document.body.appendChild(el('div', 'mp-seek-time'));
     seekTime.textContent = pad2(Math.floor(s / 3600)) + ':' + pad2(Math.floor(s / 60) % 60) + ':' + pad2(s % 60);
     seekTime.style.left = x + 'px';
-    seekTime.style.top = slider.parentElement.getBoundingClientRect().top + 'px';
+    seekTime.style.top = top + 'px';
   }
   ['touchstart', 'touchmove'].forEach(function (type) {
     document.addEventListener(type, function (e) {

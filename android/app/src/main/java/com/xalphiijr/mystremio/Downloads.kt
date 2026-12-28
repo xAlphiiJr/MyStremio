@@ -50,7 +50,7 @@ object Downloads {
     private fun dir(c: Context): File? = c.getExternalFilesDir(Environment.DIRECTORY_MOVIES)
     private fun parse(value: Any?) = (value as? String)?.let { runCatching { JSONObject(it) }.getOrNull() }
     private fun entries(c: Context) = prefs(c).all.values.mapNotNull(::parse)
-    private fun entry(c: Context, uid: String) = parse(prefs(c).all[uid])
+    private fun entry(c: Context, uid: String) = parse(prefs(c).getString(uid, null))
     private fun save(c: Context, entry: JSONObject) = prefs(c).edit().putString(entry.getString("uid"), entry.toString()).apply()
     private fun uidOf(file: File) = file.name.takeWhile { it in 'a'..'z' || it in '0'..'9' }
     private fun gb(bytes: Long) = "%.1f GB".format(bytes / 1e9)
@@ -124,7 +124,7 @@ object Downloads {
             connection.connectTimeout = 15_000
             connection.readTimeout = 30_000
             try {
-                connection.inputStream.use { input -> target.outputStream().use { input.copyTo(it) } }
+                connection.inputStream.use { input -> target.outputStream().use { input.copyAtMost(it, 20L shl 20) } }
             } finally {
                 connection.disconnect()
             }
@@ -138,8 +138,8 @@ object Downloads {
      * Asks DownloadManager about the unfinished downloads and returns what the page shows for each (by uid).
      * A finished one is marked done in its entry and is never asked about again.
      */
-    private fun sync(c: Context): Map<String, JSONObject> {
-        val open = entries(c).filter { !it.optBoolean("done") }
+    private fun sync(c: Context, allEntries: List<JSONObject> = entries(c)): Map<String, JSONObject> {
+        val open = allEntries.filter { !it.optBoolean("done") }
         val states = HashMap<String, JSONObject>()
         if (open.isEmpty()) return states
         class Row(val status: Int, val reason: Int, val bytes: Long, val total: Long, val uri: String?)
@@ -195,13 +195,14 @@ object Downloads {
     @Synchronized
     fun list(c: Context): String {
         val dir = dir(c)
-        val states = sync(c)
         val all = entries(c).sortedByDescending { it.optLong("added") }
+        val states = sync(c, all)
         val files = dir?.listFiles().orEmpty()
+        val fileNames = files.mapTo(HashSet(files.size * 2)) { it.name }
         // Once per app start: files no entry knows (a crash between writing and saving) are removed.
         if (!swept) {
             swept = true
-            val known = all.map { it.optString("uid") }.toSet()
+            val known = all.mapTo(HashSet(all.size * 2)) { it.optString("uid") }
             files.filter { !it.name.startsWith(".") && uidOf(it) !in known }.forEach { it.delete() }
         }
         val items = JSONArray()
@@ -220,7 +221,7 @@ object Downloads {
             for (key in listOf("season", "episode")) if (entry.has(key) && !entry.isNull(key)) item.put(key, entry.optInt(key))
             item.put("added", entry.optLong("added"))
             item.put("position", entry.optDouble("position", 0.0)).put("duration", entry.optDouble("duration", 0.0))
-            item.put("poster", files.any { it.name == "$uid.poster" })
+            item.put("poster", "$uid.poster" in fileNames)
             items.put(item)
         }
         // No network state permission or no service: assume online, the page then simply does not say "offline".
@@ -291,15 +292,17 @@ object Downloads {
      * Playback position of the download that is playing, kept in its entry. The web UI only knows where a
      * title was left while it can load the title's details, which it cannot without internet.
      */
-    @Synchronized
     fun position(c: Context, seconds: Double, duration: Double) {
-        val uid = playing ?: return
+        if (playing == null) return
         // Below 1 s is mpv opening the file, before it jumps to where playback resumes.
         if (duration <= 0 || seconds < 1 || kotlin.math.abs(seconds - savedAt) < 5) return
         savedAt = seconds
-        val entry = entry(c, uid) ?: return
-        // In the credits = watched: the next time starts from the beginning.
-        save(c, entry.put("position", if (seconds > duration * 0.95) 0.0 else seconds).put("duration", duration))
+        // Locked only here, every 5 s: mpv's event thread asks several times a second and must not wait for the page's list().
+        synchronized(this) {
+            val entry = entry(c, playing ?: return) ?: return
+            // In the credits = watched: the next time starts from the beginning.
+            save(c, entry.put("position", if (seconds > duration * 0.95) 0.0 else seconds).put("duration", duration))
+        }
     }
 
     /** Poster of a download for the page: /__mystremio/downloads/<uid>. Null = no such file. */
@@ -349,6 +352,19 @@ internal fun notificationTitle(entry: JSONObject): String {
     }
     val year = entry.optString("year").takeWhile { it.isDigit() }.takeIf { it.length == 4 }
     return if (entry.optString("detail").isNotEmpty()) "$title · ${entry.optString("detail")}" else if (year != null) "$title ($year)" else title
+}
+
+/** Like copyTo, but gives up on an answer above [max] bytes instead of filling the memory or the storage. */
+internal fun java.io.InputStream.copyAtMost(out: java.io.OutputStream, max: Long) {
+    val buffer = ByteArray(64 * 1024)
+    var total = 0L
+    while (true) {
+        val count = read(buffer)
+        if (count < 0) return
+        total += count
+        if (total > max) throw java.io.IOException("answer bigger than $max bytes")
+        out.write(buffer, 0, count)
+    }
 }
 
 /** Why DownloadManager gave up, in words. It reports its own codes or the server's HTTP status. */

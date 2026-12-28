@@ -1904,31 +1904,6 @@
         }
 
         /**
-         * Page-eval fallback when this script cannot see window.core (same pattern as TIDB).
-         * @param {string} model
-         * @returns {Promise<object|null>}
-         */
-        evalCoreState(model) {
-            const name = String(model || '').replace(/[^a-zA-Z0-9_]/g, '');
-            if (!name) return Promise.resolve(null);
-            return new Promise((resolve) => {
-                const event = `mystremio-de-state-${Math.random().toString(36).slice(2)}`;
-                const script = document.createElement('script');
-                const done = (detail) => {
-                    script.remove();
-                    resolve(detail && typeof detail === 'object' ? detail : null);
-                };
-                window.addEventListener(
-                    event,
-                    (browserEvent) => done(browserEvent.detail),
-                    { once: true }
-                );
-                script.textContent = `(async()=>{try{const g=(window.core&&window.core.getState)||(window.services&&window.services.core&&window.services.core.transport&&window.services.core.transport.getState);const out=typeof g==='function'?await g('${name}'):null;window.dispatchEvent(new CustomEvent('${event}',{detail:out}));}catch(err){window.dispatchEvent(new CustomEvent('${event}',{detail:null}));}})();`;
-                (document.head || document.documentElement).appendChild(script);
-            });
-        }
-
-        /**
          * @param {string} model
          * @returns {Promise<object|null>}
          */
@@ -1941,11 +1916,10 @@
                     return null;
                 }
             };
-            const direct =
+            return (
                 (await tryGet(window.core?.getState)) ||
-                (await tryGet(window.services?.core?.transport?.getState));
-            if (direct) return direct;
-            return this.evalCoreState(model);
+                (await tryGet(window.services?.core?.transport?.getState))
+            );
         }
 
         /**
@@ -3187,22 +3161,19 @@
                 }, 400);
             });
 
-            // Prefer meta roots when present (avoids Discover catalog churn); else body
+            // Watch meta roots when present; fall back to childList-only body watch (never characterData on body)
             const metaRoots = document.querySelectorAll(SEL.details);
             if (metaRoots.length > 0) {
                 metaRoots.forEach((root) => {
                     this.observer.observe(root, {
                         childList: true,
                         subtree: true,
-                        characterData: true,
                     });
                 });
             }
-            // Always watch body lightly for mount appearance after navigation
             this.observer.observe(document.body, {
                 childList: true,
                 subtree: true,
-                characterData: true,
             });
             if (this._backgroundSuspended) this.observer.disconnect();
         }
@@ -3897,7 +3868,7 @@
                                 <div class="enhanced-cast-image-container">
                                     ${
                                         person.profile_path
-                                            ? `<img class="enhanced-cast-image" src="https://image.tmdb.org/t/p/w185${person.profile_path}" alt="${escapeHtml(person.name)}" loading="lazy">`
+                                            ? `<img class="enhanced-cast-image" src="https://image.tmdb.org/t/p/w185${escapeHtml(person.profile_path)}" alt="${escapeHtml(person.name)}" loading="lazy">`
                                             : `<div class="enhanced-cast-placeholder"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></div>`
                                     }
                                 </div>
@@ -3934,7 +3905,7 @@
                             <div class="enhanced-cast-item" data-actor-name="${escapeHtml(actor.name)}">
                                 <div class="enhanced-cast-image-container">
                                     ${actor.profile_path 
-                                        ? `<img class="enhanced-cast-image" src="https://image.tmdb.org/t/p/w185${actor.profile_path}" alt="${escapeHtml(actor.name)}" loading="lazy">`
+                                        ? `<img class="enhanced-cast-image" src="https://image.tmdb.org/t/p/w185${escapeHtml(actor.profile_path)}" alt="${escapeHtml(actor.name)}" loading="lazy">`
                                         : `<div class="enhanced-cast-placeholder"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></div>`
                                     }
                                 </div>
@@ -3968,9 +3939,9 @@
                     <button type="button" class="enhanced-scroll-btn enhanced-scroll-left" aria-label="${msT('Scroll left')}"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 6 9 12 15 18"></polyline></svg></button>
                     <div class="enhanced-similar-container enhanced-scroll-container">
                         ${titles.map(item => `
-                            <div class="enhanced-similar-item enhanced-poster-item" data-id="${item.id}" data-media-type="${item.media_type || mediaType}">
+                            <div class="enhanced-similar-item enhanced-poster-item" data-id="${escapeHtml(item.id)}" data-media-type="${escapeHtml(item.media_type || mediaType)}">
                                 ${item.poster_path 
-                                    ? `<img class="enhanced-similar-poster" src="https://image.tmdb.org/t/p/w342${item.poster_path}" alt="${escapeHtml(item.title || item.name)}" loading="lazy">`
+                                    ? `<img class="enhanced-similar-poster" src="https://image.tmdb.org/t/p/w342${escapeHtml(item.poster_path)}" alt="${escapeHtml(item.title || item.name)}" loading="lazy">`
                                     : `<div class="enhanced-similar-placeholder">${escapeHtml(item.title || item.name)}</div>`
                                 }
                                 <div class="enhanced-poster-title">${escapeHtml(item.title || item.name)}</div>
@@ -4004,9 +3975,9 @@
                     <button type="button" class="enhanced-scroll-btn enhanced-scroll-left" aria-label="${msT('Scroll left')}"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 6 9 12 15 18"></polyline></svg></button>
                     <div class="enhanced-collection-container enhanced-scroll-container">
                         ${parts.map(item => `
-                            <div class="enhanced-collection-item enhanced-poster-item" data-id="${item.id}" data-media-type="movie">
+                            <div class="enhanced-collection-item enhanced-poster-item" data-id="${escapeHtml(item.id)}" data-media-type="movie">
                                 ${item.poster_path 
-                                    ? `<img class="enhanced-collection-poster" src="https://image.tmdb.org/t/p/w342${item.poster_path}" alt="${escapeHtml(item.title)}" loading="lazy">`
+                                    ? `<img class="enhanced-collection-poster" src="https://image.tmdb.org/t/p/w342${escapeHtml(item.poster_path)}" alt="${escapeHtml(item.title)}" loading="lazy">`
                                     : `<div class="enhanced-collection-placeholder">${escapeHtml(item.title)}</div>`
                                 }
                                 <div class="enhanced-poster-title">${escapeHtml(item.title)}</div>

@@ -294,8 +294,8 @@
       const m = label.match(/aio\s*streams?(?:\s*nightly)?/i);
       return m ? m[0] : 'AIO Streams Nightly';
     }
-    if (/⚡\s*\[(?:RD|AD|PM|DL|TB)\]\s*Store/i.test(label) || /store\s*\|\s*rd/i.test(label)) return 'Store | RD';
-    if (/⚡\s*\[(?:RD|AD|PM|DL|TB)\]\s*Store/i.test(label) || /store\s*\|\s*tb/i.test(label)) return 'Store | TB';
+    if (/⚡\s*\[TB\]\s*Store/i.test(label) || /store\s*\|\s*tb/i.test(label)) return 'Store | TB';
+    if (/⚡\s*\[(?:RD|AD|PM|DL)\]\s*Store/i.test(label) || /store\s*\|\s*rd/i.test(label)) return 'Store | RD';
     return '';
   }
 
@@ -1878,11 +1878,24 @@ ${STREAMS_PANEL} [class^="groups-"] > section:not(:has(${STREAM_ROW}:not(.sui-hi
     document.getElementById(STYLE_ID)?.remove();
   }
 
+  function onDisabledAddonsChanged() {
+    ratingsBundle.teardown(false);
+    watchhub.teardown(false);
+    afterCredits.teardown(false);
+    firstBuildDone = false;
+    if (isStreamUiRoute()) markStreamsPending();
+    tick();
+  }
+
   /**
    * Hard unload for live disable — clears Ready gate so re-inject can boot again.
    */
   function hardUnload() {
     suspendRuntime();
+    document.removeEventListener('stremio-custom-route-change', ensureRuntime);
+    document.removeEventListener('stremio-custom-playback-route', ensureRuntime);
+    document.removeEventListener('stremio-custom-playback-stopped', ensureRuntime);
+    document.removeEventListener('stremio-custom-disabled-addons-changed', onDisabledAddonsChanged);
     try {
       delete window.__stremioStreamUiReady;
     } catch (_) {
@@ -1906,8 +1919,16 @@ ${STREAMS_PANEL} [class^="groups-"] > section:not(:has(${STREAM_ROW}:not(.sui-hi
     injectCSS();
     bindStreamsObserver();
     if (!tickInterval) {
-      // Idle poll is light now (same-sig build returns immediately).
-      tickInterval = window.setInterval(tick, streamsLoading() ? 700 : 1500);
+      // Adaptive timer: 700ms while streams are loading, 2500ms once settled (streamsObserver handles DOM mutations).
+      const scheduleTick = () => {
+        tickInterval = window.setTimeout(() => {
+          tickInterval = null;
+          if (!isStreamUiRoute() || window.stremioCustomSuspendBackground?.()) return;
+          tick();
+          scheduleTick();
+        }, streamsLoading() ? 700 : 2500);
+      };
+      scheduleTick();
     }
     tick();
   }
@@ -1930,14 +1951,7 @@ ${STREAMS_PANEL} [class^="groups-"] > section:not(:has(${STREAM_ROW}:not(.sui-hi
     document.addEventListener('stremio-custom-route-change', ensureRuntime);
     document.addEventListener('stremio-custom-playback-route', ensureRuntime);
     document.addEventListener('stremio-custom-playback-stopped', ensureRuntime);
-    document.addEventListener('stremio-custom-disabled-addons-changed', () => {
-      ratingsBundle.teardown(false);
-      watchhub.teardown(false);
-      afterCredits.teardown(false);
-      firstBuildDone = false;
-      if (isStreamUiRoute()) markStreamsPending();
-      tick();
-    });
+    document.addEventListener('stremio-custom-disabled-addons-changed', onDisabledAddonsChanged);
     ensureRuntime();
   }
 

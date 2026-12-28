@@ -17,6 +17,8 @@ const AUTOSKIP_FILE: &str = "mystremio-autoskip.json";
 const PLAYER_VOLUME_FILE: &str = "mystremio-player-volume.json";
 
 static PREFERENCES_LOCK: Mutex<()> = Mutex::new(());
+/// Saving one plugin setting rewrites the whole config file, and Android runs requests in parallel.
+static PLUGIN_CONFIG_LOCK: Mutex<()> = Mutex::new(());
 /// Last read or saved preferences, keyed by file path. Only touched while holding
 /// `PREFERENCES_LOCK`; a ratings request asked for API keys ~11 times, each a file read + parse.
 static PREFERENCES_CACHE: Mutex<Option<(PathBuf, Value)>> = Mutex::new(None);
@@ -31,6 +33,12 @@ pub type RegisteredSchemas = HashMap<String, Value>;
 
 fn lock_preferences() -> MutexGuard<'static, ()> {
     PREFERENCES_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+fn lock_plugin_configs() -> MutexGuard<'static, ()> {
+    PLUGIN_CONFIG_LOCK
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
@@ -56,7 +64,15 @@ pub fn read_theme_css(file_name: &str) -> Option<String> {
 }
 
 pub fn read_plugin_source(file_ref: &str) -> Option<String> {
-    resolve_asset_path(file_ref).and_then(|path| fs::read_to_string(path).ok())
+    let path = resolve_asset_path(file_ref)?;
+    if !path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.ends_with(PLUGIN_EXT))
+    {
+        return None;
+    }
+    fs::read_to_string(path).ok()
 }
 
 pub fn read_asset_metadata(relative_path: &str) -> Value {
@@ -97,15 +113,28 @@ pub fn read_asset_metadata(relative_path: &str) -> Value {
 
 pub fn read_user_preferences() -> Value {
     let _guard = lock_preferences();
-    let path = preferences_path();
-    if let Some((cached_path, value)) = preferences_cache().as_ref() {
-        if *cached_path == path {
-            return value.clone();
+    read_user_preferences_unlocked().unwrap_or_else(|error| {
+        eprintln!("[MyStremio] cannot read preferences: {error}");
+        default_preferences()
+    })
+}
+
+/// Changes the saved preferences in one step. When the file cannot be read, nothing is written:
+/// saving defaults over it would erase the API keys and the login.
+pub fn update_user_preferences(change: impl FnOnce(&mut Map<String, Value>)) {
+    let _guard = lock_preferences();
+    match read_user_preferences_unlocked() {
+        Ok(mut prefs) => {
+            if let Some(obj) = prefs.as_object_mut() {
+                let before = obj.clone();
+                change(obj);
+                if *obj != before {
+                    save_user_preferences_unlocked(&prefs);
+                }
+            }
         }
+        Err(error) => eprintln!("[MyStremio] preferences not changed, cannot read them: {error}"),
     }
-    let value = read_user_preferences_unlocked();
-    *preferences_cache() = Some((path, value.clone()));
-    value
 }
 
 /// Public IPC view: never returns the stored Stremio session blob.
@@ -117,27 +146,29 @@ pub fn read_user_preferences_public() -> Value {
     prefs
 }
 
-fn read_user_preferences_unlocked() -> Value {
+/// A read error is returned and never cached, so the next call tries the file again.
+fn read_user_preferences_unlocked() -> std::io::Result<Value> {
     let path = preferences_path();
-    let content = match read_text_or_bak(&path) {
-        Ok(Some(content)) => content,
-        Ok(None) => return default_preferences(),
-        Err(error) => {
-            eprintln!("[MyStremio] cannot read preferences: {error}");
-            return default_preferences();
-        }
-    };
-
-    match serde_json::from_str::<Value>(&content) {
-        Ok(value) => normalize_preferences(value),
-        Err(error) => {
-            backup_corrupt_preferences(&content);
-            eprintln!(
-                "[MyStremio] preferences file was corrupt ({error}); backed up and reset to defaults"
-            );
-            default_preferences()
+    if let Some((cached_path, value)) = preferences_cache().as_ref() {
+        if *cached_path == path {
+            return Ok(value.clone());
         }
     }
+    let value = match read_text_or_bak(&path)? {
+        None => default_preferences(),
+        Some(content) => match serde_json::from_str::<Value>(&content) {
+            Ok(value) => normalize_preferences(value),
+            Err(error) => {
+                backup_corrupt_preferences(&content);
+                eprintln!(
+                    "[MyStremio] preferences file was corrupt ({error}); backed up and reset to defaults"
+                );
+                default_preferences()
+            }
+        },
+    };
+    *preferences_cache() = Some((path, value.clone()));
+    Ok(value)
 }
 
 fn backup_corrupt_preferences(content: &str) {
@@ -179,6 +210,13 @@ fn write_text_atomic(path: &Path, content: &str) -> std::io::Result<()> {
 
 fn read_text_or_bak(path: &Path) -> std::io::Result<Option<String>> {
     if path.exists() {
+        // A virus scanner or backup tool may hold the file for a moment.
+        for _ in 0..5 {
+            if let Ok(content) = fs::read_to_string(path) {
+                return Ok(Some(content));
+            }
+            std::thread::sleep(std::time::Duration::from_millis(40));
+        }
         return fs::read_to_string(path).map(Some);
     }
     let bak = path.with_extension("json.bak");
@@ -192,17 +230,31 @@ fn read_text_or_bak(path: &Path) -> std::io::Result<Option<String>> {
 
 pub fn save_user_preferences(preferences: &Value) {
     let _guard = lock_preferences();
+    save_user_preferences_unlocked(preferences);
+}
+
+fn save_user_preferences_unlocked(preferences: &Value) {
     // Many JS callers (persistUserPreferences) omit apiKeys / uiScaleByMonitor /
     // uiScaleAdaptedMonitors. Preserve those from disk whenever the key is absent.
     let mut merged = preferences.clone();
     if let Some(obj) = merged.as_object_mut() {
-        const KEPT: [&str; 3] = ["apiKeys", "uiScaleByMonitor", "uiScaleAdaptedMonitors"];
+        const KEPT: [&str; 4] = [
+            "apiKeys",
+            "authProfile",
+            "uiScaleByMonitor",
+            "uiScaleAdaptedMonitors",
+        ];
         if KEPT.iter().any(|field| obj.get(*field).is_none()) {
             // One disk read for all kept fields (was one read and parse per field).
-            let existing = read_text_or_bak(&preferences_path())
-                .ok()
-                .flatten()
-                .and_then(|content| serde_json::from_str::<Value>(&content).ok());
+            let existing = match read_text_or_bak(&preferences_path()) {
+                Ok(content) => content.and_then(|text| serde_json::from_str::<Value>(&text).ok()),
+                Err(error) => {
+                    eprintln!(
+                        "[MyStremio] preferences not saved, cannot read the old ones: {error}"
+                    );
+                    return;
+                }
+            };
             if let Some(existing) = existing {
                 for field in KEPT {
                     if obj.get(field).is_none() {
@@ -274,7 +326,16 @@ pub fn save_player_volume(settings: &Value) {
     }
 }
 
+/// The name becomes part of a file path, so it must be a plain file name.
+fn is_plugin_base_name(name: &str) -> bool {
+    !name.is_empty() && !name.contains(['/', '\\', ':', '\0'])
+}
+
 pub fn get_plugin_config(plugin_base_name: &str) -> Value {
+    if !is_plugin_base_name(plugin_base_name) {
+        return json!({});
+    }
+    let _guard = lock_plugin_configs();
     let path = plugin_config_path(plugin_base_name);
     let config = read_json_object(&path);
     if plugin_base_name == "data-enrichment" {
@@ -289,6 +350,10 @@ pub fn get_plugin_setting(plugin_base_name: &str, key: &str) -> Value {
 }
 
 pub fn save_plugin_setting(plugin_base_name: &str, key: &str, value: Value) -> Value {
+    if !is_plugin_base_name(plugin_base_name) {
+        return json!({});
+    }
+    let _guard = lock_plugin_configs();
     let path = plugin_config_path(plugin_base_name);
     let mut config = read_json_object(&path);
     if let Value::Object(ref mut map) = config {
@@ -303,7 +368,7 @@ pub fn register_plugin_schema(
     plugin_base_name: &str,
     schema: Value,
 ) -> bool {
-    if plugin_base_name.is_empty() || !schema.is_array() {
+    if !is_plugin_base_name(plugin_base_name) || !schema.is_array() {
         return false;
     }
 
@@ -515,7 +580,8 @@ fn default_preferences() -> Value {
             "favAudio": [],
             "activeAudio": "",
             "favSubs": [],
-            "activeSubs": ""
+            "activeSubs": "",
+            "subsOrder": {}
         },
         "onboarding": {
             "tmdbNoticeShown": false,
@@ -666,7 +732,8 @@ fn normalize_preferences(value: Value) -> Value {
                 "favAudio": lang.get("favAudio").and_then(|v| v.as_array()).cloned().unwrap_or_default(),
                 "activeAudio": lang.get("activeAudio").and_then(|v| v.as_str()).unwrap_or(""),
                 "favSubs": lang.get("favSubs").and_then(|v| v.as_array()).cloned().unwrap_or_default(),
-                "activeSubs": lang.get("activeSubs").and_then(|v| v.as_str()).unwrap_or("")
+                "activeSubs": lang.get("activeSubs").and_then(|v| v.as_str()).unwrap_or(""),
+                "subsOrder": lang.get("subsOrder").and_then(|v| v.as_object()).cloned().unwrap_or_default()
             })
         })
         .unwrap_or_else(|| {
@@ -674,7 +741,8 @@ fn normalize_preferences(value: Value) -> Value {
                 "favAudio": [],
                 "activeAudio": "",
                 "favSubs": [],
-                "activeSubs": ""
+                "activeSubs": "",
+                "subsOrder": {}
             })
         });
     let onboarding = value
@@ -740,8 +808,13 @@ fn read_json_object(path: &Path) -> Value {
 }
 
 pub fn read_language_names() -> Value {
-    const LANGUAGE_NAMES: &str = include_str!("../../../assets/languageNames.json");
-    serde_json::from_str(LANGUAGE_NAMES).unwrap_or_else(|_| json!({}))
+    static LANGUAGE_NAMES_CACHE: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    LANGUAGE_NAMES_CACHE
+        .get_or_init(|| {
+            const LANGUAGE_NAMES: &str = include_str!("../../../assets/languageNames.json");
+            serde_json::from_str(LANGUAGE_NAMES).unwrap_or_else(|_| json!({}))
+        })
+        .clone()
 }
 
 /// localStorage keys mirrored from `mystremio-settings.json`.
@@ -877,6 +950,15 @@ fn collect_early_storage_pairs(prefs: &Value) -> Map<String, Value> {
         {
             put("stremio-custom-active-subs", active.to_string());
         }
+        if let Some(order) = language
+            .get("subsOrder")
+            .and_then(|v| v.as_object())
+            .filter(|order| !order.is_empty())
+        {
+            if let Ok(json) = serde_json::to_string(order) {
+                put("stremio-custom-subs-order", json);
+            }
+        }
     }
 
     if let Some(onboarding) = prefs.get("onboarding") {
@@ -996,11 +1078,9 @@ pub fn read_ui_scale_percent() -> u32 {
 /// Persists the UI scale percentage and returns the normalized value.
 pub fn save_ui_scale_percent(percent: u32) -> u32 {
     let normalized = normalize_ui_scale_percent(Some(&json!(percent)));
-    let mut prefs = read_user_preferences();
-    if let Some(obj) = prefs.as_object_mut() {
-        obj.insert("uiScale".to_string(), json!(normalized));
-        save_user_preferences(&prefs);
-    }
+    update_user_preferences(|prefs| {
+        prefs.insert("uiScale".to_string(), json!(normalized));
+    });
     normalized
 }
 
@@ -1059,31 +1139,26 @@ pub fn resolve_ui_scale_for_monitor(
         return read_ui_scale_percent();
     }
 
-    let mut prefs = read_user_preferences();
-    let mut map = normalize_ui_scale_by_monitor(prefs.get("uiScaleByMonitor"));
-    let current = read_ui_scale_percent_from_value(&prefs);
-
-    let percent = if let Some(user) = pending_user {
-        user
-    } else if let Some(&stored) = map.get(key) {
-        stored
-    } else if map.is_empty() {
-        current
-    } else {
-        normalize_ui_scale_percent(Some(&json!(windows_percent)))
-    };
-
-    map.insert(key.to_string(), percent);
-
-    if let Some(obj) = prefs.as_object_mut() {
-        obj.insert("uiScale".to_string(), json!(percent));
-        obj.insert(
+    // Kept when the preferences cannot be read right now.
+    let mut percent = pending_user.unwrap_or(100);
+    update_user_preferences(|prefs| {
+        let mut map = normalize_ui_scale_by_monitor(prefs.get("uiScaleByMonitor"));
+        percent = if let Some(user) = pending_user {
+            user
+        } else if let Some(&stored) = map.get(key) {
+            stored
+        } else if map.is_empty() {
+            normalize_ui_scale_percent(prefs.get("uiScale"))
+        } else {
+            normalize_ui_scale_percent(Some(&json!(windows_percent)))
+        };
+        map.insert(key.to_string(), percent);
+        prefs.insert("uiScale".to_string(), json!(percent));
+        prefs.insert(
             "uiScaleByMonitor".to_string(),
             ui_scale_by_monitor_json(&map),
         );
-        save_user_preferences(&prefs);
-    }
-
+    });
     percent
 }
 
@@ -1243,6 +1318,83 @@ mod tests {
         fs::write(&path, "live").unwrap();
         fs::write(path.with_extension("json.bak"), "stale").unwrap();
         assert_eq!(read_text_or_bak(&path).unwrap().unwrap(), "live");
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// One test for both cases: they share the process-wide APPDATA folder.
+    #[cfg(windows)]
+    #[test]
+    fn settings_survive_parallel_saves_and_a_locked_file() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = std::env::temp_dir().join(format!("mystremio-settings-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        std::env::set_var("APPDATA", &dir);
+
+        // Android saves the settings of a plugin at the same time.
+        save_plugin_setting("sleep-timer", "older", json!("kept"));
+        for round in 0..50 {
+            let saves: Vec<_> = ["action", "trigger", "hours", "minutes", "running"]
+                .iter()
+                .map(|key| {
+                    std::thread::spawn(move || {
+                        save_plugin_setting("sleep-timer", key, json!(round))
+                    })
+                })
+                .collect();
+            for save in saves {
+                save.join().unwrap();
+            }
+            let config = get_plugin_config("sleep-timer");
+            assert_eq!(config["older"], "kept");
+            for key in ["action", "trigger", "hours", "minutes", "running"] {
+                assert_eq!(config[key], json!(round), "{key}");
+            }
+        }
+
+        // The plugin name must not lead out of the plugins folder.
+        for name in ["", "../../outside", r"..\..\outside", r"C:\outside"] {
+            assert_eq!(save_plugin_setting(name, "key", json!("x")), json!({}));
+            assert_eq!(get_plugin_config(name), json!({}));
+            assert!(!register_plugin_schema(
+                &Default::default(),
+                name,
+                json!([])
+            ));
+        }
+        assert!(!dir.join("outside.plugin.json").exists());
+        assert!(read_plugin_source("player/sleep-timer.plugin.json").is_none());
+
+        // Another program holds the settings file while the app starts.
+        save_user_preferences(&json!({ "apiKeys": { "tmdb": "key" }, "authProfile": "login" }));
+        *preferences_cache() = None;
+        let held = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(preferences_path())
+            .unwrap();
+        read_user_preferences();
+        resolve_ui_scale_for_monitor("MONITOR", 100, None);
+        drop(held);
+        resolve_ui_scale_for_monitor("MONITOR", 100, Some(125));
+        let prefs = read_user_preferences();
+        assert_eq!(prefs["apiKeys"]["tmdb"], "key");
+        assert_eq!(prefs["authProfile"], "login");
+        assert_eq!(prefs["uiScale"], 125);
+
+        // Held only for a moment: the read waits for it.
+        *preferences_cache() = None;
+        let held = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(preferences_path())
+            .unwrap();
+        let release = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(60));
+            drop(held);
+        });
+        assert_eq!(read_user_preferences()["apiKeys"]["tmdb"], "key");
+        release.join().unwrap();
 
         let _ = fs::remove_dir_all(&dir);
     }

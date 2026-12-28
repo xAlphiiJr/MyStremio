@@ -27,7 +27,7 @@ use crate::stremio_app::{
     stremio_wevbiew::{apply_ui_scale, WebView},
     systray::SystemTray,
     updater,
-    window_helper::WindowStyle,
+    window_helper::{WindowStyle, OLED_BLACK},
     window_settings::WindowSettings,
     PipeServer,
 };
@@ -301,10 +301,10 @@ impl MainWindow {
         if ENABLE_AUTOUPDATER {
             thread::spawn(move || {
                 loop {
-                    if let Ok(msg) = updater_rx.recv() {
-                        if msg == "check_for_update" {
-                            break;
-                        }
+                    match updater_rx.recv() {
+                        Ok(msg) if msg == "check_for_update" => break,
+                        Ok(_) => {}
+                        Err(_) => return,
                     }
                 }
 
@@ -335,25 +335,31 @@ impl MainWindow {
         if let Some(mut listener) = self.commands_server.borrow_mut().take() {
             let focus_sender = self.focus_notice.sender();
             thread::spawn(move || loop {
-                if let Ok(mut stream) = listener.accept() {
-                    let mut buf = vec![];
-                    stream.read_to_end(&mut buf).ok();
-                    if let Ok(s) = str::from_utf8(&buf) {
-                        focus_sender.notice();
-                        // ['open-media', url]
-                        web_tx_arg.send(RPCResponse::open_media(s.to_string())).ok();
-                        println!("{s}");
+                match listener.accept() {
+                    Ok(stream) => {
+                        let mut buf = vec![];
+                        stream.take(64 * 1024).read_to_end(&mut buf).ok();
+                        if let Ok(s) = str::from_utf8(&buf) {
+                            focus_sender.notice();
+                            // ['open-media', url]
+                            web_tx_arg.send(RPCResponse::open_media(s.to_string())).ok();
+                            println!("{s}");
+                        }
+                    }
+                    Err(_) => {
+                        thread::sleep(time::Duration::from_millis(100));
                     }
                 }
             });
         }
 
         // Read message from player
-        thread::spawn(move || loop {
-            player_rx
-                .iter()
-                .map(|msg| web_tx_player.send(msg))
-                .for_each(drop);
+        thread::spawn(move || {
+            while let Ok(msg) = player_rx.recv() {
+                if web_tx_player.send(msg).is_err() {
+                    break;
+                }
+            }
         }); // thread
 
         let toggle_fullscreen_sender = self.toggle_fullscreen_notice.sender();
@@ -400,10 +406,16 @@ impl MainWindow {
                 break;
             };
 
-            // Parse once; only custom-API messages carry `stremioCustom: true`.
-            let custom = serde_json::from_str::<serde_json::Value>(&raw)
-                .ok()
-                .filter(|value| value.get("stremioCustom").and_then(|v| v.as_bool()) == Some(true));
+            // Fast-path: only parse as generic Value when the message carries `stremioCustom`.
+            let custom = if raw.contains("\"stremioCustom\"") {
+                serde_json::from_str::<serde_json::Value>(&raw)
+                    .ok()
+                    .filter(|value| {
+                        value.get("stremioCustom").and_then(|v| v.as_bool()) == Some(true)
+                    })
+            } else {
+                None
+            };
             if let Some(value) = custom {
                 {
                     if value.get("method").and_then(|method| method.as_str())
@@ -578,6 +590,17 @@ impl MainWindow {
                             toggle_borderless_sender.notice();
                         }
                     }
+                    Some("win-set-oled") => {
+                        let enabled = msg
+                            .get_params()
+                            .and_then(|params| params.get("enabled"))
+                            .and_then(|value| value.as_bool());
+                        if let Some(enabled) = enabled {
+                            OLED_BLACK.store(enabled, std::sync::atomic::Ordering::Relaxed);
+                            *requested_window_chrome.lock().unwrap() = Some("color".to_string());
+                            window_chrome_sender.notice();
+                        }
+                    }
                     Some("win-minimize") => {
                         *requested_window_chrome.lock().unwrap() = Some("min".to_string());
                         window_chrome_sender.notice();
@@ -671,9 +694,30 @@ impl MainWindow {
                     Some("mystremio-update-now") => {
                         // Settings "Update now": check GitHub right away and install
                         // without the updater banner.
+                        static UPDATE_IN_FLIGHT: std::sync::atomic::AtomicBool =
+                            std::sync::atomic::AtomicBool::new(false);
+                        if UPDATE_IN_FLIGHT
+                            .compare_exchange(
+                                false,
+                                true,
+                                std::sync::atomic::Ordering::SeqCst,
+                                std::sync::atomic::Ordering::SeqCst,
+                            )
+                            .is_err()
+                        {
+                            continue;
+                        }
                         let web_tx = web_tx_web.clone();
                         let setup_file = autoupdater_setup_mutex.clone();
                         thread::spawn(move || {
+                            struct ResetGuard;
+                            impl Drop for ResetGuard {
+                                fn drop(&mut self) {
+                                    UPDATE_IN_FLIGHT
+                                        .store(false, std::sync::atomic::Ordering::SeqCst);
+                                }
+                            }
+                            let _guard = ResetGuard;
                             let status = |s: &str| {
                                 web_tx.send(RPCResponse::update_status(s)).ok();
                             };
@@ -859,6 +903,10 @@ impl MainWindow {
         };
         if let Ok(style) = self.saved_window_style.try_borrow() {
             match action.as_deref() {
+                Some("color") => {
+                    style.set_dark_window_background(hwnd);
+                    style.set_title_bar_color(hwnd);
+                }
                 Some("min") => style.minimize_window(hwnd),
                 Some("max") => {
                     style.toggle_maximize_window(hwnd);

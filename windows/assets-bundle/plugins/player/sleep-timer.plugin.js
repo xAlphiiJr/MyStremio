@@ -1038,7 +1038,7 @@
       style.id = PLAYER_STYLE_ID;
       (document.head || document.documentElement).appendChild(style);
     }
-    style.textContent = `
+    const css = `
       #${BADGE_ID} {
         position: fixed;
         z-index: 2147483000;
@@ -1102,6 +1102,7 @@
         display: none !important;
       }
     `;
+    if (style.textContent !== css) style.textContent = css;
   }
 
   function ensurePanel() {

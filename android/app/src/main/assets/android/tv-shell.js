@@ -33,10 +33,18 @@
     }
   }
   var chaptersAsked = false;
+  // The app plays torrents itself (Torrents.kt, from Android 9 on), so the pages offer them without a streaming server.
+  window.__mystremioTorrents = +(/Android (\d+)/.exec(navigator.userAgent) || [])[1] >= 9;
   // The speed hint without the webOS service: mpv's download rate vs file size / duration, in Mbit/s.
   window.__mystremioSpeed = function () {
     var size = seen['file-size'], duration = seen.duration;
     return { down: (seen['cache-speed'] || 0) * 8 / 1e6, need: size > 0 && duration > 0 ? size * 8 / duration / 1e6 : 0 };
+  };
+
+  // What the file says about a subtitle track (stremio-video's list leaves it out), for its kind (player.js fileSubtitles).
+  window.__mystremioTrackFlags = function (id) {
+    var t = (seen['track-list'] || []).filter(function (x) { return x.type === 'sub' && 'EMBEDDED_' + x.id === id; })[0];
+    return t && { forced: t.forced, hearing: t['hearing-impaired'] };
   };
 
   // What stremio-video's ShellVideo expects of a shell. It never removes a listener, so a new video replaces the old one's.
@@ -68,8 +76,9 @@
     var box = document.getElementById('pdiag');
     if (!box) return;
     var started = seen.duration > 0 && seen['video-params'] && seen['paused-for-cache'] === false;
+    if (!waited || started) { box.textContent = ''; return; }
     var yes = msT('yes'), no = msT('no');
-    box.textContent = !waited || started ? '' : [msT('Still loading. Asked mpv to play: {asked} · answers from mpv: {answers} (version {version}) · file opened: {opened} · picture: {picture} · waiting for data: {waiting}', {
+    box.textContent = [msT('Still loading. Asked mpv to play: {asked} · answers from mpv: {answers} (version {version}) · file opened: {opened} · picture: {picture} · waiting for data: {waiting}', {
       asked: asked ? yes : no, answers: answers, version: seen['mpv-version'] || msT('none'), opened: seen.duration > 0 ? yes : no,
       picture: seen['video-params'] ? yes : no, waiting: seen['paused-for-cache'] === false ? no : yes,
     })].concat(errors).join('\n');

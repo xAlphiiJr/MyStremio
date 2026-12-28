@@ -7,6 +7,7 @@ import { useProfile, useTranslate } from 'stremio/common';
 import { Image, SegmentedControl, Toggle } from 'stremio/components';
 import { catalogKey, importLegacyBoardHides, Section, SHOWS_ON, sortByOrder, updateSection, useContentPrefs } from 'stremio/common/mystremioContent';
 import { useMsT } from 'stremio/common/mystremioI18n';
+import attachReorder from 'stremio/common/mystremioReorder';
 import { Group } from '../components';
 import styles from './Content.less';
 
@@ -47,9 +48,6 @@ const Content = () => {
     const profile = useProfile();
     const prefs = useContentPrefs();
     const [tab, setTab] = useState<Section>('board');
-    const [draft, setDraft] = useState<string[] | null>(null);
-    const [dragKey, setDragKey] = useState<string | null>(null);
-    const [focusKey, setFocusKey] = useState<string | null>(null);
     const listRef = useRef<HTMLUListElement>(null);
 
     useEffect(() => importLegacyBoardHides(profile.addons), [profile.addons]);
@@ -70,56 +68,24 @@ const Content = () => {
         })));
     }, [tab, profile.addons, t]);
 
-    const sorted = useMemo(() => sortByOrder(entries, ({ key }) => key, prefs[tab].order).map(({ item }) => item), [entries, prefs, tab]);
-    const list = useMemo(() => draft ? draft.map((key) => sorted.find((entry) => entry.key === key)!) : sorted, [draft, sorted]);
+    const list = useMemo(() => sortByOrder(entries, ({ key }) => key, prefs[tab].order).map(({ item }) => item), [entries, prefs, tab]);
     const hidden = prefs[tab].hidden;
 
+    const onMove = useRef((_from: number, _to: number) => {});
+    onMove.current = (from, to) => updateSection(tab, { order: move(list.map(({ key }) => key), from, to) });
+
+    const empty = list.length === 0;
     useEffect(() => {
-        if (focusKey === null) return;
-        listRef.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(focusKey)}"] [data-handle]`)?.focus();
-        setFocusKey(null);
-    }, [focusKey, list]);
+        if (listRef.current) return attachReorder(listRef.current, (from, to) => onMove.current(from, to));
+    }, [tab, empty]);
 
     const onSelectTab = useCallback((value: string) => {
         setTab(value as Section);
-        setDraft(null);
-        setDragKey(null);
     }, []);
 
     const toggle = useCallback((key: string) => {
         updateSection(tab, { hidden: hidden.includes(key) ? hidden.filter((item) => item !== key) : [...hidden, key] });
     }, [tab, hidden]);
-
-    const onDragStart = useCallback((event: React.DragEvent, key: string) => {
-        event.dataTransfer.effectAllowed = 'move';
-        event.dataTransfer.setData('text/plain', key);
-        // FileDrop cancels every dragstart that reaches window.
-        event.stopPropagation();
-        setDragKey(key);
-        setDraft(sorted.map((entry) => entry.key));
-    }, [sorted]);
-
-    const onDragOver = useCallback((event: React.DragEvent, overKey: string) => {
-        if (dragKey === null) return;
-        event.preventDefault();
-        if (overKey === dragKey) return;
-        setDraft((keys) => keys && move(keys, keys.indexOf(dragKey), keys.indexOf(overKey)));
-    }, [dragKey]);
-
-    const onDragEnd = useCallback(() => {
-        if (draft) updateSection(tab, { order: draft });
-        setDraft(null);
-        setDragKey(null);
-    }, [tab, draft]);
-
-    const onHandleKeyDown = useCallback((event: React.KeyboardEvent, index: number) => {
-        const to = event.key === 'ArrowUp' ? index - 1 : event.key === 'ArrowDown' ? index + 1 : -1;
-        if (to < 0 || to >= sorted.length) return;
-        event.preventDefault();
-        event.stopPropagation();
-        updateSection(tab, { order: move(sorted.map(({ key }) => key), index, to) });
-        setFocusKey(sorted[index].key);
-    }, [tab, sorted]);
 
     return (
         <Group
@@ -129,31 +95,25 @@ const Content = () => {
         >
             <SegmentedControl options={TABS.map(({ value, label }) => ({ value, label: msT(label) }))} value={tab} ariaLabel={msT('Page')} stretch onSelect={onSelectTab} />
             {
-                list.length === 0 ?
+                empty ?
                     <div className={styles['empty']}>{msT(EMPTY[tab])}</div>
                     :
-                    <ul ref={listRef} className={styles['list']} role={'list'}>
+                    <ul key={tab} ref={listRef} className={styles['list']} role={'list'}>
                         {list.map((entry, index) => {
                             const shown = !hidden.includes(entry.key);
                             return (
                                 <li
                                     key={entry.key}
                                     data-key={entry.key}
-                                    className={classNames(styles['item'], { [styles['dragging']]: dragKey === entry.key, [styles['off']]: !shown })}
-                                    draggable
-                                    onDragStart={(event) => onDragStart(event, entry.key)}
-                                    onDragOver={(event) => onDragOver(event, entry.key)}
-                                    onDrop={(event) => event.preventDefault()}
-                                    onDragEnd={onDragEnd}
+                                    className={classNames(styles['item'], { [styles['off']]: !shown })}
                                 >
                                     <div
                                         className={styles['handle']}
                                         data-handle
                                         role={'button'}
                                         tabIndex={0}
-                                        title={msT('Drag to reorder, or use the arrow keys')}
+                                        title={msT('Drag to reorder, or press Enter and use the arrow keys')}
                                         aria-label={msT('Move {name}, position {position} of {count}', { name: entry.label, position: index + 1, count: list.length })}
-                                        onKeyDown={(event) => onHandleKeyDown(event, index)}
                                     >
                                         {GRIP}
                                     </div>

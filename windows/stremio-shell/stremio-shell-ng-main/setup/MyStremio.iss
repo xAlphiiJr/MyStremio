@@ -157,7 +157,9 @@ Source: "{#ReleaseDir}themes\*"; DestDir: "{app}\themes"; Flags: ignoreversion r
 Source: "{#ReleaseDir}webui\*"; DestDir: "{app}\webui"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.map,*\*.map,*\*\*.map"
 
 [Registry]
-Root: HKA; Subkey: "Software\Classes\{#AssocTorrentExt}}\OpenWithProgids"; ValueType: string; ValueName: "{#AssocTorrentKey}"; ValueData: ""; Flags: uninsdeletevalue; Tasks: assoctorrent
+; Versions up to 3.0.8 wrote the entry under the wrong key ".torrent}".
+Root: HKA; Subkey: "Software\Classes\{#AssocTorrentExt}}"; ValueType: none; Flags: deletekey
+Root: HKA; Subkey: "Software\Classes\{#AssocTorrentExt}\OpenWithProgids"; ValueType: string; ValueName: "{#AssocTorrentKey}"; ValueData: ""; Flags: uninsdeletevalue; Tasks: assoctorrent
 Root: HKA; Subkey: "Software\Classes\{#AssocTorrentKey}"; ValueType: string; ValueName: ""; ValueData: "{#AssocTorrentDesc}"; Flags: uninsdeletekey; Tasks: assoctorrent
 Root: HKA; Subkey: "Software\Classes\{#AssocTorrentKey}\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"; Flags: uninsdeletekey; Tasks: assoctorrent
 Root: HKA; Subkey: "Software\Classes\{#AssocTorrentKey}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Flags: uninsdeletekey; Tasks: assoctorrent

@@ -11,7 +11,7 @@ var parse = require('url').parse;
 var HEAD = 1 << 20; // the Tracks element sits in the first kilobytes of almost every file; 1 MB leaves room
 var ID = { EBML: 0x1A45DFA3, SEGMENT: 0x18538067, SEEKHEAD: 0x114D9B74, SEEK: 0x4DBB, SEEKID: 0x53AB, SEEKPOS: 0x53AC, TRACKS: 0x1654AE6B,
   CLUSTER: 0x1F43B675, ENTRY: 0xAE, TYPE: 0x83, CODEC: 0x86, LANG: 0x22B59C, BCP47: 0x22B59D, NAME: 0x536E,
-  NUMBER: 0xD7, PRIVATE: 0x63A2, ENCODINGS: 0x6D80, ENCODING: 0x6240, COMPRESSION: 0x5034, ALGO: 0x4254, COMPSETTINGS: 0x4255, ENCRYPTION: 0x5035,
+  NUMBER: 0xD7, FORCED: 0x55AA, HEARING: 0x55AB, COMMENTARY: 0x55AF, PRIVATE: 0x63A2, ENCODINGS: 0x6D80, ENCODING: 0x6240, COMPRESSION: 0x5034, ALGO: 0x4254, COMPSETTINGS: 0x4255, ENCRYPTION: 0x5035,
   INFO: 0x1549A966, SCALE: 0x2AD7B1, DURATION: 0x4489, CUES: 0x1C53BB6B, CUEPOINT: 0xBB, CUETIME: 0xB3, CUEPOS: 0xB7, CUETRACK: 0xF7, CUECLUSTER: 0xF1,
   CUERELATIVE: 0xF0, CHAPTERS: 0x1043A770, EDITION: 0x45B9, ATOM: 0xB6, CHAPSTART: 0x91, CHAPEND: 0x92, CHAPHIDDEN: 0x98, CHAPDISPLAY: 0x80, CHAPSTRING: 0x85, CUEDURATION: 0xB2, TIMECODE: 0xE7, SIMPLEBLOCK: 0xA3, BLOCKGROUP: 0xA0, BLOCK: 0xA1, BLOCKDURATION: 0x9B };
 
@@ -52,7 +52,7 @@ function packingOf(buf, encodings) {
       var algo = 0, settings = Buffer.alloc(0); // zlib is Matroska's default
       children(buf, e.start, e.end, function (c) {
         if (c.id === ID.ALGO) algo = uint(buf, c);
-        else if (c.id === ID.COMPSETTINGS) settings = buf.slice(c.start, c.end);
+        else if (c.id === ID.COMPSETTINGS) settings = Buffer.from(buf.slice(c.start, c.end)); // a copy: a slice keeps the whole head in memory
       });
       packing = packing === null && algo === 0 ? { zlib: true } : packing === null && algo === 3 ? { strip: settings } : false;
     });
@@ -68,20 +68,25 @@ var PLAIN_HEADER = '[Script Info]\nScriptType: v4.00+\n\n[V4+ Styles]\nFormat: N
  * (video left out). ass: a text track the player draws itself as ASS (ASS/SSA, and SRT/WebVTT with PLAIN_HEADER,
  * through passthrough.js). Text tracks also carry the ASS
  * header (CodecPrivate) and their packing, not enumerable so they stay out of the list sent to the app.
+ * forced / hearing / commentary: true when the file marks the track so (left out otherwise).
+ * list.video: the first video track as { codec, profile (H.264/HEVC profile number, else null), fourcc }, or null.
  */
 function tracksOf(buf, tracks) {
-  var list = [];
+  var list = [], video = null;
   children(buf, tracks.start, tracks.end, function (entry) {
     if (entry.id !== ID.ENTRY) return;
-    var t = { type: null, lang: 'eng', label: '', codec: '', number: 0, ass: false }, bcp47 = null, header = '', packing = null; // Matroska's default language is English
+    var t = { type: null, lang: 'eng', label: '', codec: '', number: 0, ass: false }, bcp47 = null, header = '', packing = null, isVideo = false, raw = null; // Matroska's default language is English
     children(buf, entry.start, entry.end, function (e) {
-      if (e.id === ID.TYPE) t.type = { 2: 'audio', 17: 'text' }[uint(buf, e)] || null;
+      if (e.id === ID.TYPE) { t.type = { 2: 'audio', 17: 'text' }[uint(buf, e)] || null; isVideo = uint(buf, e) === 1; }
       else if (e.id === ID.CODEC) t.codec = text(buf, e);
       else if (e.id === ID.LANG) t.lang = text(buf, e);
       else if (e.id === ID.BCP47) bcp47 = text(buf, e);
       else if (e.id === ID.NAME) t.label = text(buf, e);
       else if (e.id === ID.NUMBER) t.number = uint(buf, e);
-      else if (e.id === ID.PRIVATE) header = text(buf, e);
+      else if (e.id === ID.FORCED) { if (uint(buf, e)) t.forced = true; }
+      else if (e.id === ID.HEARING) { if (uint(buf, e)) t.hearing = true; }
+      else if (e.id === ID.COMMENTARY) { if (uint(buf, e)) t.commentary = true; }
+      else if (e.id === ID.PRIVATE) { header = text(buf, e); raw = buf.slice(e.start, e.end); }
       else if (e.id === ID.ENCODINGS) packing = packingOf(buf, e);
     });
     if (bcp47) t.lang = bcp47;
@@ -91,8 +96,16 @@ function tracksOf(buf, tracks) {
     Object.defineProperty(t, 'header', { value: header });
     Object.defineProperty(t, 'packing', { value: packing });
     if (t.type) list.push(t);
+    if (isVideo && !video) video = videoOf(t.codec, raw || Buffer.alloc(0));
   });
+  Object.defineProperty(list, 'video', { value: video });
   return list;
+}
+
+/** A video track's format, from its codec id and CodecPrivate (avcC, hvcC, or BITMAPINFOHEADER for a FourCC). */
+function videoOf(codec, raw) {
+  var profile = raw.length < 2 ? null : codec === 'V_MPEG4/ISO/AVC' ? raw[1] : codec === 'V_MPEGH/ISO/HEVC' ? raw[1] & 31 : null;
+  return { codec: codec, profile: profile, fourcc: codec === 'V_MS/VFW/FOURCC' ? raw.toString('latin1', 16, 20) : '' };
 }
 
 /**
@@ -125,7 +138,7 @@ function range(url, from, length, done, hops) {
   var u = parse(url), lib = u.protocol === 'https:' ? https : u.protocol === 'http:' ? http : null, chunks = [], size = 0, finished = false;
   var finish = function (error, buf) { if (!finished) { finished = true; done(error, buf); } };
   if (!lib) return finish(new Error('not http'));
-  var req = lib.get({ hostname: u.hostname, port: u.port, path: u.path, headers: { Range: 'bytes=' + from + '-' + (from + length - 1), 'User-Agent': 'MyStremio-webOS' } }, function (res) {
+  var req = lib.get({ hostname: u.hostname, port: u.port, auth: u.auth, path: u.path, headers: { Range: 'bytes=' + from + '-' + (from + length - 1), 'User-Agent': 'MyStremio-webOS' } }, function (res) {
     if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && (hops || 0) < 5) {
       res.resume();
       return range(require('url').resolve(url, res.headers.location), from, length, finish, (hops || 0) + 1);
@@ -142,7 +155,7 @@ function range(url, from, length, done, hops) {
   req.on('error', function (error) { finish(error); });
 }
 
-/** payload: { url }. done({ returnValue: true, tracks } | { returnValue: false, errorText }). */
+/** payload: { url }. done({ returnValue: true, tracks, video (tracksOf) } | { returnValue: false, errorText }). */
 function readTracks(payload, done) {
   var url = String((payload || {}).url || '');
   var fail = function (error) { done({ returnValue: false, errorText: String((error && error.message) || error) }); };
@@ -150,11 +163,12 @@ function readTracks(payload, done) {
     if (error) return fail(error);
     var found = scan(buf);
     if (!found) return fail('not a Matroska file');
-    if (found.tracks) return done({ returnValue: true, tracks: found.tracks });
+    if (found.tracks) return done({ returnValue: true, tracks: found.tracks, video: found.tracks.video });
     range(url, found.at, 256 * 1024, function (error2, part) {
       var tracks = !error2 && element(part, 0);
       if (!tracks || tracks.id !== ID.TRACKS) return fail(error2 || 'no track list');
-      done({ returnValue: true, tracks: tracksOf(part, tracks) });
+      var list = tracksOf(part, tracks);
+      done({ returnValue: true, tracks: list, video: list.video });
     });
   });
 }
@@ -216,7 +230,7 @@ function parseBlock(b, eid, scale) {
 }
 /** A frame of a packed track as text (as bytes with raw), or null. */
 function unpack(data, packing, raw) {
-  try { if (packing && packing.zlib) data = zlib.inflateSync(data); } catch (e) { return null; }
+  try { if (packing && packing.zlib) data = zlib.inflateSync(data, { maxOutputLength: 8 << 20 }); } catch (e) { return null; }
   if (packing && packing.strip) data = Buffer.concat([packing.strip, data]);
   return raw ? data : data.toString('utf8');
 }

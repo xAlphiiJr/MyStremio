@@ -97,17 +97,24 @@ impl Updater {
     }
 }
 
-fn github_client() -> Result<Client, anyhow::Error> {
-    let mut headers = HeaderMap::new();
-    headers.insert(USER_AGENT, HeaderValue::from_static(GITHUB_USER_AGENT));
-    headers.insert(
-        ACCEPT,
-        HeaderValue::from_static("application/vnd.github+json"),
-    );
-    Client::builder()
-        .default_headers(headers)
-        .build()
-        .context("Failed to build GitHub HTTP client")
+fn github_client() -> Result<&'static Client, anyhow::Error> {
+    static CLIENT: std::sync::OnceLock<Result<Client, String>> = std::sync::OnceLock::new();
+    CLIENT
+        .get_or_init(|| {
+            let mut headers = HeaderMap::new();
+            headers.insert(USER_AGENT, HeaderValue::from_static(GITHUB_USER_AGENT));
+            headers.insert(
+                ACCEPT,
+                HeaderValue::from_static("application/vnd.github+json"),
+            );
+            Client::builder()
+                .connect_timeout(std::time::Duration::from_secs(10))
+                .default_headers(headers)
+                .build()
+                .map_err(|err| format!("Failed to build GitHub HTTP client: {err}"))
+        })
+        .as_ref()
+        .map_err(|err| anyhow!("{err}"))
 }
 
 /// The repo holds Windows, Android and webOS releases. Windows ones are tagged `windows-vX.Y.Z`;
@@ -116,6 +123,7 @@ fn fetch_release(client: &Client, release_candidate: bool) -> Result<GithubRelea
     let url = format!("https://api.github.com/repos/{GITHUB_REPO}/releases?per_page=100");
     let releases: Vec<GithubRelease> = client
         .get(&url)
+        .timeout(std::time::Duration::from_secs(20))
         .send()?
         .json()
         .context("Failed to read GitHub releases")?;
@@ -292,8 +300,9 @@ fn download_installer(
     let mut downloaded: u64 = 0;
     let mut sha256 = Sha256::new();
 
-    let mut chunk = [0u8; 8192];
+    let mut chunk = [0u8; 65536];
     let mut file = std::fs::File::create(&dest)?;
+    let mut last_pct: u64 = u64::MAX;
     loop {
         let chunk_size = installer_response.read(&mut chunk)?;
         if chunk_size == 0 {
@@ -303,11 +312,12 @@ fn download_installer(
         file.write_all(&chunk[..chunk_size])?;
         if let Some(size) = size {
             downloaded += chunk_size as u64;
-            print!("\rProgress: {}%", downloaded * 100 / size);
-        } else {
-            print!(".");
+            let pct = downloaded * 100 / size;
+            if pct != last_pct {
+                last_pct = pct;
+                print!("\rProgress: {pct}%");
+            }
         }
-        std::io::stdout().flush().ok();
     }
     println!();
 
@@ -336,6 +346,7 @@ fn fetch_signature(
         .with_context(|| format!("Release is missing {name}"))?;
     client
         .get(&asset.browser_download_url)
+        .timeout(std::time::Duration::from_secs(20))
         .send()
         .and_then(|response| response.error_for_status())
         .and_then(|response| response.text())
@@ -366,7 +377,7 @@ fn verify_installer(
         .verify_stream(&signature)
         .map_err(|err| anyhow!("Signature check failed for {file_name}: {err}"))?;
     let mut file = std::fs::File::open(path)?;
-    let mut buf = [0u8; 8192];
+    let mut buf = [0u8; 65536];
     loop {
         let n = file.read(&mut buf)?;
         if n == 0 {
@@ -385,7 +396,7 @@ fn verify_installer(
 fn file_sha256(path: &PathBuf) -> Option<String> {
     let mut file = std::fs::File::open(path).ok()?;
     let mut hasher = Sha256::new();
-    let mut buf = [0u8; 8192];
+    let mut buf = [0u8; 65536];
     loop {
         let n = file.read(&mut buf).ok()?;
         if n == 0 {

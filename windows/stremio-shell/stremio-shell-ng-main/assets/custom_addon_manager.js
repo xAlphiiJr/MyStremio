@@ -45,6 +45,7 @@
   let filterType = '';
   let toastTimer = null;
   let mountTimer = null;
+  let refreshTimer = null;
   let livePoll = null;
   /** @type {Set<string>} */
   const expanded = new Set();
@@ -59,6 +60,16 @@
   const locallyRemoved = new Set();
   let nativeDialogOpen = false;
   let metadataTouchedThisSession = false;
+  /** Picked metadata sources that are not synced yet. @type {string[]|null} */
+  let metadataDraft = null;
+  let metadataPending = Promise.resolve();
+  /** Tells a metadata change that is still loading that its draft is gone. */
+  let discards = 0;
+  /** Account the draft belongs to; undefined until the addons were read once. */
+  let draftOwner;
+  let lastLiveSignature = '';
+  let persistQueuedOwner;
+  let observing = false;
 
   const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
 
@@ -443,6 +454,23 @@
     return changed;
   }
 
+  /** The automatic cleanup of every upload. It is not a change of the user. */
+  function cleanCatalogs(addons) {
+    const next = cloneAddons(addons);
+    for (const addon of next) {
+      const catalogs = getCatalogs(addon);
+      for (let i = catalogs.length - 1; i >= 0; i -= 1) {
+        const catalog = catalogs[i];
+        if (!hasNamedExtra(catalog, DISCOVER_HIDE_EXTRA) || !isDiscoverVisible(catalog)) continue;
+        if (!setDiscoverVisible(catalog, false)) catalogs.splice(i, 1);
+      }
+    }
+    repairHomeHides(next);
+    const cleaned = stripDummyExtrasFromAddons(next);
+    pinSearchOnlyCatalogs(cleaned);
+    return cleaned;
+  }
+
   function assertManifestVisibility() {
     const browse = {
       id: 'top',
@@ -617,10 +645,6 @@
     }
     originalCinemeta = JSON.parse(JSON.stringify(addon.manifest));
     writeJson(CINEMETA_ORIGINAL_KEY, originalCinemeta);
-  }
-
-  function cinemetaMetadataRemoved(addon) {
-    return !hasMetaResource(addon);
   }
 
   function applyCinemetaMetadataPatch(addon, remove) {
@@ -809,69 +833,6 @@
     return normalizeTransport(a) === normalizeTransport(b);
   }
 
-  function findAddonForMetadataValue(addons, value, used) {
-    return addons.findIndex((addon, index) => {
-      if (used.has(index)) return false;
-      return sameMetadataValue(metadataKeyForAddon(addon), value);
-    });
-  }
-
-  function metaIdPrefixes(addon) {
-    if (isCinemeta(addon)) {
-      const resource = originalMetaResource(addon) || extractMetaResource(addon);
-      const prefixes = resource?.idPrefixes || resource?.id_prefixes;
-      if (Array.isArray(prefixes) && prefixes.length) return prefixes.map(String);
-      return ['tt'];
-    }
-    const resource = originalMetaResource(addon) || extractMetaResource(addon);
-    if (typeof resource === 'object' && resource) {
-      const prefixes = resource.idPrefixes || resource.id_prefixes;
-      if (Array.isArray(prefixes) && prefixes.length) return prefixes.map(String);
-    }
-    return [];
-  }
-
-  function prefixesOverlap(left, right) {
-    const a = metaIdPrefixes(left);
-    const b = metaIdPrefixes(right);
-    if (!a.length || !b.length) return false;
-    return a.some((prefix) =>
-      b.some((other) => prefix === other || prefix.startsWith(other) || other.startsWith(prefix))
-    );
-  }
-
-  function restoreAddonOrderFromBackup(addons) {
-    try {
-      const raw = localStorage.getItem(BACKUP_KEY);
-      if (!raw) return addons;
-      const parsed = JSON.parse(raw);
-      const backup = parsed?.addons;
-      if (!Array.isArray(backup) || !backup.length) return addons;
-      const byTransport = new Map();
-      for (const addon of addons || []) {
-        const transport = addonTransport(addon);
-        if (transport && !byTransport.has(transport)) byTransport.set(transport, addon);
-      }
-      const ordered = [];
-      const used = new Set();
-      for (const item of backup) {
-        const transport = addonTransport(item);
-        const live = transport ? byTransport.get(transport) : null;
-        if (!live) continue;
-        ordered.push(live);
-        used.add(transport);
-      }
-      for (const addon of addons || []) {
-        const transport = addonTransport(addon);
-        if (transport && used.has(transport)) continue;
-        ordered.push(addon);
-      }
-      return ordered;
-    } catch (_) {
-      return addons;
-    }
-  }
-
   function manifestUrlForAddon(addon) {
     const raw = String(addonTransportUrl(addon) || '').trim();
     if (!raw) return '';
@@ -883,7 +844,7 @@
     const url = manifestUrlForAddon(addon);
     if (!url) return null;
     try {
-      const response = await fetch(url);
+      const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
       if (!response.ok) return null;
       return await response.json();
     } catch (_) {
@@ -1017,13 +978,23 @@
     return addons;
   }
 
-  async function applyMetadataToDraft() {
-    const next = cloneAddons(workingAddons());
-    rememberOriginalMetaResources(next);
-    stripUnselectedMeta(next);
-    await ensureSelectedMeta(next);
-    healPrefixMetaAddons(next);
-    markDirty(next);
+  function applyMetadataToDraft() {
+    const started = discards;
+    metadataPending = (async () => {
+      const filled = await ensureSelectedMeta(cloneAddons(workingAddons()));
+      if (started !== discards) return;
+      mutateDraft((addons) => {
+        rememberOriginalMetaResources(addons);
+        stripUnselectedMeta(addons);
+        for (const addon of addons) {
+          if (!addonWantsMeta(addon) || hasMetaResource(addon) || !addon.manifest) continue;
+          const source = filled.find((item) => sameTransport(item, addonTransport(addon)));
+          const resource = extractMetaResource(source) || originalMetaResource(addon);
+          if (resource) addon.manifest.resources = (addon.manifest.resources || []).concat(cloneMetaResource(resource));
+        }
+        healPrefixMetaAddons(addons);
+      });
+    })();
   }
 
   function implicitMetadataValues(addons) {
@@ -1035,15 +1006,6 @@
       if (!values.some((item) => sameMetadataValue(item, value))) values.push(value);
     }
     return values.length ? values : [''];
-  }
-
-  function applyMetadataPreference(addons, _selectedValues) {
-    rememberMetadataCapable(addons);
-    rememberOriginalMetaResources(addons);
-    rememberOriginalMetaResources(liveAddons);
-    rememberOriginalMetaResourcesFromBackup();
-    rememberMetadataCapableFromBackup();
-    return stripUnselectedMeta(addons);
   }
 
   async function fetchCinemetaManifest(addon) {
@@ -1091,7 +1053,20 @@
       if (!core?.getState) return liveAddons || [];
       const ctx = await core.getState('ctx');
       const addons = ctx?.profile?.addons || ctx?.addons || [];
+      const owner = ctx?.profile?.auth?.key || null;
+      if (draftOwner !== undefined && owner !== draftOwner) {
+        // Another profile: its addons must never be overwritten with this draft.
+        draft = null;
+        dirty = false;
+        metadataDraft = null;
+        locallyRemoved.clear();
+      }
+      draftOwner = owner;
       liveAddons = Array.isArray(addons) ? addons : [];
+      // Polled every 2 s on the addons page: read backups and manifests only when the list changed.
+      const signature = JSON.stringify([owner, liveAddons]);
+      if (signature === lastLiveSignature) return liveAddons;
+      lastLiveSignature = signature;
       rememberMetadataCapableFromBackup();
       rememberOriginalMetaResourcesFromBackup();
       rememberMetadataCapable(liveAddons);
@@ -1105,16 +1080,38 @@
     }
   }
 
+  /** The account's list as the page shows it before the user changes anything. */
+  function untouchedDraft() {
+    const addons = cloneAddons(liveAddons || []);
+    migrateLocalVisibilityIntoDraft(addons);
+    return cleanCatalogs(addons);
+  }
+
   function workingAddons() {
-    return draft || cloneAddons(liveAddons || []);
+    return draft || untouchedDraft();
+  }
+
+  function updateDirty() {
+    dirty = collectionSignature(cleanCatalogs(draft)) !== collectionSignature(untouchedDraft());
+    if (dirty || !metadataDraft) return;
+    const values = metadataDraft;
+    metadataDraft = null;
+    setMetadataAddons(values);
   }
 
   function markDirty(nextAddons) {
     draft = cloneAddons(nextAddons);
-    dirty = collectionSignature(draft) !== collectionSignature(liveAddons || []);
+    updateDirty();
     paintSyncButton();
     paintMetadataChip();
     refreshListPreserveScroll();
+  }
+
+  function discardDraft() {
+    discards += 1;
+    metadataDraft = null;
+    metadataTouchedThisSession = false;
+    markDirty(untouchedDraft());
   }
 
   function mutateDraft(mutate) {
@@ -1131,8 +1128,9 @@
     liveAddons = nextLive;
     rememberMetadataCapable(nextLive);
     if (!dirty) {
-      const changed = collectionSignature(nextLive) !== collectionSignature(draft || []);
-      draft = cloneAddons(nextLive);
+      const next = untouchedDraft();
+      const changed = collectionSignature(next) !== collectionSignature(draft || []);
+      draft = next;
       paintSyncButton();
       paintMetadataChip();
       if (changed) refreshListPreserveScroll();
@@ -1145,7 +1143,7 @@
       return Boolean(key) && !have.has(key) && !locallyRemoved.has(key);
     });
     if (extras.length) draft = cloneAddons(current.concat(extras));
-    dirty = collectionSignature(draft || []) !== collectionSignature(liveAddons);
+    updateDirty();
     paintSyncButton();
     paintMetadataChip();
     if (extras.length) refreshListPreserveScroll();
@@ -1202,6 +1200,7 @@
   }
 
   function getMetadataAddons() {
+    if (metadataDraft) return metadataDraft;
     if (typeof window.StremioCustom?.helpers?.getMetadataAddons === 'function') {
       return window.StremioCustom.helpers.getMetadataAddons();
     }
@@ -1230,11 +1229,6 @@
     );
   }
 
-  function setMetadataAddon(value) {
-    const text = String(value || '').trim();
-    setMetadataAddons(text ? [text] : []);
-  }
-
   function showToast(message) {
     let toast = document.getElementById(TOAST_ID);
     if (!toast) {
@@ -1254,42 +1248,140 @@
     document.getElementById(CONFIRM_ID)?.remove();
   }
 
-  function confirmUninstall(message) {
+  /** Resolves to true (action), false (nothing happens) or 'discard'. With `discard` that button replaces Cancel and an X closes. */
+  function confirmDialog({ title, message, action, danger, discard }) {
     return new Promise((resolve) => {
       closeConfirmDialog();
+      const lastFocus = document.activeElement;
       const overlay = document.createElement('div');
       overlay.id = CONFIRM_ID;
-      overlay.setAttribute('role', 'dialog');
-      overlay.setAttribute('aria-modal', 'true');
       const box = document.createElement('div');
       box.className = 'mystremio-am-confirm-box';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      box.setAttribute('aria-label', title || message);
+      if (title) {
+        const heading = document.createElement('h2');
+        heading.textContent = title;
+        box.appendChild(heading);
+      }
       const text = document.createElement('p');
       text.textContent = message;
       const actions = document.createElement('div');
       actions.className = 'mystremio-am-confirm-actions';
-      const cancel = document.createElement('button');
-      cancel.type = 'button';
-      cancel.textContent = msT('Cancel');
+      const other = document.createElement('button');
+      other.type = 'button';
+      other.textContent = discard || msT('Cancel');
       const ok = document.createElement('button');
       ok.type = 'button';
-      ok.dataset.role = 'ok';
-      ok.textContent = msT('Uninstall');
+      ok.dataset.role = danger ? 'danger' : 'ok';
+      ok.textContent = action;
       const finish = (value) => {
         overlay.remove();
+        if (lastFocus?.isConnected) lastFocus.focus({ preventScroll: true });
         resolve(value);
       };
-      cancel.addEventListener('click', () => finish(false));
+      other.addEventListener('click', () => finish(discard ? 'discard' : false));
       ok.addEventListener('click', () => finish(true));
       overlay.addEventListener('click', (event) => {
         if (event.target === overlay) finish(false);
       });
-      actions.append(cancel, ok);
+      overlay.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') finish(false);
+        else if (event.key === 'Tab') {
+          const buttons = [...box.querySelectorAll('button')];
+          const step = event.shiftKey ? buttons.length - 1 : 1;
+          buttons[(buttons.indexOf(document.activeElement) + step) % buttons.length].focus();
+        } else return;
+        event.preventDefault();
+        event.stopPropagation();
+      });
+      actions.append(other, ok);
       box.append(text, actions);
+      if (discard) {
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'mystremio-am-confirm-close';
+        close.title = msT('Close');
+        close.setAttribute('aria-label', msT('Close'));
+        close.innerHTML = ICON_CLOSE;
+        close.addEventListener('click', () => finish(false));
+        box.prepend(close);
+      }
       overlay.appendChild(box);
       document.body.appendChild(overlay);
       ok.focus();
     });
   }
+
+  // ---- Leaving the addon pages with unsynced changes
+
+  /** History entry of the current addon page. */
+  let addonsEntry = null;
+  /** Asks once the way back to the addon page is done; its own popstate is swallowed. */
+  let onReturned = null;
+  let swallowHashChanges = 0;
+
+  const isAddonsHash = (hash) => /^#\/addons(?:[/?]|$)/.test(hash || '');
+
+  // The router's own index in history.state gets lost when shell scripts replace the state.
+  const historyIndex = () => window.navigation?.currentEntry?.index ?? history.state?.idx;
+
+  function rememberAddonsEntry() {
+    addonsEntry = isAddonsHash(location.hash) ? { idx: historyIndex() } : null;
+  }
+
+  async function confirmLeave(leave) {
+    if (document.getElementById(CONFIRM_ID)) return;
+    const choice = await confirmDialog({
+      title: msT('Unsynced changes'),
+      message: msT('Your addon changes are not synced with Stremio yet. Sync them before you leave?'),
+      action: msT('Sync'),
+      discard: msT('Discard'),
+    });
+    if (!choice) return;
+    if (choice === 'discard') discardDraft();
+    else if (!(await syncDraft())) return;
+    leave();
+  }
+
+  // Called by the web UI before every page change (useMystremioLeaveGuard.ts).
+  window.__mystremioLeaveGuard = (hash, proceed) => {
+    if (!dirty || !isAddonsHash(location.hash) || isAddonsHash(hash)) return false;
+    void confirmLeave(proceed);
+    return true;
+  };
+
+  // Back, Forward and direct hash changes have already happened: return first, then ask.
+  // Called by custom_route_change.js for every popstate and hashchange.
+  window.__mystremioHistoryGuard = (event) => {
+    if (!event.isTrusted) return false;
+    if (event.type === 'hashchange') {
+      if (!swallowHashChanges) return false;
+      swallowHashChanges -= 1;
+      event.stopImmediatePropagation();
+      return true;
+    }
+    if (onReturned) {
+      const ask = onReturned;
+      onReturned = null;
+      event.stopImmediatePropagation();
+      ask();
+      return true;
+    }
+    if (!dirty || !addonsEntry || isAddonsHash(location.hash)) return false;
+    event.stopImmediatePropagation();
+    const target = location.hash;
+    const delta = historyIndex() - addonsEntry.idx;
+    onReturned = () =>
+      void confirmLeave(() => {
+        if (delta) history.go(delta);
+        else location.hash = target;
+      });
+    swallowHashChanges = 2;
+    history.go(delta ? -delta : -1);
+    return true;
+  };
 
   function withDomLock(fn) {
     domLock += 1;
@@ -1300,7 +1392,7 @@
       window.requestAnimationFrame(() => {
         domLock = Math.max(0, domLock - 1);
         const node = document.body || document.documentElement;
-        if (node && observer && !domLock) observer.observe(node, { childList: true, subtree: true });
+        if (node && observer && observing && !domLock) observer.observe(node, { childList: true, subtree: true });
       });
     }
   }
@@ -1459,29 +1551,20 @@
     return stored;
   }
 
+  /** Addons that can deliver metadata: used ones first, in the order Stremio asks them (the addon order). */
   function metadataOptions(addons) {
-    const selectedValues = selectedMetadataValues();
-    const all = [
-      {
-        value: '',
-        label: msT('Default (Cinemeta)'),
-      },
-      ...metaAddonOptions(addons).filter((option) => option.value),
-    ].filter(
-      (option, index, list) => list.findIndex((item) => sameMetadataValue(item.value, option.value)) === index
-    );
-    const used = new Set();
-    const picked = [];
-    for (const value of selectedValues) {
-      const index = all.findIndex((option, i) => !used.has(i) && sameMetadataValue(option.value, value));
-      if (index < 0) continue;
-      used.add(index);
-      picked.push(Object.assign({}, all[index], { selected: true }));
-    }
-    const rest = all
-      .filter((_, index) => !used.has(index))
-      .map((option) => Object.assign({}, option, { selected: false }));
-    return picked.concat(rest);
+    const selected = selectedMetadataValues();
+    rememberMetadataCapable(addons);
+    const options = addons
+      .map((addon, index) => ({ addon, index, value: metadataKeyForAddon(addon) }))
+      .filter(({ addon }) => addonTransport(addon) && isMetadataCapable(addon))
+      .filter(({ value }, i, list) => list.findIndex((item) => sameMetadataValue(item.value, value)) === i)
+      .map((option) => ({
+        ...option,
+        label: String(option.addon.manifest?.name || option.value),
+        selected: selected.some((value) => sameMetadataValue(value, option.value)),
+      }));
+    return options.filter((option) => option.selected).concat(options.filter((option) => !option.selected));
   }
 
   function paintMetadataChip() {
@@ -1490,9 +1573,7 @@
     if (!chip) return;
     const chosen = metadataOptions(workingAddons()).filter((option) => option.selected);
     const value = chip.querySelector('[data-role="value"]');
-    let label = msT('Default (Cinemeta)');
-    if (chosen.length === 1) label = chosen[0].label;
-    else if (chosen.length > 1) label = `${chosen[0].label} + ${chosen.length - 1}`;
+    const label = chosen.length > 1 ? `${chosen[0].label} + ${chosen.length - 1}` : chosen[0]?.label || '';
     if (value) value.textContent = label;
     chip.setAttribute('aria-expanded', sourceMenuOpen ? 'true' : 'false');
   }
@@ -1504,6 +1585,15 @@
       menu = document.createElement('div');
       menu.id = SOURCE_MENU_ID;
       menu.className = 'mystremio-am-menu';
+      menu.setAttribute('role', 'dialog');
+      menu.setAttribute('aria-label', msT('Metadata source'));
+      menu.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        setSourceMenuOpen(false);
+        document.querySelector(`#${TOOLBAR_ID} .mystremio-am-chip`)?.focus();
+      });
       menu.dataset.open = 'false';
     }
     mountIntoAddonsHost(menu);
@@ -1518,8 +1608,54 @@
     const hostRect = host.getBoundingClientRect();
     const rect = chip.getBoundingClientRect();
     menu.style.top = `${Math.round(rect.bottom - hostRect.top + 6)}px`;
-    menu.style.right = `${Math.max(12, Math.round(hostRect.right - rect.right))}px`;
+    // On a phone the chip sits on the left: keep the whole panel on screen.
+    const right = Math.min(hostRect.right - rect.right, hostRect.width - menu.offsetWidth - 12);
+    menu.style.right = `${Math.max(12, Math.round(right))}px`;
     menu.style.left = 'auto';
+  }
+
+  function gripHandle(label, position, count) {
+    const handle = document.createElement('div');
+    handle.className = 'mystremio-am-grip';
+    handle.dataset.handle = '';
+    handle.tabIndex = 0;
+    handle.setAttribute('role', 'button');
+    handle.setAttribute('aria-label', msT('Move {name}, position {position} of {count}', { name: label, position, count }));
+    handle.title = msT('Drag to reorder, or press Enter and use the arrow keys');
+    handle.innerHTML = ICON_GRIP;
+    return handle;
+  }
+
+  function metadataRow(option, position, count) {
+    const row = document.createElement('div');
+    row.className = 'mystremio-am-source';
+    row.dataset.key = option.value || 'cinemeta';
+    if (count > 1) row.appendChild(gripHandle(option.label, position, count));
+    const logo = document.createElement('div');
+    logo.className = 'mystremio-am-source-logo';
+    setAddonLogo(logo, option.addon);
+    const name = document.createElement('span');
+    name.className = 'mystremio-am-source-name';
+    name.textContent = option.label;
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'mystremio-addon-soft-toggle';
+    toggle.setAttribute('role', 'switch');
+    toggle.setAttribute('aria-checked', option.selected ? 'true' : 'false');
+    toggle.setAttribute('aria-label', option.label);
+    // Something has to deliver metadata; Cinemeta is what is left when everything else is off.
+    toggle.disabled = option.selected && !option.value && count < 2;
+    toggle.innerHTML = '<span class="mystremio-addon-soft-knob" aria-hidden="true"></span>';
+    toggle.addEventListener('click', (event) => {
+      event.stopPropagation();
+      toggleMetadataSource(option.value);
+      const again = [...document.querySelectorAll(`#${SOURCE_MENU_ID} .mystremio-am-source`)].find(
+        (item) => item.dataset.key === row.dataset.key
+      );
+      again?.querySelector('[role="switch"]')?.focus({ preventScroll: true });
+    });
+    row.append(logo, name, toggle);
+    return row;
   }
 
   function renderSourceMenuOptions() {
@@ -1527,57 +1663,39 @@
     const menu = ensureSourceMenu();
     if (!menu) return;
     const options = metadataOptions(workingAddons());
-    const selectedCount = options.filter((option) => option.selected).length;
-    let selectedIndex = 0;
-    menu.replaceChildren(
-      ...options.map((option) => {
-        const row = document.createElement('div');
-        row.className = 'mystremio-am-option-row';
-        const item = document.createElement('button');
-        item.type = 'button';
-        item.className = 'mystremio-am-option';
-        item.textContent = option.label;
-        item.setAttribute('role', 'menuitemcheckbox');
-        item.setAttribute('aria-checked', option.selected ? 'true' : 'false');
-        item.setAttribute('aria-selected', option.selected ? 'true' : 'false');
-        item.addEventListener('click', (event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          toggleMetadataSource(option.value);
-        });
-        row.appendChild(item);
-        if (option.selected) {
-          const index = selectedIndex;
-          selectedIndex += 1;
-          const up = document.createElement('button');
-          up.type = 'button';
-          up.className = 'mystremio-am-order';
-          up.title = msT('Higher priority');
-          up.setAttribute('aria-label', msT('Higher priority'));
-          up.innerHTML = ICON_UP;
-          up.disabled = index === 0;
-          up.addEventListener('click', (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            moveMetadataSource(option.value, -1);
-          });
-          const down = document.createElement('button');
-          down.type = 'button';
-          down.className = 'mystremio-am-order';
-          down.title = msT('Lower priority');
-          down.setAttribute('aria-label', msT('Lower priority'));
-          down.innerHTML = ICON_DOWN;
-          down.disabled = index === selectedCount - 1;
-          down.addEventListener('click', (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            moveMetadataSource(option.value, 1);
-          });
-          row.append(up, down);
-        }
-        return row;
-      })
-    );
+    const used = options.filter((option) => option.selected);
+    const unused = options.filter((option) => !option.selected);
+    const text = (className, content) => {
+      const node = document.createElement('div');
+      node.className = className;
+      node.textContent = content;
+      return node;
+    };
+    // Kept across renders: the reorder helper is attached to it.
+    let list = menu.querySelector('.mystremio-am-sources');
+    if (!list) {
+      list = document.createElement('div');
+      list.className = 'mystremio-am-sources';
+      window.__mystremioReorder?.(list, moveMetadataSource);
+    }
+    list.replaceChildren(...used.map((option, index) => metadataRow(option, index + 1, used.length)));
+    const nodes = [
+      text('mystremio-am-menu-title', msT('Metadata source')),
+      text(
+        'mystremio-am-menu-text',
+        msT('Titles, posters, descriptions and episode lists come from these addons. The first one that knows a title is used.')
+      ),
+      list,
+    ];
+    if (unused.length) {
+      const rest = document.createElement('div');
+      rest.className = 'mystremio-am-sources';
+      rest.append(...unused.map((option) => metadataRow(option, 0, 0)));
+      nodes.push(text('mystremio-am-menu-label', msT('Not used')), rest);
+    }
+    const top = menu.scrollTop;
+    menu.replaceChildren(...nodes);
+    menu.scrollTop = top;
     menu.dataset.open = sourceMenuOpen ? 'true' : 'false';
     if (sourceMenuOpen) positionSourceMenu();
   }
@@ -1640,11 +1758,10 @@
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = 'mystremio-am-chip';
-    chip.setAttribute('aria-haspopup', 'menu');
+    chip.setAttribute('aria-haspopup', 'dialog');
     chip.setAttribute('aria-expanded', sourceMenuOpen ? 'true' : 'false');
-    chip.setAttribute('aria-label', msT('Metadata source'));
     chip.title = msT('Metadata source');
-    chip.innerHTML = `<span data-role="value"></span><span class="mystremio-am-chip-caret" aria-hidden="true">${ICON_EXPAND}</span>`;
+    chip.innerHTML = `<span class="mystremio-am-chip-label">${msT('Metadata')}</span><span data-role="value"></span><span class="mystremio-am-chip-caret" aria-hidden="true">${ICON_EXPAND}</span>`;
     chip.addEventListener('click', toggleSourceMenu);
     bar.replaceChildren(chip, sync);
     paintSyncButton();
@@ -1738,30 +1855,6 @@
     return hay.includes(query);
   }
 
-  function metaAddonOptions(addons) {
-    rememberMetadataCapable(addons);
-    return addons
-      .filter((addon) => addonTransport(addon) && isMetadataCapable(addon))
-      .map((addon) => ({
-        value: isCinemeta(addon) ? '' : addonTransport(addon),
-        label: isCinemeta(addon)
-          ? msT('Default (Cinemeta)')
-          : String(addon?.manifest?.name || addonTransport(addon)),
-      }))
-      .filter((option, index, list) => list.findIndex((item) => item.value === option.value) === index);
-  }
-
-  function currentMetadataSelection(addons) {
-    const stored = normalizeTransport(getMetadataAddon());
-    const cinemeta = findCinemeta(addons);
-    if (cinemeta && cinemetaMetadataRemoved(cinemeta) && stored) return stored;
-    if (cinemeta && cinemetaMetadataRemoved(cinemeta) && !stored) {
-      const other = addons.find((addon) => !isCinemeta(addon) && hasMetaResource(addon));
-      return other ? addonTransport(other) : '';
-    }
-    return stored;
-  }
-
   function isSoftDisabled(addon) {
     return Boolean(window.StremioCustomAddonSoftDisable?.isDisabledUrl?.(addonTransport(addon)));
   }
@@ -1790,7 +1883,11 @@
 
   async function uninstallAddon(addon) {
     const name = String(addon?.manifest?.name || addonTransport(addon));
-    const ok = await confirmUninstall(msT('Uninstall “{name}”?', { name }));
+    const ok = await confirmDialog({
+      message: msT('Uninstall “{name}”?', { name }),
+      action: msT('Uninstall'),
+      danger: true,
+    });
     if (!ok) return;
     const transport = addonTransport(addon);
     if (transport) locallyRemoved.add(transport);
@@ -1817,8 +1914,11 @@
 
   async function persistAddons(nextAddons, options) {
     const silent = Boolean(options?.silent);
+    // The profile this list belongs to; it can change while a save waits.
+    const owner = options && 'owner' in options ? options.owner : draftOwner;
     if (persistBusy) {
       persistQueued = true;
+      persistQueuedOwner = owner;
       persistQueuedAddons = nextAddons;
       persistQueuedSilent = silent;
       return false;
@@ -1830,6 +1930,10 @@
           msT('Sign in to Stremio to sync addon changes')
         );
       }
+      return false;
+    }
+    if (owner !== undefined && authKey !== owner) {
+      await pullLiveAndAdopt();
       return false;
     }
     persistBusy = true;
@@ -1844,10 +1948,7 @@
       rememberOriginalMetaResources(nextAddons);
       void hydrateOriginalMetaResources(current);
       void hydrateOriginalMetaResources(nextAddons);
-      const prepared = cloneAddons(nextAddons);
-      repairHomeHides(prepared);
-      const cleaned = stripDummyExtrasFromAddons(prepared);
-      pinSearchOnlyCatalogs(cleaned);
+      const cleaned = cleanCatalogs(nextAddons);
       healPrefixMetaAddons(cleaned);
       const addons = toDescriptors(cleaned);
       const response = await fetch(`${API_BASE}/addonCollectionSet`, {
@@ -1870,19 +1971,15 @@
       const uploaded = collectionSignature(cleaned);
       const requested = collectionSignature(nextAddons);
       const draftSignature = collectionSignature(draft);
-      if (!dirty || draftSignature === uploaded || draftSignature === requested) {
-        liveAddons = cloneAddons(cleaned);
-        draft = cloneAddons(cleaned);
-        dirty = false;
-      } else {
-        liveAddons = cloneAddons(cleaned);
-        dirty = collectionSignature(draft) !== collectionSignature(liveAddons);
-      }
+      liveAddons = cloneAddons(cleaned);
       const probe = cloneAddons(cleaned);
-      if (!migrateLocalVisibilityIntoDraft(probe)) {
+      // What the user synced already contains the old local hides, or the user brought those catalogs back.
+      if (!silent || !migrateLocalVisibilityIntoDraft(probe)) {
         writeVisibilityMap({});
         writeDisabledAddonSearch(new Set());
       }
+      if (!dirty || draftSignature === uploaded || draftSignature === requested) draft = untouchedDraft();
+      updateDirty();
       writeBackup(cleaned);
       if (!silent) showToast(msT('Addons synced'));
       paintSyncButton();
@@ -1906,17 +2003,19 @@
         const queuedSilent = persistQueuedSilent;
         persistQueuedAddons = null;
         persistQueuedSilent = false;
-        void persistAddons(queued || workingAddons(), { silent: queuedSilent });
+        void persistAddons(queued || workingAddons(), { silent: queuedSilent, owner: persistQueuedOwner });
       }
     }
   }
 
   async function syncDraft() {
+    await metadataPending;
+    while (persistBusy) await new Promise((resolve) => window.setTimeout(resolve, 100));
     if (!dirty) {
       showToast(msT('Nothing to sync'));
-      return;
+      return true;
     }
-    await persistAddons(workingAddons());
+    return persistAddons(workingAddons());
   }
 
   function toggleMetadataSource(value) {
@@ -1935,41 +2034,30 @@
     }
     if (!next.length) next = [''];
     metadataTouchedThisSession = true;
-    setMetadataAddons(next);
+    metadataDraft = next;
     renderSourceMenuOptions();
     paintMetadataChip();
-    void applyMetadataToDraft();
+    applyMetadataToDraft();
   }
 
-  function moveMetadataSource(value, delta) {
-    if (!METADATA_SELECTION_ENABLED) return;
-    const current = selectedMetadataValues();
-    const index = current.findIndex((item) => sameMetadataValue(item, value));
-    if (index < 0) return;
-    const nextIndex = index + delta;
-    if (nextIndex < 0 || nextIndex >= current.length) return;
-    const next = current.slice();
-    const [moved] = next.splice(index, 1);
-    next.splice(nextIndex, 0, moved);
-    metadataTouchedThisSession = true;
-    setMetadataAddons(next);
-    const addons = cloneAddons(workingAddons());
-    const neighbor = current[nextIndex];
-    const used = new Set();
-    const fromPos = findAddonForMetadataValue(addons, value, used);
-    if (fromPos >= 0) used.add(fromPos);
-    const toPos = findAddonForMetadataValue(addons, neighbor, used);
-    if (fromPos >= 0 && toPos >= 0 && prefixesOverlap(addons[fromPos], addons[toPos])) {
-      const swap = addons[fromPos];
-      addons[fromPos] = addons[toPos];
-      addons[toPos] = swap;
-      markDirty(applyMetadataPreference(addons, next));
-    } else {
-      markDirty(applyMetadataPreference(workingAddons(), next));
-    }
+  /** Moves one of the listed addons; addons that are not listed keep their place in the collection. */
+  function moveListed(addons, listed, from, to) {
+    const slots = listed.map(({ index }) => index);
+    const moved = slots.map((index) => addons[index]);
+    moved.splice(to, 0, ...moved.splice(from, 1));
+    slots.forEach((index, i) => {
+      addons[index] = moved[i];
+    });
+  }
+
+  function moveMetadataSource(from, to) {
+    // Stremio asks addons in the order of the addon list, so the used ones swap their places there.
+    mutateDraft((addons) => moveListed(addons, metadataOptions(addons).filter((option) => option.selected), from, to));
     renderSourceMenuOptions();
-    paintMetadataChip();
-    void persistAddons(workingAddons());
+  }
+
+  function moveAddon(from, to) {
+    mutateDraft((addons) => moveListed(addons, visibleAddons(addons), from, to));
   }
 
   function ensureStyles() {
@@ -2054,8 +2142,6 @@
       #${TOOLBAR_ID} .mystremio-am-chip,
       #${TOOLBAR_ID} .mystremio-am-sync,
       #${SOURCE_MENU_ID},
-      #${SOURCE_MENU_ID} .mystremio-am-option,
-      #${SOURCE_MENU_ID} .mystremio-am-order,
       #${ROOT_ID} .mystremio-am-list,
       #${ROOT_ID} .mystremio-am-card,
       #${ROOT_ID} .mystremio-am-panel,
@@ -2092,7 +2178,11 @@
         align-items: center;
       }
       #${TOOLBAR_ID} .mystremio-am-chip {
-        max-width: 16rem;
+        max-width: 20rem;
+      }
+      #${TOOLBAR_ID} .mystremio-am-chip-label {
+        font-weight: 500;
+        color: var(--ms-text-2);
       }
       #${TOOLBAR_ID} .mystremio-am-chip [data-role="value"] {
         overflow: hidden;
@@ -2129,61 +2219,109 @@
       #${SOURCE_MENU_ID} {
         display: none;
         position: absolute;
-        min-width: 18rem;
-        max-height: 18rem;
+        box-sizing: border-box;
+        width: 26rem;
+        max-width: calc(100% - 24px);
+        max-height: calc(100% - 9rem);
         overflow: auto;
-        padding: 4px;
-        border-radius: 14px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(24, 24, 24, 0.96);
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        padding: 20px;
+        border-radius: var(--ms-panel-radius);
+        border: 1px solid var(--ms-glass-border);
+        /* The glass over the page colour: page text must not show through. */
+        background: linear-gradient(var(--ms-glass), var(--ms-glass)), rgb(var(--ms-bg-rgb, 20, 20, 20));
+        box-shadow: var(--ms-glass-shadow);
+        color: var(--ms-text);
         z-index: 5;
       }
-      #${SOURCE_MENU_ID}[data-open="true"] { display: block; }
-      #${SOURCE_MENU_ID} .mystremio-am-option-row {
+      #${SOURCE_MENU_ID}[data-open="true"] {
+        display: block;
+        animation: mystremio-am-menu-in 250ms cubic-bezier(0.2, 0.7, 0.2, 1);
+        transform-origin: top right;
+      }
+      @keyframes mystremio-am-menu-in {
+        from { opacity: 0; transform: scale(0.97); }
+      }
+      #${SOURCE_MENU_ID} .mystremio-am-menu-title { font-size: 16px; font-weight: 600; }
+      #${SOURCE_MENU_ID} .mystremio-am-menu-text {
+        margin: 8px 0 16px;
+        font-size: 14px;
+        line-height: 1.45;
+        color: var(--ms-text-2);
+      }
+      #${SOURCE_MENU_ID} .mystremio-am-menu-label {
+        margin: 16px 0 4px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--ms-text-2);
+      }
+      /* The rows reach past the text, so their highlight does not shift it. */
+      #${SOURCE_MENU_ID} .mystremio-am-sources { margin: 0 -8px; }
+      #${SOURCE_MENU_ID} .mystremio-am-source {
         display: flex;
         align-items: center;
-        gap: 0.25rem;
-      }
-      #${SOURCE_MENU_ID} .mystremio-am-option {
-        display: block;
-        flex: 1 1 auto;
-        width: auto;
-        text-align: left;
-        border: 0;
+        gap: 12px;
+        min-height: 48px;
+        padding: 4px 8px;
         border-radius: 10px;
-        padding: 0.5rem 0.75rem;
-        background: transparent;
-        color: #fff;
-        font: inherit;
-        cursor: pointer;
+        user-select: none;
       }
-      #${SOURCE_MENU_ID} .mystremio-am-order {
+      #${SOURCE_MENU_ID} .mystremio-am-source:hover,
+      #${SOURCE_MENU_ID} .mystremio-am-source[data-picked] { background: var(--ms-btn); }
+      #${SOURCE_MENU_ID} .mystremio-am-source[data-dragging] {
+        position: relative;
+        z-index: 1;
+        cursor: grabbing;
+        background: rgb(58, 58, 62);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.38);
+      }
+      :is(#${ROOT_ID}, #${SOURCE_MENU_ID}) .mystremio-am-grip {
         flex: none;
-        width: 1.75rem;
-        height: 1.75rem;
-        padding: 0;
-        border: 0;
-        border-radius: 10px;
-        background: transparent;
-        color: #fff;
-        cursor: pointer;
-        display: inline-flex;
+        display: flex;
         align-items: center;
         justify-content: center;
+        width: 32px;
+        height: 40px;
+        margin: 0 -4px 0 -8px;
+        border-radius: 10px;
+        color: var(--ms-text-2);
+        cursor: grab;
+        touch-action: none;
       }
-      #${SOURCE_MENU_ID} .mystremio-am-order:hover {
-        background: rgba(255, 255, 255, 0.08);
+      :is(#${ROOT_ID}, #${SOURCE_MENU_ID}) [data-dragging] .mystremio-am-grip { cursor: grabbing; }
+      #${ROOT_ID} .mystremio-am-row .mystremio-am-grip { margin: 0 -8px 0 -12px; }
+      #${SOURCE_MENU_ID} .mystremio-am-source-logo {
+        flex: none;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        overflow: hidden;
+        background: var(--ms-btn);
       }
-      #${SOURCE_MENU_ID} .mystremio-am-order:disabled {
-        opacity: 0.28;
-        cursor: default;
+      #${SOURCE_MENU_ID} .mystremio-am-source-logo img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        pointer-events: none;
       }
-      #${SOURCE_MENU_ID} .mystremio-am-option:hover {
-        background: rgba(255, 255, 255, 0.08);
+      #${SOURCE_MENU_ID} .mystremio-am-source-logo .mystremio-am-logo-fallback {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        font-size: 14px;
+        font-weight: 600;
       }
-      #${SOURCE_MENU_ID} .mystremio-am-option[aria-checked="true"] {
-        background: rgba(255, 255, 255, 0.16);
+      #${SOURCE_MENU_ID} .mystremio-am-source-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 15px;
+        font-weight: 500;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #${SOURCE_MENU_ID}[data-open="true"], #${CONFIRM_ID} .mystremio-am-confirm-box { animation: none; }
       }
       #${ROOT_ID} .mystremio-am-list {
         display: block;
@@ -2212,6 +2350,18 @@
       #${ROOT_ID} .mystremio-am-card:last-child { margin-bottom: 0; }
       #${ROOT_ID} .mystremio-am-card:has(.mystremio-am-panel) { z-index: 3; }
       #${ROOT_ID} .mystremio-am-card[data-disabled="true"] { opacity: 0.58; }
+      /* The card can be dragged anywhere but on its controls. */
+      #${ROOT_ID} .mystremio-am-card { user-select: none; }
+      #${ROOT_ID} .mystremio-am-card input { user-select: text; }
+      #${ROOT_ID} .mystremio-am-card[data-picked] { border-color: var(--ms-btn-active-border); }
+      #${ROOT_ID} .mystremio-am-card[data-dragging] {
+        z-index: 4;
+        opacity: 1;
+        cursor: grabbing;
+        border-color: var(--ms-btn-active-border);
+        background: rgb(54, 54, 58);
+        box-shadow: var(--ms-glass-shadow);
+      }
       #${ROOT_ID} .mystremio-am-row {
         display: flex;
         align-items: center;
@@ -2251,16 +2401,57 @@
         color: #fff;
       }
       #${ROOT_ID} .mystremio-am-copy { flex: 1 1 auto; min-width: 0; }
-      #${ROOT_ID} .mystremio-am-name {
-        width: 100%;
-        border: 0;
+      /* As wide as the name, so the pencil sits right behind it. */
+      #${ROOT_ID} .mystremio-am-rename {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+      }
+      /* The name field reaches 8px to the left, so its text stays in line with the description. */
+      #${ROOT_ID} :is(.mystremio-am-copy, .mystremio-am-rename) { overflow: visible; }
+      #${ROOT_ID} .mystremio-catalog-row .mystremio-am-rename { flex: 1 1 auto; }
+      #${ROOT_ID} .mystremio-am-rename input {
+        flex: 0 1 auto;
+        field-sizing: content;
+        min-width: 4rem;
+        max-width: calc(100% - 36px);
+        margin: 0 0 0 -8px;
+        padding: 4px 8px;
+        border: 1px solid transparent;
+        border-radius: 10px;
         background: transparent;
+        text-overflow: ellipsis;
+        cursor: text;
+        transition: background-color 150ms cubic-bezier(0.2, 0.7, 0.2, 1), border-color 150ms cubic-bezier(0.2, 0.7, 0.2, 1);
+      }
+      #${ROOT_ID} .mystremio-am-rename:hover input { background: var(--ms-btn); }
+      #${ROOT_ID} .mystremio-am-rename input:focus {
+        background: var(--ms-btn);
+        border-color: var(--ms-btn-active-border);
+      }
+      #${ROOT_ID} .mystremio-am-rename-btn {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--ms-text-2);
+        cursor: pointer;
+        pointer-events: auto;
+      }
+      #${ROOT_ID} .mystremio-am-rename-btn:hover { background: var(--ms-btn-hover); color: var(--ms-text); }
+      #${ROOT_ID} .mystremio-am-name {
         color: #fff;
         font: inherit;
         font-weight: 600;
         font-size: 1.5rem;
         line-height: 1.25;
-        padding: 0;
         outline: none;
       }
       #${ROOT_ID} .mystremio-am-desc {
@@ -2329,14 +2520,11 @@
       }
       #${TOOLBAR_ID} button:focus-visible,
       #${SOURCE_MENU_ID} button:focus-visible,
+      .mystremio-am-grip:focus-visible,
       #${ROOT_ID} button:focus-visible,
       #${CONFIRM_ID} button:focus-visible {
         outline: 2px solid #fff;
         outline-offset: 2px;
-      }
-      #${ROOT_ID} .mystremio-am-name:focus,
-      #${ROOT_ID} .mystremio-catalog-name:focus {
-        box-shadow: 0 2px 0 rgba(255, 255, 255, 0.4);
       }
       #${ROOT_ID} .mystremio-am-share {
         flex: none;
@@ -2368,10 +2556,11 @@
         font-size: 1.1rem;
         font-weight: 600;
       }
-      #${ROOT_ID} .mystremio-addon-soft-toggle {
+      :is(#${ROOT_ID}, #${SOURCE_MENU_ID}) .mystremio-addon-soft-toggle {
         position: relative;
         display: inline-flex;
         align-items: center;
+        flex: none;
         width: 2.75rem;
         height: 1.55rem;
         padding: 0;
@@ -2380,11 +2569,11 @@
         background: rgba(70, 70, 70, 0.22);
         cursor: pointer;
       }
-      #${ROOT_ID} .mystremio-addon-soft-toggle[aria-checked="true"] {
+      :is(#${ROOT_ID}, #${SOURCE_MENU_ID}) .mystremio-addon-soft-toggle[aria-checked="true"] {
         background: var(--secondary-accent-color);
         border-color: transparent;
       }
-      #${ROOT_ID} .mystremio-addon-soft-knob {
+      :is(#${ROOT_ID}, #${SOURCE_MENU_ID}) .mystremio-addon-soft-knob {
         position: absolute;
         top: 50%;
         left: 0.18rem;
@@ -2396,9 +2585,10 @@
         transition: transform 0.18s ease;
         pointer-events: none;
       }
-      #${ROOT_ID} .mystremio-addon-soft-toggle[aria-checked="true"] .mystremio-addon-soft-knob {
+      :is(#${ROOT_ID}, #${SOURCE_MENU_ID}) .mystremio-addon-soft-toggle[aria-checked="true"] .mystremio-addon-soft-knob {
         transform: translate(1.1rem, -50%);
       }
+      #${SOURCE_MENU_ID} .mystremio-addon-soft-toggle:disabled { opacity: 0.45; cursor: default; }
       #${ROOT_ID} .mystremio-am-panel {
         position: relative;
         z-index: 2;
@@ -2428,9 +2618,9 @@
       }
       #${ROOT_ID} .mystremio-catalog-row {
         display: flex;
-        align-items: baseline;
+        align-items: center;
         gap: 1rem;
-        padding: 0.75rem 0;
+        padding: 0.5rem 0;
         border-top: 1px solid rgba(255, 255, 255, 0.08);
       }
       #${ROOT_ID} .mystremio-catalog-kind {
@@ -2441,14 +2631,9 @@
         color: rgba(255, 255, 255, 0.55);
       }
       #${ROOT_ID} .mystremio-catalog-name {
-        flex: 1 1 auto;
-        min-width: 0;
-        border: 0;
-        background: transparent;
         color: #fff;
         font: inherit;
         font-size: 1rem;
-        padding: 0;
         outline: none;
       }
       #${CONFIRM_ID} {
@@ -2458,41 +2643,71 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: hsla(0, 0%, 0%, 0.45);
+        background: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(12px);
         pointer-events: auto;
       }
       #${CONFIRM_ID} .mystremio-am-confirm-box {
-        min-width: min(22rem, 90vw);
-        max-width: 90vw;
-        padding: 1.5rem;
-        border-radius: 1rem;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        background: rgba(28, 28, 28, 0.96);
-        color: #fff;
-        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+        box-sizing: border-box;
+        width: 26rem;
+        max-width: calc(100vw - 32px);
+        padding: 20px;
+        border-radius: var(--ms-panel-radius);
+        border: 1px solid var(--ms-glass-border);
+        background: linear-gradient(var(--ms-glass), var(--ms-glass)), rgb(var(--ms-bg-rgb, 20, 20, 20));
+        color: var(--ms-text);
+        box-shadow: var(--ms-glass-shadow);
+        animation: mystremio-am-dialog-in 350ms cubic-bezier(0.2, 0.7, 0.2, 1);
       }
-      #${CONFIRM_ID} .mystremio-am-confirm-box p {
-        margin: 0 0 1rem;
-        font-size: 1rem;
-        line-height: 1.4;
+      @keyframes mystremio-am-dialog-in {
+        from { opacity: 0; transform: translateY(1.25rem) scale(0.97); }
       }
+      #${CONFIRM_ID} .mystremio-am-confirm-close {
+        float: right;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        margin: -6px -6px 0 8px;
+        padding: 0;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--ms-text-2);
+        cursor: pointer;
+      }
+      #${CONFIRM_ID} .mystremio-am-confirm-close:hover { background: var(--ms-btn-hover); color: var(--ms-text); }
+      #${CONFIRM_ID} h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+      #${CONFIRM_ID} p { margin: 0 0 20px; font-size: 15px; line-height: 1.45; }
+      #${CONFIRM_ID} h2 + p { color: var(--ms-text-2); }
       #${CONFIRM_ID} .mystremio-am-confirm-actions {
         display: flex;
         justify-content: flex-end;
-        gap: 0.75rem;
+        gap: 8px;
+        overflow: visible; /* the focus ring */
       }
       #${CONFIRM_ID} .mystremio-am-confirm-actions button {
-        min-height: 2.75rem;
-        padding: 0 1.25rem;
+        height: 40px;
+        padding: 0 20px;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        background: rgba(70, 70, 70, 0.28);
-        color: #fff;
+        border: 1px solid var(--ms-btn-border);
+        background: var(--ms-btn);
+        color: var(--ms-text);
         font: inherit;
+        font-size: 14px;
         font-weight: 600;
+        white-space: nowrap;
         cursor: pointer;
       }
+      #${CONFIRM_ID} .mystremio-am-confirm-actions button:hover { background: var(--ms-btn-hover); }
       #${CONFIRM_ID} .mystremio-am-confirm-actions button[data-role="ok"] {
+        background: #f2f2f2;
+        border-color: transparent;
+        color: #141414;
+      }
+      #${CONFIRM_ID} .mystremio-am-confirm-actions button[data-role="ok"]:hover { background: #fff; }
+      #${CONFIRM_ID} .mystremio-am-confirm-actions button[data-role="danger"] {
         background: rgba(220, 80, 80, 0.42);
         border-color: rgba(255, 120, 120, 0.35);
       }
@@ -2527,10 +2742,12 @@
     return button;
   }
 
-  const ICON_UP =
-    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg>';
-  const ICON_DOWN =
-    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg>';
+  const ICON_GRIP =
+    '<svg viewBox="0 0 10 16" width="10" height="16" fill="currentColor" aria-hidden="true"><circle cx="2.5" cy="3" r="1.5"/><circle cx="7.5" cy="3" r="1.5"/><circle cx="2.5" cy="8" r="1.5"/><circle cx="7.5" cy="8" r="1.5"/><circle cx="2.5" cy="13" r="1.5"/><circle cx="7.5" cy="13" r="1.5"/></svg>';
+  const ICON_CLOSE =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const ICON_RENAME =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19 4 20z"/><path d="M14.5 6l3.5 3.5"/></svg>';
   const ICON_EXPAND =
     '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const ICON_SETTINGS =
@@ -2545,6 +2762,38 @@
       normalizeExtras(catalog).filter((extra) => extra.name !== SEARCH_EXTRA)
     );
     if (homeWasHidden) setHomeVisible(catalog, false);
+  }
+
+  /** A name with a pencil: click either to edit, Enter saves, Escape restores. */
+  function nameField(className, value, onRename) {
+    const field = document.createElement('div');
+    field.className = 'mystremio-am-rename';
+    const input = document.createElement('input');
+    input.className = className;
+    input.value = value;
+    input.spellcheck = false;
+    input.title = msT('Rename');
+    input.setAttribute('aria-label', msT('Rename'));
+    input.addEventListener('change', () => onRename(input.value.trim()));
+    input.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' && event.key !== 'Enter') return;
+      if (event.key === 'Escape') input.value = value;
+      event.preventDefault();
+      event.stopPropagation();
+      input.blur();
+    });
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'mystremio-am-rename-btn';
+    edit.title = msT('Rename');
+    edit.setAttribute('aria-label', `${msT('Rename')}: ${value}`);
+    edit.innerHTML = ICON_RENAME;
+    edit.addEventListener('click', () => {
+      input.focus();
+      input.select();
+    });
+    field.append(input, edit);
+    return field;
   }
 
   function renderCatalogs(panel, addon, index) {
@@ -2578,13 +2827,10 @@
       const kindTag = document.createElement('span');
       kindTag.className = 'mystremio-catalog-kind';
       kindTag.textContent = catalogKind(catalog) === 'search' ? msT('Search') : msT('Catalog');
-      const name = document.createElement('input');
-      name.className = 'mystremio-catalog-name';
-      name.value = String(catalog?.name || catalog?.id || '');
-      name.addEventListener('change', () => {
+      const name = nameField('mystremio-catalog-name', String(catalog?.name || catalog?.id || ''), (value) => {
         mutateDraft((addons) => {
           const item = getCatalogs(addons[index])[catalogIndex];
-          if (item) item.name = name.value.trim() || item.id;
+          if (item) item.name = value || item.id;
         });
       });
       row.append(kindTag, name);
@@ -2623,14 +2869,14 @@
           const others = getMetadataAddons().filter(Boolean);
           if (!patch.on) {
             const next = others.length ? others : [firstOtherMeta()].filter(Boolean);
-            setMetadataAddons(next);
+            metadataDraft = next;
           } else {
-            setMetadataAddons([''].concat(others));
+            metadataDraft = [''].concat(others);
           }
           metadataTouchedThisSession = true;
           paintMetadataChip();
           if (sourceMenuOpen) renderSourceMenuOptions();
-          void applyMetadataToDraft();
+          applyMetadataToDraft();
           return;
         }
         mutateDraft((addons) => {
@@ -2662,12 +2908,13 @@
     panel.appendChild(wrap);
   }
 
-  function renderCard(addon, index) {
+  function renderCard(addon, index, position, count) {
     const transport = addonTransport(addon);
     const card = document.createElement('article');
     card.className = 'mystremio-am-card';
     card.dataset.index = String(index);
     card.dataset.transport = transport;
+    card.dataset.key = transport;
     card.dataset.disabled = isSoftDisabled(addon) ? 'true' : 'false';
 
     const row = document.createElement('div');
@@ -2679,12 +2926,9 @@
 
     const copy = document.createElement('div');
     copy.className = 'mystremio-am-copy';
-    const name = document.createElement('input');
-    name.className = 'mystremio-am-name';
-    name.value = String(addon?.manifest?.name || transport);
-    name.addEventListener('change', () => {
+    const name = nameField('mystremio-am-name', String(addon?.manifest?.name || transport), (value) => {
       mutateDraft((addons) => {
-        if (addons[index]?.manifest) addons[index].manifest.name = name.value.trim() || addons[index].manifest.name;
+        if (addons[index]?.manifest) addons[index].manifest.name = value || addons[index].manifest.name;
       });
     });
     const desc = document.createElement('div');
@@ -2779,6 +3023,7 @@
     });
     actions.appendChild(toggle);
 
+    if (count > 1) row.appendChild(gripHandle(String(addon?.manifest?.name || transport), position, count));
     row.append(logoSlot, copy, actions);
     card.appendChild(row);
 
@@ -2799,12 +3044,12 @@
     return card;
   }
 
+  const visibleAddons = (addons) =>
+    addons.map((addon, index) => ({ addon, index })).filter((entry) => addonMatchesFilters(entry.addon));
+
   function fillAddonList(list) {
     readAddonPageSearch();
-    const addons = workingAddons();
-    const visible = addons
-      .map((addon, index) => ({ addon, index }))
-      .filter((entry) => addonMatchesFilters(entry.addon));
+    const visible = visibleAddons(workingAddons());
     if (!visible.length) {
       const empty = document.createElement('div');
       empty.className = 'mystremio-am-desc';
@@ -2812,7 +3057,16 @@
       list.replaceChildren(empty);
       return;
     }
-    const cards = visible.map((entry) => renderCard(entry.addon, entry.index));
+    const cards = visible.map((entry, i) => renderCard(entry.addon, entry.index, i + 1, visible.length));
+    // Loaded logos move along, new images would flash.
+    const logos = new Map([...list.querySelectorAll('.mystremio-am-logo')].map((logo) => [logo.src, logo]));
+    for (const card of cards) {
+      const logo = card.querySelector('.mystremio-am-logo');
+      const loaded = logo && logos.get(logo.src);
+      if (!loaded?.complete) continue;
+      logos.delete(logo.src);
+      logo.replaceWith(loaded);
+    }
     list.replaceChildren(...cards);
   }
 
@@ -2821,6 +3075,12 @@
     const list = root?.querySelector('.mystremio-am-list');
     if (!list) {
       render();
+      return;
+    }
+    // Not while a card is being dragged or a name is being typed.
+    if (list.dataset.reordering || list.querySelector('input:focus')) {
+      window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(refreshListPreserveScroll, 250);
       return;
     }
     withDomLock(() => {
@@ -2849,6 +3109,7 @@
           root.replaceChildren();
           list = document.createElement('div');
           list.className = 'mystremio-am-list';
+          window.__mystremioReorder?.(list, moveAddon);
           root.appendChild(list);
         }
         fillAddonList(list);
@@ -2966,27 +3227,8 @@
     }
     const live = await loadLiveAddons();
     adoptLiveCollection(live);
-    const before = collectionSignature(workingAddons());
-    const next = cloneAddons(workingAddons());
-    const visibilityChanged = migrateLocalVisibilityIntoDraft(next);
-    for (const addon of next) {
-      const catalogs = getCatalogs(addon);
-      for (let i = catalogs.length - 1; i >= 0; i -= 1) {
-        const catalog = catalogs[i];
-        if (hasNamedExtra(catalog, DISCOVER_HIDE_EXTRA) && isDiscoverVisible(catalog)) {
-          if (!setDiscoverVisible(catalog, false)) {
-            catalogs.splice(i, 1);
-            continue;
-          }
-        }
-        repairHomeHide(catalog);
-      }
-      for (const catalog of getCatalogs(addon)) stripDummyExtras(catalog);
-    }
-    const afterMigrate = collectionSignature(next);
-    healPrefixMetaAddons(next);
-    if (visibilityChanged || afterMigrate !== before) markDirty(next);
-    else if (collectionSignature(next) !== before) void persistAddons(next, { silent: true });
+    const healed = healPrefixMetaAddons(cloneAddons(liveAddons));
+    if (collectionSignature(healed) !== collectionSignature(liveAddons)) void persistAddons(healed, { silent: true });
     if (!originalCinemeta) originalCinemeta = readJson(CINEMETA_ORIGINAL_KEY, null);
     const ours = document.getElementById(ROOT_ID);
     if (ours) {
@@ -3079,6 +3321,8 @@
     isInstalledAddonsRoute,
   };
 
+  document.addEventListener('stremio-custom-route-change', rememberAddonsEntry);
+  rememberAddonsEntry();
   document.addEventListener('pointerdown', pretouchAddonsNav, true);
   window.addEventListener('hashchange', () => {
     pretouchInstalledRoute();
@@ -3122,18 +3366,38 @@
     syncNativeDialogState();
   });
 
+  const syncAddonObserver = () => {
+    if (!isInstalledAddonsRoute()) {
+      if (observing) {
+        observer.disconnect();
+        observing = false;
+      }
+      if (document.getElementById(ROOT_ID) || document.getElementById(TOOLBAR_ID)) teardown();
+      return;
+    }
+    const root = document.body || document.documentElement;
+    if (!root) return;
+    if (!observing) {
+      observer.observe(root, { childList: true, subtree: true });
+      observing = true;
+    }
+    scheduleMount();
+  };
+
+  document.addEventListener('stremio-custom-route-change', syncAddonObserver);
+  window.addEventListener('hashchange', syncAddonObserver);
+
   const boot = () => {
     assertManifestVisibility();
-    ensureStyles();
     const root = document.body || document.documentElement;
     if (!root) {
       window.setTimeout(boot, 200);
       return;
     }
+    ensureStyles();
     installAddonPageSearch();
-    observer.observe(root, { childList: true, subtree: true });
+    syncAddonObserver();
     pretouchInstalledRoute();
-    scheduleMount();
     void healKitsuMetaIfNeeded();
     void syncMetadataPreferenceOnBoot();
   };

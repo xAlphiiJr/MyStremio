@@ -101,7 +101,8 @@
     const target = String(url || '');
     return transports.some((base) => {
       if (!base) return false;
-      return target === base || target.startsWith(`${base}/`);
+      // A bare host keeps its slash ("https://host/").
+      return target === base || target.startsWith(`${base.replace(/\/$/, '')}/`);
     });
   }
 

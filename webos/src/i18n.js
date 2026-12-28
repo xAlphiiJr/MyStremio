@@ -69,7 +69,7 @@
   };
 
   // The language of the last start, before the scripts after this one run: the first screen is already translated.
-  try { current = localStorage.getItem(KEY) || 'en-US'; } catch (e) { /* English */ }
+  try { current = code(localStorage.getItem(KEY)); } catch (e) { /* English */ }
   if (current !== 'en-US') document.write('<script src="locales/' + current + '.js"><\/script>');
   document.addEventListener('DOMContentLoaded', function () { apply(); });
 })();

@@ -5,10 +5,9 @@ use crate::stremio_app::custom_api::{
 };
 use crate::stremio_app::ipc;
 use native_windows_gui::{self as nwg, PartialUi};
-use once_cell::unsync::OnceCell;
 use serde_json::json;
 use std::borrow::Cow;
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::VecDeque;
 use std::mem;
 use std::path::Path;
@@ -46,9 +45,6 @@ const GUID_CONSOLE_DISPLAY_STATE: GUID = GUID {
 /// post to the shell. Any loopback port was trusted before, including the streaming
 /// server on 11470, which can serve HTML from a torrent.
 fn is_webui_origin(uri: &str, webui_origin: Option<&url::Origin>) -> bool {
-    if uri.is_empty() || uri.starts_with("about:blank") {
-        return true;
-    }
     let Ok(url) = Url::parse(uri) else {
         return false;
     };
@@ -300,7 +296,8 @@ impl PartialUi for WebView {
                     webview
                         .add_navigation_starting(move |_webview, event| {
                             let uri = event.get_uri().unwrap_or_default();
-                            if !is_webui_origin(&uri, webui_origin.as_ref()) {
+                            let blank = uri.is_empty() || uri.starts_with("about:blank");
+                            if !blank && !is_webui_origin(&uri, webui_origin.as_ref()) {
                                 eprintln!("[MyStremio] blocked navigation to {uri}");
                                 event.put_cancel(true).ok();
                             }
@@ -324,7 +321,8 @@ impl PartialUi for WebView {
                             return Ok(());
                         }
                         if let Ok(url) = Url::parse(&uri) {
-                            let is_whitelisted = url.host_str().is_some_and(host_is_whitelisted);
+                            let is_whitelisted = matches!(url.scheme(), "http" | "https")
+                                && url.host_str().is_some_and(host_is_whitelisted);
                             let final_url = if is_whitelisted {
                                 url.to_string()
                             } else {
@@ -463,6 +461,7 @@ impl PartialUi for WebView {
                                 include_str!("../../../assets/custom_bootstrap.js"),
                                 include_str!("../../../assets/custom_scroll_restore.js"),
                                 include_str!("../../../assets/custom_board_row_nav.js"),
+                                include_str!("../../../assets/custom_keyboard_nav.js"),
                                 include_str!("../../../assets/custom_player_glass.js"),
                                 include_str!("../../../assets/custom_dead_player_nav.js"),
                                 include_str!("../../../assets/custom_player_loading.js"),
@@ -531,11 +530,12 @@ impl PartialUi for WebView {
 
         let sender = data.notice.sender();
         let message = data.message_queue.clone();
-        *data.compute.borrow_mut() = Some(thread::spawn(move || loop {
-            if let Ok(msg) = rx.recv() {
+        *data.compute.borrow_mut() = Some(thread::spawn(move || {
+            while let Ok(msg) = rx.recv() {
                 match message.lock() {
                     Ok(mut queue) => {
                         queue.push_back(msg);
+                        // Always: messages queued before the controller exists are only drained by a later notice.
                         sender.notice();
                     }
                     Err(error) => {
@@ -651,7 +651,8 @@ mod tests {
     fn only_the_webui_origin_is_trusted() {
         let origin = Url::parse("http://127.0.0.1:11475/index.html#/").unwrap().origin();
         assert!(is_webui_origin("http://127.0.0.1:11475/index.html#/board", Some(&origin)));
-        assert!(is_webui_origin("about:blank", Some(&origin)));
+        assert!(!is_webui_origin("about:blank", Some(&origin)));
+        assert!(!is_webui_origin("", Some(&origin)));
         assert!(!is_webui_origin("http://127.0.0.1:11470/hash/0/index.html", Some(&origin)));
         assert!(!is_webui_origin("https://example.com/", Some(&origin)));
         assert!(!is_webui_origin("http://127.0.0.1:11475/", None));

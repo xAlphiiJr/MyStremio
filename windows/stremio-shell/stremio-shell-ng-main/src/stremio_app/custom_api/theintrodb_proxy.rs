@@ -1,6 +1,7 @@
 use reqwest::blocking::Client;
 use reqwest::header::{HeaderMap, HeaderValue, ACCEPT, AUTHORIZATION, CONTENT_TYPE, USER_AGENT};
 use serde_json::{json, Value};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 /// Writes live on v4. Frozen v3 only still serves GET /media.
@@ -9,12 +10,18 @@ const USER_AGENT_VALUE: &str = "MyStremio Intro Skip Plugin";
 const SUBMIT_TIMEOUT: Duration = Duration::from_secs(25);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(8);
 
-fn submit_client() -> Result<Client, String> {
-    Client::builder()
-        .connect_timeout(CONNECT_TIMEOUT)
-        .timeout(SUBMIT_TIMEOUT)
-        .build()
-        .map_err(|error| format!("TheIntroDB HTTP client failed: {error}"))
+fn submit_client() -> Result<&'static Client, String> {
+    static CLIENT: OnceLock<Result<Client, String>> = OnceLock::new();
+    CLIENT
+        .get_or_init(|| {
+            Client::builder()
+                .connect_timeout(CONNECT_TIMEOUT)
+                .timeout(SUBMIT_TIMEOUT)
+                .build()
+                .map_err(|error| format!("TheIntroDB HTTP client failed: {error}"))
+        })
+        .as_ref()
+        .map_err(Clone::clone)
 }
 
 /// Submit a segment timestamp to TheIntroDB.

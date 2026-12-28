@@ -71,7 +71,7 @@
 #seek:focus { border-color: transparent; }
 #seek:focus #ppos::after { content: ""; position: absolute; right: -12px; top: -8px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px rgba(0, 0, 0, .5); }
 
-/* Skip Intro plugin: above the left end of the display (Julian, 2026-12-20) */
+/* Skip Intro plugin: above the left end of the display */
 /* Submit (a skip time from a chapter the databases lack) sits left of Skip. */
 #pskips { position: absolute; left: 96px; bottom: 216px; display: flex; gap: 16px; transition: opacity .2s; }
 #pskips.hide { opacity: 0; visibility: hidden; pointer-events: none; }

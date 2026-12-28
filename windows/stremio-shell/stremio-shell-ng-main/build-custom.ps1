@@ -137,6 +137,9 @@ $BuildCmd = @(
     "cargo build --release --target $Target"
 ) -join " && "
 
+# Rust writes source paths into the exe; keep the user name out of them.
+$env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$env:USERPROFILE=~"
+
 Write-Host "Building mystremio-shell ($Target)..."
 cmd /c $BuildCmd
 if ($LASTEXITCODE -ne 0) {

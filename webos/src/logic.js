@@ -124,6 +124,36 @@
     var edid = String(edidType || '').toLowerCase();
     return { undecodable: edid ? ['dts', 'truehd'].filter(function (c) { return edid.indexOf(c) < 0; }) : [] };
   }
+  /**
+   * The name of a video format LG lists for no TV of this webOS version, or null (also when nothing is known). From LG's
+   * "Video and Audio Format" pages, webOS TV 3.0 to 26: H.264 up to High, HEVC Main/Main10, AV1 from webOS 5 (Chrome 68),
+   * VC-1 only in WMV/ASF. video: the file's own ({ codec, profile, fourcc }, service/mkv.js); without it the stream's text counts.
+   */
+  function unsupportedVideo(video, text, chrome) {
+    var noAv1 = chrome > 0 && chrome < 68;
+    if (!video) return noAv1 && /\bav1\b/i.test(text) ? 'AV1' : /\bhi10p?\b/i.test(text) ? 'H.264 10-bit' : /\bvc-?1\b/i.test(text) ? 'VC-1' : null;
+    var codec = video.codec, p = video.profile;
+    if (codec === 'V_AV1') return noAv1 ? 'AV1' : null;
+    if (codec === 'V_MPEG4/ISO/AVC') return { 110: 'H.264 10-bit', 122: 'H.264 4:2:2', 244: 'H.264 4:4:4' }[p] || null;
+    if (codec === 'V_MPEGH/ISO/HEVC') return p >= 4 ? 'HEVC 4:2:2 / 4:4:4 / 12-bit' : null;
+    if (codec === 'V_MPEGI/ISO/VVC') return 'H.266 (VVC)';
+    if (/^V_REAL/.test(codec)) return 'RealVideo';
+    if (codec === 'V_THEORA') return 'Theora';
+    if (codec === 'V_PRORES') return 'ProRes';
+    return /^(WVC1|WMV3)$/i.test(video.fourcc) ? 'VC-1' : /^DIV3$/i.test(video.fourcc) ? 'DivX 3' : null;
+  }
+  /** The file type of a stream when LG lists it for no TV ("FLV"), from its file name or link; else null. */
+  function unsupportedFile(stream) {
+    var names = [(stream.behaviorHints || {}).filename, String(stream.url || '').split(/[?#]/)[0]];
+    var hit = names.map(function (n) { return /\.(flv|f4v|rm|rmvb|ogm|ogv|iso|rar|zip|7z)$/i.exec(n || ''); }).filter(Boolean)[0];
+    return hit ? hit[1].toUpperCase() : null;
+  }
+  /** The first of the undecodable codecs a codec id or label names, as its label ('DTS', 'TrueHD'), or null. */
+  function undecodableAudio(codec, undecodable) {
+    var plain = String(codec || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    var hit = (undecodable || []).filter(function (c) { return plain.indexOf(c) >= 0; })[0];
+    return hit ? { dts: 'DTS', truehd: 'TrueHD' }[hit] : null;
+  }
   // Every audio format the text names is one the TV cannot decode (Atmos alone says nothing: it rides on DD+ or TrueHD).
   function silent(text, undecodable) {
     var named = audioNames(text).filter(function (n) { return n !== 'Atmos'; });
@@ -348,6 +378,7 @@
     return String(url || '')
       .replace(/^(https:\/\/image\.tmdb\.org\/t\/p\/)(w500|w780|original|w600_and_h900_bestv2)\//, '$1w342/')
       .replace(/^(https:\/\/artworks\.thetvdb\.com\/banners\/(?:.*\/)?posters\/[^/._]+)\.jpg$/, '$1_t.jpg')
+      .replace(/^(https:\/\/static\.tvmaze\.com\/uploads\/images\/)original_untouched\//, '$1medium_landscape/') // episode stills, 1920 px wide
       .replace(/^(https:\/\/images\.metahub\.space\/background\/)medium\//, '$1small/');
   }
   /**
@@ -539,30 +570,60 @@
   function pickAudioTrack(tracks, streamState, settingsLang, favourites, undecodable) {
     var saved = (streamState && streamState.audioTrack) || null, all = tracks || [];
     var usable = all.filter(function (t) {
-      var codec = String(t.codec || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-      return !(undecodable || []).some(function (c) { return codec.indexOf(c) >= 0; });
+      return !undecodableAudio(t.codec, undecodable);
     });
     var skipped = usable.length > 0 && usable.length < all.length, pool = usable.length ? usable : all;
     var hit = savedTrack(pool, saved), codes = [saved && saved.language, settingsLang].concat(favourites || []);
     for (var i = 0; !hit && i < codes.length; i++) hit = byLang(pool, lang(codes[i]));
     return hit || (skipped ? pool[0] : null);
   }
+  // What kinds of subtitles there are, in the order that serves without a wish (subtitleKinds.ts of the web UI has the same rules).
+  var SUB_KINDS = ['full', 'sdh', 'signs', 'forced', 'commentary'];
   /**
-   * Subtitles to show by themselves: { embedded, track }, { off: true } (switched off for this title) or null (leave
-   * as is). A track of the file beats one of an addon in the same language, unless an addon track was picked last.
-   * The favourites count only while Settings name a subtitle language: no language there means no subtitles.
+   * The kind of a subtitle track, from its name and the flags of the file ({ forced, hearing, commentary }). A name says
+   * more than a flag (full anime tracks are often marked forced); a track that says nothing counts as full.
    */
-  function pickSubtitleTrack(embedded, extra, streamState, settingsLang, favourites) {
+  function subtitleKind(label, flags) {
+    var f = flags || {}, text = String(label || ''), url = /^[a-z]+:\/\//i.test(text);
+    if (url) { text = text.split(/[?#]/)[0].split('/').pop(); try { text = decodeURIComponent(text); } catch (e) { /* as it is */ } }
+    text = text.toLowerCase().replace(/[._-]+/g, ' ').replace(/\bno[nt] forced\b/g, '');
+    if (!url && /comment/.test(text)) return 'commentary';
+    if (/\b(sdh|cc|hoh)\b|[[(]hi[\])]|closed ?caption|hearing|hörgesch|malentendant|sourds|sordos|non udenti/.test(text)) return 'sdh';
+    // Not from a file name: a title may well have "Song" in it.
+    if (!url && /\b(full|complete|dialogues?|vollständig|komplett|complets?|completos?)\b/.test(text)) return 'full';
+    if (!url && /\bsigns?\b|\bsongs?\b|\bs ?& ?s\b|karaoke|schilder/.test(text)) return 'signs';
+    if (/\bforced\b|forcé|forzad|forzat|forçad|erzwungen/.test(text)) return 'forced';
+    return f.commentary ? 'commentary' : f.hearing ? 'sdh' : f.forced ? 'forced' : 'full';
+  }
+  /**
+   * Subtitles to show by themselves: { embedded, track }, { off: true } or null (leave as is). The tracks carry their
+   * kind (subtitleKind). In this order: what was picked for this title (off, that track, its language and kind); the
+   * wanted kinds for the language of the audio (order, a list of SUB_KINDS, may end in 'off': then nothing else is
+   * tried); the language from Settings and the favourites, which count only while Settings name a language.
+   * A track of the file beats one of an addon, unless an addon track was picked last.
+   */
+  function pickSubtitleTrack(embedded, extra, streamState, settingsLang, favourites, audioLang, order) {
     var st = streamState || {}, saved = st.subtitleTrack || null, inFile = embedded || [], fromAddon = extra || [];
     if (st.subtitlesEnabled === false) return { off: true };
-    var first = !saved || saved.embedded, hit = savedTrack(first ? inFile : fromAddon, saved);
-    if (hit) return { embedded: !!first, track: hit };
-    var codes = [saved && saved.language, settingsLang].concat(settingsLang ? favourites || [] : []);
-    for (var i = 0; i < codes.length; i++) {
-      var a = byLang(first ? inFile : fromAddon, lang(codes[i])), b = byLang(first ? fromAddon : inFile, lang(codes[i]));
-      if (a || b) return { embedded: a ? !!first : !first, track: a || b };
-    }
-    return null;
+    var first = !saved || !!saved.embedded, exact = savedTrack(first ? inFile : fromAddon, saved);
+    if (exact && (!saved.kind || (exact.kind || 'full') === saved.kind)) return { embedded: first, track: exact };
+    var find = function (code, kinds) {
+      for (var i = 0; code && i < 2; i++) {
+        var list = (i === 0) === first ? inFile : fromAddon;
+        for (var k = 0; k < kinds.length; k++) {
+          var hit = list.filter(function (t) { return lang(t.lang) === code && (t.kind || 'full') === kinds[k]; })[0];
+          if (hit) return { embedded: list === inFile, track: hit };
+        }
+      }
+      return null;
+    };
+    var wanted = order && order.length ? order : null, own = lang(saved && saved.language), audio = lang(audioLang);
+    var pick = (saved && saved.kind && find(own, [saved.kind])) || (!(wanted && own === audio) && find(own, SUB_KINDS)) || (wanted && find(audio, wanted));
+    if (pick) return pick;
+    if (wanted && wanted.indexOf('off') >= 0) return { off: true };
+    var codes = settingsLang ? [settingsLang].concat(favourites || []) : [];
+    for (var i = 0; !pick && i < codes.length; i++) pick = find(lang(codes[i]), SUB_KINDS);
+    return pick || (wanted || !settingsLang ? { off: true } : null);
   }
   /** The part of player.streamState a manual pick changes. kind: 'audio' | 'embedded' | 'extra' (subtitles) | 'off'; no track = off. */
   function streamStatePatch(kind, track) {
@@ -571,6 +632,7 @@
     if (kind === 'audio') { if (code) ref.language = code; return { audioTrack: ref }; }
     ref.embedded = kind === 'embedded';
     if (code) ref.language = code;
+    if (track.kind) ref.kind = track.kind;
     return { subtitleTrack: ref, subtitlesEnabled: true };
   }
 
@@ -584,7 +646,7 @@
     ratingBadges: ratingBadges, imdbScore: imdbScore, cardArt: cardArt, screenArt: screenArt,imdbAddonScore: imdbAddonScore, mediaIds: mediaIds, formatTime: formatTime, lang: lang, langName: langName, LANG_NAMES: LANG_NAMES, NATIVE_NAMES: NATIVE_NAMES, parseRoute: parseRoute,
     contentPrefs: contentPrefs, catalogKey: catalogKey, arrange: arrange, moveContent: moveContent, toggleContent: toggleContent, showsOn: showsOn,
     firstDiscoverRequest: firstDiscoverRequest, migrateBoardRows: migrateBoardRows, groupOpen: groupOpen, pickAudioTrack: pickAudioTrack,
-    pickSubtitleTrack: pickSubtitleTrack, streamStatePatch: streamStatePatch, streamTags: streamTags, streamSilent: streamSilent, audioCaps: audioCaps, readyContent: readyContent,
+    pickSubtitleTrack: pickSubtitleTrack, subtitleKind: subtitleKind, SUB_KINDS: SUB_KINDS, streamStatePatch: streamStatePatch, streamTags: streamTags, streamSilent: streamSilent, streamText: streamText, audioCaps: audioCaps, unsupportedVideo: unsupportedVideo, unsupportedFile: unsupportedFile, undecodableAudio: undecodableAudio, readyContent: readyContent,
     isDebridSearch: isDebridSearch, streamGroups: streamGroups };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Logic = api;

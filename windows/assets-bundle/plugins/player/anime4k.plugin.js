@@ -425,7 +425,7 @@
       style.id = PLAYER_STYLE_ID;
       (document.head || document.documentElement).appendChild(style);
     }
-    style.textContent = `
+    const css = `
       html.${OVERLAY_LOCK_CLASS} [class*="player-container"] {
         cursor: default !important;
       }
@@ -444,6 +444,7 @@
         pointer-events: none !important;
       }
     `;
+    if (style.textContent !== css) style.textContent = css;
   }
 
   /**

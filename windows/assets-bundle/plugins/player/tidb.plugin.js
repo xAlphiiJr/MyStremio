@@ -10,7 +10,6 @@
 (function() {
 	"use strict";
 
-	const PLUGIN_VERSION = "2.2.0";
 	const LOG_PREFIX = "[IntroSkip]";
 	const msT = (text, vars) => window.MyStremioI18n.t(text, vars);
 	const CONTRIBUTE_TOAST_ID = "tidb-contribute-toast";
@@ -35,7 +34,6 @@
 	const USE_ANISKIP_SETTING = "use_aniskip";
 	const USE_SKIPDB_SETTING = "use_skipdb";
 	const USE_CHAPTERS_SETTING = "use_chapters";
-	const ANALYTICS_SETTING = "anonymous_usage_reporting";
 	const AUTOSKIP_COUNTDOWN_SETTING = "autoskip_countdown_seconds";
 	const SKIP_CREDITS_TO_END_SETTING = "skip_credits_to_end";
 	const DEFAULT_AUTOSKIP_COUNTDOWN_SEC = 10;
@@ -131,132 +129,6 @@
 		preview: "rgba(144, 238, 144, 0.6)"
 	});
 	const HIDE_TIMEOUT = 5000;
-
-	const APTABASE_APP_KEY = "A-SH-3524453842";
-	const APTABASE_HOST = "https://analytics.theintrodb.org";
-	const APTABASE_SDK_VERSION = "aptabase-web@userscript";
-	const APTABASE_SESSION_TIMEOUT_SEC = 1 * 60 * 60;
-
-	let _aptabaseAppKey = "";
-	let _aptabaseApiUrl = null;
-	let _aptabaseAppVersion = "";
-	let _aptabaseIsDebug = null;
-	let _aptabaseLocale = null;
-	let _aptabaseSessionId = null;
-	let _aptabaseLastTouched = 0;
-
-	function aptabaseNewSessionId() {
-		const epochInSeconds = Math.floor(Date.now() / 1000).toString();
-		const random = Math.floor(Math.random() * 100000000).toString().padStart(8, "0");
-		return epochInSeconds + random;
-	}
-
-	function aptabaseInMemorySessionId(timeoutSec) {
-		const now = Date.now();
-		const diffInSec = Math.floor((now - _aptabaseLastTouched) / 1000);
-		if (!_aptabaseSessionId || diffInSec > timeoutSec) {
-			_aptabaseSessionId = aptabaseNewSessionId();
-		}
-		_aptabaseLastTouched = now;
-		return _aptabaseSessionId;
-	}
-
-	function aptabaseGetBrowserLocale() {
-		if (_aptabaseLocale) return _aptabaseLocale;
-		if (typeof navigator === "undefined") return undefined;
-		_aptabaseLocale = (navigator.languages && navigator.languages.length > 0) ? navigator.languages[0] : navigator.language;
-		return _aptabaseLocale;
-	}
-
-	function aptabaseGetIsDebug() {
-		if (_aptabaseIsDebug !== null) return _aptabaseIsDebug;
-		if (typeof location === "undefined") {
-			_aptabaseIsDebug = false;
-			return _aptabaseIsDebug;
-		}
-		_aptabaseIsDebug = location.hostname === "localhost";
-		return _aptabaseIsDebug;
-	}
-
-	function aptabaseValidateAppKey(appKey) {
-		const parts = String(appKey || "").split("-");
-		return parts.length === 3 && ["US", "EU", "DEV", "SH"].includes(parts[1]);
-	}
-
-	function aptabaseGetApiUrl(appKey, options) {
-		const region = String(appKey || "").split("-")[1];
-		if (region === "SH") {
-			if (!options || !options.host) return null;
-			return `${options.host}/api/v0/event`;
-		}
-		const hosts = {
-			US: "https://us.aptabase.com",
-			EU: "https://eu.aptabase.com",
-			DEV: "https://localhost:3000"
-		};
-		const host = (options && options.host) ? options.host : hosts[region];
-		return host ? `${host}/api/v0/event` : null;
-	}
-
-	function aptabaseInit(appKey, options) {
-		if (!aptabaseValidateAppKey(appKey)) return false;
-		_aptabaseApiUrl = (options && options.apiUrl) ? options.apiUrl : aptabaseGetApiUrl(appKey, options);
-		if (!_aptabaseApiUrl) return false;
-		_aptabaseAppKey = appKey;
-		_aptabaseAppVersion = (options && options.appVersion) ? String(options.appVersion) : "";
-		return true;
-	}
-
-	async function aptabaseSendEvent(eventName, props) {
-		if (typeof fetch !== "function" || !_aptabaseApiUrl || !_aptabaseAppKey) return;
-		try {
-			const sessionId = aptabaseInMemorySessionId(APTABASE_SESSION_TIMEOUT_SEC);
-			const response = await fetch(_aptabaseApiUrl, {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					"App-Key": _aptabaseAppKey
-				},
-				credentials: "omit",
-				body: JSON.stringify({
-					timestamp: new Date().toISOString(),
-					sessionId,
-					eventName,
-					systemProps: {
-						locale: aptabaseGetBrowserLocale(),
-						isDebug: aptabaseGetIsDebug(),
-						appVersion: _aptabaseAppVersion,
-						sdkVersion: APTABASE_SDK_VERSION
-					},
-					props
-				})
-			});
-			if (response.status >= 300) {
-				const responseBody = await response.text();
-				console.warn(`Failed to send event "${eventName}": ${response.status} ${responseBody}`);
-			}
-		} catch (e) {
-			console.warn(`Failed to send event "${eventName}"`);
-			console.warn(e);
-		}
-	}
-
-	function aptabaseTrackEvent(eventName, props) {
-		aptabaseSendEvent(eventName, props);
-	}
-
-	function initAnalyticsOnce() {
-		if (window.__tidbAnalyticsInitialized) return;
-		const ok = aptabaseInit(APTABASE_APP_KEY, {
-			host: APTABASE_HOST,
-			appVersion: PLUGIN_VERSION
-		});
-		if (!ok) return;
-		window.__tidbAnalyticsInitialized = true;
-		aptabaseTrackEvent("plugin_started", {
-			version: PLUGIN_VERSION
-		});
-	}
 
 	function capitalize(value) {
 		const str = String(value || "");
@@ -1089,7 +961,7 @@
 			style.id = CONTRIBUTE_STYLE_ID;
 			(document.head || document.documentElement).appendChild(style);
 		}
-		style.textContent = `
+		const css = `
 			#${CONTRIBUTE_PANEL_ID} .mystremio-panel-stepper { margin-bottom: 0.5rem; }
 			#${CONTRIBUTE_PANEL_ID} input[type="text"] {
 				width: 100%;
@@ -1162,6 +1034,7 @@
 				border-color: rgba(248, 113, 113, 0.45);
 			}
 		`;
+		if (style.textContent !== css) style.textContent = css;
 	}
 
 	class IntroSkipPlugin {
@@ -1183,7 +1056,6 @@
 			this.useAniSkip = true;
 			this.useSkipDb = true;
 			this.useChapters = true;
-			this.analyticsEnabled = true;
 			this.autoSkipCountdownSec = DEFAULT_AUTOSKIP_COUNTDOWN_SEC;
 			this.skipCreditsToEnd = false;
 			this.theme = "glass";
@@ -1229,10 +1101,10 @@
 
 		init() {
 			localStorage.removeItem("mystremio-tidb-file-segments-v1"); // left by versions that kept found times per file
-			this.startDomObserver();
-			this._checkTimer = setInterval(() => this.checkPlaybackChange(), 700);
+			this.syncPlayerWatchers();
 			document.addEventListener("stremio-custom-route-change", () => {
 				this._lastSeenUrl = null;
+				this.syncPlayerWatchers();
 				setTimeout(() => {
 					this.checkPlaybackChange();
 					this.ensureContributeUi();
@@ -1273,11 +1145,33 @@
 			}).catch(() => {});
 		}
 
+		syncPlayerWatchers() {
+			if (this.isOnPlayerRoute()) {
+				this.startDomObserver();
+				if (!this._checkTimer) {
+					this._checkTimer = setInterval(() => this.checkPlaybackChange(), 700);
+				}
+				this.startContributeUiWatcher();
+			} else {
+				this.stopDomObserver();
+				if (this._checkTimer) {
+					clearInterval(this._checkTimer);
+					this._checkTimer = null;
+				}
+				this.stopContributeUiWatcher();
+				this.stopSkipChromeWatcher();
+			}
+		}
+
 		startDomObserver() {
-			if (this._observer || typeof MutationObserver === "undefined") return;
+			if (this._observer || typeof MutationObserver === "undefined" || !this.isOnPlayerRoute()) return;
+			let obsTimer = 0;
 			this._observer = new MutationObserver(() => {
-				if (!this.isOnPlayerRoute()) return;
-				this.checkPlaybackChange();
+				if (!this.isOnPlayerRoute() || obsTimer) return;
+				obsTimer = window.setTimeout(() => {
+					obsTimer = 0;
+					if (this.isOnPlayerRoute()) this.checkPlaybackChange();
+				}, 150);
 			});
 			this._observer.observe(document.body, {
 				childList: true,
@@ -1416,14 +1310,6 @@
 					defaultValue: false
 				});
 
-				schema.push({
-					key: ANALYTICS_SETTING,
-					type: "toggle",
-					label: "Anonymous usage reporting",
-					description: "Send anonymous feature usage events (e.g. button shown/clicked) to help improve the plugin. No media IDs or titles are sent.",
-					defaultValue: true
-				});
-
 				await api.registerSettings(PLUGIN_ID, schema);
 				window.__tidbSettingsRegistered = true;
 				if (api.onSettingsSaved) {
@@ -1474,13 +1360,11 @@
 			this.applyChapterSegments();
 			this.userApiKey = normalizeTheIntroDbApiKey(await this.getSetting(TIDB_API_KEY_SETTING));
 			this.introDbApiKey = normalizeIntroDbApiKey(await this.getSetting(INTRODB_API_KEY_SETTING));
-			this.analyticsEnabled = normalizeToggleValue(await this.getSetting(ANALYTICS_SETTING));
 			this.autoSkipCountdownSec = normalizeAutoSkipCountdown(await this.getSetting(AUTOSKIP_COUNTDOWN_SETTING));
 			this.skipCreditsToEnd = normalizeToggleValue(
 				await this.getSetting(SKIP_CREDITS_TO_END_SETTING),
 				false
 			);
-			if (this.analyticsEnabled) initAnalyticsOnce();
 
 			const visibility = {};
 			for (const [segmentType, settingKey] of Object.entries(SEGMENT_BUTTON_SETTINGS)) {
@@ -1490,12 +1374,6 @@
 			if (this.isOnPlayerRoute()) {
 				this.ensureContributeUi();
 			}
-		}
-
-		track(eventName, props) {
-			if (!this.analyticsEnabled) return;
-			initAnalyticsOnce();
-			aptabaseTrackEvent(eventName, props);
 		}
 
 		/**
@@ -1573,7 +1451,6 @@
 					ok.length === 1 ? formatSubmissionSuccessMessage(ok[0], ok[0].label) : formatCombinedSubmissionSuccessMessage(ok),
 					"success"
 				);
-				this.track("timestamp_submitted", { segment: segment.type, target: "chapter" });
 				const list = this.segments[segment.type] || [];
 				if (list[0] && list[0].chapter) {
 					this.segments = { ...this.segments, [segment.type]: [{ start: list[0].start, end: list[0].end }] };
@@ -1671,9 +1548,6 @@
 			if (!this.seekToSegment(video, seg)) return false;
 			this.removeActiveButton();
 			this.displayedSegmentType = null;
-			this.track("auto_skip", {
-				segment: seg.type
-			});
 			return true;
 		}
 
@@ -2143,10 +2017,11 @@
 		}
 
 		extractIdsFromPlayerRoute() {
-			const sources = [
-				window.location.hash || "",
-				decodeURIComponent(window.location.hash || "")
-			];
+			const hash = window.location.hash || "";
+			const sources = [hash];
+			try {
+				sources.push(decodeURIComponent(hash));
+			} catch (_) {} // a bare "%" in the stream link
 			for (const source of sources) {
 				const tvMatch = source.match(/(tt\d{7,8})[:/](\d{1,3})[:/](\d{1,4})(?:\b|$)/i);
 				if (tvMatch) {
@@ -2439,9 +2314,9 @@
 					} catch (_) {}
 				}
 				if (!state || !state.metaItem) {
-					state = await this.evalInPage(
-						"window.services && window.services.core && window.services.core.transport && window.services.core.transport.getState('player')"
-					);
+					try {
+						state = await window.services?.core?.transport?.getState?.("player");
+					} catch (_) {}
 				}
 				const meta =
 					state && state.metaItem && state.metaItem.content
@@ -2455,24 +2330,6 @@
 				await new Promise((resolve) => setTimeout(resolve, i < 8 ? 80 : 180));
 			}
 			return null;
-		}
-
-		evalInPage(js) {
-			return new Promise((resolve) => {
-				const event = "stremio-enhanced-" + Math.random().toString(36).slice(2);
-				const script = document.createElement("script");
-
-				window.addEventListener(event, (browserEvent) => {
-					script.remove();
-					resolve(browserEvent.detail);
-				}, {
-					once: true
-				});
-
-				script.textContent = `(async()=>{try{const out=await (${js});window.dispatchEvent(new CustomEvent("${event}",{detail:out}));}catch(err){console.error(err);window.dispatchEvent(new CustomEvent("${event}",{detail:null}));}})();`;
-
-				document.head.appendChild(script);
-			});
 		}
 
 		/**
@@ -3243,7 +3100,7 @@
 				style.id = "tidb-skip-btn-styles";
 				(document.head || document.documentElement).appendChild(style);
 			}
-			style.textContent = `
+			const css = `
 				.tidb-skip-btn {
 					position: fixed;
 					left: max(24px, 8vw);
@@ -3342,6 +3199,7 @@
 					to { clip-path: inset(0 100% 0 0); }
 				}
 			`;
+			if (style.textContent !== css) style.textContent = css;
 		}
 
 		/**
@@ -3395,9 +3253,6 @@
 
 			this.removeActiveButton();
 			this.ensureSkipButtonStyles();
-			this.track("skip_button_shown", {
-				segment: segmentType
-			});
 
 			const skipBtn = document.createElement("button");
 
@@ -3476,9 +3331,6 @@
 				if (event.target.closest(".tidb-skip-cancel, .tidb-skip-submit")) return;
 				event.preventDefault();
 				event.stopPropagation();
-				this.track("skip_clicked", {
-					segment: segmentType
-				});
 				const video = this.getPlaybackVideo();
 				if (video && this.seekToSegment(video, segment)) {
 					this.removeActiveButton();
@@ -4553,10 +4405,6 @@
 					return;
 				}
 
-				this.track("timestamp_submitted", {
-					segment,
-					target: submitTarget
-				});
 
 				const successMessage =
 					results.length === 1

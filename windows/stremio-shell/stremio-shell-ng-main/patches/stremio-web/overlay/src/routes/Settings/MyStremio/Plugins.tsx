@@ -147,7 +147,8 @@ const Plugins = () => {
             .then((loaded) => {
                 if (cancelled) return;
                 setPlugins(loaded);
-                localStorage.setItem(CACHE_KEY, JSON.stringify(loaded));
+                // API keys stay in the shell's settings file only.
+                localStorage.setItem(CACHE_KEY, JSON.stringify(loaded, (key, value) => isApiKeyField(key) ? undefined : value));
             })
             .catch((error) => console.error('[MyStremio] cannot load plugins', error));
         custom.api.listApiKeyServices?.()
@@ -195,8 +196,9 @@ const Plugins = () => {
     const groups = useMemo(() => {
         const visible = plugins.filter(({ baseName }) => !HIDDEN.has(baseName));
         const known = CATEGORIES.map(({ id }) => id);
-        const extra = [...new Set(visible.map(({ category }) => category))]
-            .filter((id) => !known.includes(id))
+        // No [...new Set()]: the build turns it into ES5, which gives an empty list.
+        const extra = visible.map(({ category }) => category)
+            .filter((id, index, all) => !known.includes(id) && all.indexOf(id) === index)
             .map((id) => ({ id, label: id.charAt(0).toUpperCase() + id.slice(1) }));
         return [...CATEGORIES, ...extra]
             .map((category) => ({

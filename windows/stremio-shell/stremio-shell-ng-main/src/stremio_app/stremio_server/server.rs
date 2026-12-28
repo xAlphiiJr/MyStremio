@@ -261,6 +261,8 @@ fn spawn_server_thread(
             let mut server_command = Command::new(&runtime_path);
             server_command
                 .arg(&server_path)
+                // The TV app can use this server over the home network, and its origin is not on
+                // the server's own CORS list.
                 .env("NO_CORS", "1")
                 .creation_flags(CREATE_NO_WINDOW)
                 .stdout(Stdio::piped())
@@ -292,9 +294,9 @@ fn spawn_server_thread(
                     let out_lines = lines.clone();
                     let tx = tx.clone();
                     let out_thread = thread::spawn(move || {
-                        let http_endpoint = String::new();
+                        let mut http_endpoint = String::new();
+                        let mut buffer = [0; SRV_BUFFER_SIZE];
                         loop {
-                            let mut buffer = [0; SRV_BUFFER_SIZE];
                             let on = match stdout.read(&mut buffer[..]) {
                                 Ok(0) => break,
                                 Ok(n) => n,
@@ -303,20 +305,21 @@ fn spawn_server_thread(
                                     break;
                                 }
                             };
-                            std::io::stdout().write_all(&buffer).ok();
+                            std::io::stdout().write_all(&buffer[..on]).ok();
                             let string_data = String::from_utf8_lossy(&buffer[..on]);
                             {
                                 let lines = &mut *out_lines.lock().unwrap();
                                 *lines += string_data.deref();
                                 if http_endpoint.is_empty() {
-                                    if let Some(http_endpoint) = string_data
+                                    if let Some(found) = string_data
                                         .lines()
                                         .find(|line| line.starts_with("EngineFS server started at"))
                                     {
-                                        let http_endpoint =
-                                            http_endpoint.split_whitespace().last().unwrap();
-                                        println!("HTTP endpoint: {http_endpoint}");
-                                        tx.send(http_endpoint.to_string()).ok();
+                                        if let Some(ep) = found.split_whitespace().last() {
+                                            http_endpoint = ep.to_string();
+                                            println!("HTTP endpoint: {http_endpoint}");
+                                            tx.send(http_endpoint.clone()).ok();
+                                        }
                                     }
                                 }
                                 *lines = lines
@@ -345,7 +348,7 @@ fn spawn_server_thread(
                                     break;
                                 }
                             };
-                            std::io::stderr().write_all(&buffer).ok();
+                            std::io::stderr().write_all(&buffer[..en]).ok();
                             let string_data = String::from_utf8_lossy(&buffer[..en]);
                             {
                                 let lines = &mut *err_lines.lock().unwrap();
@@ -402,13 +405,19 @@ impl StremioServer {
         if !port_open(ENGINE_PORT) {
             return false;
         }
-        let client = match reqwest::blocking::Client::builder()
-            .timeout(Duration::from_secs(2))
-            .no_proxy()
-            .build()
-        {
-            Ok(client) => client,
-            Err(_) => return false,
+        static ENGINE_CLIENT: std::sync::OnceLock<Option<reqwest::blocking::Client>> =
+            std::sync::OnceLock::new();
+        let Some(client) = ENGINE_CLIENT
+            .get_or_init(|| {
+                reqwest::blocking::Client::builder()
+                    .timeout(Duration::from_secs(2))
+                    .no_proxy()
+                    .build()
+                    .ok()
+            })
+            .as_ref()
+        else {
+            return false;
         };
         match client.get(format!("http://{ENGINE_HOST}/settings")).send() {
             Ok(response) => response.status().is_success(),

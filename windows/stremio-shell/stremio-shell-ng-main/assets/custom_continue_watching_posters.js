@@ -205,11 +205,23 @@
    * Prefer the Continue Watching row as observer root (avoids document-wide storms).
    * Falls back to document until the row mounts, then rebinds.
    */
+  function isBoardRoute() {
+    const h = String(window.location.hash || '');
+    return !h || h === '#' || h === '#/' || h.startsWith('#/?');
+  }
+
   function bindObserver() {
+    if (!isBoardRoute()) {
+      if (observedRoot) {
+        try { observer.disconnect(); } catch (_) { /* ignore */ }
+        observedRoot = null;
+      }
+      return;
+    }
     const cwRoot =
       document.querySelector('[class*="continue-watching-row"]') ||
       document.querySelector('[class*="continue-watching"]');
-    const nextRoot = cwRoot || document.documentElement;
+    const nextRoot = cwRoot || document.querySelector('#app') || document.body;
     if (!nextRoot) return;
     if (observedRoot === nextRoot) return;
     try {
@@ -221,8 +233,8 @@
     observer.observe(nextRoot, {
       childList: true,
       subtree: true,
-      attributes: true,
-      attributeFilter: ['src', 'class', 'href'],
+      attributes: Boolean(cwRoot),
+      attributeFilter: cwRoot ? ['src', 'class', 'href'] : undefined,
     });
   }
 

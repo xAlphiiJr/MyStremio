@@ -27,6 +27,7 @@
   const MIN_JUMP = 18;
   const FADE_MS = 1800; // slow cross-fade between titles
   const INPUT_EVENTS = ['click', 'pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'];
+  const SCROLL_EVENTS = ['wheel', 'touchstart'];
 
   let idleMs = 5 * 60000;
   let idleTimer = null;
@@ -36,6 +37,7 @@
   let titles = [];
   let swallowClick = false;
   let index = 0;
+  let listening = false;
 
   function api() {
     return window.StremioCustomAPI || window.StremioEnhancedAPI || null;
@@ -81,7 +83,7 @@
     const style = document.createElement('style');
     style.id = STYLE_ID;
     style.textContent = `
-#${ROOT_ID} { position: fixed; inset: 0; z-index: 100000; background: #141414; cursor: none; overflow: hidden; color: #fff; }
+#${ROOT_ID} { position: fixed; inset: 0; z-index: 100000; background: rgb(var(--ms-bg-rgb, 20, 20, 20)); cursor: none; overflow: hidden; color: #fff; }
 #${ROOT_ID} { animation: ss-in ${FADE_MS}ms ease both; }
 #${ROOT_ID} .ss-slide { position: absolute; inset: 0; transition: opacity ${FADE_MS}ms ease-in-out; }
 #${ROOT_ID} .ss-slide.ss-enter { opacity: 0; }
@@ -94,7 +96,7 @@
 @keyframes ss-drift { from { transform: scale(1.06); } to { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { #${ROOT_ID} .ss-image { animation: none; } }
 #${ROOT_ID} .ss-slide::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(to top, rgb(20,20,20) 0%, rgba(20,20,20,.72) 14%, rgba(20,20,20,.26) 36%, rgba(20,20,20,0) 68%),
+  background: linear-gradient(to top, rgb(var(--ms-bg-rgb, 20, 20, 20)) 0%, rgba(var(--ms-bg-rgb, 20, 20, 20), .72) 14%, rgba(var(--ms-bg-rgb, 20, 20, 20), .26) 36%, rgba(var(--ms-bg-rgb, 20, 20, 20), 0) 68%),
               linear-gradient(to right, rgba(0,0,0,.62) 0%, rgba(0,0,0,.36) 22%, rgba(0,0,0,.1) 44%, rgba(0,0,0,0) 60%); }
 #${ROOT_ID} .ss-copy { position: absolute; left: 4rem; bottom: 3rem; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; max-width: 34rem; }
 #${ROOT_ID} .ss-logo { display: block; max-width: min(26rem, 60vw); max-height: min(7.5rem, 22vh); object-fit: contain; object-position: left bottom; filter: drop-shadow(0 2px 14px rgba(0,0,0,.4)); }
@@ -188,6 +190,16 @@
     });
   }
 
+  // Blocking listeners make every scroll wait for this script, so they are only used while the slideshow shows.
+  function listen(passive) {
+    INPUT_EVENTS.forEach((type) => {
+      if (listening && !SCROLL_EVENTS.includes(type)) return;
+      window.removeEventListener(type, onInput, { capture: true });
+      window.addEventListener(type, onInput, { capture: true, passive: passive && SCROLL_EVENTS.includes(type) });
+    });
+    listening = true;
+  }
+
   function start() {
     if (root || !canStart()) return;
     titles = readTitles();
@@ -204,6 +216,7 @@
     renderSlide(slide, titles[index]);
     root.appendChild(slide);
     document.body.appendChild(root);
+    listen(false);
     shownAt = Date.now();
     if (titles.length > 1) slideTimer = setInterval(nextSlide, SLIDE_MS + FADE_MS);
   }
@@ -211,8 +224,10 @@
   function stop() {
     clearInterval(slideTimer);
     slideTimer = null;
-    root?.remove();
+    if (!root) return;
+    root.remove();
     root = null;
+    listen(true);
   }
 
   function resetIdle() {
@@ -245,7 +260,7 @@
   }
 
   function init() {
-    INPUT_EVENTS.forEach((type) => window.addEventListener(type, onInput, { capture: true, passive: false }));
+    listen(true);
     window.addEventListener('hashchange', () => { stop(); resetIdle(); });
     api()?.onSettingsSaved?.(PLUGIN_ID, () => loadIdleTime().then(resetIdle));
     loadIdleTime().then(resetIdle);
