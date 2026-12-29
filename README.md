@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="webos/largeIcon.png" alt="MyStremio icon" width="88">
+<img src="docs/media/logo.png" alt="MyStremio icon" width="72">
 
 # MyStremio
 
