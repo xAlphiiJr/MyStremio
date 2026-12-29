@@ -116,7 +116,7 @@ Sync-ReleaseArtifacts -ReleaseDirectory $ReleaseDir
 # The installer is packed and cannot be searched afterwards: check exactly the files that go into it.
 $Shipped = @(Select-String -Path (Join-Path $ProjectRoot "setup\MyStremio.iss") -Pattern '^Source: "\{#ReleaseDir\}([^"*]+?)\\?\*?"' |
     ForEach-Object { Join-Path $ReleaseDir $_.Matches[0].Groups[1].Value.Replace("{#MyAppExeName}", $ExeName) })
-& node (Join-Path $ProjectRoot "scripts\check-personal-data.mjs") $Shipped (Join-Path $RepoRoot "..\LICENSE") (Join-Path $RepoRoot "..\THIRD_PARTY_NOTICES.md")
+& node (Join-Path $ProjectRoot "scripts\check-personal-data.mjs") $Shipped (Join-Path $RepoRoot "..\LICENSE") (Join-Path $RepoRoot "..\LICENSE-GPL-3.0") (Join-Path $RepoRoot "..\THIRD_PARTY_NOTICES.md")
 if ($LASTEXITCODE -ne 0) { throw "Personal data in the files for the installer" }
 
 $Inno = Find-InnoSetup

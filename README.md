@@ -89,4 +89,4 @@ MyStremio has no server of its own and collects nothing. Your device talks direc
 
 ## License
 
-MyStremio's own code is licensed under the [GNU General Public License v2.0 or later](LICENSE). It includes and builds on third-party software under their own licences, among them the Stremio web UI (GPL-2.0), libmpv and FFmpeg; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+MyStremio's own code is licensed under the [GNU General Public License v2.0 or later](LICENSE). The Windows shell is based on [stremio-shell-ng](https://github.com/Stremio/stremio-shell-ng) and is licensed as a whole under the [GNU General Public License v3.0](LICENSE-GPL-3.0). MyStremio includes and builds on third-party software under their own licences, among them the Stremio web UI (GPL-2.0), libmpv and FFmpeg; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

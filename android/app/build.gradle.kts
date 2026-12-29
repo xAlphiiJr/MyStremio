@@ -136,6 +136,7 @@ val syncUpstream by tasks.registering(Sync::class) {
     inputs.property("appVersion", appVersion) // written into tv/core.js
     from(upstream.resolve("assets-bundle/themes")) { into("bundled/themes") }
     from(shellDir.resolve("shaders")) { into("bundled/shaders") }
+    from(listOf("LICENSE", "LICENSE-GPL-3.0", "THIRD_PARTY_NOTICES.md").map { rootDir.resolve("../$it") }) { into("licenses") }
 
     // TV interface: the webOS app's pages, with its player handed to mpv (see tv-shell.js).
     from(webos.resolve("src")) { into("tv") }

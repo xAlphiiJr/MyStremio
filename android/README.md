@@ -216,4 +216,4 @@ Without that file `gradlew assembleRelease` builds an unsigned APK.
 
 ## License
 
-Bundles libmpv/FFmpeg (GPL-3.0-or-later via `dev.jdtech.mpv:libmpv`), libtorrent (BSD-3-Clause via `org.libtorrent4j:libtorrent4j`, MIT) and the Stremio web UI (GPL-2.0).
+MyStremio's own code is licensed under the [GNU General Public License v2.0 or later](../LICENSE). Bundles libmpv/FFmpeg (GPL-3.0-or-later via `dev.jdtech.mpv:libmpv`), libtorrent (BSD-3-Clause via `org.libtorrent4j:libtorrent4j`, MIT) and the Stremio web UI (GPL-2.0); see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).

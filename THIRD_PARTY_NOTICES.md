@@ -1,6 +1,8 @@
 # Third-Party Notices
 
-MyStremio's own code is licensed under GPL-2.0-or-later (see [LICENSE](LICENSE)). MyStremio ships or uses the third-party components below; each stays under its own licence. Components marked "separate program" run as their own process or are loaded as separate files; they are aggregated with MyStremio, not linked into it.
+MyStremio's own code is licensed under GPL-2.0-or-later. The Windows shell is based on stremio-shell-ng and is licensed as a whole under GPL-3.0. The patched Stremio web UI stays under GPL-2.0; it is a separate part that runs in the web view and exchanges messages with the shell. The licence texts are in [LICENSE](LICENSE) (GPL version 2; `LICENSE.txt` in the Windows installation) and [LICENSE-GPL-3.0](LICENSE-GPL-3.0) (GPL version 3; `LICENSE-GPL-3.0.txt` in the Windows installation).
+
+MyStremio ships or uses the third-party components below; each stays under its own licence. Components marked "separate program" run as their own process or are loaded as separate files; they are aggregated with MyStremio, not linked into it.
 
 "Stremio" and the Stremio logo are trademarks of Smart Code OOD. MyStremio is not affiliated with Stremio.
 
@@ -11,7 +13,7 @@ MyStremio's own code is licensed under GPL-2.0-or-later (see [LICENSE](LICENSE))
 | stremio-web 5.2.0 (patched) | `windows/stremio-shell/stremio-shell-ng-main/webui/`, `patches/stremio-web/` (also in the Android and webOS builds) | GPL-2.0 | © 2017-2026 Smart Code OOD | https://github.com/Stremio/stremio-web |
 | stremio-core / stremio-core-web (patched) | `patches/stremio-core-web/`, built wasm | MIT | © 2019 SmartCode OOD | https://github.com/Stremio/stremio-core |
 | stremio-video (bundled build, includes hls.js) | `webos/vendor/stremio-video.js` (also Android TV) | MIT (hls.js: Apache-2.0) | © Smart Code OOD; hls.js © video-dev | https://github.com/Stremio/stremio-video |
-| stremio-shell-ng (base of the Windows shell) | `windows/stremio-shell/stremio-shell-ng-main/` | No licence published upstream | © Smart Code OOD | https://github.com/Stremio/stremio-shell-ng |
+| stremio-shell-ng (base of the Windows shell, modified by MyStremio since 2026) | `windows/stremio-shell/stremio-shell-ng-main/` | GPL-3.0 | © 2021-2026 Smart Code OOD | https://github.com/Stremio/stremio-shell-ng |
 | native-windows-gui (Stremio fork) | Rust dependency of the Windows shell | MIT | © 2019 Gabriel Dube | https://github.com/Stremio/native-windows-gui |
 | Stremio streaming server `server.js` | Not distributed by MyStremio: the Windows app downloads it from Stremio (`dl.strem.io`) on first start, the webOS app when the first torrent is opened | Proprietary, separate program | © Smart Code OOD | https://www.stremio.com |
 | stremio-runtime.exe (Node.js 18.12.1; includes OpenSSL 3, ICU, libuv, V8) | Windows installer | MIT (Node.js), Apache-2.0 (OpenSSL 3), Unicode-3.0 (ICU); separate program | © Node.js contributors | https://github.com/nodejs/node/blob/v18.12.1/LICENSE |

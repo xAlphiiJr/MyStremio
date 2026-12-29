@@ -50,6 +50,8 @@ for (const name of ['vendor/stremio-video.js', 'icon.png', 'largeIcon.png', 'spl
 // The font and the logo of MyStremio.
 fs.copyFileSync(path.join(webui, 'fonts', 'PlusJakartaSans.ttf'), path.join(out, 'PlusJakartaSans.ttf'));
 fs.copyFileSync(path.join(webui, 'images', 'stremio_symbol.png'), path.join(out, 'stremio_symbol.png'));
+fs.mkdirSync(path.join(out, 'licenses'));
+for (const name of ['LICENSE', 'LICENSE-GPL-3.0', 'THIRD_PARTY_NOTICES.md']) fs.copyFileSync(path.join(root, '..', name), path.join(out, 'licenses', name));
 fs.writeFileSync(path.join(out, 'appinfo.json'), JSON.stringify(appinfo, null, 2) + '\n');
 
 // The app's webOS services (service: requests a TV's browser engine refuses; torrent: plays torrents), next to the app

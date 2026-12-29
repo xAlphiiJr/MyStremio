@@ -2,6 +2,7 @@
 name = "mystremio-shell"
 version = "3.1.0"
 edition = "2018"
+license = "GPL-3.0-only"
 
 [dependencies]
 native-windows-gui = { git = "https://github.com/Stremio/native-windows-gui", features = [

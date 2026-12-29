@@ -43,3 +43,7 @@ Plugins are copied into the app and toggled in Settings. Scripts below are compi
 - `custom_track_label_fix.js` — fixes garbled audio and subtitle names
 - `custom_search_suggestions.js` — search suggestions above the search bar
 - `custom_mark_watched.js` — watched marks on the episode list
+
+## License
+
+Based on [stremio-shell-ng](https://github.com/Stremio/stremio-shell-ng), © 2021-2026 Smart Code OOD, and modified by MyStremio since 2026. Licensed under the [GNU General Public License v3.0](../../../LICENSE-GPL-3.0). The web UI in `webui/` and `patches/stremio-web/` is a separate part under GPL-2.0.

@@ -140,6 +140,7 @@ Source: "{#ReleaseDir}ffprobe.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDir}stremio-runtime.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDir}webui-server.js"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourcePath}..\..\..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "{#SourcePath}..\..\..\..\LICENSE-GPL-3.0"; DestDir: "{app}"; DestName: "LICENSE-GPL-3.0.txt"; Flags: ignoreversion
 Source: "{#SourcePath}..\..\..\..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDir}avcodec-58.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDir}avdevice-58.dll"; DestDir: "{app}"; Flags: ignoreversion

@@ -212,4 +212,4 @@ Run on a real TV (webOS 26) as well: playback, subtitles, the services and torre
 
 ## License
 
-Uses stremio-core (MIT) and stremio-video (MIT).
+MyStremio's own code is licensed under the [GNU General Public License v2.0 or later](../LICENSE). Includes parts of the Stremio web UI (GPL-2.0), stremio-core (MIT) and stremio-video (MIT); see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
