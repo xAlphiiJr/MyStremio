@@ -108,6 +108,12 @@ Without that file `gradlew assembleRelease` builds an unsigned APK.
 
 ## Patch Notes
 
+### 1.4.2
+- **Torrents** — Fixed torrents that kept loading and then said nobody is sharing them, although they played on Windows
+- **Subtitles** — Automatic subtitles now strictly follow your own type order for each audio language, whether they come from the video or an addon
+- **Android TV** — Fixed subtitles from addons sometimes missing from the list
+- **Phone** — The update banner now appears at the top with a cleaner look and is no longer hidden behind the tablet taskbar
+
 ### 1.4.1
 - **Torrents** — Torrent streams now play on phones, tablets and Android TV without a PC (Android 9 and newer). Before one plays, the app tells you that your device also uploads and that your IP address is visible to others
 - **Subtitles** — New in Quick Settings: *Subtitle types by audio language*. Choose per audio language which subtitles you want and in which order: Full, CC / SDH, Signs and songs, Forced or Off

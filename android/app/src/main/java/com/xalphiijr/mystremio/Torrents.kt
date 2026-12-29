@@ -56,6 +56,29 @@ internal object Torrents {
     private const val PATIENCE = 90_000L // without any data
     private const val UNUSED = 20_000L // opened by the web UI, but mpv never came
     private val PATH = Regex("^/([0-9a-fA-F]{40})/([^/?]+)$")
+    // Asked when a stream names no tracker: the list of Stremio's own server (server.js), which does the same.
+    private val TRACKERS = listOf(
+        "udp://tracker.opentrackr.org:1337/announce",
+        "udp://open.stealth.si:80/announce",
+        "udp://tracker.torrent.eu.org:451/announce",
+        "udp://open.demonii.com:1337/announce",
+        "udp://open.tracker.cl:1337/announce",
+        "udp://exodus.desync.com:6969/announce",
+        "udp://tracker.qu.ax:6969/announce",
+        "udp://tracker.ducks.party:1984/announce",
+        "udp://tracker-udp.gbitt.info:80/announce",
+        "udp://tracker.nyaa.vc:6969/announce",
+        "udp://tracker.tryhackx.org:6969/announce",
+        "http://tracker2.dler.org:80/announce",
+        "udp://tracker.corpscorp.online:80/announce",
+        "udp://tracker.bittor.pw:1337/announce",
+        "http://tracker.dler.org:6969/announce",
+        "udp://explodie.org:6969/announce",
+        "udp://tracker.theoks.net:6969/announce",
+        "http://tracker.dler.com:6969/announce",
+        "http://tracker.renfei.net:8080/announce",
+        "udp://tracker.peerfect.org:6969/announce",
+    )
     private val STATS = Regex("^/([0-9a-fA-F]{40})(?:/([^/?]+))?/stats\\.json$")
 
     /** The library needs a function that Android's C library has since Android 9. */
@@ -81,8 +104,9 @@ internal object Torrents {
         housekeeping.execute { synchronized(this) { if (torrents.isEmpty()) folder.deleteRecursively() } }
         housekeeping.scheduleWithFixedDelay({
             val now = SystemClock.elapsedRealtime()
+            if (!paused) torrents.values.forEach { it.search() }
             torrents.values.filter { it.hash != playing && it.users == 0 && now - it.used > UNUSED }.forEach { close(it.hash) }
-        }, 10, 10, TimeUnit.SECONDS)
+        }, 5, 5, TimeUnit.SECONDS)
     }
 
     /** mpv is about to open [url] (null: it stopped): a torrent is made ready, the one played before is closed. */
@@ -137,6 +161,9 @@ internal object Torrents {
                 // Whenever nothing is asked for (before the first piece, everything ahead loaded) the torrent counts as
                 // finished; by default libtorrent then drops everyone who has the whole file, for a minute.
                 .setBoolean(settings_pack.bool_types.close_redundant_connections.swigValue(), false)
+                // By default only the first tracker that answers is asked, and dead ones before it one after the other.
+                .setBoolean(settings_pack.bool_types.announce_to_all_trackers.swigValue(), true)
+                .setBoolean(settings_pack.bool_types.announce_to_all_tiers.swigValue(), true)
                 // Seconds until a peer is tried again (default 60): after a pause all of them are such peers.
                 .setInteger(settings_pack.int_types.min_reconnect_time.swigValue(), 5)
             val manager = SessionManager()
@@ -293,6 +320,12 @@ internal object Torrents {
             }
             return false
         }
+
+        /**
+         * Asks the DHT again while few users are connected. By itself libtorrent asks when the torrent is added, when it
+         * may not know anyone in the DHT yet, and then only after 15 minutes. Without [use]: that would keep it open.
+         */
+        fun search() = synchronized(this) { if (!closed) runCatching { if (copy.handle.status().numPeers() < 10) copy.handle.forceDHTAnnounce() } }
 
         /** Asks for the pieces from [piece] on, up to [last] or [AHEAD]; the nearest ones are urgent. */
         private fun want(reader: Reader, piece: Int, last: Int, info: TorrentInfo) = synchronized(this) {
@@ -473,7 +506,7 @@ internal object Torrents {
         query.split('&').filter { it.startsWith("$name=") }.map { URLDecoder.decode(it.substringAfter('='), "UTF-8") }
 
     /** Stremio's sources are "tracker:<address>" and "dht:<hash>"; the DHT is searched anyway. */
-    private fun trackers(sources: List<String>) = sources.filter { !it.startsWith("dht:") }.map { it.removePrefix("tracker:") }.distinct()
+    private fun trackers(sources: List<String>) = sources.filter { !it.startsWith("dht:") }.map { it.removePrefix("tracker:") }.distinct().ifEmpty { TRACKERS }
 }
 
 /** The bytes asked for by a Range header (none: all of them); null if the file has no such bytes. */

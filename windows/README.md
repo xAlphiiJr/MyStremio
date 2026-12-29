@@ -189,6 +189,9 @@ MyStremio also adds **On/Off toggles** on the Addons page: Disabled addons stay 
 
 ## Patch Notes
 
+### 3.1.0
+- **Subtitles** — Automatic subtitles now strictly follow your own type order for each audio language, whether they come from the video or an addon
+
 ### 3.0.9
 - **Subtitles** — New in Quick Settings: *Subtitle types by audio language*. Choose per audio language which subtitles you want and in which order: Full, CC / SDH, Signs and songs, Forced or Off
 - **Subtitles** — Your subtitle choice stays for the whole series, also when the next episode comes from a different release

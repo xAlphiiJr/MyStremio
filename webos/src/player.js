@@ -704,10 +704,10 @@
     app.toast(msT('{error}. If there is no picture, pick another stream.', { error: msT('This TV does not support the video format of this stream ({codec})', { codec: codec }) }), WARN_MS);
   }
   function anotherStream(error) { return msT('{error}. Press Back and pick another stream.', { error: error }); }
-  /** Subtitles the addons found for this video are handed to the player as they arrive. */
+  /** Subtitles the addons found for this video are handed to the player as they arrive, but not before it has its stream: loading one clears them. */
   function sendSubtitles() {
     var list = (state && state.subtitles) || [];
-    if (!manifest || list.length === subtitlesSent) return;
+    if (!props.stream || list.length === subtitlesSent) return;
     subtitlesSent = list.length;
     video.dispatch({ type: 'command', commandName: 'addExtraSubtitlesTracks', commandArgs: { tracks: list.map(function (s) {
       return Object.assign({}, s, { id: String(s.id), lang: String(s.lang), label: s.label || s.url || String(s.id), origin: s.origin || s.name || 'Addon' });
@@ -764,7 +764,8 @@
     } else if (name === 'videoParams') {
       // File hash and size: with them the core asks the subtitle addons for this exact file.
       if (value) core('VideoParamsChanged', { videoParams: value });
-    } else if (name === 'subtitlesTracks' || name === 'extraSubtitlesTracks') autoSubtitles();
+    } else if (name === 'stream') sendSubtitles();
+    else if (name === 'subtitlesTracks' || name === 'extraSubtitlesTracks') autoSubtitles();
     else if (name === 'audioTracks') { autoAudio(); autoSubtitles(); }
     else if (name === 'selectedAudioTrackId') autoSubtitles();
     if (!failed && (name === 'loaded' || name === 'buffering')) status(!props.loaded ? msT('Loading…') : props.buffering ? msT('Buffering…') : '');
@@ -938,7 +939,6 @@
       [['Size', s.subtitlesSize], ['Offset', s.subtitlesOffset], ['TextColor', s.subtitlesTextColor], ['BackgroundColor', s.subtitlesBackgroundColor], ['Opacity', app.pref('subsOpacity')]]
         .forEach(function (p) { if (p[1] != null) { setProp('subtitles' + p[0], forTv('subtitles' + p[0], p[1])); setProp('extraSubtitles' + p[0], p[1]); } });
       liftSubtitles();
-      sendSubtitles();
     });
     var v = video, r = route;
     styled = !!s.assSubtitlesStyling;

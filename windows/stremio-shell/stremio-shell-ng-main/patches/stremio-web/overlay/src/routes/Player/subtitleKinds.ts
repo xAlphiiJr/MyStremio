@@ -25,7 +25,10 @@ const getSubtitleKind = (label?: string | null, flags?: SubtitleFlags): Subtitle
     const text = name.toLowerCase().replace(/[._-]+/g, ' ').replace(/\bno[nt] forced\b/g, '');
 
     if (!isUrl && /comment/.test(text)) return 'commentary';
-    if (/\b(sdh|cc|hoh)\b|[[(]hi[\])]|closed ?caption|hearing|hörgesch|malentendant|sourds|sordos|non udenti/.test(text)) return 'sdh';
+    if (/\b(sdh|cc|hoh)\b|[[(]hi[\])]|closed ?caption|hearing|\bdeaf\b|hörgesch|gehörlos|malentendant|sourds|sordos|non udenti/.test(text)) return 'sdh';
+    if (!isUrl && /\b(?!hindi)[a-z]{3,} hi$/.test(text)) return 'sdh'; // "English HI", not Hindi's code
+    // Before full: "Foreign Dialogue".
+    if (!isUrl && /\b(foreign|non english) (parts?|dialogues?|languages?|only)\b|fremdsprach/.test(text)) return 'forced';
     // Not from a file name: a title may well have "Song" in it.
     if (!isUrl && /\b(full|complete|dialogues?|vollständig|komplett|complets?|completos?)\b/.test(text)) return 'full';
     if (!isUrl && /\bsigns?\b|\bsongs?\b|\bs ?& ?s\b|karaoke|schilder/.test(text)) return 'signs';

@@ -118,7 +118,7 @@ index eb48864..2083e81 100644
      selectedSubtitlesTrackId: string | null,
      subtitlesOffset: number | null,
 diff --git a/src/routes/Player/useSubtitles.ts b/src/routes/Player/useSubtitles.ts
-index a69e78d..8e145e9 100644
+index a69e78d..fa0fac9 100644
 --- a/src/routes/Player/useSubtitles.ts
 +++ b/src/routes/Player/useSubtitles.ts
 @@ -1,8 +1,9 @@
@@ -198,7 +198,7 @@ index a69e78d..8e145e9 100644
      const savedLanguage = normalizeLanguage(savedTrack?.language);
      const savedSource: SubtitleSource | undefined = savedTrack ?
          (savedTrack.embedded ? 'embedded' : 'external')
-@@ -117,9 +129,10 @@ const buildCandidates = (
+@@ -117,31 +129,42 @@ const buildCandidates = (
          :
          ['embedded', 'external'];
  
@@ -212,7 +212,10 @@ index a69e78d..8e145e9 100644
          }
      };
  
-@@ -128,20 +141,28 @@ const buildCandidates = (
+-    if (savedSource && savedTrack?.id) {
++    // MyStremio: picks saved before kinds existed have none: their id may be another kind of track here, so the wanted kinds go first.
++    if (savedSource && savedTrack?.id && (savedTrack.kind || !order || savedLanguage !== audioLanguage)) {
+         candidates.push({
              source: savedSource,
              id: savedTrack.id,
              ...(savedLanguage ? { language: savedLanguage } : {}),
@@ -229,7 +232,8 @@ index a69e78d..8e145e9 100644
 +        addLanguage(savedLanguage);
 +    }
 +    if (order) {
-+        addLanguage(audioLanguage, order.filter((kind) => kind !== 'off'));
++        // One kind at a time: the order beats the source.
++        order.filter((kind) => kind !== 'off').forEach((kind) => addLanguage(audioLanguage, [kind]));
 +        if (order.includes('off')) {
 +            return candidates;
 +        }
@@ -247,7 +251,7 @@ index a69e78d..8e145e9 100644
      return candidates;
  };
  
-@@ -182,6 +203,7 @@ const useSubtitles = ({
+@@ -182,6 +205,7 @@ const useSubtitles = ({
      const { t } = useTranslation();
      const { setSubtitlesTrack, setExtraSubtitlesTrack, setSubtitlesDelay, setSubtitlesSize, setSubtitlesOffset } = video;
      const toast = useToast();
@@ -255,7 +259,7 @@ index a69e78d..8e145e9 100644
      const videoRef = useRef(video);
      const settingsRef = useRef(settings);
      const trackSelectionLocked = useRef(false);
-@@ -201,9 +223,32 @@ const useSubtitles = ({
+@@ -201,9 +225,32 @@ const useSubtitles = ({
          return withFallbackLabels(player.subtitles);
      }, [player.subtitles]);
  
@@ -290,7 +294,7 @@ index a69e78d..8e145e9 100644
  
      const hasTracks = allTracks.length > 0;
      const applySubtitleStyle = useCallback(() => {
-@@ -224,6 +269,7 @@ const useSubtitles = ({
+@@ -224,6 +271,7 @@ const useSubtitles = ({
                  id: track.id,
                  embedded,
                  language: track.lang,
@@ -298,7 +302,7 @@ index a69e78d..8e145e9 100644
              },
              subtitlesEnabled: true,
          });
-@@ -371,8 +417,9 @@ const useSubtitles = ({
+@@ -371,8 +419,9 @@ const useSubtitles = ({
          }
  
          const subtitlesEnabled = player.streamState?.subtitlesEnabled;
@@ -309,7 +313,7 @@ index a69e78d..8e145e9 100644
              if (video.state.selectedSubtitlesTrackId !== null ||
                  video.state.selectedExtraSubtitlesTrackId !== null) {
                  setSubtitlesTrack(null);
-@@ -382,11 +429,11 @@ const useSubtitles = ({
+@@ -382,11 +431,11 @@ const useSubtitles = ({
              return;
          }
  
@@ -324,7 +328,7 @@ index a69e78d..8e145e9 100644
          );
          const selectedSource = video.state.selectedSubtitlesTrackId !== null ?
              'embedded'
-@@ -396,15 +443,15 @@ const useSubtitles = ({
+@@ -396,15 +445,15 @@ const useSubtitles = ({
                  :
                  undefined;
          const selectedTrack = selectedSource === 'embedded' ?
@@ -343,7 +347,7 @@ index a69e78d..8e145e9 100644
                  setSubtitlesTrack(null);
                  setExtraSubtitlesTrack(null);
              }
-@@ -442,16 +489,17 @@ const useSubtitles = ({
+@@ -442,16 +491,17 @@ const useSubtitles = ({
              source: trackToApply.source,
          };
      }, [
@@ -363,7 +367,7 @@ index a69e78d..8e145e9 100644
      ]);
  
      useEffect(() => {
-@@ -542,11 +590,12 @@ const useSubtitles = ({
+@@ -542,11 +592,12 @@ const useSubtitles = ({
              return;
          }
  
@@ -379,15 +383,28 @@ index a69e78d..8e145e9 100644
          );
          if (!bestCandidate) {
              trackSelectionLocked.current = false;
-@@ -560,16 +609,17 @@ const useSubtitles = ({
+@@ -555,21 +606,26 @@ const useSubtitles = ({
+             return;
+         }
+ 
++        // MyStremio: the app picked this track, so only "on" is remembered, not the track.
++        trackSelectionLocked.current = true;
++        appliedTrack.current = { id: bestCandidate.track.id, source: bestCandidate.source };
+         bestCandidate.source === 'embedded' ?
+-            selectEmbeddedTrack(bestCandidate.track)
++            setSubtitlesTrack(bestCandidate.track.id)
              :
-             selectExtraTrack(bestCandidate.track);
+-            selectExtraTrack(bestCandidate.track);
++            setExtraSubtitlesTrack(bestCandidate.track.id);
++        streamStateChanged({ subtitlesEnabled: true });
      }, [
 +        audioLanguage,
          disableSubtitles,
          player.streamState,
-         selectEmbeddedTrack,
-         selectExtraTrack,
+-        selectEmbeddedTrack,
+-        selectExtraTrack,
++        setSubtitlesTrack,
++        setExtraSubtitlesTrack,
          settings.subtitlesLanguage,
          streamStateChanged,
 -        video.state.extraSubtitlesTracks,
@@ -399,7 +416,7 @@ index a69e78d..8e145e9 100644
      ]), !menusOpen);
  
      useShortcut('subtitlesMenu', useCallback(() => {
-@@ -582,11 +632,11 @@ const useSubtitles = ({
+@@ -582,11 +638,11 @@ const useSubtitles = ({
      const menuProps = useMemo(() => ({
          subtitlesLanguage: settings.subtitlesLanguage,
          interfaceLanguage: settings.interfaceLanguage,
@@ -413,7 +430,7 @@ index a69e78d..8e145e9 100644
          selectedExtraSubtitlesTrackId: video.state.selectedExtraSubtitlesTrackId,
          extraSubtitlesOffset: video.state.extraSubtitlesOffset,
          extraSubtitlesDelay: video.state.extraSubtitlesDelay,
-@@ -610,19 +660,19 @@ const useSubtitles = ({
+@@ -610,19 +666,19 @@ const useSubtitles = ({
          video.state.extraSubtitlesDelay,
          video.state.extraSubtitlesOffset,
          video.state.extraSubtitlesSize,

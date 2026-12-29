@@ -105,6 +105,10 @@ Run on a real TV (webOS 26) as well: playback, subtitles, the services and torre
 
 ## Patch Notes
 
+### 1.3.0
+- **Subtitles** — Automatic subtitles now strictly follow your own type order for each audio language, whether they come from the video or an addon
+- **Subtitles** — Fixed subtitles from addons sometimes missing from the list
+
 ### 1.2.9
 - **Torrents** — Torrent streams now play on the TV without a PC (webOS 5 and newer). Before one plays, the app tells you that the TV also uploads and that your IP address is visible to others
 - **Subtitles** — New in Quick Settings: *Subtitle types by audio language*. Choose per audio language which subtitles you want and in which order: Full, CC / SDH, Signs and songs, Forced or Off

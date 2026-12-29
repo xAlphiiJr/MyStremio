@@ -2805,6 +2805,127 @@ html.mystremio-phone:not(#mp):not(#mp) .stremio-custom-native-toast {
   transform: none;
 }
 
+/* =========================== Update banner =========================== */
+/* A floating panel under the top bar. The web UI puts it at the bottom edge, where a tablet's taskbar covered it. */
+
+html.mystremio-phone:not(#mp):not(#mp) [class*="updater-banner-container"] {
+  position: fixed !important;
+  top: calc(var(--mp-top) + 8px) !important;
+  bottom: auto !important;
+  left: calc(var(--mp-inset-l, var(--mp-safe-left, 0px)) + var(--mp-pad)) !important;
+  right: calc(var(--mp-inset-r, var(--mp-safe-right, 0px)) + var(--mp-pad)) !important;
+  width: fit-content !important;
+  max-width: 640px !important;
+  margin: 0 auto !important;
+  overflow: visible !important; /* the shadow */
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="updater-banner-container"] [class*="update-banner"] {
+  position: relative !important;
+  display: flex !important;
+  flex-flow: row wrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 4px 8px !important;
+  height: auto !important;
+  padding: 12px !important;
+  border: 1px solid var(--ms-glass-border) !important;
+  border-radius: var(--ms-panel-radius) !important;
+  background: linear-gradient(var(--ms-glass), var(--ms-glass)), var(--mp-bg) !important; /* opaque: no page text behind it */
+  box-shadow: var(--ms-glass-shadow) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="updater-banner-container"] [class*="label"] {
+  flex: 1 1 200px !important;
+  display: flex !important;
+  align-items: center !important;
+  min-height: 44px !important;
+  padding: 0 44px 0 8px !important; /* the close button's place */
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  line-height: 1.35 !important;
+  letter-spacing: normal !important;
+  color: var(--ms-text) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="updater-banner-container"] [class*="button-"] {
+  flex: 1 1 100% !important;
+  height: var(--mp-ctl) !important;
+  padding: 0 16px !important;
+  border: 1px solid var(--ms-btn-primary-border) !important;
+  border-radius: 999px !important;
+  background: var(--ms-btn-primary) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+  color: var(--ms-text) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="updater-banner-container"] [class*="button-"]:active {
+  background: var(--ms-btn-active) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="updater-banner-container"] [class*="close-"] {
+  position: absolute !important;
+  top: 12px !important;
+  right: 8px !important;
+  width: 44px !important;
+  height: 44px !important;
+  flex: none !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: none !important;
+  color: var(--ms-text-2) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="updater-banner-container"] [class*="close-"]:active {
+  background: var(--ms-btn-active) !important;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="updater-banner-container"] [class*="close-"] [class*="icon"] {
+  width: 18px !important;
+  height: 18px !important;
+}
+/* Comes in from the top bar; the web UI slides it up from the bottom edge. */
+html.mystremio-phone:not(#mp):not(#mp) [class*="updater-banner-container"] [class*="slide-up-enter"],
+html.mystremio-phone:not(#mp):not(#mp) [class*="updater-banner-container"] [class*="slide-up-exit"] {
+  transform: translateY(-12px) !important;
+  opacity: 0;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="updater-banner-container"] [class*="slide-up-active"]:not([class*="slide-up-exit"]) {
+  transform: none !important;
+  opacity: 1;
+}
+html.mystremio-phone:not(#mp):not(#mp) [class*="updater-banner-container"] [class*="slide-up-active"] {
+  transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.25s cubic-bezier(0.2, 0.7, 0.2, 1) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.mystremio-phone:not(#mp):not(#mp) [class*="updater-banner-container"] [class*="update-banner"] { transform: none !important; }
+}
+/* Toasts use the same place: they go below the banner while it shows. */
+html.mystremio-phone:not(#mp):not(#mp):has([class*="updater-banner-container"] [class*="update-banner"]) .stremio-custom-native-toast {
+  top: calc(var(--mp-top) + 144px) !important;
+}
+@media (min-width: 600px) {
+  /* One line: text, button, close. */
+  html.mystremio-phone:not(#mp):not(#mp):has([class*="updater-banner-container"] [class*="update-banner"]) .stremio-custom-native-toast {
+    top: calc(var(--mp-top) + 84px) !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) [class*="updater-banner-container"] [class*="update-banner"] {
+    flex-wrap: nowrap !important;
+    padding-right: 60px !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) [class*="updater-banner-container"] [class*="label"] {
+    flex: 0 1 auto !important;
+    padding-right: 8px !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) [class*="updater-banner-container"] [class*="button-"] {
+    flex: none !important;
+  }
+  html.mystremio-phone:not(#mp):not(#mp) [class*="updater-banner-container"] [class*="close-"] {
+    top: calc(50% - 22px) !important;
+  }
+}
+
 /* Addons: the search gets its own full-width line instead of being cut off at the edge. */
 /* MyStremio's own source picker + "Synced" chip: one full-width line, nothing clipped. */
 html.mystremio-phone:not(#mp):not(#mp) [class*="addons-content"] [class*="selectable-inputs-container"] > div:not([class*="-"]) {

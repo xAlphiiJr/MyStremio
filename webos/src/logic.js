@@ -588,7 +588,10 @@
     if (url) { text = text.split(/[?#]/)[0].split('/').pop(); try { text = decodeURIComponent(text); } catch (e) { /* as it is */ } }
     text = text.toLowerCase().replace(/[._-]+/g, ' ').replace(/\bno[nt] forced\b/g, '');
     if (!url && /comment/.test(text)) return 'commentary';
-    if (/\b(sdh|cc|hoh)\b|[[(]hi[\])]|closed ?caption|hearing|hörgesch|malentendant|sourds|sordos|non udenti/.test(text)) return 'sdh';
+    if (/\b(sdh|cc|hoh)\b|[[(]hi[\])]|closed ?caption|hearing|\bdeaf\b|hörgesch|gehörlos|malentendant|sourds|sordos|non udenti/.test(text)) return 'sdh';
+    if (!url && /\b(?!hindi)[a-z]{3,} hi$/.test(text)) return 'sdh'; // "English HI", not Hindi's code
+    // Before full: "Foreign Dialogue".
+    if (!url && /\b(foreign|non english) (parts?|dialogues?|languages?|only)\b|fremdsprach/.test(text)) return 'forced';
     // Not from a file name: a title may well have "Song" in it.
     if (!url && /\b(full|complete|dialogues?|vollständig|komplett|complets?|completos?)\b/.test(text)) return 'full';
     if (!url && /\bsigns?\b|\bsongs?\b|\bs ?& ?s\b|karaoke|schilder/.test(text)) return 'signs';
@@ -600,13 +603,16 @@
    * kind (subtitleKind). In this order: what was picked for this title (off, that track, its language and kind); the
    * wanted kinds for the language of the audio (order, a list of SUB_KINDS, may end in 'off': then nothing else is
    * tried); the language from Settings and the favourites, which count only while Settings name a language.
-   * A track of the file beats one of an addon, unless an addon track was picked last.
+   * A track of the file beats one of an addon, unless an addon track was picked last. Among the
+   * wanted kinds the order comes first: the file only wins between tracks of the same kind.
    */
   function pickSubtitleTrack(embedded, extra, streamState, settingsLang, favourites, audioLang, order) {
     var st = streamState || {}, saved = st.subtitleTrack || null, inFile = embedded || [], fromAddon = extra || [];
     if (st.subtitlesEnabled === false) return { off: true };
     var first = !saved || !!saved.embedded, exact = savedTrack(first ? inFile : fromAddon, saved);
-    if (exact && (!saved.kind || (exact.kind || 'full') === saved.kind)) return { embedded: first, track: exact };
+    var wanted = order && order.length ? order : null, own = lang(saved && saved.language), audio = lang(audioLang);
+    // Picks saved before kinds existed have none: their id may be another kind of track here, so the wanted kinds go first.
+    if (exact && (saved.kind ? (exact.kind || 'full') === saved.kind : !(wanted && own === audio))) return { embedded: first, track: exact };
     var find = function (code, kinds) {
       for (var i = 0; code && i < 2; i++) {
         var list = (i === 0) === first ? inFile : fromAddon;
@@ -617,8 +623,10 @@
       }
       return null;
     };
-    var wanted = order && order.length ? order : null, own = lang(saved && saved.language), audio = lang(audioLang);
-    var pick = (saved && saved.kind && find(own, [saved.kind])) || (!(wanted && own === audio) && find(own, SUB_KINDS)) || (wanted && find(audio, wanted));
+    var findWanted = function () {
+      return wanted.reduce(function (hit, kind) { return hit || find(audio, [kind]); }, null);
+    };
+    var pick = (saved && saved.kind && find(own, [saved.kind])) || (!(wanted && own === audio) && find(own, SUB_KINDS)) || (wanted && findWanted());
     if (pick) return pick;
     if (wanted && wanted.indexOf('off') >= 0) return { off: true };
     var codes = settingsLang ? [settingsLang].concat(favourites || []) : [];
