@@ -411,31 +411,6 @@
     if (copy.__mpSrc && copy.__mpSrc.isConnected) copy.__mpSrc.click();
   }, true);
 
-  // ---------------- Board: the Spotlight is on by default ----------------
-
-  // stremio-core starts every account with the Spotlight (3.0's hero) switched off. On the phone it is on
-  // by default: switched on once per account, so an account that turns it off afterwards keeps it off.
-  function spotlightDefault(tries) {
-    var core = window.core;
-    if (!core || typeof core.getState !== 'function') return tries > 0 && setTimeout(function () { spotlightDefault(tries - 1); }, 1000);
-    core.getState('ctx').then(function (ctx) {
-      var profile = ctx && ctx.profile, settings = profile && profile.settings;
-      if (!settings || !settings.boardSpotlight) throw new Error('not ready');
-      var user = (profile.auth && profile.auth.user && profile.auth.user._id) || 'guest';
-      var key = 'mystremio-android-spotlight-default:' + user;
-      if (localStorage.getItem(key)) return;
-      localStorage.setItem(key, '1');
-      if (settings.boardSpotlight.enabled === true) return;
-      var next = Object.assign({}, settings, { boardSpotlight: Object.assign({}, settings.boardSpotlight, { enabled: true }) });
-      core.dispatch({ action: 'Ctx', args: { action: 'UpdateSettings', args: next } });
-    }).catch(function () {
-      if (tries > 0) setTimeout(function () { spotlightDefault(tries - 1); }, 1000);
-    });
-  }
-  spotlightDefault(30);
-  // A sign-in changes the account; its own first time gets the default too.
-  window.addEventListener('hashchange', function () { if (route() !== 'player') spotlightDefault(3); });
-
   // ---------------- Board rows: swiping to the end loads more ----------------
 
   // The Horizontal Navigation plugin loads a row's next titles from its arrow button. A finger has no

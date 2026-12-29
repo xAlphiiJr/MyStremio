@@ -172,13 +172,15 @@ class MainActivity : ComponentActivity() {
     private val updater by lazy { Updater(this) }
     // The release the update banner was shown for (app-ready check).
     @Volatile private var bannerRelease: Updater.Release? = null
+    // Android's install question, kept back while a video plays or the app is off screen (see askInstall).
+    private var installQuestion: Intent? = null
     // Answers of the install session that "Update now" commits (see updateNow).
     private val installStatus = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
                 // Android's own "Do you want to update this app?" dialog (it first asks to allow installs from MyStremio).
                 PackageInstaller.STATUS_PENDING_USER_ACTION -> @Suppress("DEPRECATION") intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
-                    ?.let { runCatching { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+                    ?.let { installQuestion = it; askInstall() }
                 // On success Android replaces and closes the app, so nothing to do.
                 PackageInstaller.STATUS_SUCCESS -> {}
                 PackageInstaller.STATUS_FAILURE_ABORTED -> updateStatus("")
@@ -315,6 +317,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         routeChanged(webView.url)
+        webView.post(::askInstall) // posted: the app counts as resumed only after this method
     }
 
     /** The app was already running when a title was picked on the TV home screen. */
@@ -504,21 +507,16 @@ class MainActivity : ComponentActivity() {
             }
             method == "app-ready" -> {
                 deliver(visibilityChanged())
-                // Like Windows: a newer Android release shows the web UI's update banner.
-                customApi.execute {
-                    runCatching { updater.check(versionName()) }
-                        .onFailure { Log.w("MyStremio", "Update check failed", it) }
-                        .getOrNull()?.let {
-                            bannerRelease = it
-                            deliver(transport(JSONArray().put("autoupdater-show-notif")))
-                        }
-                }
+                offerUpdate()
             }
             // The Windows shell hides its splash here and must clear the web UI's boot seal, or the screen stays dark.
-            method == "mystremio-ui-ready" -> webView.post {
-                webView.evaluateJavascript(DISMISS_BOOT, null)
-                pendingRoute?.let(::openRoute)
-                pendingRoute = null
+            method == "mystremio-ui-ready" -> {
+                webView.post {
+                    webView.evaluateJavascript(DISMISS_BOOT, null)
+                    pendingRoute?.let(::openRoute)
+                    pendingRoute = null
+                }
+                if (isTv) offerUpdate() // the TV interface sends no app-ready
             }
             method == "tv-leave" -> runOnUiThread { moveTaskToBack(true) }
             method == "win-set-visibility" ->
@@ -586,6 +584,24 @@ class MainActivity : ComponentActivity() {
     /** Statuses as on Windows: latest, installing, error; "" resets the Settings button. Runs off the UI thread. */
     private fun updateStatus(status: String) = deliver(transport(JSONArray().put("mystremio-update-status").put(status)))
 
+    /** Like Windows: a newer Android release shows the update banner (TV: a button in the top bar, tv-shell.js). */
+    private fun offerUpdate() = customApi.execute {
+        runCatching { updater.check(versionName()) }
+            .onFailure { Log.w("MyStremio", "Update check failed", it) }
+            .getOrNull()?.let {
+                bannerRelease = it
+                deliver(transport(JSONArray().put("autoupdater-show-notif")))
+            }
+    }
+
+    /** The download can end while a video plays: Android's question then waits until the player is closed. */
+    private fun askInstall() {
+        if (playing || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        val question = installQuestion ?: return
+        installQuestion = null
+        runCatching { startActivity(question.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+
     private fun updateNow(known: Updater.Release? = null) {
         runCatching {
             val release = known ?: updater.check(versionName()) ?: return updateStatus("latest")
@@ -602,10 +618,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** The button shows the error, and the Android releases open so the APK can be installed by hand. */
+    /** The button shows the error, and on a phone the Android releases open so the APK can be installed by hand. */
     private fun updateFailed() {
         updateStatus("error")
-        openUrl(Updater.RELEASES_PAGE)
+        if (!isTv) openUrl(Updater.RELEASES_PAGE)
     }
 
     private fun customRequest(msg: JSONObject, raw: String) {
@@ -665,6 +681,7 @@ class MainActivity : ComponentActivity() {
             player.videoClosed()
             Torrents.play(null)
             resetBrightness()
+            askInstall()
         }
         watchLayers()
     }

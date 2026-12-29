@@ -1,36 +1,53 @@
-.tmp/
-.tmp_*.txt
-backups/
-**/__pycache__/
-*.pyc
+# Finished builds: only on the GitHub releases page
+/windows/release/
+/android/release/
+/webos/release/
 
-windows/stremio-shell/stremio-shell-ng-main/target/
-windows/stremio-shell/stremio-shell-ng-main/libmpv-2.dll
-windows/stremio-shell/stremio-shell-ng-main/dist/
+# Windows
+/windows/.tmp/
+/windows/shell/target/
+/windows/shell/dist/
+# Web UI: built from patches/ by scripts/build-webui.ps1
+/windows/shell/webui/
+/windows/shell/libmpv-2.dll
+/windows/shell/mpv-x64/mpv.exp
 
-windows/release/*.exe
-windows/release/*.zip
+# Android
+.gradle/
+.kotlin/
+.idea/
+*.iml
+/android/build/
+/android/app/build/
+/android/app/debug/
+/android/app/release/
+/android/core/target/
+# Copied from windows/ and webos/ by the build
+/android/app/src/main/assets/upstream/
+/android/app/src/main/jniLibs/
 
-/*.exe
-/*.dll
-server.js
+# webOS
+/webos/build/
+node_modules/
 
-windows/stremio-shell/stremio-shell-ng-main/webui/mystremio-preboot.js
+# Tests stay local
+/webos/test/
+/android/app/src/test/
 
-.env
-# Release outputs and local secrets: never commit
+# Binaries, temporary files, secrets
+*.exe
 *.apk
 *.ipk
 *.log
+*.map
+*.pyc
+__pycache__/
+.tmp/
+.tmp_*.txt
+backups/
+server.js
+.env
+local.properties
+keystore.properties
 *.jks
 *.keystore
-keystore.properties
-local.properties
-
-# Tests stay on this PC only, never on GitHub
-webos/test/
-android/app/src/test/
-
-# Source maps and linker byproducts embed local paths (C:\Users\<name>)
-windows/stremio-shell/stremio-shell-ng-main/webui/**/*.map
-windows/stremio-shell/stremio-shell-ng-main/mpv-x64/mpv.exp

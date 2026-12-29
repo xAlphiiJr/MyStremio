@@ -1015,6 +1015,12 @@ html.stremio-custom-player-route .context-menu-portal [class*="menu-container"][
     top: 0 !important;
 }
 
+/* Without the Spotlight there is no artwork to run behind the nav, so the first row starts below it. */
+#app .board-content-container-ToQTz:not(.with-spotlight-IjBeV) .board-content-nPWv1 {
+    padding-top: calc(var(--horizontal-nav-bar-size, 5.5rem) + var(--safe-area-inset-top, 0px));
+    scroll-padding-top: calc(var(--horizontal-nav-bar-size, 5.5rem) + var(--safe-area-inset-top, 0px));
+}
+
 /* only do this if  */
 #app
     [class*="nav-tab-button-container"]:not(.selected)

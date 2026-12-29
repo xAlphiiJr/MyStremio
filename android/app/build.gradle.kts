@@ -6,7 +6,9 @@ plugins {
 
 // The Windows app, in ../windows.
 val upstream = rootProject.file("../windows")
-val shellDir = upstream.resolve("stremio-shell/stremio-shell-ng-main")
+val shellDir = upstream.resolve("shell").also {
+    if (!it.resolve("webui/index.html").exists()) throw GradleException("Web UI not built yet: run windows/shell/scripts/build-webui.ps1 first.")
+}
 val assetsOut = file("src/main/assets/upstream")
 // The TV interface is the one of MyStremio for webOS (written for a remote control); its folder is only read.
 val webos = listOfNotNull(System.getenv("MYSTREMIO_WEBOS")?.let(::file), rootProject.file("../webos"))
@@ -185,6 +187,8 @@ val syncUpstream by tasks.registering(Sync::class) {
             tv.resolve("app.js"),
             "msT('MyStremio for webOS {version}'" to "msT('MyStremio for Android TV {version}'",
             "info('webOS SDK'," to "info(msT('System'),",
+            // This notice is about webOS releases; Android TV has its own (tv-shell.js).
+            "Update.check(C.version, function (v) { update = v; offerUpdate(); });" to "",
         )
 
         // Script order and the IPC bridge are read from the Windows shell so both stay in step.

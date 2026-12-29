@@ -10,10 +10,10 @@ MyStremio ships or uses the third-party components below; each stays under its o
 
 | Component | Where | Licence | Copyright | Link |
 |---|---|---|---|---|
-| stremio-web 5.2.0 (patched) | `windows/stremio-shell/stremio-shell-ng-main/webui/`, `patches/stremio-web/` (also in the Android and webOS builds) | GPL-2.0 | © 2017-2026 Smart Code OOD | https://github.com/Stremio/stremio-web |
-| stremio-core / stremio-core-web (patched) | `patches/stremio-core-web/`, built wasm | MIT | © 2019 SmartCode OOD | https://github.com/Stremio/stremio-core |
+| stremio-web 5.2.0 (patched) | `windows/shell/patches/stremio-web/` and the web UI built with it (all three apps) | GPL-2.0 | © 2017-2026 Smart Code OOD | https://github.com/Stremio/stremio-web |
+| stremio-core / stremio-core-web (patched) | `windows/shell/patches/stremio-core-web/`, built wasm (all three apps) | MIT | © 2019 SmartCode OOD | https://github.com/Stremio/stremio-core |
 | stremio-video (bundled build, includes hls.js) | `webos/vendor/stremio-video.js` (also Android TV) | MIT (hls.js: Apache-2.0) | © Smart Code OOD; hls.js © video-dev | https://github.com/Stremio/stremio-video |
-| stremio-shell-ng (base of the Windows shell, modified by MyStremio since 2026) | `windows/stremio-shell/stremio-shell-ng-main/` | GPL-3.0 | © 2021-2026 Smart Code OOD | https://github.com/Stremio/stremio-shell-ng |
+| stremio-shell-ng (base of the Windows shell, modified by MyStremio since 2026) | `windows/shell/` | GPL-3.0 | © 2021-2026 Smart Code OOD | https://github.com/Stremio/stremio-shell-ng |
 | native-windows-gui (Stremio fork) | Rust dependency of the Windows shell | MIT | © 2019 Gabriel Dube | https://github.com/Stremio/native-windows-gui |
 | Stremio streaming server `server.js` | Not distributed by MyStremio: the Windows app downloads it from Stremio (`dl.strem.io`) on first start, the webOS app when the first torrent is opened | Proprietary, separate program | © Smart Code OOD | https://www.stremio.com |
 | stremio-runtime.exe (Node.js 18.12.1; includes OpenSSL 3, ICU, libuv, V8) | Windows installer | MIT (Node.js), Apache-2.0 (OpenSSL 3), Unicode-3.0 (ICU); separate program | © Node.js contributors | https://github.com/nodejs/node/blob/v18.12.1/LICENSE |
@@ -42,18 +42,18 @@ Android: AndroidX core-ktx, activity-ktx and webkit, Kotlin standard library: Ap
 | Plus Jakarta Sans | web UI fonts (all platforms) | SIL OFL-1.1 | © 2020 The Plus Jakarta Sans Project Authors | https://github.com/tokotype/PlusJakartaSans |
 | Roboto (static) | `android/app/src/main/assets/mpv/` | Apache-2.0 | © 2011 Google Inc. | https://github.com/googlefonts/roboto |
 | Twemoji country flags | web UI fonts | CC-BY-4.0 (graphics) | © Twitter, Inc. and other contributors | https://github.com/mozilla/twemoji-colr |
-| Anime4K GLSL shaders | `shaders/` (Windows, Android) | MIT | © 2019-2021 bloc97 | https://github.com/bloc97/Anime4K |
+| Anime4K GLSL shaders | `windows/shell/shaders/` (Windows, Android) | MIT | © 2019-2021 bloc97 | https://github.com/bloc97/Anime4K |
 
 ## Community plugins and theme
 
 | Component | Where | Licence | Author | Link |
 |---|---|---|---|---|
-| Discord Rich Presence (based on Stremio Enhanced) | `assets/custom_discord_presence.js` | MIT | © 2026 REVENGE977 | https://github.com/REVENGE977/stremio-enhanced |
-| Detail Slogan (based on Stremio-Kai) | `assets-bundle/plugins/metadata/detail-slogan.plugin.js`; separate plugin file | GPL-3.0-or-later | allecsc, adapted by MyStremio | https://github.com/allecsc/Stremio-Kai |
-| Liquid Glass theme (modified) | `assets-bundle/themes/liquid-glass.theme.css` | No licence published upstream; used with credit | Fxy (Fxy6969) | https://github.com/Fxy6969/Stremio-Glass-Theme |
-| Enhanced Title Bar, EnhancedCovers (modified) | `assets-bundle/plugins/interface/` | No licence published upstream; used with credit | Fxy, MrBlu03 | https://github.com/Fxy6969/Stremio-Glass-Theme |
-| SlashToSearch | `assets-bundle/plugins/interface/SlashToSearch.plugin.js` | No licence published upstream; used with credit | REVENGE977 | https://github.com/REVENGE977/SlashToSearch |
-| Data Enrichment (modified) | `assets-bundle/plugins/metadata/data-enrichment.plugin.js` | Unknown; used with credit | MrBlu03 | |
+| Discord Rich Presence (based on Stremio Enhanced) | `windows/shell/assets/custom_discord_presence.js` | MIT | © 2026 REVENGE977 | https://github.com/REVENGE977/stremio-enhanced |
+| Detail Slogan (based on Stremio-Kai) | `windows/assets-bundle/plugins/metadata/detail-slogan.plugin.js`; separate plugin file | GPL-3.0-or-later | allecsc, adapted by MyStremio | https://github.com/allecsc/Stremio-Kai |
+| Liquid Glass theme (modified) | `windows/assets-bundle/themes/liquid-glass.theme.css` | No licence published upstream; used with credit | Fxy (Fxy6969) | https://github.com/Fxy6969/Stremio-Glass-Theme |
+| Enhanced Title Bar, EnhancedCovers (modified) | `windows/assets-bundle/plugins/interface/` | No licence published upstream; used with credit | Fxy, MrBlu03 | https://github.com/Fxy6969/Stremio-Glass-Theme |
+| SlashToSearch | `windows/assets-bundle/plugins/interface/SlashToSearch.plugin.js` | No licence published upstream; used with credit | REVENGE977 | https://github.com/REVENGE977/SlashToSearch |
+| Data Enrichment (modified) | `windows/assets-bundle/plugins/metadata/data-enrichment.plugin.js` | Unknown; used with credit | MrBlu03 | |
 
 ## Online services
 

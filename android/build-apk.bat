@@ -1,6 +1,6 @@
 @echo off
 rem Builds the signed release APKs to hand out and puts them into the folder "release", named without "-release".
-rem Needs keystore.properties next to this file (see README / never commit it).
+rem Needs keystore.properties next to this file (see README, never commit it).
 cd /d "%~dp0"
 if not defined JAVA_HOME if exist "%ProgramFiles%\Android\Android Studio\jbr" set "JAVA_HOME=%ProgramFiles%\Android\Android Studio\jbr"
 if not exist keystore.properties (
@@ -20,7 +20,7 @@ if errorlevel 1 (
   exit /b 1
 )
 move /y %x86%\*.apk app\build\outputs\apk\release >nul
-node ..\windows\stremio-shell\stremio-shell-ng-main\scripts\check-personal-data.mjs app\build\outputs\apk\release
+node ..\windows\shell\scripts\check-personal-data.mjs app\build\outputs\apk\release
 if errorlevel 1 (
   echo.
   echo PERSONAL DATA CHECK FAILED - nothing was copied.

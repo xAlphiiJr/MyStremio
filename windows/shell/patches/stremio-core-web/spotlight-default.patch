@@ -1,0 +1,40 @@
+diff --git a/src/types/profile/settings.rs b/src/types/profile/settings.rs
+index 0d01a33..9751b7e 100644
+--- a/src/types/profile/settings.rs
++++ b/src/types/profile/settings.rs
+@@ -66,7 +66,8 @@ pub struct BoardSpotlight {
+ impl Default for BoardSpotlight {
+     fn default() -> Self {
+         BoardSpotlight {
+-            enabled: false,
++            // MyStremio: the Spotlight is on until someone switches it off.
++            enabled: true,
+             catalogs: vec![],
+             show_catalog_rows: true,
+         }
+diff --git a/src/unit_tests/serde/default_tokens_ext.rs b/src/unit_tests/serde/default_tokens_ext.rs
+index 512661a..1062714 100644
+--- a/src/unit_tests/serde/default_tokens_ext.rs
++++ b/src/unit_tests/serde/default_tokens_ext.rs
+@@ -467,7 +467,7 @@ impl DefaultTokens for Settings {
+                 len: 3,
+             },
+             Token::Str("enabled"),
+-            Token::Bool(false),
++            Token::Bool(true),
+             Token::Str("catalogs"),
+             Token::Seq { len: Some(0) },
+             Token::SeqEnd,
+diff --git a/src/unit_tests/serde/settings.rs b/src/unit_tests/serde/settings.rs
+index 4c564b2..ef85a3b 100644
+--- a/src/unit_tests/serde/settings.rs
++++ b/src/unit_tests/serde/settings.rs
+@@ -146,7 +146,7 @@ fn settings() {
+                 len: 3,
+             },
+             Token::Str("enabled"),
+-            Token::Bool(false),
++            Token::Bool(true),
+             Token::Str("catalogs"),
+             Token::Seq { len: Some(0) },
+             Token::SeqEnd,

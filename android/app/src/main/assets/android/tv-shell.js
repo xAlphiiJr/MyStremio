@@ -12,8 +12,29 @@
     if (!window.Core) return;
     window.Core.getState('ctx').then(function (ctx) {
       var code = ctx && ctx.profile && ctx.profile.settings && ctx.profile.settings.interfaceLanguage;
-      if (code) MyStremioNative.setLanguage(code);
+      if (code) { MyStremioNative.setLanguage(code); showUpdate(); }
     }).catch(function () {});
+  }
+
+  // A newer Android release: a button in the top bar (Updater.kt found it). It takes no focus and covers nothing.
+  var updateButton = null, updateState = '';
+  function showUpdate() {
+    if (updateButton) updateButton.textContent = updateState === 'installing' ? msT('Installing update…') : updateState === 'error' ? msT('Update failed, try again') : msT('Update now');
+  }
+  function offerUpdate() {
+    if (updateButton) return;
+    updateButton = document.createElement('button');
+    updateButton.className = 'btn main';
+    // The bar has little room left in some languages: a long text ends in dots instead of pushing the icons out.
+    updateButton.style.cssText = 'margin:0 8px 0 0;flex:0 1 auto;display:block;overflow:hidden;text-overflow:ellipsis';
+    updateButton.onclick = function () {
+      if (updateState === 'installing') return;
+      updateState = 'installing';
+      showUpdate();
+      send('autoupdater-notif-clicked');
+    };
+    showUpdate();
+    document.querySelector('#nav .gap').insertAdjacentElement('afterend', updateButton);
   }
 
   function send(event, args) {
@@ -61,6 +82,8 @@
     }
     args = msg.args;
     if (!args) return;
+    if (args[0] === 'autoupdater-show-notif') offerUpdate();
+    if (args[0] === 'mystremio-update-status') { updateState = args[1]; showUpdate(); }
     if (args[0] === 'mpv-prop-change') { seen[args[1].name] = args[1].data; answers++; }
     if (args[0] === 'mpv-prop-change' && args[1].name === 'chapter-list' && Array.isArray(args[1].data) && window.Player) {
       window.Player.chapters(args[1].data.map(function (c) { return { start: c.time * 1000, title: c.title }; }));

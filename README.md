@@ -36,6 +36,8 @@ The same ideas run on every screen. Pick your languages and quality once and **W
 |---|---|---|
 | The full desktop app with mpv, every plugin, themes and the in-app updater. | One APK for phones, tablets and Android TV, with downloads for offline watching. | A TV interface built for the remote, with HDR, Dolby Vision and Atmos via the TV's own player. |
 | [Download the installer](https://github.com/xAlphiiJr/MyStremio/releases/latest) | [Download the APK](https://github.com/xAlphiiJr/MyStremio/releases?q=android-v&expanded=true) | [Download the .ipk](https://github.com/xAlphiiJr/MyStremio/releases?q=webos-v&expanded=true) |
+| [Install](windows/INSTALL.md) · [Changelog](windows/CHANGELOG.md) | [Install](android/INSTALL.md) · [Changelog](android/CHANGELOG.md) | [Install](webos/INSTALL.md) · [Changelog](webos/CHANGELOG.md) |
+
 ## Highlights
 
 **Home and discovery**
@@ -55,23 +57,18 @@ The same ideas run on every screen. Pick your languages and quality once and **W
 - Profiles from your Stremio account with an optional PIN, each with its own addons and settings
 - Addon on/off switches, catalog renaming and API keys managed in one place
 
-<p align="center">
-  <img src="docs/media/windows-quick-settings.png" alt="Quick Settings on Windows" width="49%">
-  <img src="docs/media/windows-content.png" alt="Content page on Windows" width="49%">
-</p>
-
-Every platform README lists exactly what it has and what it leaves out: [Windows](windows/README.md#features), [Android](android/README.md#android-behaviour), [webOS](webos/README.md#compared-with-windows-30).
+Each app's page lists everything it can do and what is different there: [Windows](windows/README.md), [Android](android/README.md), [webOS](webos/README.md).
 
 ## Repository layout
 
 ```
-windows/   Windows app: Rust shell, Stremio web UI build, plugins and themes, installer
-android/   Android app (phone and TV), builds on top of windows/ and webos/
-webos/     LG webOS app, uses stremio-core from windows/
-docs/      Screenshots and recordings used in these READMEs
+windows/   Windows app, and the web UI, plugins and themes the other two reuse
+android/   Android app for phones, tablets and Android TV
+webos/     LG webOS app; its TV interface is also the one on Android TV
+docs/      Pictures and video for these pages
 ```
 
-Each app has its own version and its own release tag (`v…` for Windows, `android-v…`, `webos-v…`). Build steps are in each platform's README; release rules are in [`windows/release/README.md`](windows/release/README.md).
+Every app folder has the same three pages: `README.md` (features and building from source), `INSTALL.md` and `CHANGELOG.md`. Each app has its own version and release tag: `v…` for Windows, `android-v…` and `webos-v…`.
 
 ## AI transparency
 

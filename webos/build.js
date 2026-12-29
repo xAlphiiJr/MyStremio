@@ -17,9 +17,9 @@ function fail(message) {
 const upstream = [process.env.MYSTREMIO_UPSTREAM, path.join(root, '..', 'windows')]
   .filter(Boolean)
   .map((p) => path.resolve(p))
-  .find((p) => fs.existsSync(path.join(p, 'stremio-shell', 'stremio-shell-ng-main', 'webui', 'index.html')));
-if (!upstream) fail('Windows app not found in ../windows. Set MYSTREMIO_UPSTREAM.');
-const shellDir = path.join(upstream, 'stremio-shell', 'stremio-shell-ng-main');
+  .find((p) => fs.existsSync(path.join(p, 'shell', 'webui', 'index.html')));
+if (!upstream) fail('web UI not found in ../windows/shell/webui. Build it with windows/shell/scripts/build-webui.ps1, or set MYSTREMIO_UPSTREAM.');
+const shellDir = path.join(upstream, 'shell');
 const out = path.resolve(process.argv[2] || path.join(root, 'build', 'app'));
 const read = (file) => fs.readFileSync(file, 'utf8');
 
