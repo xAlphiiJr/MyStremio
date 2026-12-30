@@ -4,15 +4,19 @@
 // style tags ({\fad…}) as text, so the player draws them itself (src/player.js). The source gets exactly the
 // requests it would get without the pass-through: nothing here asks it for anything of its own (Usenet providers
 // count every request).
+// With a sound profile on (sound.js) the Dolby Digital frames are changed on the way, each at its old size; without one
+// every byte goes on as it came.
 'use strict';
 var http = require('http');
 var https = require('https');
 var urlLib = require('url');
 var crypto = require('crypto');
 var mkv = require('./mkv.js');
+var soundOf = require('./sound.js');
 var ID = mkv.ID;
 
 var PORT = 11471, HEAD = 1 << 20, KEEP = 2, PGS = 'S_HDMV/PGS', PGS_MAX = 4000; // PGS_MAX: blocks kept per track
+var FRAMES = 4000; // changed sound frames kept per file (2 min of one track, some 10 MB): the player may load a stretch twice
 // Fonts attached to the file (for ASS styling): kept up to FONT_MAX each, FONTS_MAX together.
 var ATTACHMENTS = 0x1941A469, ATTACHED = 0x61A7, FONT_MAX = 20 << 20, FONTS_MAX = 48 << 20;
 var LOOKAHEAD = 36000, SOON = 8000, WAIT_SOON = 2500, WAIT_FULL = 30000, WAIT_TRACKS = 20000;
@@ -49,7 +53,7 @@ function fileOf(url) {
   return m ? files[m[1]] || null : null;
 }
 
-/** payload: { url (http/https) }. done({ returnValue: true, url (the pass-through's) } | { returnValue: false, errorText }). */
+/** payload: { url (http/https), profile, gains (as sound()) }. done({ returnValue: true, url (the pass-through's) } | { returnValue: false, errorText }). */
 function open(payload, done) {
   var url = String((payload || {}).url || ''), u = urlLib.parse(url);
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return done({ returnValue: false, errorText: 'not http' });
@@ -60,8 +64,9 @@ function open(payload, done) {
       token = crypto.randomBytes(12).toString('hex');
       files[token] = { url: url, head: null, headHave: 0, meta: null, subTracks: null, lines: {}, reads: [], taps: [], waiting: [], pgs: {}, pgsCounts: {}, fonts: [], requests: 0, arrivals: [], need: null, status: null };
       order.push(token);
-      while (order.length > KEEP) delete files[order.shift()];
+      while (order.length > KEEP) { var old = order.shift(); if (files[old].sound) dropSound(files[old]); delete files[old]; }
     }
+    setSound(files[token], payload);
     var name = (u.pathname || '').split('/').pop() || 'video';
     done({ returnValue: true, url: 'http://127.0.0.1:' + port + '/v/' + token + '/' + name, token: token });
   });
@@ -120,12 +125,14 @@ function forward(file, url, req, res, headers, hops) {
       var cr = /bytes (\d+)-\d+\/(\d+|\*)/.exec(answer.headers['content-range'] || '');
       tap = new Tap(file, answer.statusCode === 206 && cr ? +cr[1] : 0, cr && cr[2] !== '*' ? +cr[2] : +answer.headers['content-length'] || null);
     }
+    var out = new Out(file, tap);
     answer.on('data', function (chunk) {
       arrived(file, chunk.length);
-      if (tap) try { tap.feed(chunk); } catch (e) { tap = null; } // reading subtitles never gets in the way of the video
-      if (!res.write(chunk)) { answer.pause(); res.once('drain', function () { answer.resume(); }); }
+      if (tap) try { tap.feed(chunk); } catch (e) { tap = out.tap = null; } // reading subtitles never gets in the way of the video
+      chunk = out.pass(chunk);
+      if (chunk.length && !res.write(chunk)) { answer.pause(); res.once('drain', function () { answer.resume(); }); }
     });
-    answer.on('end', function () { if (tap) tap.end(); res.end(); });
+    answer.on('end', function () { if (tap) tap.end(); res.end(out.pass(null)); });
     answer.on('error', function () { res.destroy(); });
   });
   up.on('error', function (error) {
@@ -135,6 +142,84 @@ function forward(file, url, req, res, headers, hops) {
   // The player closing its request (a seek) closes the one to the source too.
   res.on('close', function () { if (!closed) { closed = true; up.abort(); } });
   up.end();
+}
+
+// ---- the sound on its way through ----
+
+/**
+ * What goes on to the player of one answer. pass(chunk) → the bytes that may go now: with a sound profile on, a sound
+ * block that has not come whole yet waits for its rest (some KB), and changed frames replace theirs. pass(null): the rest.
+ */
+function Out(file, tap) { this.file = file; this.tap = tap; this.at = tap ? tap.pos : 0; this.rest = null; }
+Out.prototype.pass = function (chunk) {
+  var rest = this.rest, tap = this.tap, last = !chunk;
+  if (rest) chunk = chunk ? Buffer.concat([rest, chunk]) : rest;
+  if (!chunk) return Buffer.alloc(0);
+  this.rest = null;
+  if (!tap) return chunk;
+  var from = this.at, to = from + chunk.length;
+  if (this.file.sound && tap.hold && tap.cursor < to && !last) {
+    to = Math.max(from, tap.cursor);
+    this.rest = chunk.slice(to - from);
+    chunk = chunk.slice(0, to - from);
+  }
+  this.at = tap.out = to;
+  var frames = this.file.frames;
+  for (var i = place(frames, from - 8192); i < frames.length && frames[i].at < to; i++) {
+    var f = frames[i], start = Math.max(from, f.at);
+    if (f.at + f.data.length > start) f.data.copy(chunk, start - from, start - f.at, Math.min(f.data.length, to - f.at));
+  }
+  return chunk;
+};
+/** The first of the frames (in the order of the file) at or after an offset. */
+function place(frames, at) {
+  var low = 0, high = frames.length;
+  while (low < high) { var mid = (low + high) >> 1; if (frames[mid].at < at) low = mid + 1; else high = mid; }
+  return low;
+}
+
+/** p: { profile, gains, number }: the profile (sound.js; none or unknown: the sound as it is) and the track that plays (Matroska's number; none: all). */
+function setSound(file, p) {
+  var key = JSON.stringify([p.profile, p.gains]), profile = soundOf.profileOf(p.profile, p.gains);
+  if (key !== file.soundKey) {
+    file.soundKey = key;
+    file.frames = [];
+    if (file.sound) dropSound(file);
+    file.sound = profile && { profile: profile, tracks: {}, spent: 0, count: 0 };
+  }
+  file.soundTrack = +p.number || null;
+}
+function dropSound(file) {
+  var tracks = file.sound.tracks;
+  file.sound = null;
+  Object.keys(tracks).forEach(function (n) { tracks[n].close(); });
+}
+/** payload: { url (the pass-through's), profile, gains, number }: another profile or track while a video plays. It counts for what the player loads from now on. */
+function sound(payload, done) {
+  var file = fileOf((payload || {}).url);
+  if (!file) return done({ returnValue: false, errorText: 'unknown file' });
+  setSound(file, payload);
+  done({ returnValue: true });
+}
+/** Whether the frames of a track can be changed. */
+function changeable(t) { return /^A_E?AC3/.test(t.codec) && (!t.packing ? t.packing === null : !!t.packing.strip); }
+
+/** The frames of a block's data, as [from, to] in it; null when its sizes make no sense. lacing: 0 none, 1 Xiph, 2 fixed, 3 EBML. */
+function framesIn(data, lacing) {
+  if (!lacing) return [[0, data.length]];
+  var n = data[0], at = 1, sizes = [], sum = 0, i;
+  if (lacing === 2) for (i = 0; i < n; i++) sizes.push((data.length - 1) / (n + 1));
+  else if (lacing === 1) for (i = 0; i < n; i++) { var size = 0, b; do { b = data[at++]; size += b; } while (b === 255); sizes.push(size); }
+  else for (i = 0; i < n; i++) {
+    var v = mkv.vint(data, at);
+    if (!v) return null;
+    at += v.length;
+    // The first size as it is, then the difference to the one before, around the middle of what its length can hold.
+    sizes.push(i ? sizes[i - 1] + v.value - (Math.pow(2, 7 * v.length - 1) - 1) : v.value);
+  }
+  for (i = 0; i < n; i++) sum += sizes[i];
+  sizes.push(data.length - at - sum);
+  return sizes.every(function (s) { return s > 0 && s % 1 === 0; }) ? sizes.map(function (s) { at += s; return [at - s, at]; }) : null;
 }
 
 // ---- reading subtitles out of the passing bytes ----
@@ -157,7 +242,14 @@ function Tap(file, start, total) {
   // (Its cursor may lie past its end, inside a video block it skips.)
   this.from = start;
   var prev = start > 0 && file.taps.filter(function (t) { return t.synced && !t.collect && t.from < start && start <= t.pos; }).pop();
-  if (prev) {
+  if (prev && start < prev.pos && start < prev.cursor) {
+    // It starts inside what passed (a jump back, the jump after another sound profile): walked again from the next
+    // cluster on, or the sound up to the earlier one's place would go by unchanged. No cluster until there: goes on from it.
+    this.synced = false;
+    this.resume = { at: prev.cursor, clusterTime: prev.clusterTime };
+    this.mark = prev.mark;
+    this.read = prev.read;
+  } else if (prev) {
     this.cursor = prev.cursor;
     this.buf = prev.cursor < start ? prev.buf.slice(0, start - prev.cursor) : Buffer.alloc(0);
     this.synced = true;
@@ -169,6 +261,8 @@ function Tap(file, start, total) {
     file.reads.push(this.read);
     if (file.reads.length > 8) file.reads.shift();
   }
+  this.hold = false; // the walk waits for the rest of something that may be sound
+  this.out = start;  // absolute offset of the next byte for the player (Out)
   file.taps.push(this);
   if (file.taps.length > 8) file.taps.shift();
 }
@@ -229,19 +323,22 @@ Tap.prototype.lose = function () { this.synced = false; this.clusterTime = null;
 /** One element at cursor; false when it needs more bytes. */
 Tap.prototype.step = function () {
   var buf = this.buf;
+  this.hold = false;
   if (!this.synced) {
     // A cluster: its id, a size, then its Timecode (or a CRC-32).
-    for (var i = buf.indexOf(CLUSTER_MARK); i >= 0; i = buf.indexOf(CLUSTER_MARK, i + 1)) {
+    var resume = this.resume, until = resume ? resume.at - this.cursor : Infinity;
+    for (var i = buf.indexOf(CLUSTER_MARK); i >= 0 && i < until; i = buf.indexOf(CLUSTER_MARK, i + 1)) {
       var size = mkv.vint(buf, i + 4);
       if (!size || i + 4 + size.length >= buf.length) { if (buf.length - i < 16) { this.skip(i); return false; } continue; }
       var next = buf[i + 4 + size.length];
-      if (next === 0xE7 || next === 0xBF) { this.skip(i); this.synced = true; return true; }
+      if (next === 0xE7 || next === 0xBF) { this.skip(i); this.synced = true; this.resume = null; return true; }
     }
+    if (until <= buf.length) { this.skip(until); this.synced = true; this.clusterTime = resume.clusterTime; this.resume = null; return true; }
     this.skip(Math.max(0, buf.length - 3));
     return false;
   }
   var id = mkv.vint(buf, 0, true), sz = id && mkv.vint(buf, id.length);
-  if (!sz) { if (buf.length >= 12) this.lose(); return buf.length >= 12; }
+  if (!sz) { this.hold = buf.length < 12; if (!this.hold) this.lose(); return !this.hold; }
   if (id.length > 4 || !KNOWN_MAP[id.value]) { this.lose(); return true; }
   var hdr = id.length + sz.length, length = sz.value;
   if (id.value === ID.SEGMENT || id.value === ID.CLUSTER) {
@@ -264,10 +361,10 @@ Tap.prototype.step = function () {
     if (meta) {
       var t = this.clusterTime * meta.scale;
       // The video's bit rate: bytes per second of video between two clusters at least 10 s apart.
-      if (this.read.first === null) this.mark = { at: this.cursor, time: t };
+      if (this.read.first === null || !this.mark) this.mark = { at: this.cursor, time: t };
       else if (t - this.mark.time >= 10000) this.file.need = (this.cursor - this.mark.at) * 8 / (t - this.mark.time) / 1000;
       if (this.read.first === null) this.read.first = t;
-      this.read.last = t;
+      this.read.last = Math.max(this.read.last, t);
       settle(this.file);
     }
     this.skip(hdr + length);
@@ -291,7 +388,7 @@ Tap.prototype.step = function () {
       for (var tries = 0; tries < 3 && pos < endBg; tries++) {
         var cid = mkv.vint(buf, pos, true), csz = cid && mkv.vint(buf, pos + cid.length);
         if (!csz) {
-          if (buf.length < hdr + length && buf.length < pos + 12) return false;
+          if (buf.length < hdr + length && buf.length < pos + 12) { this.hold = true; return false; }
           break;
         }
         if (cid.value === ID.BLOCK) { at = pos + cid.length + csz.length; break; }
@@ -300,7 +397,13 @@ Tap.prototype.step = function () {
       }
     }
     var track = at >= 0 && mkv.vint(buf, at);
-    if (at >= 0 && !track) return false;
+    if (at >= 0 && !track) { this.hold = true; return false; }
+    var heard = track && this.file.sound && (!this.file.soundTrack || this.file.soundTrack === track.value) &&
+      meta.tracks.filter(function (t) { return t.number === track.value && changeable(t); })[0];
+    if (heard) {
+      if (buf.length < hdr + length) { this.hold = true; return false; }
+      this.change(buf.subarray(hdr, hdr + length), id.value, this.cursor + hdr, heard);
+    }
     var wanted = track && subTracks[track.value];
     if (wanted || at < 0) {
       if (buf.length < hdr + length) return false;
@@ -309,6 +412,32 @@ Tap.prototype.step = function () {
   }
   this.skip(hdr + length);
   return true;
+};
+
+/** A sound block, whole: its frames changed by the sound profile, for Out. Whatever goes wrong, the sound stays as it is. */
+Tap.prototype.change = function (data, eid, offset, track) {
+  var file = this.file, sound = file.sound, block = mkv.parseBlock(data, eid, file.meta.scale);
+  var inside = block && block.data.byteOffset - data.byteOffset, list = block && framesIn(block.data, data[inside - 1] >> 1 & 3), at = offset + inside;
+  if (!list || at < this.out) return; // its start is with the player already
+  var known = file.frames[place(file.frames, at)];
+  if (known && known.at < at + block.data.length) return; // loaded once more
+  var time = (this.clusterTime + block.time) * file.meta.scale, strip = track.packing ? track.packing.strip : Buffer.alloc(0), began = Date.now();
+  try {
+    var coder = sound.tracks[track.number];
+    if (!coder) coder = sound.tracks[track.number] = new soundOf.Track(sound.profile);
+    if (Math.abs(time - coder.next) > soundOf.FRAME_MS) coder.close(); // a jump: nothing of the old place may sound here
+    coder.next = time + list.length * soundOf.FRAME_MS;
+    list.forEach(function (f) {
+      var changed = coder.frame(Buffer.concat([strip, block.data.subarray(f[0], f[1])]));
+      if (!changed || !changed.slice(0, strip.length).equals(strip)) return;
+      file.frames.splice(place(file.frames, at + f[0]), 0, { at: at + f[0], data: changed.slice(strip.length) });
+      if (file.frames.length > FRAMES) file.frames.splice(at - file.frames[0].at > file.frames[file.frames.length - 1].at - at ? 0 : file.frames.length - 1, 1);
+    });
+  } catch (e) { return dropSound(file); }
+  // A TV too slow for it (over half of the playing time, seen over 10 s of sound) plays the sound as it is.
+  sound.spent += Date.now() - began;
+  sound.count += list.length;
+  if (sound.count > 300 && sound.spent > sound.count * soundOf.FRAME_MS / 2) dropSound(file);
 };
 
 /** An AttachedFile element's content: kept when it is a font (by its MIME type or name). */
@@ -382,7 +511,7 @@ function tracks(payload, done) {
   var file = fileOf((payload || {}).url);
   if (!file) return done({ returnValue: false, errorText: 'unknown file' });
   wait(file, function () { return file.meta !== null; }, WAIT_TRACKS, function () {
-    if (file.meta) done({ returnValue: true, tracks: file.meta.tracks, video: file.meta.tracks.video, chapters: file.meta.chapters, fonts: file.fonts.length });
+    if (file.meta) done({ returnValue: true, tracks: file.meta.tracks, video: file.meta.tracks.video, chapters: file.meta.chapters, fonts: file.fonts.length, size: file.size || 0 });
     else done({ returnValue: false, errorText: file.meta === false ? 'not a Matroska file' : 'the player did not load the head' });
   });
 }
@@ -526,8 +655,8 @@ function speed(payload, done) {
 /** How many requests went to the source for a file (for checks on the TV). */
 function stats(payload, done) {
   var file = fileOf((payload || {}).url);
-  done(file ? { returnValue: true, requests: file.requests, reads: file.reads, lines: Object.keys(file.lines).map(function (n) { return n + ':' + Object.keys(file.lines[n]).length; }) }
+  done(file ? { returnValue: true, requests: file.requests, reads: file.reads, sound: file.sound && { frames: file.sound.count, ms: file.sound.spent }, lines: Object.keys(file.lines).map(function (n) { return n + ':' + Object.keys(file.lines[n]).length; }) }
     : { returnValue: false, errorText: 'unknown file' });
 }
 
-module.exports = { open: open, tracks: tracks, ass: ass, pgs: pgs, speed: speed, stats: stats, fileOf: fileOf, mayFollow: mayFollow, Tap: Tap, files: files };
+module.exports = { open: open, tracks: tracks, ass: ass, pgs: pgs, speed: speed, sound: sound, stats: stats, fileOf: fileOf, mayFollow: mayFollow, Tap: Tap, files: files };

@@ -42,7 +42,6 @@
   let persistQueuedSilent = false;
   let sourceMenuOpen = false;
   let filterQuery = '';
-  let filterType = '';
   let toastTimer = null;
   let mountTimer = null;
   let refreshTimer = null;
@@ -54,6 +53,7 @@
   let domLock = 0;
   /** @type {Map<string, object|null>} */
   const remoteManifestByTransport = new Map();
+  const manifestsLoading = new Map();
   /** @type {MutationObserver|null} */
   let observer = null;
   /** @type {Set<string>} */
@@ -77,8 +77,11 @@
     return window.core || window.services?.core?.transport || null;
   }
 
+  // The installed list, with or without a type from Stremio's type menu (#/addons/movie).
+  const INSTALLED_ROUTE = /#\/addons(?:\/([^/?]*))?\/?(?:\?.*)?$/;
+
   function isInstalledAddonsRoute() {
-    return /#\/addons\/?(?:\?.*)?$/.test(location.hash || '');
+    return INSTALLED_ROUTE.test(location.hash || '');
   }
 
   function normalizeTransport(url) {
@@ -855,11 +858,20 @@
   async function ensureRemoteManifest(addon) {
     const key = addonTransport(addon);
     if (!key) return null;
-    if (remoteManifestByTransport.has(key)) return remoteManifestByTransport.get(key);
-    remoteManifestByTransport.set(key, null);
-    const manifest = await fetchAddonManifest(addon);
-    remoteManifestByTransport.set(key, manifest);
-    return manifest;
+    const known = remoteManifestByTransport.get(key);
+    if (known) return known;
+    // A running download is shared, a failed one is tried again.
+    let loading = manifestsLoading.get(key);
+    if (!loading) {
+      if (!remoteManifestByTransport.has(key)) remoteManifestByTransport.set(key, null);
+      loading = fetchAddonManifest(addon).then((manifest) => {
+        manifestsLoading.delete(key);
+        remoteManifestByTransport.set(key, manifest);
+        return manifest;
+      });
+      manifestsLoading.set(key, loading);
+    }
+    return loading;
   }
 
   async function hydrateOriginalMetaResources(addons) {
@@ -1472,25 +1484,6 @@
     return true;
   }
 
-  function mapStockTypeLabel(text) {
-    const value = String(text || '').trim().toLowerCase();
-    if (!value || /^(all|alle|all types|alle typen)\b/.test(value)) return '';
-    const types = addonTypes(workingAddons());
-    const exact = types.find(
-      (type) => type.toLowerCase() === value || typeLabel(type).toLowerCase() === value
-    );
-    return exact || '';
-  }
-
-  function syncFilterTypeFromStock() {
-    const inputs = findSelectableInputs();
-    const label = inputs?.querySelector('[class*="select-input-container"] [class*="label"]');
-    const next = mapStockTypeLabel(label?.textContent);
-    if (next === filterType) return;
-    filterType = next;
-    refreshListPreserveScroll();
-  }
-
   function installAddonPageSearch() {
     if (window.__mystremioAddonPageSearch) return;
     window.__mystremioAddonPageSearch = true;
@@ -1514,19 +1507,7 @@
   }
 
   function bindStockFilters() {
-    const inputs = findSelectableInputs();
-    if (!inputs) return;
     readAddonPageSearch();
-    if (inputs.dataset.msAmType !== '1') {
-      inputs.dataset.msAmType = '1';
-      inputs.addEventListener(
-        'click',
-        () => {
-          window.setTimeout(syncFilterTypeFromStock, 0);
-        },
-        true
-      );
-    }
   }
 
   function paintSyncButton() {
@@ -1814,31 +1795,8 @@
     slot.appendChild(logo);
   }
 
-  function addonTypes(addons) {
-    const types = new Set();
-    for (const addon of addons || []) {
-      for (const type of addon?.manifest?.types || []) {
-        if (type) types.add(String(type));
-      }
-      for (const catalog of getCatalogs(addon)) {
-        if (catalog?.type) types.add(String(catalog.type));
-      }
-    }
-    return [...types].sort();
-  }
-
-  function typeLabel(type) {
-    const labels = {
-      movie: msT('Movies'),
-      series: msT('Series'),
-      channel: msT('Channels'),
-      tv: msT('TV'),
-      anime: msT('Anime'),
-    };
-    return labels[type] || type;
-  }
-
   function addonMatchesFilters(addon) {
+    const filterType = decodeURIComponent(location.hash.match(INSTALLED_ROUTE)?.[1] || '');
     if (filterType) {
       const types = new Set([
         ...(addon?.manifest?.types || []).map(String),
@@ -1909,13 +1867,16 @@
       if (index >= 0) addons.splice(index, 1);
     });
     removeAddonFromBackup(transport);
-    void persistAddons(workingAddons());
+    // Only the removal: other changes in the draft wait for Sync.
+    void persistAddons(untouchedDraft().filter((item) => !sameTransport(item, transport)));
   }
 
   async function persistAddons(nextAddons, options) {
     const silent = Boolean(options?.silent);
     // The profile this list belongs to; it can change while a save waits.
     const owner = options && 'owner' in options ? options.owner : draftOwner;
+    // Before the busy check: two saves at app start must not both pass it.
+    const authKey = await getAuthKey();
     if (persistBusy) {
       persistQueued = true;
       persistQueuedOwner = owner;
@@ -1923,7 +1884,6 @@
       persistQueuedSilent = silent;
       return false;
     }
-    const authKey = await getAuthKey();
     if (!authKey) {
       if (!silent) {
         showToast(
@@ -2803,13 +2763,15 @@
     restore.className = 'mystremio-am-textbtn';
     restore.textContent = msT('Restore original catalogs');
     restore.addEventListener('click', async () => {
-      const manifest = await ensureRemoteManifest(workingAddons()[index]);
+      const manifest = await ensureRemoteManifest(addon);
       if (!Array.isArray(manifest?.catalogs)) {
         showToast(msT('Could not load the addon manifest'));
         return;
       }
       mutateDraft((addons) => {
-        if (addons[index]?.manifest) addons[index].manifest.catalogs = JSON.parse(JSON.stringify(manifest.catalogs));
+        // By address: the cards can have moved while the manifest was loading.
+        const target = addons.find((item) => sameTransport(item, addonTransport(addon)));
+        if (target?.manifest) target.manifest.catalogs = JSON.parse(JSON.stringify(manifest.catalogs));
       });
     });
     panel.appendChild(restore);
@@ -2866,7 +2828,7 @@
       button.setAttribute('aria-pressed', patch.on ? 'true' : 'false');
       button.addEventListener('click', () => {
         if (patch.key === 'metadata') {
-          const others = getMetadataAddons().filter(Boolean);
+          const others = selectedMetadataValues().filter(Boolean);
           if (!patch.on) {
             const next = others.length ? others : [firstOtherMeta()].filter(Boolean);
             metadataDraft = next;
@@ -2893,11 +2855,12 @@
     reset.textContent = msT('Reset Cinemeta');
     reset.addEventListener('click', async () => {
       try {
-        const next = cloneAddons(workingAddons());
-        const target = next[index];
-        if (!target) return;
-        await resetCinemetaAddon(target);
-        markDirty(next);
+        const [fresh] = cloneAddons([addon]);
+        await resetCinemetaAddon(fresh);
+        mutateDraft((addons) => {
+          const target = findCinemeta(addons);
+          if (target) target.manifest = fresh.manifest;
+        });
         showToast(msT('Cinemeta reset in draft. Sync to apply.'));
       } catch (error) {
         console.warn('[StremioCustom] Cinemeta reset failed:', error);
@@ -3286,7 +3249,7 @@
         hash = idx >= 0 ? raw.slice(idx) : '';
       }
     }
-    return /#\/addons\/?(?:\?.*)?$/.test(hash);
+    return INSTALLED_ROUTE.test(hash);
   }
 
   function pretouchAddonsNav(event) {

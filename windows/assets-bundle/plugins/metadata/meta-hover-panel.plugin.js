@@ -19,13 +19,11 @@
     HIDE_GRACE: 240,
     API_BASE: 'https://v3-cinemeta.strem.io/meta',
     API_TIMEOUT: 2500,
-    CACHE_SIZE: 80,
     PANEL_WIDTH: 420,
     MAX_CAST: 4,
     MAX_GENRES: 6,
   };
 
-  const metaCache = new Map();
   const photoCache = new Map();
   const imdbResolveCache = new Map();
   const ratingsCache = new Map();
@@ -1006,13 +1004,6 @@
       bestOrder = task.order;
       best = { meta: result.value, type: task.kind, id: task.id };
     });
-    if (best) {
-      const key = `${best.type}:${best.id}`;
-      if (metaCache.size >= CONFIG.CACHE_SIZE) {
-        metaCache.delete(metaCache.keys().next().value);
-      }
-      metaCache.set(key, best.meta);
-    }
     return best;
   }
 
@@ -1217,14 +1208,10 @@
     }
 
     const filmTitle = meta.name || '';
-    const enriched = [];
-    for (const actor of baseCast) {
-      let photo = actor.photo || photoByName.get(normalizeTitle(actor.name)) || null;
-      if (!photo) {
-        photo = await fetchActorPhoto(actor.name, filmTitle);
-      }
-      enriched.push({ ...actor, photo });
-    }
+    const enriched = await Promise.all(baseCast.map(async (actor) => ({
+      ...actor,
+      photo: actor.photo || photoByName.get(normalizeTitle(actor.name)) || (await fetchActorPhoto(actor.name, filmTitle)),
+    })));
 
     meta.enrichedCast = enriched;
     return enriched;
@@ -1692,7 +1679,7 @@
 
     const title = document.createElement('div');
     title.className = 'meta-hover-panel-title';
-    title.textContent = meta.name || 'Unbekannt';
+    title.textContent = meta.name || meta.title || '';
 
     const playButton = createPlayButton(meta, type, resolvedImdb);
 
@@ -2303,16 +2290,13 @@
     }
 
     const { meta, type: resolvedType } = result;
-    await enrichCast(meta, resolvedType);
-    if (!stillValid()) {
-      removePanel();
-      return;
-    }
-
     const director = getDirector(meta);
-    if (director && !meta.directorPhoto) {
-      meta.directorPhoto = await fetchWikipediaPhoto(director);
-    }
+    await Promise.all([
+      enrichCast(meta, resolvedType),
+      director && !meta.directorPhoto
+        ? fetchWikipediaPhoto(director).then((photo) => { meta.directorPhoto = photo; })
+        : null,
+    ]);
     if (!stillValid()) {
       removePanel();
       return;

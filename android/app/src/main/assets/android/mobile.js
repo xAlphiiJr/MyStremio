@@ -683,6 +683,17 @@
     applySettingsState();
   }
 
+  // Back closes an open sheet, menu or dialog first, like everywhere on Android. MainActivity asks here; false = none was open.
+  window.__mystremioSheetBack = function () {
+    var layer = document.querySelector('[class*="menu-layer-"]:not([class*="next-video-popup"]), [class*="side-drawer-layer-"], [class*="context-menu-container-"]');
+    // A press beside it: the player's menus listen on the player, the long-press menu on itself.
+    if (layer) return (layer.matches('[class*="context-menu-container-"]') ? layer : layer.parentElement).dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    if (!document.querySelector('[class*="portal-menu-"], [class*="modal-container"], div[class^="dropdown-"][class*=" open-"]')) return false;
+    document.body.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
+    return true;
+  };
+
   onReady(function () {
     buildSearch();
     buildSettings();

@@ -29,6 +29,9 @@
   let mpvCacheAheadReported = false;
   let mpvPause = false;
   let mpvPausedForCache = false;
+  // What mpv says about the file, for the Player Info plugin (getMediaInfo)
+  let mpvTracks = [];
+  let mpvVideoParams = null;
   // Speed hint (syncSpeedHint)
   const SPEED_HINT_ID = 'mystremio-speed-hint';
   const SPEED_HINT_DELAY_MS = 2000;
@@ -540,6 +543,11 @@
     document.dispatchEvent(new CustomEvent('stremio-custom-episode-ended'));
   }
 
+  /** Tells the Player Info plugin that getMediaInfo or the pause state changed. */
+  function mediaInfoChanged() {
+    document.dispatchEvent(new CustomEvent('mystremio-media-info'));
+  }
+
   function handleMpvPropChange(payload) {
     const change = Array.isArray(payload) ? payload[1] : payload;
     if (!change?.name) return;
@@ -547,6 +555,14 @@
     if (change.name === 'track-list' && Array.isArray(change.data)) {
       change.data =
         window.__stremioSanitizeTrackList?.(change.data) ?? change.data;
+      mpvTracks = change.data;
+      mediaInfoChanged();
+    }
+
+    if (change.name === 'video-params') {
+      mpvVideoParams = change.data && typeof change.data === 'object' ? change.data : null;
+      mediaInfoChanged();
+      return;
     }
 
     // mpv's chapters ([{ title, time }] in seconds) for the Skip Intro plugin's chapter fallback.
@@ -609,6 +625,7 @@
       if (mpvPause && Number.isFinite(shimState.currentTime)) {
         flushHeavyTimePos(shimState.currentTime, true);
       }
+      mediaInfoChanged();
       return;
     }
 
@@ -624,7 +641,10 @@
     if (change.name === 'cache-speed' || change.name === 'file-size') {
       const value = Number(change.data);
       if (change.name === 'cache-speed') mpvCacheSpeed = Number.isFinite(value) ? value : 0;
-      else mpvFileSize = Number.isFinite(value) ? value : 0;
+      else {
+        mpvFileSize = Number.isFinite(value) ? value : 0;
+        mediaInfoChanged();
+      }
       syncSpeedHint();
       return;
     }
@@ -691,6 +711,8 @@
     applyStoredDurationHint();
     // The old file's chapters; mpv reports the new file's once it is open.
     window.__mystremioChapters = [];
+    // Same for its size: a stream without one (HLS) would keep the old file's.
+    mpvFileSize = 0;
     document.dispatchEvent(
       new CustomEvent('stremio-custom-stream-started', {
         detail: { path: streamPath },
@@ -1219,6 +1241,8 @@
     mpvPausedForCache = false;
     mpvCacheSpeed = 0;
     mpvFileSize = 0;
+    mpvTracks = [];
+    mpvVideoParams = null;
     hideSpeedHint();
     currentStreamPath = '';
     window.__stremioStreamPath = '';
@@ -1271,6 +1295,13 @@
     openVideoGate,
     closeVideoGate,
     getMpvSnapshot,
+    getMediaInfo: () => ({
+      tracks: mpvTracks,
+      video: mpvVideoParams,
+      size: mpvFileSize,
+      paused: mpvPause,
+      started: playbackAdvanced,
+    }),
     refreshMpvViewport,
     suppressAutoPlay,
     releaseAutoPlay,

@@ -1,5 +1,8 @@
 mod aniskip_proxy;
 mod api_keys;
+// Android keeps its downloads in Downloads.kt.
+#[cfg(not(target_os = "android"))]
+pub mod downloads;
 mod imdb_suggest;
 mod introdb_proxy;
 pub(crate) mod paths;
@@ -100,6 +103,11 @@ fn is_disk_method(method: &str) -> bool {
             | "get-metadata"
             | "get-registered-settings"
             | "get-plugin-config"
+            | "downloads-list"
+            | "downloads-start"
+            | "downloads-retry"
+            | "downloads-remove"
+            | "downloads-poster"
     )
 }
 
@@ -127,6 +135,24 @@ fn is_ratings_method(method: &str) -> bool {
 /// Disk reads run on their own thread so a ratings fetch cannot delay settings.
 pub fn is_slow_http_method(method: &str) -> bool {
     is_disk_method(method) || is_discord_method(method) || is_ratings_method(method)
+}
+
+/// Whether mpv may open an address a stream names: the network or a file on a drive of this PC. Not the rest
+/// mpv knows (`edl://`, `av://`...) and no network share, because Windows sends the login's hash to its server.
+#[cfg(not(target_os = "android"))]
+pub fn playable_address(address: &str) -> bool {
+    let on_drive = |path: &str| {
+        matches!(path.as_bytes(), [drive, b':', b'/' | b'\\', ..] if drive.is_ascii_alphabetic())
+    };
+    match address.split_once("://") {
+        Some((scheme, rest)) => match scheme.to_ascii_lowercase().as_str() {
+            "file" => on_drive(rest.strip_prefix('/').unwrap_or(rest)),
+            "http" | "https" | "rtmp" | "rtmps" | "rtmpt" | "rtmpe" | "rtmpte" | "rtsp" | "rtsps" | "rtp"
+            | "srtp" | "udp" | "tcp" | "srt" | "mms" | "mmsh" | "mmst" | "ftp" | "ftps" => true,
+            _ => on_drive(address),
+        },
+        None => on_drive(address),
+    }
 }
 
 #[cfg(not(target_os = "android"))]
@@ -269,6 +295,8 @@ pub fn init() {
         ensure_asset_dirs();
         storage::migrate_root_plugin_litter();
         reload_registered_schemas();
+        #[cfg(not(target_os = "android"))]
+        downloads::init();
     });
 }
 
@@ -673,6 +701,25 @@ pub fn handle_request(message: &Value) -> Option<String> {
                 })
                 .unwrap_or(100) as u32;
             json!(set_ui_scale(percent))
+        }
+        #[cfg(not(target_os = "android"))]
+        "downloads-list" => downloads::list(),
+        #[cfg(not(target_os = "android"))]
+        "downloads-start" => downloads::start(&params),
+        #[cfg(not(target_os = "android"))]
+        "downloads-retry" | "downloads-remove" | "downloads-poster" => {
+            let uid = params.get("uid").and_then(|v| v.as_str()).unwrap_or("");
+            match method {
+                "downloads-poster" => downloads::poster(uid),
+                "downloads-retry" => {
+                    downloads::retry(uid);
+                    json!(true)
+                }
+                _ => {
+                    downloads::remove(uid);
+                    json!(true)
+                }
+            }
         }
         "recover-streaming-server" => {
             request_power_resume();

@@ -367,6 +367,8 @@
     }
   }
 
+  let unwatchSettings = null;
+
   /**
    * Reload quality when saved from Settings → Plugins.
    */
@@ -374,7 +376,7 @@
     const api = getSettingsApi();
     if (!api?.onSettingsSaved || window.__stremioAnime4kSettingsWired) return;
     window.__stremioAnime4kSettingsWired = true;
-    api.onSettingsSaved(PLUGIN_ID, async (payload) => {
+    unwatchSettings = api.onSettingsSaved(PLUGIN_ID, async (payload) => {
       if (payload && typeof payload === 'object' && payload[QUALITY_SETTING] != null) {
         quality = normalizeQuality(payload[QUALITY_SETTING]);
       } else {
@@ -986,6 +988,9 @@
     document.removeEventListener('stremio-custom-route-change', onRouteChange);
     document.removeEventListener('stremio-custom-playback-route', resume);
     window.removeEventListener('hashchange', onRouteChange);
+    document.removeEventListener('stremio-custom-stream-started', onStreamStarted);
+    unwatchSettings?.();
+    window.__stremioAnime4kSettingsWired = false;
     try {
       delete window.__stremioAnime4kPluginReady;
     } catch (_) {
@@ -1035,13 +1040,14 @@
       }
     });
   });
-  document.addEventListener('stremio-custom-stream-started', () => {
+  function onStreamStarted() {
     scheduleApply();
     scheduleEnsure();
     bindChromeIdleWatcher();
     syncLayoutWorkToChrome();
     startRetryLoop();
-  });
+  }
+  document.addEventListener('stremio-custom-stream-started', onStreamStarted);
   document.addEventListener('stremio-custom-playback-stopped', () => {
     removePlayerUi();
   });

@@ -427,6 +427,8 @@ b.alogo { display: block; font-size: 28px; line-height: 56px; font-weight: 600; 
 #menu button > em { flex: none; margin-left: auto; padding-left: 24px; font-style: normal; font-weight: 500; color: var(--text-3); }
 /* Pills of 64: plain until they have the focus (ring + veil); the current choice is the lighter pill with its ring. */
 #menu button { display: flex; align-items: center; width: 100%; height: 64px; padding: 0 24px; margin-bottom: 8px; border-radius: 999px; background-color: var(--ms-btn); box-shadow: inset 0 0 0 1px var(--ms-btn-border); font-weight: 600; white-space: nowrap; }
+/* Two columns hold two current choices, and the focus shows only one of them. */
+#menu.cols button.on:not(:focus) { background-color: var(--pill-on); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5); }
 #menu button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #menu .tick { flex: none; width: 28px; height: 28px; margin-right: 12px; }
 #menu .tick .ico { display: block; }
@@ -443,6 +445,14 @@ b.alogo { display: block; font-size: 28px; line-height: 56px; font-weight: 600; 
 #menu .mcol { flex: 1; min-width: 0; }
 #menu .mcol + .mcol { margin-left: 24px; }
 #menu .mcol > p:first-child { margin-top: 0; }
+/* A panel with a fixed foot (the player's audio: tracks, under them the sound profile as a pill that opens): the list
+   above scrolls behind it; an open pill's choices take the room they need and leave two rows of the list. */
+#menu.split { display: flex; flex-direction: column; overflow: hidden; }
+#menu .mtop { flex: 1 9999 auto; min-height: 144px; }
+#menu .mfoot { flex: 0 1 auto; margin: 0 -24px -24px; padding: 16px 24px; border-top: 1px solid var(--ms-btn-border); }
+#menu .mfoot > p:first-child { margin-top: 0; }
+#menu .end { flex: none; margin-left: auto; }
+#menu [aria-expanded="true"] .end { transform: rotate(180deg); }
 #menu.info { width: 880px; bottom: auto; max-height: 968px; } /* as tall as what it shows, not an empty box to the bottom */
 #menu .info { margin: 0 4px 24px; }
 #menu .info .logo { display: block; max-width: 100%; height: 120px; object-fit: contain; object-position: left bottom; }

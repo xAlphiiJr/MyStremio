@@ -1,0 +1,56 @@
+diff --git a/src/App/UpdaterBanner/UpdaterBanner.tsx b/src/App/UpdaterBanner/UpdaterBanner.tsx
+index 7109548..1e117ae 100644
+--- a/src/App/UpdaterBanner/UpdaterBanner.tsx
++++ b/src/App/UpdaterBanner/UpdaterBanner.tsx
+@@ -1,7 +1,8 @@
+-import React, { useCallback, useEffect } from 'react';
++import React, { useCallback, useEffect, useState } from 'react';
+ import { useTranslation } from 'react-i18next';
+ import { useMatch } from 'react-router';
+ import { useBinaryState, usePlatform } from 'stremio/common';
++import { useMsT } from 'stremio/common/mystremioI18n';
+ import { UpdateBanner } from 'stremio/components';
+ 
+ type Props = {
+@@ -10,13 +11,31 @@ type Props = {
+ 
+ const UpdaterBanner = ({ className }: Props) => {
+     const { t } = useTranslation();
++    const msT = useMsT();
+     const { shell } = usePlatform();
+     const [visible, show, hide] = useBinaryState(false);
+     const isPlayer = useMatch('/player/*');
+ 
++    // MyStremio: the shell looks for a newer version first, which can take a download.
++    const [status, setStatus] = useState('');
++
+     const onInstallClick = useCallback(() => {
++        if (status === 'installing') return;
++        setStatus('installing');
+         shell.send('autoupdater-notif-clicked');
+-    }, [shell]);
++    }, [shell, status]);
++
++    useEffect(() => {
++        const onStatus = (value: unknown) => {
++            setStatus(String(value || ''));
++            if (value === 'latest') hide();
++        };
++        shell.on('mystremio-update-status', onStatus);
++
++        return () => {
++            shell.off('mystremio-update-status', onStatus);
++        };
++    }, [shell, hide]);
+ 
+     useEffect(() => {
+         shell.on('autoupdater-show-notif', show);
+@@ -31,7 +50,7 @@ const UpdaterBanner = ({ className }: Props) => {
+             className={className}
+             visible={visible && isPlayer === null}
+             label={t('UPDATER_TITLE')}
+-            actionLabel={t('UPDATER_INSTALL_BUTTON')}
++            actionLabel={status === 'installing' ? msT('Installing update…') : status === 'error' ? msT('Update failed, try again') : t('UPDATER_INSTALL_BUTTON')}
+             closeLabel={t('BUTTON_CLOSE')}
+             onAction={onInstallClick}
+             onClose={hide}

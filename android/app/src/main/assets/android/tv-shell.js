@@ -56,6 +56,8 @@
   var chaptersAsked = false;
   // The app plays torrents itself (Torrents.kt, from Android 9 on), so the pages offer them without a streaming server.
   window.__mystremioTorrents = +(/Android (\d+)/.exec(navigator.userAgent) || [])[1] >= 9;
+  // Sound profiles (SoundEffects.kt): shown where this device has the effect they need.
+  window.__mystremioSound = MyStremioNative.soundProfiles();
   // The speed hint without the webOS service: mpv's download rate vs file size / duration, in Mbit/s.
   window.__mystremioSpeed = function () {
     var size = seen['file-size'], duration = seen.duration;
@@ -66,6 +68,17 @@
   window.__mystremioTrackFlags = function (id) {
     var t = (seen['track-list'] || []).filter(function (x) { return x.type === 'sub' && 'EMBEDDED_' + x.id === id; })[0];
     return t && { forced: t.forced, hearing: t['hearing-impaired'] };
+  };
+
+  // What mpv says about the file, for the Player Info plugin (player.js showInfo).
+  window.__mystremioMedia = function () {
+    var of = function (type) { return (seen['track-list'] || []).filter(function (t) { return t.type === type && t.selected && !t.albumart; })[0] || {}; };
+    var v = of('video'), a = of('audio'), params = seen['video-params'] || {}, gamma = params.gamma;
+    return {
+      width: v['demux-w'] || params.w, height: v['demux-h'] || params.h, codec: v.codec, fps: v['demux-fps'], size: seen['file-size'],
+      range: v['dolby-vision-profile'] != null ? 'Dolby Vision' : gamma === 'pq' ? 'HDR' : gamma === 'hlg' ? 'HLG' : gamma ? 'SDR' : '',
+      audio: { lang: a.lang, codec: a.codec, profile: a['codec-profile'], channels: a['demux-channel-count'] },
+    };
   };
 
   // What stremio-video's ShellVideo expects of a shell. It never removes a listener, so a new video replaces the old one's.

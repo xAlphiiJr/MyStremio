@@ -242,6 +242,19 @@ fn command_loadfile_tokens() {
     );
 }
 
+#[test]
+fn audio_profile_message_parses() {
+    for profile in ["night", "original"] {
+        assert_eq!(
+            serde_json::from_str::<InMsg>(&format!(r#"["mpv-set-audio-profile",["{profile}",[0,-3,4.5]]]"#)).unwrap(),
+            InMsg(
+                InMsgFn::MpvSetAudioProfile,
+                InMsgArgs::AudioProfile(profile.to_string(), vec![0.0, -3.0, 4.5])
+            )
+        );
+    }
+}
+
 // Messages stremio-video 0.1.1 sends to the shell.
 #[test]
 fn web_ui_5_2_messages_parse() {

@@ -77,7 +77,8 @@
     var row = cur.closest('[data-row]'), sideways = key === 'Left' || key === 'Right';
     // Up / down stay in the scrolling pane the focus is in (an episode list, a settings page): another pane beside it
     // is reached with left / right, and the end of the list is a wall, not a jump into the pane next to it.
-    var inPane = !sideways && cur.closest('.scroll');
+    // The panes of a split side panel (.split) are above each other.
+    var inPane = !sideways && !cur.closest('.split') && cur.closest('.scroll');
     // Checked only for an element that would win: the board holds hundreds of posters, and checking every one
     // on each key press made the focus lag on slow TV chips.
     function reachable(el) {

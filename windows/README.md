@@ -22,11 +22,13 @@ The full desktop app: Stremio Web 5.2.0 with MyStremio's changes, played with mp
 **Title pages and streams**
 - Ratings from IMDb, Rotten Tomatoes, Metacritic, Trakt and more, cast photos, similar titles, where it streams and after-credits info (needs free TMDB and MDBList keys)
 - Streams grouped per addon in collapsible folders
+- Downloads for watching without internet: right-click a stream on its title page and pick **Download**. The arrow at the top right opens your downloads. Torrents, live streams and links to websites can't be downloaded
 
 **Player**
 - Skip intros, recaps, credits and previews by button or automatically (TheIntroDB, IntroDB, AniSkip, SkipDB, chapters in the file), and submit your own times
 - Favorite audio and subtitle languages, and subtitle types in your own order per audio language
-- Cast Overlay, Seek Buttons, Seek Preview, Picture Settings, Anime4K, Sleep Timer and picture-in-picture as plugins
+- Sound profiles: Night, Clear voices, Steady volume and your own equalizer with five sliders. Set one under **Settings → Player**, or pick another in the audio menu while you watch. *Direct* sends the sound untouched to a receiver
+- Cast Overlay, Player Info, Seek Buttons, Seek Preview, Picture Settings, Anime4K, Sleep Timer and picture-in-picture as plugins
 - Volume up to 200 %, audio passthrough, your own mpv config, external players
 
 **Settings and profiles**

@@ -28,6 +28,7 @@
   let itemClickBound = false;
   let lastFolderSignature = '';
   let gridLayoutLocked = false;
+  let lastPageRequest = '';
   let railPositionBound = false;
   let customRailBound = false;
   let suppressInjectUntil = 0;
@@ -512,7 +513,7 @@
 
       const onKeyDown = (event) => {
         if (event.key === 'Escape') finish(null);
-        if (event.key === 'Enter') {
+        if (event.key === 'Enter' && document.activeElement !== cancelBtn) {
           event.preventDefault();
           submit();
         }
@@ -989,6 +990,7 @@
     const folder = getActiveFolder();
     const nodes = libraryRoot.querySelectorAll('[class*="meta-item-container"]');
 
+    const missing = new Set(folder?.items);
     nodes.forEach((root) => {
       if (!folder) {
         root.classList.remove('sc-folder-hidden');
@@ -998,9 +1000,20 @@
 
       const key = extractItemKeyFromNode(root);
       const visible = Boolean(key && folder.items.includes(key));
+      missing.delete(key);
       root.classList.toggle('sc-folder-hidden', !visible);
       root.style.display = visible ? '' : 'none';
     });
+    loadMissingPages(missing.size, nodes.length);
+  }
+
+  // Stremio loads the library in pages of 100 while scrolling. A collection is too short to scroll,
+  // so its titles from later pages never came. One request per page; without a new page it stops.
+  function loadMissingPages(missing, count) {
+    const view = `${activeFolderId}|${location.hash}|${count}`;
+    if (!missing || !count || view === lastPageRequest) return;
+    lastPageRequest = view;
+    void getCore()?.dispatch({ action: 'LibraryWithFilters', args: { action: 'LoadNextPage' } }, 'library');
   }
 
   function scheduleFilter() {
@@ -1986,6 +1999,15 @@
       clearLibraryRouteState();
     }
     syncObserver();
+  });
+  window.addEventListener('resize', () => {
+    const grid = document.querySelector('[data-sc-grid-locked]');
+    if (!grid) return;
+    // The columns of the old window size no longer fit.
+    grid.style.gridTemplateColumns = '';
+    delete grid.dataset.scGridLocked;
+    gridLayoutLocked = false;
+    scheduleInject();
   });
   window.addEventListener('popstate', syncObserver);
   document.addEventListener('stremio-custom-route-change', syncObserver);

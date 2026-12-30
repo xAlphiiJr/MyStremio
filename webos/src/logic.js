@@ -50,6 +50,41 @@
     return r ? r.label : height + 'p';
   }
 
+  // ---- Player Info: what the player says about the file; an unknown value is '' and left out ----
+
+  // By mpv's names (Android TV) and Matroska's codec ids (webOS).
+  var VIDEO_NAMES = [[/h264|avc/i, 'H.264'], [/hevc/i, 'HEVC'], [/av1/i, 'AV1'], [/vp9/i, 'VP9'], [/vp8/i, 'VP8'], [/mpeg-?2/i, 'MPEG-2'], [/vc-?1/i, 'VC-1'], [/mpeg-?4/i, 'MPEG-4']];
+  var AUDIO_NAMES = [[/truehd/i, 'TrueHD'], [/e-?ac-?3/i, 'DD+'], [/ac-?3/i, 'DD'], [/dts/i, 'DTS'], [/aac/i, 'AAC'], [/opus/i, 'Opus'], [/flac/i, 'FLAC'], [/vorbis/i, 'Vorbis'], [/mp3|mpeg\/l3/i, 'MP3'], [/pcm/i, 'PCM']];
+  function named(table, codec) {
+    return (table.filter(function (x) { return x[0].test(codec || ''); })[0] || [])[1] || '';
+  }
+  /** A name for the screen; anything that looks like an address may carry a login or token and is dropped. */
+  function cleanName(name) {
+    var text = String(name || '').replace(/\s+/g, ' ').trim();
+    return /:\/\/|www\.|\w\.\w{2,}[:\/]|[?&]\w+=|[\w-]{24,}/i.test(text) || text.length > 60 ? '' : text;
+  }
+  /** A track's language in its own name; '' when the file does not say. */
+  function knownLang(code) {
+    return !code || /^(und|mis|mul|zxx|local)$/i.test(code) ? '' : cleanName(langName(code));
+  }
+  /**
+   * The texts of the Player Info plugin: { resolution, video, audio, size }. m: { width, height, codec, fps, range,
+   * size (bytes), audio: { lang, codec, profile, channels } }, each may be missing. The desktop's twin is player-info.plugin.js.
+   */
+  function mediaLabels(m) {
+    var w = Math.max(m.width || 0, m.height || 0), h = Math.min(m.width || 0, m.height || 0), mb = (m.size || 0) / 1048576, a = m.audio || {};
+    // By width or height, whichever says more: a 1920x800 film is 1080p.
+    var known = h > 0 && [[7000, 4000, '8K'], [3200, 1800, '4K'], [2300, 1300, '1440p'], [1700, 1000, '1080p'], [1150, 700, '720p']].filter(function (r) { return w >= r[0] || h >= r[1]; })[0];
+    return {
+      resolution: known ? known[2] : h > 0 ? h + 'p' : '',
+      // Above 240 it is no frame rate but the file's time base.
+      video: [named(VIDEO_NAMES, m.codec + ' ' + m.fourcc), m.fps > 0 && m.fps <= 240 ? Math.round(m.fps * 1000) / 1000 + ' fps' : '', m.range].filter(Boolean).join(' '),
+      audio: [knownLang(a.lang), named(AUDIO_NAMES, a.codec), /atmos/i.test(a.profile || '') ? 'Atmos' : '', { 1: 'Mono', 2: 'Stereo', 6: '5.1', 7: '6.1', 8: '7.1' }[a.channels]].filter(Boolean).join(' '),
+      // Under 1 MB it is a playlist (HLS), not the video.
+      size: mb >= 1024 ? (mb / 1024).toFixed(mb >= 10240 ? 1 : 2) + ' GB' : mb >= 1 ? Math.round(mb) + ' MB' : '',
+    };
+  }
+
   /** What a click on a stream does on the TV: 'play', 'external' (opens the browser) or 'server' (needs a streaming server). */
   function streamKind(stream, hasServer) {
     if (typeof stream.url === 'string' || typeof stream.ytId === 'string') return 'play';
@@ -649,7 +684,7 @@
     return loadable && loadable.type === 'Ready' ? loadable.content : null;
   }
 
-  var api = { RESOLUTIONS: RESOLUTIONS, QUALITIES: QUALITIES, resolution: resolution, resolutionLabel: resolutionLabel, streamKind: streamKind, pickStream: pickStream,
+  var api = { RESOLUTIONS: RESOLUTIONS, QUALITIES: QUALITIES, resolution: resolution, resolutionLabel: resolutionLabel, mediaLabels: mediaLabels, cleanName: cleanName, knownLang: knownLang, streamKind: streamKind, pickStream: pickStream,
     isPerfect: isPerfect, explain: explain, skipSegments: skipSegments, chapterSegments: chapterSegments, segmentAt: segmentAt, skipTarget: skipTarget, skipGuard: skipGuard, animeIds: animeIds, pickMal: pickMal, submitBodies: submitBodies,
     ratingBadges: ratingBadges, imdbScore: imdbScore, cardArt: cardArt, screenArt: screenArt,imdbAddonScore: imdbAddonScore, mediaIds: mediaIds, formatTime: formatTime, lang: lang, langName: langName, LANG_NAMES: LANG_NAMES, NATIVE_NAMES: NATIVE_NAMES, parseRoute: parseRoute,
     contentPrefs: contentPrefs, catalogKey: catalogKey, arrange: arrange, moveContent: moveContent, toggleContent: toggleContent, showsOn: showsOn,

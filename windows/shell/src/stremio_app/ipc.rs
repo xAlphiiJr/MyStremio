@@ -82,6 +82,8 @@ impl RPCResponse {
                         property("nativeInterfaceScale", "true"),
                         property("nativeAssSubtitles", "true"),
                         property("audioPassthrough", "true"),
+                        property("audioProfiles", "true"),
+                        property("downloads", "true"),
                         property("mpvConfig", mpv_config.unwrap_or_default()),
                     ],
                     signals: vec![],

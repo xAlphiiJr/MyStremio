@@ -7,6 +7,8 @@
    */
   // DocumentCreated scripts also run in child frames (YouTube trailer iframe): no seal there.
   if (window.self !== window.top || window.__stremioCustomPreboot) return;
+  // Injected before <html> exists: leave it to the same script in index.html, which runs before main.js too.
+  if (!document.documentElement) return;
   window.__stremioCustomPreboot = true;
 
   if (!document.getElementById('mystremio-critical-theme')) {
@@ -104,9 +106,10 @@
   }
 
   window.__stremioCustomEnsureBootSeal = ensureBootSeal;
-  window.__stremioCustomRemoveBootSeal = function () {
+  // force: the shell's timeout and splash hide. Without the theme the app only looks wrong, a black screen is worse.
+  window.__stremioCustomRemoveBootSeal = function (force) {
     try {
-      if (!document.getElementById('stremio-custom-active-theme')) return;
+      if (!force && !document.getElementById('stremio-custom-active-theme')) return;
       window.__stremioCustomBootSealRetired = true;
       document.documentElement.classList.remove('mystremio-booting');
       document.getElementById('mystremio-boot-seal-style')?.remove();

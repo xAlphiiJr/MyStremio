@@ -177,7 +177,8 @@ html.mdl-on .mdl-page {
 .mdl-title { font-size: var(--mp-fs-body); font-weight: 600; }
 .mdl-detail,
 .mdl-state { font-size: var(--mp-fs-small); color: var(--mp-dim); }
-.mdl-failed .mdl-state { color: #ff8a80; }
+/* In full: it ends with what to do. */
+.mdl-failed .mdl-state { color: #ff8a80; white-space: normal; }
 .mdl-bar {
   height: 3px;
   margin-top: 8px;

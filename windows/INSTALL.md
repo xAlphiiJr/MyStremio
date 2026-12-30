@@ -18,12 +18,12 @@ MyStremio offers new versions on start. **Settings → Help → Update now** ins
 
 ## Uninstall
 
-Use **Windows Settings → Apps**. The uninstaller asks whether to remove your data too. Export your library collections first (**Settings → MyStremio → Extras**), they are only stored on this PC.
+Use **Windows Settings → Apps**. The uninstaller asks whether to remove your data too, downloads included. Export your library collections first (**Settings → MyStremio → Extras**), they are only stored on this PC.
 
 | What | Where |
 |---|---|
 | App | `%LOCALAPPDATA%\Programs\MyStremio\` |
-| Settings and plugins | `%APPDATA%\MyStremio\` |
+| Settings, plugins and downloads | `%APPDATA%\MyStremio\` |
 
 ## Problems
 

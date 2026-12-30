@@ -1,5 +1,5 @@
 // webOS JS service of MyStremio: "fetch" (proxy.js, called from src/data.js), "mkvTracks" (mkv.js) and the
-// pass-through for the video ("videoOpen", "videoTracks", "videoAss", "videoPgs", "videoSpeed": passthrough.js), called from src/player.js.
+// pass-through for the video ("videoOpen", "videoTracks", "videoAss", "videoPgs", "videoSpeed", "videoSound": passthrough.js), called from src/player.js.
 'use strict';
 var Service = require('webos-service');
 var proxy = require('./proxy.js');
@@ -28,6 +28,9 @@ service.register('videoPgs', function (message) {
 });
 service.register('videoSpeed', function (message) {
   passthrough.speed(message.payload, function (result) { message.respond(result); });
+});
+service.register('videoSound', function (message) {
+  passthrough.sound(message.payload, function (result) { message.respond(result); });
 });
 service.register('videoStats', function (message) {
   passthrough.stats(message.payload, function (result) { message.respond(result); });

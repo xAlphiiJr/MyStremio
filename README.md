@@ -34,7 +34,7 @@ The same ideas run on every screen. Pick your languages and quality once and **W
 
 | [Windows](windows/README.md) | [Android](android/README.md) | [LG webOS](webos/README.md) |
 |---|---|---|
-| The full desktop app with mpv, every plugin, themes and the in-app updater. | One APK for phones, tablets and Android TV, with downloads for offline watching. | A TV interface built for the remote, with HDR, Dolby Vision and Atmos via the TV's own player. |
+| The full desktop app with mpv, every plugin, themes, downloads and the in-app updater. | One APK for phones, tablets and Android TV, with downloads for offline watching. | A TV interface built for the remote, with HDR, Dolby Vision and Atmos via the TV's own player. |
 | [Download the installer](https://github.com/xAlphiiJr/MyStremio/releases/latest) | [Download the APK](https://github.com/xAlphiiJr/MyStremio/releases?q=android-v&expanded=true) | [Download the .ipk](https://github.com/xAlphiiJr/MyStremio/releases?q=webos-v&expanded=true) |
 | [Install](windows/INSTALL.md) · [Changelog](windows/CHANGELOG.md) | [Install](android/INSTALL.md) · [Changelog](android/CHANGELOG.md) | [Install](webos/INSTALL.md) · [Changelog](webos/CHANGELOG.md) |
 
@@ -51,6 +51,7 @@ The same ideas run on every screen. Pick your languages and quality once and **W
 
 **Player**
 - Skip intros, recaps, credits and previews automatically with TheIntroDB, IntroDB, AniSkip and SkipDB, and submit your own timestamps
+- Sound profiles for night, clear voices and steady volume, plus an equalizer (on LG TVs for Dolby Digital sound)
 - Favorite audio and subtitle languages, seek buttons, picture controls, Anime4K, sleep timer, picture-in-picture and a screensaver (features vary by platform)
 
 **You and your household**
@@ -82,7 +83,7 @@ MyStremio builds on the work of [Stremio](https://github.com/Stremio), [REVENGE9
 
 ## Privacy
 
-MyStremio has no server of its own and collects nothing. Your device talks directly to the services you use, and like every internet request this shows them your IP address. Depending on your settings and plugins these are Stremio and your addons, TMDB, MDBList, Trakt, TheIntroDB, IntroDB, AniSkip, SkipDB, Kitsu, Jikan, community rating services and Discord (only with Discord presence on). API keys you enter stay on your device and are only sent to the service they belong to.
+MyStremio has no server of its own and collects nothing. Your device talks directly to the services you use, and like every internet request this shows them your IP address. Depending on your settings and plugins these are Stremio and your addons, TMDB, MDBList, Trakt, TheIntroDB, IntroDB, AniSkip, SkipDB, Kitsu, Jikan, IMDb (search suggestions), TVmaze, Wikidata, community rating services, GitHub (updates) and Discord (only with Discord presence on). API keys you enter stay on your device and are only sent to the service they belong to.
 
 ## License
 

@@ -95,7 +95,7 @@ class MainActivity : ComponentActivity() {
     methods.forEach(function (m) { safe[m] = function () { return raw[m].apply(raw, [key].concat([].slice.call(arguments))); }; });
     Object.defineProperty(window, name, { value: safe, configurable: true, writable: true });
   }
-  gate('MyStremioNative', ['postMessage', 'playerLevel', 'setLanguage', 'translate']);
+  gate('MyStremioNative', ['postMessage', 'playerLevel', 'setLanguage', 'translate', 'soundProfiles']);
   gate('MyStremioDownloads', ['list', 'start', 'retry', 'remove', 'setWifiOnly']);
 })('KEY');"""
         // One Activity per process, see onCreate.
@@ -206,7 +206,7 @@ class MainActivity : ComponentActivity() {
         if (isTv) window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) WebView.setWebContentsDebuggingEnabled(true)
 
-        player = Player(this, isTv) { args ->
+        player = Player(this, isTv, turns = { !isTv && !isTablet() && !isInMultiWindowMode }) { args ->
             val prop = args.optJSONObject(1)
             when (prop?.optString("name")) {
                 "pause" -> runOnUiThread { onPauseChanged(prop.optBoolean("data")) }
@@ -291,7 +291,10 @@ class MainActivity : ComponentActivity() {
                 // Leaving keeps the loaded UI alive, like Home; finish() would throw it away and reload on return.
                 // The TV interface handles Back itself (menus, player, pages) and asks to leave with "tv-leave".
                 if (isTv) webView.evaluateJavascript("window.__mystremioBack?window.__mystremioBack():MyStremioNative.postMessage('{\"id\":1,\"args\":[\"tv-leave\"]}')", null)
-                else if (webView.canGoBack()) webView.goBack() else moveTaskToBack(true)
+                else webView.evaluateJavascript("!!window.__mystremioSheetBack&&window.__mystremioSheetBack()") { closed ->
+                    if (closed == "true" || destroyed) Unit
+                    else if (webView.canGoBack()) webView.goBack() else moveTaskToBack(true)
+                }
             }
         })
 
@@ -486,6 +489,9 @@ class MainActivity : ComponentActivity() {
         /** An Android-only text of the page (assets/android) in that language. */
         @JavascriptInterface
         fun translate(key: String, text: String): String { checkKey(key); return I18n.msT(text) }
+
+        @JavascriptInterface
+        fun soundProfiles(key: String): Boolean { checkKey(key); return SoundEffects.available }
     }
 
     private fun rpc(msg: JSONObject) {
@@ -542,9 +548,7 @@ class MainActivity : ComponentActivity() {
             method == "open-external" -> openUrl(params as? String)
             method == "play-external" -> playExternal(params as? String)
             // The update banner's button and "Update now" (Settings > Help).
-            // The banner reuses the release it was shown for, so the download starts without asking GitHub again.
-            method == "autoupdater-notif-clicked" -> customApi.execute { updateNow(bannerRelease) }
-            method == "mystremio-update-now" -> customApi.execute { updateNow() }
+            method == "autoupdater-notif-clicked" || method == "mystremio-update-now" -> customApi.execute { updateNow() }
             method == "quit" || method == "win-close" -> runOnUiThread { finishAndRemoveTask() }
             method == "app-error" -> {
                 Log.e("MyStremio", "Web App Error: $params")
@@ -573,7 +577,11 @@ class MainActivity : ComponentActivity() {
         .put(
             "data", JSONObject().put(
                 "transport", JSONObject()
-                    .put("properties", JSONArray().put(JSONArray()).put(JSONArray().put("").put("shellVersion").put("").put(versionName())))
+                    .put(
+                        "properties",
+                        JSONArray().put(JSONArray()).put(JSONArray().put("").put("shellVersion").put("").put(versionName()))
+                            .put(JSONArray().put("").put("audioProfiles").put("").put(SoundEffects.available.toString())),
+                    )
                     .put("signals", JSONArray())
                     .put("methods", JSONArray().put(JSONArray().put("onEvent").put(""))),
             ),
@@ -602,9 +610,11 @@ class MainActivity : ComponentActivity() {
         runCatching { startActivity(question.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
-    private fun updateNow(known: Updater.Release? = null) {
+    /** Asks GitHub first: a newer version may be out since the banner. If that fails, the banner's release is installed. */
+    private fun updateNow() {
         runCatching {
-            val release = known ?: updater.check(versionName()) ?: return updateStatus("latest")
+            val release = runCatching { updater.check(versionName()) }.getOrElse { bannerRelease ?: throw it }
+                ?: return updateStatus("latest")
             updateStatus("installing")
             val status = PendingIntent.getBroadcast(
                 this, 1, Intent(INSTALL_STATUS).setPackage(packageName),
@@ -996,7 +1006,7 @@ class MainActivity : ComponentActivity() {
             if (name.lowercase() !in setOf("x-requested-with", "accept-encoding", "origin", "referer")) connection.setRequestProperty(name, value)
         }
         val status = connection.responseCode
-        Log.i("MyStremio", "fetched for the page (no CORS header): ${request.url.host}${request.url.path} -> HTTP $status")
+        Log.i("MyStremio", "fetched for the page (no CORS header): ${request.url.host} -> HTTP $status")
         val type = connection.contentType.orEmpty()
         WebResourceResponse(
             type.substringBefore(';').trim().ifEmpty { "application/json" },
@@ -1007,7 +1017,7 @@ class MainActivity : ComponentActivity() {
             mapOf("Access-Control-Allow-Origin" to ORIGIN),
             connection.errorStream ?: connection.inputStream,
         )
-    }.onFailure { Log.w("MyStremio", "fetch for the page failed: ${request.url.host}: $it") }.getOrNull()
+    }.onFailure { Log.w("MyStremio", "fetch for the page failed: ${request.url.host}: ${it.javaClass.simpleName}") }.getOrNull()
 
     private fun notFound() = WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
 

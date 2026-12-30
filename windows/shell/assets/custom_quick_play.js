@@ -548,7 +548,6 @@
 
     let videoId = id;
     if (type === 'series') {
-      status('Finding the next episode…');
       const resumePromise = resumeVideoId(id, title.videoId);
       await load(null);
       const metaState = await wait((state) => {

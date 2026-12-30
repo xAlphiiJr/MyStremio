@@ -1,6 +1,7 @@
 use std::{
     io::{Read, Write},
-    path::PathBuf,
+    path::{Path, PathBuf},
+    sync::Mutex,
 };
 
 use anyhow::{anyhow, Context};
@@ -47,6 +48,21 @@ struct GithubAsset {
     digest: Option<String>,
 }
 
+/// What a click on "update" installs: the result of the fresh check, or the installer
+/// downloaded earlier when that check failed.
+pub fn installer_to_run(
+    checked: Result<Option<PathBuf>, anyhow::Error>,
+    stored: Option<PathBuf>,
+) -> Result<Option<PathBuf>, anyhow::Error> {
+    match checked {
+        Err(err) if stored.is_some() => {
+            eprintln!("Update check failed, using the installer downloaded earlier: {err:#}");
+            Ok(stored)
+        }
+        checked => checked,
+    }
+}
+
 impl Updater {
     pub fn new(current_version: Version, force_update: bool, release_candidate: bool) -> Self {
         Self {
@@ -59,6 +75,13 @@ impl Updater {
     }
 
     pub fn check_for_update(&self) -> Result<Option<Update>, anyhow::Error> {
+        // The background check and a click must not write the same installer at once.
+        static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+        let _guard = ONE_AT_A_TIME.lock();
+        if !self.force_update {
+            remove_old_installers(&updates_dir(), &self.current_version);
+        }
+
         println!(
             "Checking GitHub releases for MyStremio v{}",
             self.current_version
@@ -156,15 +179,9 @@ fn find_installer_asset<'a>(
     assets: &'a [GithubAsset],
     version: &Version,
 ) -> Option<&'a GithubAsset> {
+    // Only this name: an old installer has a valid signature too, and would be a downgrade.
     let expected = format!("MyStremioSetup-v{version}_x64.exe");
-    assets
-        .iter()
-        .find(|asset| asset.name == expected)
-        .or_else(|| {
-            assets.iter().find(|asset| {
-                asset.name.starts_with("MyStremioSetup-v") && asset.name.ends_with("_x64.exe")
-            })
-        })
+    assets.iter().find(|asset| asset.name == expected)
 }
 
 /// Strips UTF-8 BOM and whitespace so PowerShell-generated SHA256SUMS files still parse.
@@ -257,18 +274,40 @@ fn resolve_expected_sha256(
     ))
 }
 
+/// Prefer AppData cache over TEMP so AV sees fewer ephemeral EXE drops.
+fn updates_dir() -> PathBuf {
+    std::env::var_os("APPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir)
+        .join(APP_DATA_DIR)
+        .join("updates")
+}
+
+/// Deletes our installers up to the running version. Newer ones may still wait to be installed.
+/// One that is still running (it just started this app) is locked and goes next time.
+fn remove_old_installers(dir: &Path, current_version: &Version) {
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let name = entry.file_name();
+        let version = name.to_str().and_then(|name| {
+            let name = name.strip_suffix(".part").unwrap_or(name);
+            let version = name.strip_prefix("MyStremioSetup-v")?.strip_suffix("_x64.exe")?;
+            Version::parse(version).ok()
+        });
+        if version.is_some_and(|version| version <= *current_version) {
+            if let Err(err) = std::fs::remove_file(entry.path()) {
+                eprintln!("Could not delete old installer {name:?}: {err}");
+            }
+        }
+    }
+}
+
 fn download_installer(
     client: &Client,
     installer_asset: &GithubAsset,
     expected_sha256: &str,
 ) -> Result<PathBuf, anyhow::Error> {
     let file_name = installer_asset.name.clone();
-    // Prefer AppData cache over TEMP so AV sees fewer ephemeral EXE drops.
-    let cache_dir = std::env::var_os("APPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir)
-        .join(APP_DATA_DIR)
-        .join("updates");
+    let cache_dir = updates_dir();
     let _ = std::fs::create_dir_all(&cache_dir);
     let dest = cache_dir.join(&file_name);
     let temp_dest = std::env::temp_dir().join(&file_name);
@@ -301,7 +340,9 @@ fn download_installer(
     let mut sha256 = Sha256::new();
 
     let mut chunk = [0u8; 65536];
-    let mut file = std::fs::File::create(&dest)?;
+    // An aborted download must not damage an installer stored under the final name.
+    let part = cache_dir.join(format!("{file_name}.part"));
+    let mut file = std::fs::File::create(&part)?;
     let mut last_pct: u64 = u64::MAX;
     loop {
         let chunk_size = installer_response.read(&mut chunk)?;
@@ -320,15 +361,17 @@ fn download_installer(
         }
     }
     println!();
+    drop(file);
 
     let actual_sha256 = format!("{:x}", sha256.finalize());
     if actual_sha256 != expected_sha256 {
-        std::fs::remove_file(&dest).ok();
+        std::fs::remove_file(&part).ok();
         return Err(anyhow!(
             "Checksum verification failed for {file_name} (expected {expected_sha256}, got {actual_sha256})"
         ));
     }
 
+    std::fs::rename(&part, &dest)?;
     println!("Checksum verified.");
     Ok(dest)
 }
@@ -435,6 +478,59 @@ mod tests {
         };
         assert_eq!(pick(false).unwrap().tag_name, "windows-v3.0.2");
         assert_eq!(pick(true).unwrap().tag_name, "windows-v3.1.0");
+    }
+
+    #[test]
+    fn click_installs_the_newest_and_falls_back_to_the_stored_installer() {
+        let file = |name: &str| Some(PathBuf::from(name));
+        let pick = |checked, stored| installer_to_run(checked, stored);
+        assert_eq!(pick(Ok(file("new")), file("old")).unwrap(), file("new"));
+        assert_eq!(pick(Err(anyhow!("offline")), file("old")).unwrap(), file("old"));
+        assert!(pick(Err(anyhow!("offline")), None).is_err());
+        // The stored release was taken back: nothing to install.
+        assert_eq!(pick(Ok(None), file("old")).unwrap(), None);
+    }
+
+    #[test]
+    fn cleanup_deletes_only_our_installers_up_to_the_running_version() {
+        let dir = std::env::temp_dir().join("mystremio-updater-test-cleanup");
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).unwrap();
+        let old = [
+            "MyStremioSetup-v2.3.5_x64.exe",
+            "MyStremioSetup-v3.1.1_x64.exe",
+            "MyStremioSetup-v3.0.10_x64.exe.part",
+        ];
+        let keep = [
+            "MyStremioSetup-v3.1.2_x64.exe",
+            "MyStremioSetup-v3.1.10_x64.exe.part",
+            "MyStremioSetup-vfoo_x64.exe",
+            "OtherSetup-v1.0.0_x64.exe",
+            "notes.txt",
+        ];
+        for name in old.iter().chain(&keep) {
+            std::fs::write(dir.join(name), b"x").unwrap();
+        }
+        remove_old_installers(&dir, &Version::new(3, 1, 1));
+        assert!(old.iter().all(|name| !dir.join(name).exists()));
+        assert!(keep.iter().all(|name| dir.join(name).exists()));
+        std::fs::remove_dir_all(&dir).ok();
+        // A missing folder is fine.
+        remove_old_installers(&dir, &Version::new(3, 1, 1));
+    }
+
+    #[test]
+    fn an_older_installer_in_a_release_is_not_taken() {
+        let asset = |name: &str| GithubAsset {
+            name: name.to_string(),
+            browser_download_url: String::new(),
+            digest: None,
+        };
+        let version = Version::new(3, 1, 2);
+        let old = asset("MyStremioSetup-v3.1.1_x64.exe");
+        let new = asset("MyStremioSetup-v3.1.2_x64.exe");
+        assert!(find_installer_asset(&[old], &version).is_none());
+        assert_eq!(find_installer_asset(&[new], &version).unwrap().name, "MyStremioSetup-v3.1.2_x64.exe");
     }
 
     #[test]

@@ -71,6 +71,25 @@
 #seek:focus { border-color: transparent; }
 #seek:focus #ppos::after { content: ""; position: absolute; right: -12px; top: -8px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px rgba(0, 0, 0, .5); }
 
+/* Player Info plugin: what plays, above the bar while paused; left of the side panel, above the Skip button (.up). */
+#pinfo { max-width: 1500px; margin-bottom: 40px; text-shadow: 0 1px 2px rgba(0, 0, 0, .8), 0 0 12px rgba(0, 0, 0, .6); }
+/* A soft dark corner behind the text, for bright pictures; it fills #pbot. */
+#pbot { z-index: 0; }
+#pinfo::before { content: ""; position: absolute; z-index: -1; left: 0; top: 0; bottom: 0; width: 1500px; background: radial-gradient(1500px 100% at 0 100%, rgba(0, 0, 0, .6) 0%, rgba(0, 0, 0, .6) 55%, rgba(0, 0, 0, .443) 63.55%, rgba(0, 0, 0, .325) 70.3%, rgba(0, 0, 0, .229) 76.15%, rgba(0, 0, 0, .116) 84.25%, rgba(0, 0, 0, .045) 91%, rgba(0, 0, 0, .013) 95.95%, rgba(0, 0, 0, 0) 100%); }
+#pinfo.narrow { max-width: 1040px; }
+#pinfo.up { margin-bottom: 136px; }
+#pinfo.covered { visibility: hidden; }
+#pinfo .quiet { color: var(--text-2); font-weight: 500; }
+#pinfo .logo { display: block; max-width: 640px; max-height: 184px; margin: 20px 0 28px; object-fit: contain; object-position: left center; opacity: 0; transition: opacity .25s ease-out; }
+#pinfo .logo.loaded { opacity: 1; }
+#pinfo p { display: flex; flex-wrap: wrap; align-items: center; font-size: 28px; line-height: 48px; font-weight: 600; }
+#pinfo p.quiet { font-size: 26px; }
+#pinfo p + p { margin-top: 8px; }
+#pinfo p > span { display: flex; align-items: center; margin-right: 36px; white-space: nowrap; }
+#pinfo .badge { padding: 0 16px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ms-btn-active-border); }
+#pinfo svg { flex: none; width: 36px; height: 36px; margin-right: 12px; }
+#pinfo em { margin-left: 10px; font-style: normal; }
+
 /* Skip Intro plugin: above the left end of the display */
 /* Submit (a skip time from a chapter the databases lack) sits left of Skip. */
 #pskips { position: absolute; left: 96px; bottom: 216px; display: flex; gap: 16px; transition: opacity .2s; }
@@ -91,4 +110,5 @@
 #player:not([hidden]) ~ #menu { top: auto; bottom: 192px; max-height: 832px; background: var(--ms-glass); }
 #player:not([hidden]) ~ #menu .mrow { gap: 8px; margin-bottom: 8px; }
 #player:not([hidden]) ~ #menu .mrow button { flex: 1 1 0; min-width: max-content; justify-content: center; margin: 0; padding: 0 16px; }
-#player:not([hidden]) ~ #toast { left: 96px; right: 96px; bottom: 312px; width: fit-content; max-width: none; margin: 0 auto; transform: none; background: var(--ms-glass); }
+#player:not([hidden]) ~ #toast { left: 96px; right: 96px; bottom: var(--toast-bottom, 312px); width: fit-content; max-width: none; margin: 0 auto; transform: none; background: var(--ms-glass); }
+#player:not([hidden]) ~ #menu:not([hidden]):not(.cols) ~ #toast { right: 760px; } /* beside the panel, not over its choices */

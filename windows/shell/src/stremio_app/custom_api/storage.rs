@@ -3,6 +3,7 @@ use serde_json::{json, Map, Value};
 use std::{
     collections::{BTreeMap, HashMap},
     fs,
+    io::Write,
     path::{Path, PathBuf},
     sync::{Mutex, MutexGuard},
     time::{SystemTime, UNIX_EPOCH},
@@ -187,13 +188,17 @@ fn backup_corrupt_preferences(content: &str) {
 
 /// Windows cannot rename onto an existing file. Move the live file to `.json.bak`
 /// first so a crash never leaves the settings missing.
-fn write_text_atomic(path: &Path, content: &str) -> std::io::Result<()> {
+pub(super) fn write_text_atomic(path: &Path, content: &str) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
     let tmp = path.with_extension("json.tmp");
     let bak = path.with_extension("json.bak");
-    fs::write(&tmp, content)?;
+    let mut file = fs::File::create(&tmp)?;
+    file.write_all(content.as_bytes())?;
+    // On disk before it replaces the old file: a power cut would otherwise leave an empty one.
+    file.sync_all()?;
+    drop(file);
     if path.exists() {
         let _ = fs::remove_file(&bak);
         fs::rename(path, &bak)?;
@@ -208,7 +213,7 @@ fn write_text_atomic(path: &Path, content: &str) -> std::io::Result<()> {
     Ok(())
 }
 
-fn read_text_or_bak(path: &Path) -> std::io::Result<Option<String>> {
+pub(super) fn read_text_or_bak(path: &Path) -> std::io::Result<Option<String>> {
     if path.exists() {
         // A virus scanner or backup tool may hold the file for a moment.
         for _ in 0..5 {
@@ -585,7 +590,8 @@ fn default_preferences() -> Value {
         },
         "onboarding": {
             "tmdbNoticeShown": false,
-            "defaultsApplied": false
+            "defaultsApplied": false,
+            "playerInfoApplied": false
         },
         "uiScale": 100,
         "uiScaleByMonitor": {},
@@ -751,13 +757,15 @@ fn normalize_preferences(value: Value) -> Value {
         .map(|state| {
             json!({
                 "tmdbNoticeShown": state.get("tmdbNoticeShown").and_then(|v| v.as_bool()).unwrap_or(false),
-                "defaultsApplied": state.get("defaultsApplied").and_then(|v| v.as_bool()).unwrap_or(false)
+                "defaultsApplied": state.get("defaultsApplied").and_then(|v| v.as_bool()).unwrap_or(false),
+                "playerInfoApplied": state.get("playerInfoApplied").and_then(|v| v.as_bool()).unwrap_or(false)
             })
         })
         .unwrap_or_else(|| {
             json!({
                 "tmdbNoticeShown": false,
-                "defaultsApplied": false
+                "defaultsApplied": false,
+                "playerInfoApplied": false
             })
         });
     let auth_profile = value
@@ -975,6 +983,13 @@ fn collect_early_storage_pairs(prefs: &Value) -> Map<String, Value> {
             .unwrap_or(false)
         {
             put("stremio-custom-defaults-applied-v211a", "true".to_string());
+        }
+        if onboarding
+            .get("playerInfoApplied")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false)
+        {
+            put("stremio-custom-player-info-applied", "true".to_string());
         }
     }
 

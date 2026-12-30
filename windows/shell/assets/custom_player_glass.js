@@ -216,6 +216,9 @@
       --ms-text-2: rgba(255, 255, 255, 0.72);
       --ms-text-btn: rgba(255, 255, 255, 0.88);
       --ms-focus: 2px solid rgba(255, 255, 255, 0.9);
+      --ms-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+      --ms-dur-fast: 150ms;
+      --ms-dur: 250ms;
     }
   `;
 

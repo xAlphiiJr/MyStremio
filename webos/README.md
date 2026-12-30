@@ -24,10 +24,11 @@ MyStremio for LG TVs with webOS 6 (2021) or newer, made for the remote. Videos p
 
 **Player**
 - Skip intros, recaps, credits and previews by button or automatically, and submit your own times
+- Sound profiles for night, clear voices and steady volume, plus equalizer settings
 - Favorite audio and subtitle languages, and subtitle types in your own order per audio language
 - Subtitles and audio tracks inside MKV files, including styled (ASS) and picture (PGS) subtitles
 - Torrents play on the TV itself. The app warns you first: the TV also uploads, and others can see your IP address
-- Cast Overlay, Seek Buttons and Dim as plugins
+- Cast Overlay, Player Info, Seek Buttons and Dim as plugins
 - If a stream can't play, the app says why
 
 **Settings and profiles**
@@ -48,6 +49,8 @@ MyStremio for LG TVs with webOS 6 (2021) or newer, made for the remote. Videos p
 ## Different from Windows
 
 - Only the plugins named above, no themes. Of the picture controls only Dim, no Anime4K.
+- No downloads.
+- Sound profiles work with Dolby Digital and Dolby Digital Plus (up to 5.1) in MKV files, on webOS 24 and newer. Other sound plays unchanged. While a profile is on, Dolby Atmos plays as normal 5.1. The equalizer has ready-made settings instead of sliders.
 - No Seek Preview, picture-in-picture, Sleep Timer, preload settings, Discord or CSV export.
 - No calendar, live TV program guide, trailers or library collections.
 - Addons can't be renamed, and you can't choose where metadata comes from. Do that on Windows or a phone, it is saved to your account.

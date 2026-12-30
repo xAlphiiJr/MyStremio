@@ -1103,14 +1103,17 @@
 			localStorage.removeItem("mystremio-tidb-file-segments-v1"); // left by versions that kept found times per file
 			this.syncPlayerWatchers();
 			document.addEventListener("stremio-custom-route-change", () => {
+				if (this._destroyed) return;
 				this._lastSeenUrl = null;
 				this.syncPlayerWatchers();
 				setTimeout(() => {
+					if (this._destroyed) return;
 					this.checkPlaybackChange();
 					this.ensureContributeUi();
 				}, 80);
 			});
 			document.addEventListener("stremio-custom-episode-ended", () => {
+				if (this._destroyed) return;
 				this.segments = emptySegments();
 				this._segmentsLoadedEpisodeId = null;
 				this._segmentsStreamPath = null;
@@ -1123,7 +1126,7 @@
 			});
 			document.addEventListener("stremio-custom-stream-started", (event) => {
 				const path = String(event?.detail?.path || "");
-				if (!path || path === this._activeStreamPath) return;
+				if (this._destroyed || !path || path === this._activeStreamPath) return;
 				this._activeStreamPath = path;
 				this._segmentsStreamPath = null;
 				this.segments = emptySegments();
@@ -1140,6 +1143,7 @@
 			document.addEventListener("mystremio-chapters", () => this.applyChapterSegments());
 			this.checkPlaybackChange();
 			this.settingsReady.then(() => this.loadSettings()).then(() => {
+				if (this._destroyed) return;
 				this.ensureContributeUi();
 				this.startContributeUiWatcher();
 			}).catch(() => {});
@@ -1313,12 +1317,15 @@
 				await api.registerSettings(PLUGIN_ID, schema);
 				window.__tidbSettingsRegistered = true;
 				if (api.onSettingsSaved) {
+					// Registered once: after switching the plugin off and on it must reach the new instance.
 					api.onSettingsSaved(PLUGIN_ID, () => {
-						this.loadSettings().then(() => {
-							this.ensureContributeUi();
-							this.updateContributeSubmitTargetVisibility();
-							if (this.isOnPlayerRoute() && this.episodeId) {
-								this.fetchData().catch(() => {});
+						const plugin = window.tidbPlugin;
+						if (!plugin) return;
+						plugin.loadSettings().then(() => {
+							plugin.ensureContributeUi();
+							plugin.updateContributeSubmitTargetVisibility();
+							if (plugin.isOnPlayerRoute() && plugin.episodeId) {
+								plugin.fetchData().catch(() => {});
 							}
 						}).catch(() => {});
 					});
@@ -1381,7 +1388,7 @@
 		 * shell's playback module), or takes them away again when the Chapters setting is off.
 		 */
 		applyChapterSegments() {
-			if (!this.episodeId) return;
+			if (this._destroyed || !this.episodeId) return;
 			const found = this.useChapters ? chapterSegments(window.__mystremioChapters) : emptySegments();
 			const next = { ...this.segments };
 			let changed = false;
@@ -1869,7 +1876,7 @@
 		}
 
 		async checkPlaybackChange() {
-			if (this._checkingPlayback) return;
+			if (this._destroyed || this._checkingPlayback) return;
 			this._checkingPlayback = true;
 
 			const video = this.getPlaybackVideo();
@@ -4477,6 +4484,7 @@
 		}
 
 		destroy() {
+			this._destroyed = true; // the document listeners stay, they must do nothing from now on
 			this.removeContributeUi();
 			this.cleanup();
 			if (this._observer) {

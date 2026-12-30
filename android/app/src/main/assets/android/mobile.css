@@ -1913,6 +1913,8 @@ html.mystremio-phone:not(#mp):not(#mp).mp-settings-open [class*="sections-contai
 
 /* Groups inside a category (Subtitles, Audio, API Keys, Plugins, Library):
    a small caps label above its rows. */
+/* A group whose settings all belong to the desktop (Player > Controls: keyboard). */
+html.mystremio-phone [class*="settings-content"] [class*="group-"]:has(> [class*="card-"]):not(:has(> [class*="card-"] > :not([style*="display: none"]))) { display: none !important; }
 html.mystremio-phone:not(#mp):not(#mp) [class*="settings-content"] [class*="category-"] {
   margin: 0 0 var(--mp-section) !important;
   padding: 0 !important;
@@ -2547,6 +2549,21 @@ html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="menu
   height: auto !important;
   max-height: none !important;
   overflow-y: auto !important;
+}
+/* Audio: the tracks scroll, the sound profile stays at the bottom edge of the sheet. */
+html.mystremio-phone:not(#mp):not(#mp):not(#mp) [class*="player-container"] [class*="audio-menu"] {
+  display: flex !important;
+  overflow: hidden !important;
+}
+html.mystremio-phone:not(#mp):not(#mp):not(#mp) [class*="player-container"] [class*="audio-menu"] > * {
+  width: auto !important;
+  max-height: none !important;
+}
+html.mystremio-phone:not(#mp):not(#mp):not(#mp) [class*="player-container"] [class*="audio-menu"] > :not([class*="sound"]) {
+  flex: 1 1 0 !important;
+}
+html.mystremio-phone:not(#mp):not(#mp):not(#mp) [class*="player-container"] [class*="audio-menu"] > [class*="sound"] {
+  margin-top: auto !important;
 }
 html.mystremio-phone:not(#mp):not(#mp) [class*="player-container"] [class*="menu-layer"] [class*="options-container"] {
   height: auto !important;

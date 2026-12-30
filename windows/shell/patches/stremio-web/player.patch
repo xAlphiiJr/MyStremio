@@ -44,10 +44,33 @@ index 0af282b..41da5ce 100644
  }
  
 diff --git a/src/routes/Player/Player.js b/src/routes/Player/Player.js
-index c019205..485a1fd 100644
+index c019205..4d7e772 100644
 --- a/src/routes/Player/Player.js
 +++ b/src/routes/Player/Player.js
-@@ -892,8 +892,8 @@ const Player = () => {
+@@ -352,7 +352,8 @@ const Player = () => {
+ 
+         const updateSubtitlesOffsetMinimum = () => {
+             const videoHeight = videoContainerElement.getBoundingClientRect().height;
+-            const controlBarHeight = overlayHidden ? 0 : controlBarElement.getBoundingClientRect().height;
++            // MyStremio: above the Player Info plugin too.
++            const controlBarHeight = overlayHidden ? 0 : Math.max(controlBarElement.getBoundingClientRect().height, window.__mystremioPlayerInfoHeight || 0);
+             const offsetMinimum = videoHeight > 0 ? Math.ceil(controlBarHeight / videoHeight * 100) : 0;
+             video.setSubtitlesOffsetMinimum(offsetMinimum);
+         };
+@@ -367,7 +368,11 @@ const Player = () => {
+         const resizeObserver = new ResizeObserver(updateSubtitlesOffsetMinimum);
+         resizeObserver.observe(videoContainerElement);
+         resizeObserver.observe(controlBarElement);
+-        return () => resizeObserver.disconnect();
++        document.addEventListener('mystremio-player-info', updateSubtitlesOffsetMinimum);
++        return () => {
++            document.removeEventListener('mystremio-player-info', updateSubtitlesOffsetMinimum);
++            resizeObserver.disconnect();
++        };
+     }, [overlayHidden, video.state.manifest, video.setSubtitlesOffsetMinimum]);
+ 
+     const onPlaybackSpeedChanged = React.useCallback((speed) => {
+@@ -892,8 +897,8 @@ const Player = () => {
              if (deltaY > 0) {
                  onVolumeChangeRequested(Math.max(video.state.volume - 5, 0));
              } else {
@@ -58,7 +81,7 @@ index c019205..485a1fd 100644
                  }
              }
          };
-@@ -903,7 +903,7 @@ const Player = () => {
+@@ -903,7 +908,7 @@ const Player = () => {
              if (menusOpen || detailsHold.current !== null) return;
              if (controlBarRef.current && controlBarRef.current.contains(e.target)) return;
  
@@ -118,7 +141,7 @@ index eb48864..2083e81 100644
      selectedSubtitlesTrackId: string | null,
      subtitlesOffset: number | null,
 diff --git a/src/routes/Player/useSubtitles.ts b/src/routes/Player/useSubtitles.ts
-index a69e78d..fa0fac9 100644
+index a69e78d..7d7a004 100644
 --- a/src/routes/Player/useSubtitles.ts
 +++ b/src/routes/Player/useSubtitles.ts
 @@ -1,8 +1,9 @@
@@ -259,7 +282,7 @@ index a69e78d..fa0fac9 100644
      const videoRef = useRef(video);
      const settingsRef = useRef(settings);
      const trackSelectionLocked = useRef(false);
-@@ -201,9 +225,32 @@ const useSubtitles = ({
+@@ -201,9 +225,43 @@ const useSubtitles = ({
          return withFallbackLabels(player.subtitles);
      }, [player.subtitles]);
  
@@ -291,10 +314,21 @@ index a69e78d..fa0fac9 100644
 -    }, [video.state.subtitlesTracks, video.state.extraSubtitlesTracks]);
 +        return subtitlesTracks.concat(extraSubtitlesTracks);
 +    }, [subtitlesTracks, extraSubtitlesTracks]);
++
++    // MyStremio: the shown track for the Player Info plugin (mpv does not know addon subtitles).
++    const shownEmbedded = findTrackById(subtitlesTracks, video.state.selectedSubtitlesTrackId);
++    const shownExtra = findTrackById(extraSubtitlesTracks, video.state.selectedExtraSubtitlesTrackId);
++    const shownLang = shownExtra?.local ? undefined : (shownEmbedded || shownExtra)?.lang;
++    const shownOrigin = shownEmbedded ? 'embedded' : shownExtra ? (shownExtra.local ? 'file' : 'addon') : null;
++    useEffect(() => {
++        (window as any).__mystremioSubtitle = shownOrigin ? { lang: shownLang, origin: shownOrigin } : null;
++        document.dispatchEvent(new CustomEvent('mystremio-media-info'));
++        return () => { (window as any).__mystremioSubtitle = null; };
++    }, [shownLang, shownOrigin]);
  
      const hasTracks = allTracks.length > 0;
      const applySubtitleStyle = useCallback(() => {
-@@ -224,6 +271,7 @@ const useSubtitles = ({
+@@ -224,6 +282,7 @@ const useSubtitles = ({
                  id: track.id,
                  embedded,
                  language: track.lang,
@@ -302,7 +336,7 @@ index a69e78d..fa0fac9 100644
              },
              subtitlesEnabled: true,
          });
-@@ -371,8 +419,9 @@ const useSubtitles = ({
+@@ -371,8 +430,9 @@ const useSubtitles = ({
          }
  
          const subtitlesEnabled = player.streamState?.subtitlesEnabled;
@@ -313,7 +347,7 @@ index a69e78d..fa0fac9 100644
              if (video.state.selectedSubtitlesTrackId !== null ||
                  video.state.selectedExtraSubtitlesTrackId !== null) {
                  setSubtitlesTrack(null);
-@@ -382,11 +431,11 @@ const useSubtitles = ({
+@@ -382,11 +442,11 @@ const useSubtitles = ({
              return;
          }
  
@@ -328,7 +362,7 @@ index a69e78d..fa0fac9 100644
          );
          const selectedSource = video.state.selectedSubtitlesTrackId !== null ?
              'embedded'
-@@ -396,15 +445,15 @@ const useSubtitles = ({
+@@ -396,15 +456,15 @@ const useSubtitles = ({
                  :
                  undefined;
          const selectedTrack = selectedSource === 'embedded' ?
@@ -347,7 +381,7 @@ index a69e78d..fa0fac9 100644
                  setSubtitlesTrack(null);
                  setExtraSubtitlesTrack(null);
              }
-@@ -442,16 +491,17 @@ const useSubtitles = ({
+@@ -442,16 +502,17 @@ const useSubtitles = ({
              source: trackToApply.source,
          };
      }, [
@@ -367,7 +401,7 @@ index a69e78d..fa0fac9 100644
      ]);
  
      useEffect(() => {
-@@ -542,11 +592,12 @@ const useSubtitles = ({
+@@ -542,11 +603,12 @@ const useSubtitles = ({
              return;
          }
  
@@ -383,7 +417,7 @@ index a69e78d..fa0fac9 100644
          );
          if (!bestCandidate) {
              trackSelectionLocked.current = false;
-@@ -555,21 +606,26 @@ const useSubtitles = ({
+@@ -555,21 +617,26 @@ const useSubtitles = ({
              return;
          }
  
@@ -416,7 +450,7 @@ index a69e78d..fa0fac9 100644
      ]), !menusOpen);
  
      useShortcut('subtitlesMenu', useCallback(() => {
-@@ -582,11 +638,11 @@ const useSubtitles = ({
+@@ -582,11 +649,11 @@ const useSubtitles = ({
      const menuProps = useMemo(() => ({
          subtitlesLanguage: settings.subtitlesLanguage,
          interfaceLanguage: settings.interfaceLanguage,
@@ -430,7 +464,7 @@ index a69e78d..fa0fac9 100644
          selectedExtraSubtitlesTrackId: video.state.selectedExtraSubtitlesTrackId,
          extraSubtitlesOffset: video.state.extraSubtitlesOffset,
          extraSubtitlesDelay: video.state.extraSubtitlesDelay,
-@@ -610,19 +666,19 @@ const useSubtitles = ({
+@@ -610,19 +677,19 @@ const useSubtitles = ({
          video.state.extraSubtitlesDelay,
          video.state.extraSubtitlesOffset,
          video.state.extraSubtitlesSize,

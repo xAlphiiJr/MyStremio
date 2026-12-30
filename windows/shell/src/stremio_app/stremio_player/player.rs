@@ -3,7 +3,7 @@ use crate::stremio_app::ipc;
 use crate::stremio_app::mpv_config;
 use crate::stremio_app::RPCResponse;
 use flume::{Receiver, Sender};
-use libmpv2::{events::Event, events::EventContext, Format, Mpv, SetData};
+use libmpv2::{events::Event, events::EventContext, events::PropertyData, Format, Mpv, SetData};
 use native_windows_gui::{self as nwg, PartialUi};
 use std::{
     cell::RefCell,
@@ -14,6 +14,7 @@ use std::{
 };
 use winapi::shared::windef::HWND;
 
+use super::audio_profile::AudioProfile;
 use crate::stremio_app::stremio_player::{
     CmdVal, InMsg, InMsgArgs, InMsgFn, MpvCmd, PlayerEnded, PlayerEvent, PlayerProprChange,
     PlayerResponse, PropKey, PropVal, StrProp,
@@ -361,9 +362,17 @@ fn create_event_thread(
         event_context
             .observe_property("audio-device-list", Format::String, 0)
             .expect("failed to observe MPV audio devices");
+        event_context
+            .observe_property("current-ao", Format::String, 0)
+            .expect("failed to observe the MPV audio output");
+        event_context
+            .observe_property("current-tracks/audio/decoder", Format::String, 0)
+            .expect("failed to observe the MPV audio decoder");
 
         // -- Event handler loop --
 
+        let mut duration = 0.0;
+        let mut passthrough_pending = false;
         loop {
             for ObserveProperty { name, format } in observe_property_receiver.drain() {
                 if let Err(error) = event_context.observe_property(&name, format, 0) {
@@ -391,6 +400,67 @@ fn create_event_thread(
                 }
             ) {
                 if matches!(mpv.get_property::<String>("current-ao").as_deref(), Ok("null")) {
+                    if let Err(error) = mpv.command("ao-reload", &[]) {
+                        eprintln!("failed to reload MPV audio output: '{error:#}'");
+                    }
+                }
+                continue;
+            }
+
+            match &event {
+                Event::PropertyChange {
+                    name: "duration",
+                    change: PropertyData::Double(value),
+                    ..
+                } => duration = *value,
+                Event::PropertyChange {
+                    name: "time-pos",
+                    change: PropertyData::Double(value),
+                    ..
+                } => custom_api::downloads::position(*value, duration),
+                _ => {}
+            }
+
+            // An output that refuses undecoded sound makes mpv decode it, but mpv then stays silent (or never
+            // starts the video) until the next seek. While a video plays it does not report the new decoder.
+            if let Event::PropertyChange {
+                name: name @ ("current-tracks/audio/decoder" | "time-pos"),
+                ..
+            } = &event
+            {
+                if passthrough_pending || *name != "time-pos" {
+                    let read = |name: &str| mpv.get_property::<String>(name).unwrap_or_default();
+                    let decoder = read("current-tracks/audio/decoder");
+                    let undecoded = decoder.starts_with("spdif");
+                    // The refusal can come before the first event is read, so compare with what was asked for.
+                    let codec = read("audio-codec-name");
+                    let refused = !undecoded && !decoder.is_empty() && read("audio-spdif").split(',').any(|format| format == codec);
+                    if refused {
+                        if let Err(error) = mpv.command("seek", &["0", "relative+exact"]) {
+                            eprintln!("failed to restart the MPV audio: '{error:#}'");
+                        }
+                    }
+                    passthrough_pending = undecoded;
+                }
+                if *name != "time-pos" {
+                    continue;
+                }
+            }
+
+            if let Event::PropertyChange {
+                name: "current-ao",
+                change,
+                ..
+            } = &event
+            {
+                if matches!(change, PropertyData::Str(_)) {
+                    passthrough_pending = false;
+                }
+                // Another program holds the device or it refuses exclusive use: sound beats silence.
+                if matches!(change, PropertyData::Str(output) if *output != "wasapi")
+                    && mpv.get_property::<bool>("audio-exclusive") == Ok(true)
+                {
+                    let _ = mpv.set_property("audio-exclusive", false);
                     if let Err(error) = mpv.command("ao-reload", &[]) {
                         eprintln!("failed to reload MPV audio output: '{error:#}'");
                     }
@@ -429,7 +499,7 @@ fn create_event_thread(
 
 /// Sends the arguments as an array. `Mpv::command` joins them into one string that mpv parses,
 /// so a quote in a URL or subtitle name could end the argument and start another command.
-fn run_command(mpv: &Mpv, args: Vec<String>) -> Result<(), String> {
+pub(super) fn run_command(mpv: &Mpv, args: Vec<String>) -> Result<(), String> {
     let owned = args
         .into_iter()
         .map(CString::new)
@@ -440,6 +510,16 @@ fn run_command(mpv: &Mpv, args: Vec<String>) -> Result<(), String> {
     match unsafe { libmpv2_sys::mpv_command(mpv.ctx.as_ptr(), ptrs.as_mut_ptr()) } {
         code if code < 0 => Err(format!("mpv error {code}")),
         _ => Ok(()),
+    }
+}
+
+/// Swaps an address mpv must not open for one it cannot open, so the player shows its usual error.
+fn refuse_address(args: &mut [String]) {
+    if let [command, address, ..] = args {
+        if matches!(command.as_str(), "loadfile" | "sub-add") && !custom_api::playable_address(address) {
+            eprintln!("mpv: address of this kind refused");
+            *address = "refused://".to_string();
+        }
     }
 }
 
@@ -464,7 +544,12 @@ fn create_message_thread(
                 apply_stored_player_volume(&mpv);
                 apply_stored_subtitle_styles(&mpv);
             }
-            if let Err(error) = run_command(&mpv, cmd.clone().into()) {
+            let mut args: Vec<String> = cmd.clone().into();
+            refuse_address(&mut args);
+            if is_loadfile {
+                args = custom_api::downloads::play(args);
+            }
+            if let Err(error) = run_command(&mpv, args) {
                 eprintln!("failed to execute MPV command: '{error}'")
             }
             if is_loadfile {
@@ -478,6 +563,8 @@ fn create_message_thread(
                 eprintln!("cannot set MPV property: '{error:#}'")
             }
         }
+
+        let mut audio_profile = AudioProfile::new(&mpv);
 
         // -- InMsg handler loop --
 
@@ -529,7 +616,14 @@ fn create_message_thread(
                         remember_glsl_shader_opts(&value);
                     }
                     remember_subtitle_str(&name_str, &value);
+                    if name_str == "audio-spdif" {
+                        audio_profile.set_passthrough(&mpv, value);
+                        continue;
+                    }
                     set_property(name, value, &mpv);
+                }
+                InMsg(InMsgFn::MpvSetAudioProfile, InMsgArgs::AudioProfile(profile, gains)) => {
+                    audio_profile.set(&mpv, &profile, &gains);
                 }
                 InMsg(InMsgFn::MpvCommand, InMsgArgs::Cmd(cmd)) => {
                     send_command(&cmd);
@@ -573,5 +667,55 @@ mod tests {
             name
         );
         assert_eq!(mpv.get_property::<i64>("volume").unwrap(), 50);
+    }
+
+    #[test]
+    fn only_network_and_drive_addresses_reach_mpv() {
+        let opened = |command: &str, address: &str| {
+            let mut args = vec![command.to_string(), address.to_string()];
+            refuse_address(&mut args);
+            args[1] == address
+        };
+        for address in [
+            "https://host.example/a.mkv?x=://",
+            "HTTP://127.0.0.1:11470/hash/0",
+            "rtmp://host.example/live",
+            "file:///C:/Videos/a.mkv",
+            r"file://D:\Videos\a.mkv",
+            r"C:\Videos\a.mkv",
+        ] {
+            assert!(opened("loadfile", address) && opened("sub-add", address), "{}", address);
+        }
+        for address in [
+            r"\\host\share\a.mkv",
+            "//host/share/a.mkv",
+            "file://host/share/a.mkv",
+            "file:////host/share/a.mkv",
+            r"file://\\host\share\a.mkv",
+            "smb://host/share/a.mkv",
+            "edl://C:/a.mkv",
+            "memory://#EXTM3U",
+            "av://lavfi:sine",
+            "a.mkv",
+            "",
+        ] {
+            assert!(!opened("loadfile", address) && !opened("sub-add", address), "{}", address);
+        }
+        assert!(opened("sub-remove", "1"));
+    }
+
+    #[test]
+    fn a_refused_address_ends_with_an_error() {
+        let mpv = Mpv::with_initializer(|init| {
+            init.set_property("vo", "null")?;
+            init.set_property("ao", "null")
+        })
+        .unwrap();
+        let mut args = vec!["loadfile".to_string(), "av://lavfi:sine".to_string()];
+        refuse_address(&mut args);
+        run_command(&mpv, args).unwrap();
+        let mut events = EventContext::new(mpv.ctx);
+        let failed = (0..50).any(|_| matches!(events.wait_event(0.1), Some(Err(_))));
+        assert!(failed);
     }
 }

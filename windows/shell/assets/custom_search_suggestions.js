@@ -309,6 +309,7 @@
   }
 
   function hide() {
+    requestGen += 1; // an answer still on its way must not open the list again
     const root = document.getElementById(ROOT_ID);
     if (!root) return;
     root.classList.remove('open');
@@ -318,7 +319,7 @@
   }
 
   function isInstalledAddonsRoute(hash = location.hash) {
-    return /#\/addons\/?(?:\?.*)?$/.test(hash || '');
+    return /#\/addons(?:\/[^/?]*)?\/?(?:\?.*)?$/.test(hash || '');
   }
 
   /**
@@ -331,7 +332,8 @@
   function isAddonSearchContext(el) {
     if (!(el instanceof Element)) return false;
     if (el instanceof HTMLInputElement && el.dataset.msAmSearch === '1') return true;
-    return Boolean(el.closest('[class*="addons-container"] [class*="search-bar"]'));
+    // The search field of the settings page is no title search either: what is typed there stays in the app.
+    return Boolean(el.closest('[class*="addons-container"] [class*="search-bar"], [class*="settings-content"] [class*="search-bar"]'));
   }
 
   function titleSearchBar() {
@@ -360,7 +362,8 @@
    * @returns {boolean}
    */
   function isSearchCloseButton(el) {
-    if (!(el instanceof Element)) return false;
+    // Dialogs and toasts have a "close-button" too.
+    if (!(el instanceof Element) || !el.closest('[class*="search-bar"]')) return false;
     return Boolean(
       el.closest('[class*="submit-button-container"], [class*="submit-button"], [class*="close-button"]')
     );
@@ -866,7 +869,7 @@
     } catch (error) {
       if (signal?.aborted) return [];
       const proxied = await fetchImdbViaProxy(query);
-      cacheSet(slug, proxied);
+      if (proxied.length) cacheSet(slug, proxied); // empty also means "offline": ask again next time
       return proxied;
     }
   }
@@ -1448,6 +1451,7 @@
     const query = String(input.value || '').trim();
     activeInput = input;
     if (query.length < MIN_QUERY) {
+      requestGen += 1;
       showRecentsIfEmpty(input);
       lastTypedQuery = '';
       lastNetworkMetas = [];

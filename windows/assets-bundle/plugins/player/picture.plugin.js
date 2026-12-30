@@ -1199,6 +1199,7 @@
       suspendRuntime();
     });
     document.addEventListener('stremio-custom-stream-started', () => {
+      if (!isPictureEnabled()) return;
       window.setTimeout(() => {
         state = readStoredState();
         applyTone(state);

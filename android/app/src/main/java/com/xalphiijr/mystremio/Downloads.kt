@@ -53,7 +53,7 @@ object Downloads {
     private fun entry(c: Context, uid: String) = parse(prefs(c).getString(uid, null))
     private fun save(c: Context, entry: JSONObject) = prefs(c).edit().putString(entry.getString("uid"), entry.toString()).apply()
     private fun uidOf(file: File) = file.name.takeWhile { it in 'a'..'z' || it in '0'..'9' }
-    private fun gb(bytes: Long) = "%.1f GB".format(bytes / 1e9)
+    private fun gb(bytes: Long) = "%.1f GB".format(bytes / (1024.0 * 1024 * 1024))
 
     /**
      * Starts the download the page describes: url, headers, title, detail, season, episode, episodeTitle, year,
@@ -78,6 +78,7 @@ object Downloads {
                 .put("file", "$uid.${videoExt(request.optString("filename"), url)}")
                 .put("wifiOnly", prefs(c).getBoolean(WIFI_ONLY, true))
             entry.remove("done")
+            entry.remove("notVideo")
             entry.remove("path")
             val download = DownloadManager.Request(Uri.parse(url))
                 .setTitle(notificationTitle(entry))
@@ -130,7 +131,8 @@ object Downloads {
             }
         } catch (e: Exception) {
             target.delete()
-            Log.w("MyStremio", "download: ${target.name} not fetched: $e")
+            // Not the message: it can hold the address with the addon's keys.
+            Log.w("MyStremio", "download: ${target.name} not fetched: ${e.javaClass.simpleName}")
         }
     }
 
@@ -159,6 +161,10 @@ object Downloads {
         for (entry in open) {
             val row = rows[entry.optLong("dm")]
             val uid = entry.getString("uid")
+            if (entry.has("notVideo")) {
+                states[uid] = JSONObject().put("state", "failed").put("note", I18n.msT(entry.getString("notVideo"))).put("bytes", 0L)
+                continue
+            }
             // Gone from DownloadManager without finishing, e.g. its data was cleared in the system settings.
             if (row == null) {
                 states[uid] = JSONObject().put("state", "failed").put("note", I18n.msT("The download was removed")).put("bytes", 0L)
@@ -170,6 +176,13 @@ object Downloads {
             when (row.status) {
                 DownloadManager.STATUS_SUCCESSFUL -> {
                     val path = row.uri?.let { Uri.parse(it).path } ?: File(dir(c), entry.getString("file")).absolutePath
+                    val problem = notAVideo(File(path))
+                    if (problem != null) {
+                        File(path).delete()
+                        save(c, entry.put("notVideo", problem))
+                        states[uid] = state.put("state", "failed").put("note", I18n.msT(problem)).put("bytes", 0L)
+                        continue
+                    }
                     save(c, entry.put("done", true).put("path", path).put("size", File(path).length()))
                     continue
                 }
@@ -377,11 +390,32 @@ internal fun failure(reason: Int) = when (reason) {
     else -> I18n.msT("Download failed")
 }
 
-/** The video's file extension, from the stream's file name or else its address. mpv reads the format from the content anyway. */
+/**
+ * What a server sent as if it was the video, a playlist or an error message, in words (English, the key of the
+ * translation): they are text, videos are not. The Windows twin is not_a_video in custom_api/downloads.rs.
+ */
+internal fun notAVideo(file: File): String? {
+    val head = runCatching { file.inputStream().use { input -> ByteArray(1024).let { it.copyOf(maxOf(input.read(it), 0)) } } }.getOrNull() ?: return null
+    val start = String(head, Charsets.ISO_8859_1).removePrefix("\u00EF\u00BB\u00BF").trimStart()
+    val utf16 = String(head.copyOf(2), Charsets.ISO_8859_1) in setOf("\u00FF\u00FE", "\u00FE\u00FF")
+    val text = start.take(8).all { it in ' '..'~' || it in "\t\r\n" }
+    // An AVI file whose size happens to look like letters.
+    if (!(utf16 || text) || start.startsWith("RIFF")) return null
+    return if (start.startsWith("#EXTM3U")) "Live streams can't be downloaded" else "This stream is not a video file"
+}
+
+private val VIDEO_TYPES = setOf(
+    "mkv", "mp4", "m4v", "webm", "avi", "mov", "ts", "m2ts", "mts", "mpg", "mpeg", "vob", "wmv", "asf", "flv", "ogv", "3gp", "divx",
+)
+
+/**
+ * The video's file extension, from the stream's file name or else its address. mpv reads the format from the content
+ * anyway. Only video types: an addon must not put an .apk or .html on the storage.
+ */
 internal fun videoExt(filename: String, url: String): String =
     listOf(filename, url.substringBefore('?').substringBefore('#').substringAfterLast('/'))
         .map { it.substringAfterLast('.', "").lowercase() }
-        .firstOrNull { ext -> ext.length in 2..4 && ext.all { it in 'a'..'z' || it in '0'..'9' } } ?: "mkv"
+        .firstOrNull { it in VIDEO_TYPES } ?: "mkv"
 
 /**
  * "<video name>.<language>.<type>": mpv loads subtitle files named like the video by itself and takes the

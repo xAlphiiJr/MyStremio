@@ -98,13 +98,18 @@
 
   function isDisabledUrl(url) {
     const target = normalizeTransportBase(url) || String(url || '').trim();
-    if (!target) return false;
-    return readDisabled().some((base) => isUnderBase(target, base));
+    return Boolean(target) && readDisabled().includes(target);
   }
 
-  /** A bare host keeps its slash ("https://host/"), every other base has none. */
-  function isUnderBase(target, base) {
-    return Boolean(base) && (target === base || target.startsWith(base.replace(/\/$/, '') + '/'));
+  const ADDON_REQUEST_RE = /^\/(?:(?:stream|catalog|meta|subtitle|addon_catalog)s?\/|(?:manifest|q)\.json)/i;
+
+  /**
+   * Only the addon's own requests: another one on the same host ("https://host/<settings>/manifest.json" beside
+   * "https://host/manifest.json") stays on. A bare host keeps its slash ("https://host/"), every other base has none.
+   */
+  function isRequestOf(target, base) {
+    const root = base.replace(/\/$/, '');
+    return Boolean(root) && target.startsWith(`${root}/`) && ADDON_REQUEST_RE.test(target.slice(root.length));
   }
 
   function setDisabled(url, disabled) {
@@ -119,7 +124,7 @@
   function matchesDisabledTransport(href) {
     const target = String(href || '');
     if (!target) return false;
-    return readDisabled().some((base) => isUnderBase(target, base));
+    return readDisabled().some((base) => isRequestOf(target, base));
   }
 
   function shouldBlockRequest(url) {

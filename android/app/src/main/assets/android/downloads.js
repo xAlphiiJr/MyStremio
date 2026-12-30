@@ -27,7 +27,7 @@
   }
   function size(bytes) {
     if (!(bytes > 0)) return '0 MB';
-    return bytes >= 1e9 ? (bytes / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(bytes / 1e6)) + ' MB';
+    return bytes >= 1024 ** 3 ? (bytes / 1024 ** 3).toFixed(1) + ' GB' : Math.max(1, Math.round(bytes / 1024 ** 2)) + ' MB';
   }
   // Our texts in the Stremio interface language (shim.js).
   function msT(text, vars) { return window.__mystremioAndroidT ? window.__mystremioAndroidT(text, vars) : text; }
@@ -245,7 +245,7 @@
     return it.state === 'done' && it.duration > 0 ? it.position / it.duration : 0;
   }
 
-  // Downloads of the same title belong together: a film is one row, a series one row that opens to its
+  // Downloads of the same title belong together: a film is one row per file, a series one row that opens to its
   // episodes, by season. The title downloaded last comes first.
   function groupsOf(items) {
     var groups = [], byKey = {};
@@ -304,8 +304,7 @@
     return t;
   }
 
-  function movieRow(g) {
-    var it = g.items[0];
+  function movieRow(g, it) {
     var row = el('div', 'mdl-item mdl-' + it.state);
     row.__item = it;
     row.appendChild(posterBox(g.poster));
@@ -403,7 +402,10 @@
     lastRows = rows;
     lastSig = sig;
     listBox.textContent = '';
-    groupsOf(data.items).forEach(function (g) { listBox.appendChild(g.series ? seriesCard(g) : movieRow(g)); });
+    groupsOf(data.items).forEach(function (g) {
+      if (g.series) return listBox.appendChild(seriesCard(g));
+      g.items.forEach(function (it) { listBox.appendChild(movieRow(g, it)); });
+    });
     if (sure) listBox.querySelectorAll('.mdl-del').forEach(function (b) { if (String(b.__uids) === sure) arm(b); });
   }
 

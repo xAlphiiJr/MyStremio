@@ -21,6 +21,8 @@ import java.util.concurrent.Executors
 class Player(
     private val context: Context,
     private val tv: Boolean,
+    /** Whether the screen turns to landscape for a video. */
+    private val turns: () -> Boolean,
     private val send: (args: JSONArray) -> Unit,
 ) : MPVLib.EventObserver, MPVLib.LogObserver, SurfaceHolder.Callback {
 
@@ -58,6 +60,10 @@ class Player(
     @Volatile private var mpv: MPVLib? = null
     @Volatile private var holder: SurfaceHolder? = null
     private val sticky = LinkedHashMap<String, Any>()
+    // Sound profiles run as an Android effect on this audio session, which mpv plays into.
+    private val audioSession = context.getSystemService(android.media.AudioManager::class.java).generateAudioSessionId()
+    private val effects = SoundEffects(audioSession)
+    private var sound: Sound? = null
     // Properties the web UI sets before the first player opens; applied when mpv is created.
     private val early = LinkedHashMap<String, JSONArray>()
     // The web UI sizes mpv's cache for a desktop (up to 8 GiB); Android kills apps long before that.
@@ -65,6 +71,8 @@ class Player(
     private var lastStats = 0L
     // Orientation of the surface the current video output was made for (worker thread only).
     private var landscape = false
+    // Orientation of the surface as it is now.
+    @Volatile private var wide = false
     @Volatile private var stopRequested = false
     // The last loadfile command, and whether it already went through HttpsRelay.
     @Volatile private var lastLoad: Array<String>? = null
@@ -85,8 +93,8 @@ class Player(
             // plugins set properties long before that, and "stop" has nothing to stop yet.
             if (mpv == null) {
                 val kind = args.optString(0)
-                if (kind == "mpv-set-prop") {
-                    early[args.getJSONArray(1).getString(0)] = args
+                if (kind == "mpv-set-prop" || kind == "mpv-set-audio-profile") {
+                    early[if (kind == "mpv-set-prop") args.getJSONArray(1).getString(0) else kind] = args
                     return@execute
                 }
                 if (kind == "mpv-command" && args.getJSONArray(1).optString(0) == "stop") return@execute
@@ -94,7 +102,8 @@ class Player(
             val m = mpv ?: lib().also { created -> early.values.forEach { handle(created, it) }; early.clear() }
             handle(m, args)
         } catch (e: Exception) {
-            android.util.Log.w("MyStremio", "mpv message failed: $args", e)
+            // Without the arguments: a stream's address can hold the user's access keys.
+            android.util.Log.w("MyStremio", "mpv message failed: ${args.optString(0)}", e)
             note("${args.optString(0)} failed: $e")
         }
     }
@@ -139,6 +148,7 @@ class Player(
     }
 
     fun destroy() = worker.execute {
+        effects.apply(null)
         mpv?.destroy()
         mpv = null
     }
@@ -165,6 +175,7 @@ class Player(
             "hwdec" to hwdec(),
             "hwdec-codecs" to "all",
             "ao" to "audiotrack,opensles",
+            "audiotrack-session-id" to maxOf(audioSession, 0).toString(),
             "force-window" to "no",
             // Otherwise every address mpv cannot open is tried again as a YouTube page, with errors that mislead.
             "ytdl" to "no",
@@ -229,6 +240,11 @@ class Player(
                     else -> set(m, name, value)
                 }
             }
+            "mpv-set-audio-profile" -> {
+                val (profile, gains) = args.getJSONArray(1).let { it.getString(0) to it.getJSONArray(1) }
+                sound = if (SoundEffects.available) soundOf(profile, List(gains.length()) { gains.optDouble(it) }) else null
+                effects.apply(sound)
+            }
             "mpv-command" -> {
                 val cmd = args.getJSONArray(1)
                 val argv = Array(cmd.length()) { cmd.get(it).toString() }
@@ -255,11 +271,23 @@ class Player(
                     if (relayed) argv[1] = HttpsRelay.url(argv[1])
                     note("loadfile ${argv.getOrNull(1)}")
                     videoReady(++loadId, false)
+                    awaitTurn(m)
                 }
                 m.command(argv)
                 if (loadfile) runCatching { applyStored(m, readVolume = false) }.onFailure { android.util.Log.w("MyStremio", "applyStored", it) }
             }
         }
+    }
+
+    /**
+     * A file opens only once the screen has turned to landscape for it. Turning makes a new video output, and each one
+     * restarts the video decoder and rewinds: with a file that was just opening, the decoder could go silent for good
+     * (black picture, 0:00).
+     */
+    private fun awaitTurn(m: MPVLib) {
+        val until = android.os.SystemClock.elapsedRealtime() + 3000
+        while (!wide && holder != null && turns() && android.os.SystemClock.elapsedRealtime() < until) Thread.sleep(20)
+        holder?.let { turned(m, it) }
     }
 
     private fun refused(what: String) {
@@ -419,22 +447,26 @@ class Player(
     }
 
     override fun surfaceChanged(h: SurfaceHolder, format: Int, width: Int, height: Int) {
+        wide = width > height
         worker.execute {
             val m = mpv ?: return@execute
-            // Suspected cause of the occasional black picture with sound (in that log mpv presented frames
-            // nobody saw): the player turns the screen to landscape right as a stream starts, and mpv keeps
-            // the GL surface it made for the portrait screen. A turned surface gets a fresh video output,
-            // the same way a surface that was destroyed and created again does (returning from the background).
-            // shortcut: not proven; the "layers:" log line (MainActivity) settles it if the black picture returns.
-            if ((width > height) != landscape) {
-                android.util.Log.i("MyStremio", "surface turned to ${width}x$height, new video output")
-                m.setPropertyString("vo", "null")
-                m.detachSurface()
-                attach(m, h)
-                landscape = width > height
-            }
+            turned(m, h)
             m.setPropertyString("android-surface-size", "${width}x$height")
         }
+    }
+
+    // Suspected cause of the occasional black picture with sound (in that log mpv presented frames
+    // nobody saw): the player turns the screen to landscape right as a stream starts, and mpv keeps
+    // the GL surface it made for the portrait screen. A turned surface gets a fresh video output,
+    // the same way a surface that was destroyed and created again does (returning from the background).
+    // shortcut: not proven; the "layers:" log line (MainActivity) settles it if the black picture returns.
+    private fun turned(m: MPVLib, h: SurfaceHolder) {
+        if (wide == landscape) return
+        android.util.Log.i("MyStremio", "surface turned, landscape=$wide, new video output")
+        m.setPropertyString("vo", "null")
+        m.detachSurface()
+        attach(m, h)
+        landscape = wide
     }
 
     override fun surfaceDestroyed(h: SurfaceHolder) {

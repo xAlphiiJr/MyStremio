@@ -33,7 +33,9 @@ android {
     defaultConfig {
         applicationId = "com.xalphiijr.mystremio"
         minSdk = 26
-        targetSdk = 37
+        // Not 37 yet: there Android 17 blocks the home network (addons, media servers, a PC as streaming server)
+        // until the app asks for ACCESS_LOCAL_NETWORK; below 37 the access comes with INTERNET.
+        targetSdk = 36
         // Must grow with every release or Android refuses the update: 1.3.2 -> 110302, 1.4.0 -> 110400.
         // The 100000 keeps it above the codes of the APKs built from the Windows version (3.0.0 -> 30000).
         versionCode = appVersion.substringBefore('-').split('.').map(String::toInt)

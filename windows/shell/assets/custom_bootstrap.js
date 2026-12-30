@@ -284,6 +284,7 @@
         onboarding: {
           tmdbNoticeShown: localStorage.getItem(TMDB_NOTICE_KEY) === 'true',
           defaultsApplied: localStorage.getItem(DEFAULTS_APPLIED_KEY) === 'true',
+          playerInfoApplied: localStorage.getItem(PLAYER_INFO_KEY) === 'true',
         },
       })
       .catch(() => {});
@@ -329,6 +330,7 @@
   const ANIME4K_PLUGIN_MIGRATED_KEY = 'stremio-custom-migrate-anime4k-v1';
   const HORIZONTAL_NAV_MIGRATED_KEY = 'stremio-custom-migrate-horizontal-nav-v1';
   const PIP_MIGRATED_KEY = 'stremio-custom-migrate-pip-v1';
+  const PLAYER_INFO_KEY = 'stremio-custom-player-info-applied';
   const DEFAULT_DISABLED_PLUGIN_PATTERNS = [
     /slash[-_ ]?to[-_ ]?search/i,
     /anime4k/i,
@@ -935,6 +937,7 @@
       if (diskOnboarding && typeof diskOnboarding === 'object') {
         if (diskOnboarding.tmdbNoticeShown === true) localStorage.setItem(TMDB_NOTICE_KEY, 'true');
         if (diskOnboarding.defaultsApplied === true) localStorage.setItem(DEFAULTS_APPLIED_KEY, 'true');
+        if (diskOnboarding.playerInfoApplied === true) localStorage.setItem(PLAYER_INFO_KEY, 'true');
       }
       await loadAutoskipSettings();
 
@@ -956,6 +959,7 @@
         onboarding: {
           tmdbNoticeShown: localStorage.getItem(TMDB_NOTICE_KEY) === 'true',
           defaultsApplied: localStorage.getItem(DEFAULTS_APPLIED_KEY) === 'true',
+          playerInfoApplied: localStorage.getItem(PLAYER_INFO_KEY) === 'true',
         },
       }).catch(() => {});
     } catch (error) {
@@ -1314,6 +1318,9 @@
     }
     if (/tidb/i.test(normalized) || /tidb/i.test(baseName || '') || /intro[-_ ]?skip/i.test(normalized)) {
       window.__stremioTidbUnload?.() || window.__stremioTidbSuspend?.();
+    }
+    if (/player-info\.plugin\.js$/i.test(normalized)) {
+      window.__stremioPlayerInfoUnload?.();
     }
     if (/pip\.plugin\.js$/i.test(normalized) || /^pip\.plugin\.js$/i.test(baseName || '')) {
       window.__stremioPipUnload?.();
@@ -2018,6 +2025,21 @@
     persistUserPreferences();
   }
 
+  /**
+   * One-shot: Player Info is on by default, also for existing installs. The mark is kept on disk too
+   * (onboarding), so a lost localStorage never switches it back on.
+   * @returns {Promise<void>}
+   */
+  async function enablePlayerInfoOnce() {
+    if (localStorage.getItem(PLAYER_INFO_KEY) === 'true') return;
+    const resolved = await resolvePluginRef('player/player-info.plugin.js');
+    if (!resolved) return;
+    localStorage.setItem(PLAYER_INFO_KEY, 'true');
+    const enabled = getEnabledPlugins();
+    if (isPluginEnabled(resolved, enabled)) await persistUserPreferences();
+    else await setEnabledPlugins([...enabled, resolved]);
+  }
+
   async function maybeShowTmdbFirstRunNotice() {
     try {
       const config = await api.getPluginConfig('data-enrichment');
@@ -2260,6 +2282,10 @@
         migrateHorizontalNavPluginEnabled(),
         migratePipPluginEnabled(),
       ]);
+      // After the others: they write the same list.
+      await enablePlayerInfoOnce().catch((error) => {
+        console.warn('[StremioCustom] enablePlayerInfoOnce failed:', error);
+      });
       scheduleAuthProfilePersistence();
       // Ensure any healed first-paint / deferred plugins are present.
       scheduleDeferredPluginLoad();

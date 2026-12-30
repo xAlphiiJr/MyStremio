@@ -96,7 +96,7 @@
     autoskip: { intro: false, recap: false, credits: false, preview: false },
     keys: {}, // API keys: tmdb, mdblist, theintrodb, introdb
     // The plugins of the other platforms, as far as a TV has a use for them.
-    metaPanel: true, covers: true, skipIntro: true, seekButtons: true, picture: true, castOverlay: true, streamUi: true, posterTitles: false,
+    metaPanel: true, covers: true, skipIntro: true, seekButtons: true, picture: true, castOverlay: true, playerInfo: true, streamUi: true, posterTitles: false,
     // What the plugins' own settings say (Settings > Plugins): skip sources, credits-to-end, stream grouping, Debrid Search merge, pages without poster titles.
     options: { introdb: true, theintrodb: true, aniskip: true, skipdb: true, chapters: true, creditsToEnd: false, groupByAddon: true, mergeDebrid: true, titlesBoard: true, titlesDiscover: true, titlesLibrary: true, titlesSearch: true },
     autoskipDelay: 10, // seconds AutoSkip counts down before it skips; 0 = at once
@@ -104,6 +104,7 @@
     subsOpacity: 100, // how opaque the subtitles are, in percent (the player's Subtitles menu)
     torrentOk: false, // "Don't ask again" in the notice before a torrent plays
     screensaver: 5, // minutes without input until the screensaver starts; 0 = off
+    sound: 'original', // the sound profile (LG and Android TV)
     oled: false, // OLED black: the page colour is pure black
   };
   // Kept per profile: the admin and an account without profiles use 'mystremio.tv', a member 'mystremio.tv.<profileId>'.
@@ -231,16 +232,18 @@
       var p = it.person;
       if (p) return '<button data-i="' + i + '" class="person"><i>' + esc(Facts.initials(p.name)) + (p.photo ? '<img alt="" src="' + esc(p.photo) + '" onerror="this.remove()">' : '') +
         '</i><span><b>' + esc(p.name) + '</b>' + (p.role ? '<small>' + esc(p.role) + '</small>' : '') + '</span></button>';
-      return '<button data-i="' + i + '"' + (it.on ? ' class="on"' : '') + '>' + (it.tick === undefined ? '' : '<i class="tick">' + (it.tick ? ico('check') : '') + '</i>') + '<span>' + esc(it.label) + '</span>' + (it.note ? '<em>' + esc(it.note) + '</em>' : '') + '</button>';
+      return '<button data-i="' + i + '"' + (it.on ? ' class="on"' : '') + (it.open === undefined ? '' : ' aria-expanded="' + it.open + '"') + '>' + (it.tick === undefined ? '' : '<i class="tick">' + (it.tick ? ico('check') : '') + '</i>') + '<span>' + esc(it.label) + '</span>' + (it.note ? '<em>' + esc(it.note) + '</em>' : '') + (it.open === undefined ? '' : ico('down', 'end')) + '</button>';
     };
-    var cols = menuItems.some(function (it) { return it.column; });
+    var cols = menuItems.some(function (it) { return it.column; }), foot = menuItems.some(function (it) { return it.foot; });
     $('menu').classList.toggle('cols', cols);
-    $('menu').innerHTML = '<h3>' + esc(title) + '</h3>' + (cols ? '<div class="mcols"><div class="mcol scroll">' : '') + menuItems.map(function (it, i) {
+    $('menu').classList.toggle('split', foot);
+    $('menu').innerHTML = '<h3>' + esc(title) + '</h3>' + (cols ? '<div class="mcols"><div class="mcol scroll">' : foot ? '<div class="mtop scroll">' : '') + menuItems.map(function (it, i) {
       var before = menuItems[i - 1], after = menuItems[i + 1];
       if (it.column) return '</div><div class="mcol scroll">';
+      if (it.foot) return '</div><div class="mfoot scroll">';
       if (it.inRow === undefined) return it.heading ? '<p class="dim">' + esc(it.heading) + '</p>' : button(it, i);
       return (before && before.inRow === it.inRow ? '' : '<div class="mrow" data-row>') + button(it, i) + (after && after.inRow === it.inRow ? '' : '</div>');
-    }).join('') + (cols ? '</div></div>' : '');
+    }).join('') + (cols ? '</div></div>' : foot ? '</div>' : '');
     $('menu').hidden = false;
     var at = menuItems.map(function (it) { return it.value; }).indexOf(focusValue);
     if (!(focusValue !== undefined && N.focus($('menu').querySelector('[data-i="' + at + '"]'))) && !N.focus($('menu').querySelector('button.on'))) N.first($('menu'));
@@ -1725,6 +1728,19 @@
     msK('Preferences'), ['interface', msK('Interface'), 'layout'], ['player', msK('Player'), 'film'],
     msK('This device'), ['server', msK('Streaming server'), 'server'], msK('Account and help'), ['account', msK('Account'), 'user'], ['help', msK('Help'), 'help']];
   var SIZES = [['s', msK('Small')], ['m', msK('Medium')], ['l', msK('Large')]];
+  // Sound profiles: on Android TV the app plays the sound itself (SoundEffects.kt), on webOS its service changes the
+  // passing Dolby frames (service/sound.js). [id, name, what it does, gains of the equalizer's five bands in dB, as on Windows (audioProfile.ts)].
+  var SOUNDS = [['original', msK('Original'), msK('Sound as it is in the stream')], ['night', msK('Night'), msK('Loud scenes quieter, voices louder')],
+    ['voices', msK('Clear voices'), msK('Voices louder than music and effects')], ['steady', msK('Steady volume'), msK('Evens out quiet and loud parts')],
+    ['bass', msK('More bass'), msK('Equalizer'), [7, 4, 0, 0, 0]], ['less-bass', msK('Less bass'), msK('Equalizer'), [-9, -5, 0, 0, 0]],
+    ['treble', msK('More treble'), msK('Equalizer'), [0, 0, 0, 4, 7]], ['small', msK('Small speakers'), msK('Equalizer'), [-12, 4, 1, 3, 2]]];
+  /** Whether this TV can change the sound. The service's codec needs Node 16.4: webOS 24 (Chrome 108) and later. */
+  function hasSound() { return !!window.__mystremioSound || (/Web0S/i.test(navigator.userAgent) && /SmartTV/i.test(navigator.userAgent) && N.tv.chrome >= 108); }
+  function soundItems(current) {
+    var items = SOUNDS.map(function (x) { return { label: msT(x[1]), value: x[0], on: x[0] === current }; });
+    items.splice(SOUNDS.findIndex(function (x) { return x[3]; }), 0, { heading: msT('Equalizer') });
+    return items;
+  }
   var SAVER = [[0, msK('Off')], [2, '2 min'], [5, '5 min'], [10, '10 min'], [15, '15 min']];
   // When "Who's watching?" comes back (Profiles.LOCK_TIMEOUTS: 0 = once per start, null = never, else milliseconds without input).
   var LOCKS = Profiles.LOCK_TIMEOUTS.map(function (t) {
@@ -1742,6 +1758,7 @@
     ['seekButtons', msK('Seek Buttons'), msK('Jump back and forward buttons in the player bar.'), []],
     ['picture', msK('Dim'), msK('Darken the picture from the player bar.')],
     ['castOverlay', msK('Cast Overlay'), msK('Who plays whom, with photos from TMDB, from the player bar (needs the TMDB key).')],
+    ['playerInfo', msK('Player Info'), msK('Shows the title and the video, audio and subtitle details while paused.')],
     ['streamUi', msK('Stream UI'), msK('How the title page lists streams; off: one plain list under addon names.'), [['groupByAddon', msK('Group streams by addon')], ['mergeDebrid', msK('Merge Debrid Search addons')]]],
     ['posterTitles', msK('Hide Poster Titles'), msK('Hides the titles under posters, so only the posters show.'), [['titlesBoard', msK('Board')], ['titlesDiscover', msK('Discover')], ['titlesLibrary', msK('Library')], ['titlesSearch', msK('Search')]]],
   ];
@@ -1825,6 +1842,10 @@
           line('subtitles-bold', 'subtitles-bold', msT('Bold subtitles'), msT('Subtitles from addons only.'), !!s.subtitlesBold)) +
           group(msT('Playback'), line('seek', 'seek', msT('Seek step'), msT('How far left and right jump in the player.'), (s.seekTimeDuration || 10000) / 1000 + ' s') +
           line('binge', 'binge', msT('Next episode'), msT('Play the next episode when one ends.'), !!s.bingeWatching));
+        if (hasSound()) {
+          var sound = SOUNDS.filter(function (x) { return x[0] === pref('sound'); })[0];
+          right += group(msT('Audio'), line('sound', 'sound', msT('Sound profile'), msT(sound[2]), msT(sound[1])));
+        }
       } else if (settingsCat === 'server') {
         right = group('', line('server', 'server', msT('Address'), ownTorrents() ? msT('This TV plays torrents itself. With the address of a PC running MyStremio here, the PC does it instead.') : msT('Torrent streams need a Stremio streaming server, for example a PC running MyStremio.'), s.streamingServerUrl) +
           info(msT('Status'), hasServer() ? msT('Connected') : msT('Not connected')));
@@ -1892,6 +1913,7 @@
       else if (act === 'spotlight-catalogs') spotlightMenu();
       else if (act === 'spotlight-rows') updateSpotlight({ showCatalogRows: (s.boardSpotlight || {}).showCatalogRows === false });
       else if (act === 'subtitles-bold') updateSettings({ subtitlesBold: !s.subtitlesBold });
+      else if (act === 'sound') openMenu(msT('Sound profile'), soundItems(pref('sound')), function (x) { setPref('sound', x); });
       else if (act === 'oled') setPref('oled', !pref('oled'));
       else if (act === 'posters') pick(msT('Poster size'), translated(SIZES), pref('posters'), function (x) { setPref('posters', x); });
       else if (act === 'audio-language') pickLanguage(msT('Audio'), 'audioLanguage', false, pref('favAudio'));
@@ -1921,7 +1943,7 @@
     models: ['player'],
     enter: function (r) {
       S.player = null;
-      P.open(r, { state: S, settings: settings, updateSettings: updateSettings, colours: COLOURS, pref: pref, setPref: setPref, hasServer: hasServer, ownTorrents: ownTorrents, askTorrent: askTorrent, toast: toast, openMenu: openMenu, closeMenu: closeMenu, leave: leavePlayer, replaceHash: replaceHash, replay: retries > 0 && r.seg[4] ? replay : null, autoPlayAt: function (videoId) {
+      P.open(r, { state: S, settings: settings, updateSettings: updateSettings, colours: COLOURS, sounds: SOUNDS, soundItems: soundItems, hasSound: hasSound, pref: pref, setPref: setPref, hasServer: hasServer, ownTorrents: ownTorrents, askTorrent: askTorrent, toast: toast, openMenu: openMenu, closeMenu: closeMenu, leave: leavePlayer, replaceHash: replaceHash, replay: retries > 0 && r.seg[4] ? replay : null, autoPlayAt: function (videoId) {
         // Next episode: the player has already put that episode's page in its own place.
         quickStart(L.readyContent(S.player && S.player.metaItem) || {});
         autoPlay = { videoId: videoId, until: Date.now() + 8000 };

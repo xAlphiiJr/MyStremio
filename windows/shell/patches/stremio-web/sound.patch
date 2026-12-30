@@ -1,0 +1,255 @@
+diff --git a/src/common/Platform/shell/shell.d.ts b/src/common/Platform/shell/shell.d.ts
+index 7250939..cff014a 100644
+--- a/src/common/Platform/shell/shell.d.ts
++++ b/src/common/Platform/shell/shell.d.ts
+@@ -25,6 +25,7 @@ type ShellCapabilities = {
+     gpuVideoProcessing: boolean;
+     nativeAssSubtitles: boolean;
+     cacheDirectoryPicker: boolean;
++    audioProfiles: boolean;
+     nativeInterfaceScale: boolean;
+     mpvConfig: boolean;
+     audioPassthrough: boolean;
+diff --git a/src/common/Platform/shell/useShell.ts b/src/common/Platform/shell/useShell.ts
+index 3290b1d..10b4642 100644
+--- a/src/common/Platform/shell/useShell.ts
++++ b/src/common/Platform/shell/useShell.ts
+@@ -61,6 +61,7 @@ const useShell = (): Shell => {
+         gpuVideoProcessing: false,
+         nativeAssSubtitles: false,
+         cacheDirectoryPicker: false,
++        audioProfiles: false,
+         nativeInterfaceScale: false,
+         mpvConfig: false,
+         audioPassthrough: false,
+@@ -122,6 +123,7 @@ const useShell = (): Shell => {
+                         gpuVideoProcessing: shellProperties.gpuVideoProcessing === 'true',
+                         nativeAssSubtitles: shellProperties.nativeAssSubtitles === 'true',
+                         cacheDirectoryPicker: shellProperties.cacheDirectoryPicker === 'true',
++                        audioProfiles: shellProperties.audioProfiles === 'true',
+                         nativeInterfaceScale: shellProperties.nativeInterfaceScale === 'true',
+                         mpvConfig: shellProperties.mpvConfig !== undefined,
+                         audioPassthrough: shellProperties.audioPassthrough === 'true',
+diff --git a/src/routes/Player/AudioMenu/AudioMenu.less b/src/routes/Player/AudioMenu/AudioMenu.less
+index ae3e8ac..a2fea95 100644
+--- a/src/routes/Player/AudioMenu/AudioMenu.less
++++ b/src/routes/Player/AudioMenu/AudioMenu.less
+@@ -76,4 +76,105 @@
+             }
+         }
+     }
+-}
+\ No newline at end of file
++
++    // MyStremio: the sound profile sits at the bottom edge of the panel, the audio tracks scroll above it.
++    // Its list and the equalizer open upwards, so the pill stays where it is.
++    flex-direction: column;
++
++    .container {
++        flex: 0 1000 auto;
++        min-height: 9rem;
++        width: 19rem;
++
++        &.covered {
++            display: none;
++        }
++    }
++
++    .container.sound {
++        flex: 0 1 auto;
++        min-height: 0;
++        max-height: none;
++
++        // A phone held sideways.
++        @media (max-height: 500px) {
++            .header {
++                padding: 0.5rem 2rem;
++            }
++        }
++
++        .list {
++            flex: 0 1 auto;
++        }
++
++        .option {
++            height: auto;
++            min-height: 4rem;
++            padding-top: 0.6rem;
++            padding-bottom: 0.6rem;
++
++            .info .label {
++                text-wrap: wrap;
++            }
++        }
++
++        .options {
++            padding-bottom: 0;
++            margin-bottom: 0.75rem;
++            transform-origin: bottom;
++            animation: open 250ms cubic-bezier(0.2, 0.7, 0.2, 1);
++
++            @media (prefers-reduced-motion: reduce) {
++                animation: none;
++            }
++        }
++
++        .pill {
++            flex: none;
++            overflow: visible;
++
++            .option {
++                background-color: var(--overlay-color);
++
++                // One line, so the pill has the same height for every profile.
++                .info {
++                    min-width: 0;
++                }
++
++                .info .label {
++                    overflow: hidden;
++                    text-wrap: nowrap;
++                }
++            }
++
++            .caret {
++                flex: none;
++                width: 0.9rem;
++                height: 0.9rem;
++                color: var(--primary-foreground-color);
++                opacity: 0.72;
++                transform: rotate(180deg);
++                transition: transform 250ms cubic-bezier(0.2, 0.7, 0.2, 1);
++
++                &.open {
++                    transform: none;
++                }
++            }
++        }
++
++        // A window too low for all of it: the sliders scroll, the pill stays.
++        .equalizer {
++            flex: 0 1 auto;
++            min-height: 0;
++            overflow-y: auto;
++            padding: 0 0.5rem 0.75rem;
++        }
++    }
++}
++
++@keyframes open {
++    from {
++        opacity: 0;
++        transform: scale(0.97);
++    }
++}
+diff --git a/src/routes/Player/AudioMenu/AudioMenu.tsx b/src/routes/Player/AudioMenu/AudioMenu.tsx
+index 87ee150..34bcafb 100644
+--- a/src/routes/Player/AudioMenu/AudioMenu.tsx
++++ b/src/routes/Player/AudioMenu/AudioMenu.tsx
+@@ -1,8 +1,9 @@
+-import React, { forwardRef, memo, MouseEvent, useCallback } from 'react';
++import React, { forwardRef, memo, MouseEvent, useCallback, useState } from 'react';
+ import { useTranslation } from 'react-i18next';
+ import classNames from 'classnames';
+ import { languages } from 'stremio/common';
+ import { Button } from 'stremio/components';
++import SoundMenu from './SoundMenu';
+ import styles from './AudioMenu.less';
+ 
+ type Props = {
+@@ -10,10 +11,12 @@ type Props = {
+     selectedAudioTrackId: string | null,
+     audioTracks: AudioTrack[],
+     onAudioTrackSelected: (id: string) => void,
++    soundTitle: string | null,
+ };
+ 
+-const AudioMenu = memo(forwardRef<HTMLDivElement, Props>(({ className, selectedAudioTrackId, audioTracks, onAudioTrackSelected }: Props, ref) => {
++const AudioMenu = memo(forwardRef<HTMLDivElement, Props>(({ className, selectedAudioTrackId, audioTracks, onAudioTrackSelected, soundTitle }: Props, ref) => {
+     const { t } = useTranslation();
++    const [soundOpen, setSoundOpen] = useState(false);
+ 
+     const onAudioTrackClick = useCallback(({ currentTarget }: MouseEvent) => {
+         const id = currentTarget.getAttribute('data-id')!;
+@@ -27,7 +30,7 @@ const AudioMenu = memo(forwardRef<HTMLDivElement, Props>(({ className, selectedA
+ 
+     return (
+         <div ref={ref} className={classNames(className, styles['audio-menu'])} onMouseDown={onMouseDown}>
+-            <div className={styles['container']}>
++            <div className={classNames(styles['container'], { [styles['covered']]: soundOpen })}>
+                 <div className={styles['header']}>
+                     { t('AUDIO_TRACKS') }
+                 </div>
+@@ -60,6 +63,7 @@ const AudioMenu = memo(forwardRef<HTMLDivElement, Props>(({ className, selectedA
+                     }
+                 </div>
+             </div>
++            <SoundMenu title={soundTitle} open={soundOpen} setOpen={setSoundOpen} />
+         </div>
+     );
+ }));
+diff --git a/src/routes/Player/Player.js b/src/routes/Player/Player.js
+index 4d7e772..f94c2b1 100644
+--- a/src/routes/Player/Player.js
++++ b/src/routes/Player/Player.js
+@@ -36,6 +36,7 @@ const { default: usePlaybackSpeedHold } = require('./usePlaybackSpeedHold');
+ const { default: useStatistics } = require('./useStatistics');
+ const useVideo = require('./useVideo');
+ const { default: useAudio } = require('./useAudio');
++const { default: useSoundProfile } = require('./useSoundProfile');
+ const { default: useSubtitles } = require('./useSubtitles');
+ const styles = require('./styles');
+ const Video = require('./Video');
+@@ -187,6 +188,9 @@ const Player = () => {
+         streamStateChanged,
+     });
+ 
++    const soundTitle = player.selected?.metaRequest?.path?.id ?? null;
++    useSoundProfile(soundTitle);
++
+     const {
+         streamSubtitles,
+         allSubtitleTracks,
+@@ -1162,6 +1166,7 @@ const Player = () => {
+                     audioTracks={video.state.audioTracks}
+                     selectedAudioTrackId={video.state.selectedAudioTrackId}
+                     onAudioTrackSelected={onAudioTrackSelected}
++                    soundTitle={soundTitle}
+                 />
+             </Transition>
+             <Transition when={speedMenuOpen} name={'fade'}>
+diff --git a/src/routes/Settings/Player/Player.tsx b/src/routes/Settings/Player/Player.tsx
+index b856f87..a7c095a 100644
+--- a/src/routes/Settings/Player/Player.tsx
++++ b/src/routes/Settings/Player/Player.tsx
+@@ -2,6 +2,7 @@ import React from 'react';
+ import { useTranslation } from 'react-i18next';
+ import { ColorInput, MultiselectMenu, Toggle } from 'stremio/components';
+ import { Group, Row } from '../components';
++import { Sound } from '../MyStremio';
+ import SubtitlesPreview from './SubtitlesPreview';
+ import usePlayerOptions from './usePlayerOptions';
+ 
+@@ -62,6 +63,7 @@ const Player = ({ profile }: Props) => {
+                 <Row rowId={'audio'} label={t('SETTINGS_DEFAULT_AUDIO_TRACK')} control={'wide'}>
+                     <MultiselectMenu className={'multiselect'} portal={true} {...audioLanguageSelect} />
+                 </Row>
++                <Sound passthrough={profile.settings.audioPassthrough} />
+             </Group>
+             <Group title={t('SETTINGS_SECTION_CONTROLS')}>
+                 <Row rowId={'seek'} label={t('SETTINGS_SEEK_KEY')} control={'wide'}>
+diff --git a/src/routes/Settings/useSettingsSearch.ts b/src/routes/Settings/useSettingsSearch.ts
+index 5747259..aeaf62c 100644
+--- a/src/routes/Settings/useSettingsSearch.ts
++++ b/src/routes/Settings/useSettingsSearch.ts
+@@ -97,6 +97,10 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
+                 row(PAGES.PLAYER, 'subBold', t('BOLD'), 'captions subtitles font weight'),
+                 row(PAGES.PLAYER, 'ass', t('SETTINGS_ASS_SUBTITLES_STYLING'), 'captions'),
+                 row(PAGES.PLAYER, 'audio', t('SETTINGS_DEFAULT_AUDIO_TRACK'), 'language dub'),
++                ...(shell.capabilities.audioProfiles ? [
++                    row(PAGES.PLAYER, 'msSound', msT('Sound profile'), 'audio night dialogue voices loudness normalize surround exclusive hifi'),
++                    row(PAGES.PLAYER, 'msEqualizer', msT('Equalizer'), 'audio eq bass treble'),
++                ] : []),
+                 row(PAGES.PLAYER, 'seek', t('SETTINGS_SEEK_KEY'), 'skip'),
+                 row(PAGES.PLAYER, 'seekShift', t('SETTINGS_SEEK_KEY_SHIFT'), 'skip'),
+                 row(PAGES.PLAYER, 'auto', t('AUTO_PLAY'), 'binge'),

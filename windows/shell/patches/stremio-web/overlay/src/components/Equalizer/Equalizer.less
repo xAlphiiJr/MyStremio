@@ -1,0 +1,120 @@
+// MyStremio: equalizer sliders.
+
+@track: rgba(255, 255, 255, 0.2);
+
+.equalizer {
+    --length: 9rem;
+    display: flex;
+
+    // A phone held sideways.
+    @media (max-height: 500px) {
+        --length: 7rem;
+    }
+
+    .band {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        font-variant-numeric: tabular-nums;
+        color: var(--primary-foreground-color);
+    }
+
+    .gain {
+        font-size: 1rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    // Breaks after the dash where the column is narrow.
+    .range {
+        text-align: center;
+        overflow-wrap: normal;
+        word-break: normal;
+
+        // On a phone some would fit and some not: break all of them.
+        @media (pointer: coarse) {
+            width: min-content;
+        }
+
+        font-size: 0.9rem;
+        line-height: 1.2rem;
+        font-variant-numeric: normal;
+        color: var(--ms-text-2, rgba(255, 255, 255, 0.72));
+    }
+
+    .slot {
+        position: relative;
+        width: 100%;
+        height: var(--length);
+        margin: 0.5rem 0;
+
+        // The zero line, one piece across all bands.
+        &::before {
+            content: '';
+            position: absolute;
+            top: calc(50% - 0.5px);
+            left: 0;
+            right: 0;
+            height: 1px;
+            background-color: @track;
+        }
+    }
+
+    // Turned instead of writing-mode: older Android WebViews cannot draw a vertical slider.
+    .slider {
+        --knob: 1.25rem;
+        --at: calc(var(--knob) / 2 + (100% - var(--knob)) * var(--level));
+        --from: ~'min(50%, var(--at))';
+        --to: ~'max(50%, var(--at))';
+        position: absolute;
+        top: calc(50% - 1rem);
+        left: calc(50% - var(--length) / 2);
+        width: var(--length);
+        height: 2rem;
+        margin: 0;
+        appearance: none;
+        background: transparent;
+        cursor: pointer;
+        overflow: visible;
+        touch-action: none;
+        transform: rotate(-90deg);
+
+        // Filled from the zero line to the knob.
+        &::-webkit-slider-runnable-track {
+            height: 0.25rem;
+            border-radius: 999px;
+            background: linear-gradient(to right, @track var(--from), #fff var(--from), #fff var(--to), @track var(--to));
+        }
+
+        &::-webkit-slider-thumb {
+            appearance: none;
+            width: 1.25rem;
+            height: 1.25rem;
+            margin-top: -0.5rem;
+            border-radius: 50%;
+            background-color: #fff;
+        }
+
+        // Touch: only the knob reacts (with a larger area around it), so a swipe across the sliders scrolls the page.
+        @media (pointer: coarse) {
+            --knob: 2.75rem;
+            pointer-events: none;
+
+            &::-webkit-slider-thumb {
+                width: 2.75rem;
+                height: 2.75rem;
+                margin-top: -1.25rem;
+                border: 0.75rem solid transparent;
+                background-clip: padding-box;
+                pointer-events: auto;
+            }
+        }
+
+        &:focus-visible {
+            outline: 2px solid rgba(255, 255, 255, 0.9);
+            border-radius: 999px;
+        }
+    }
+}

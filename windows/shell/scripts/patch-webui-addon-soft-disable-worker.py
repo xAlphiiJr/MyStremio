@@ -40,10 +40,10 @@ PRELUDE = r"""/* mystremio-addon-soft-disable-worker */
     var target = String(href || "");
     if (!target) return false;
     for (var i = 0; i < bases.length; i++) {
-      var base = bases[i];
-      if (!base) continue;
-      if (target === base) return true;
-      if (target.indexOf(base.replace(/\/$/, "") + "/") === 0) return true;
+      // Only the addon's own requests, not those of another one on the same host (as in custom_addon_soft_disable.js).
+      var root = bases[i].replace(/\/$/, "");
+      if (root && target.indexOf(root + "/") === 0 &&
+        /^\/(?:(?:stream|catalog|meta|subtitle|addon_catalog)s?\/|(?:manifest|q)\.json)/i.test(target.slice(root.length))) return true;
     }
     return false;
   }

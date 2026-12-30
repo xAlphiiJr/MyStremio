@@ -11,6 +11,7 @@ var parse = require('url').parse;
 var HEAD = 1 << 20; // the Tracks element sits in the first kilobytes of almost every file; 1 MB leaves room
 var ID = { EBML: 0x1A45DFA3, SEGMENT: 0x18538067, SEEKHEAD: 0x114D9B74, SEEK: 0x4DBB, SEEKID: 0x53AB, SEEKPOS: 0x53AC, TRACKS: 0x1654AE6B,
   CLUSTER: 0x1F43B675, ENTRY: 0xAE, TYPE: 0x83, CODEC: 0x86, LANG: 0x22B59C, BCP47: 0x22B59D, NAME: 0x536E,
+  VIDEO: 0xE0, WIDTH: 0xB0, HEIGHT: 0xBA, COLOUR: 0x55B0, TRANSFER: 0x55BA, FRAMETIME: 0x23E383, ADDITION: 0x41E4, ADDITIONTYPE: 0x41E7, AUDIO: 0xE1, CHANNELS: 0x9F,
   NUMBER: 0xD7, FORCED: 0x55AA, HEARING: 0x55AB, COMMENTARY: 0x55AF, PRIVATE: 0x63A2, ENCODINGS: 0x6D80, ENCODING: 0x6240, COMPRESSION: 0x5034, ALGO: 0x4254, COMPSETTINGS: 0x4255, ENCRYPTION: 0x5035,
   INFO: 0x1549A966, SCALE: 0x2AD7B1, DURATION: 0x4489, CUES: 0x1C53BB6B, CUEPOINT: 0xBB, CUETIME: 0xB3, CUEPOS: 0xB7, CUETRACK: 0xF7, CUECLUSTER: 0xF1,
   CUERELATIVE: 0xF0, CHAPTERS: 0x1043A770, EDITION: 0x45B9, ATOM: 0xB6, CHAPSTART: 0x91, CHAPEND: 0x92, CHAPHIDDEN: 0x98, CHAPDISPLAY: 0x80, CHAPSTRING: 0x85, CUEDURATION: 0xB2, TIMECODE: 0xE7, SIMPLEBLOCK: 0xA3, BLOCKGROUP: 0xA0, BLOCK: 0xA1, BLOCKDURATION: 0x9B };
@@ -69,13 +70,15 @@ var PLAIN_HEADER = '[Script Info]\nScriptType: v4.00+\n\n[V4+ Styles]\nFormat: N
  * through passthrough.js). Text tracks also carry the ASS
  * header (CodecPrivate) and their packing, not enumerable so they stay out of the list sent to the app.
  * forced / hearing / commentary: true when the file marks the track so (left out otherwise).
- * list.video: the first video track as { codec, profile (H.264/HEVC profile number, else null), fourcc }, or null.
+ * channels: of an audio track, 0 when the file does not say.
+ * list.video: the first video track as { codec, profile (H.264/HEVC profile number, else null), fourcc, width, height, fps
+ * (0 = not said), range ('Dolby Vision', 'HDR', 'HLG', 'SDR', '' = not said) }, or null.
  */
 function tracksOf(buf, tracks) {
   var list = [], video = null;
   children(buf, tracks.start, tracks.end, function (entry) {
     if (entry.id !== ID.ENTRY) return;
-    var t = { type: null, lang: 'eng', label: '', codec: '', number: 0, ass: false }, bcp47 = null, header = '', packing = null, isVideo = false, raw = null; // Matroska's default language is English
+    var t = { type: null, lang: 'eng', label: '', codec: '', number: 0, ass: false }, bcp47 = null, header = '', packing = null, isVideo = false, raw = null, look = { width: 0, height: 0, fps: 0, range: '' }; // Matroska's default language is English
     children(buf, entry.start, entry.end, function (e) {
       if (e.id === ID.TYPE) { t.type = { 2: 'audio', 17: 'text' }[uint(buf, e)] || null; isVideo = uint(buf, e) === 1; }
       else if (e.id === ID.CODEC) t.codec = text(buf, e);
@@ -88,6 +91,10 @@ function tracksOf(buf, tracks) {
       else if (e.id === ID.COMMENTARY) { if (uint(buf, e)) t.commentary = true; }
       else if (e.id === ID.PRIVATE) { header = text(buf, e); raw = buf.slice(e.start, e.end); }
       else if (e.id === ID.ENCODINGS) packing = packingOf(buf, e);
+      else if (e.id === ID.FRAMETIME) { if (uint(buf, e)) look.fps = Math.round(1e12 / uint(buf, e)) / 1000; } // ns per frame
+      else if (e.id === ID.AUDIO) children(buf, e.start, e.end, function (a) { if (a.id === ID.CHANNELS) t.channels = uint(buf, a); });
+      else if (e.id === ID.VIDEO) pictureOf(buf, e, look);
+      else if (e.id === ID.ADDITION) children(buf, e.start, e.end, function (a) { if (a.id === ID.ADDITIONTYPE && /^dv[cvw]C$/.test(buf.toString('latin1', a.start, a.end))) look.range = 'Dolby Vision'; });
     });
     if (bcp47) t.lang = bcp47;
     // Plain text tracks (SRT, WebVTT) are handed over as ASS too, with a header of their own.
@@ -96,10 +103,21 @@ function tracksOf(buf, tracks) {
     Object.defineProperty(t, 'header', { value: header });
     Object.defineProperty(t, 'packing', { value: packing });
     if (t.type) list.push(t);
-    if (isVideo && !video) video = videoOf(t.codec, raw || Buffer.alloc(0));
+    if (isVideo && !video) video = Object.assign(videoOf(t.codec, raw || Buffer.alloc(0)), look);
   });
   Object.defineProperty(list, 'video', { value: video });
   return list;
+}
+
+/** Size and dynamic range (by the transfer function) of a Video element, into look. */
+function pictureOf(buf, el, look) {
+  children(buf, el.start, el.end, function (e) {
+    if (e.id === ID.WIDTH) look.width = uint(buf, e);
+    else if (e.id === ID.HEIGHT) look.height = uint(buf, e);
+    else if (e.id === ID.COLOUR) children(buf, e.start, e.end, function (c) {
+      if (c.id === ID.TRANSFER && !look.range) look.range = { 1: 'SDR', 6: 'SDR', 13: 'SDR', 14: 'SDR', 15: 'SDR', 16: 'HDR', 18: 'HLG' }[uint(buf, c)] || '';
+    });
+  });
 }
 
 /** A video track's format, from its codec id and CodecPrivate (avcC, hvcC, or BITMAPINFOHEADER for a FourCC). */

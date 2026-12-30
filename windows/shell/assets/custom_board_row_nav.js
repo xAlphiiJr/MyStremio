@@ -1211,6 +1211,7 @@
   function onKeyDown(event) {
     if (!isBoardRoute()) return;
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return; // Alt+Left is Back
     const active = document.activeElement;
     if (!(active instanceof Element)) return;
 
@@ -1541,7 +1542,10 @@
   document.addEventListener('focusin', onFocusIn, true);
   document.addEventListener('keydown', onKeyDown, true);
   document.addEventListener('stremio-custom-route-change', onRoute);
+  let lastWidth = window.innerWidth;
   window.addEventListener('resize', () => {
+    if (window.innerWidth === lastWidth) return; // a phone keyboard only changes the height
+    lastWidth = window.innerWidth;
     if (!isBoardRoute()) return;
     containmentPinned = false;
     // Re-measure frozen rows after resize so slot sizes stay sane.
@@ -1549,6 +1553,8 @@
       .querySelectorAll(`[class*="meta-items-container"][${WIDTH_FROZEN_ATTR}]`)
       .forEach((row) => {
         clearRowItemWidthFreeze(row);
+        // Without the class the stock layout is back, which the next pass measures.
+        row.classList.remove(ROW_SCROLLPORT_CLASS);
         row.removeAttribute(NAV_READY_ATTR);
       });
     scheduleEnhance();

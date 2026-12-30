@@ -69,7 +69,7 @@ fn is_engine_stream(path: &str) -> bool {
 
 pub fn preview_allowed(path: &str) -> bool {
     let path = path.trim();
-    !path.is_empty() && !path.contains('\0') && !is_engine_stream(path)
+    super::playable_address(path) && !path.contains('\0') && !is_engine_stream(path)
 }
 
 pub fn enqueue(message: Value, tx: Sender<String>) {
@@ -616,6 +616,7 @@ mod tests {
         assert!(!preview_allowed("http://127.0.0.1:11473/hash/0"));
         assert!(preview_allowed(r"D:\Movies\film.mkv"));
         assert!(!preview_allowed(""));
+        assert!(!preview_allowed(r"\\host\share\film.mkv"));
         assert!(!preview_allowed("http://127.0.0.1:11470/\0"));
     }
 

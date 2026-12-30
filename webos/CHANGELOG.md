@@ -2,6 +2,12 @@
 
 [Overview](README.md) · [Install](INSTALL.md) · [All downloads](https://github.com/xAlphiiJr/MyStremio/releases)
 
+## 1.3.1
+- **Player** — New sound profiles: *Night*, *Clear voices*, *Steady volume* and ready-made equalizer settings. Choose your default in Settings > Player, or switch in the audio menu while you watch. Works with Dolby Digital sound in MKV files on webOS 24 and newer
+- **Plugins** — New plugin *Player Info*, on by default: shows the title and the picture, sound and subtitle details while paused
+- **Player** — The controls now disappear after 6 seconds instead of 8
+- **Player** — When a film plays without sound because the TV does not support its format, for example DTS, newer TVs now say so too
+
 ## 1.3.0
 - **Subtitles** — Automatic subtitles now strictly follow your own type order for each audio language, whether they come from the video or an addon
 - **Subtitles** — Fixed subtitles from addons sometimes missing from the list

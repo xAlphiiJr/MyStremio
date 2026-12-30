@@ -2,6 +2,24 @@
 
 [Overview](README.md) · [Install](INSTALL.md) · [All downloads](https://github.com/xAlphiiJr/MyStremio/releases)
 
+## 3.1.2
+- **Downloads** — New: save films and episodes to watch without internet. Right-click a stream on its title page and pick *Download*; the arrow at the top right opens your downloads
+- **Player** — New sound profiles: *Night*, *Clear voices*, *Steady volume* and an equalizer with five sliders. Choose your default in Settings > Player, or switch in the audio menu while you watch
+- **Player** — New sound profile *Direct*: sends the sound untouched to your receiver
+- **Plugins** — New plugin *Player Info*, on by default: shows the title and the picture, sound and subtitle details while paused
+- **Player** — Fixed silent playback when audio passthrough is on but your device can't play the format
+- **Plugins** — Switching off *Intro Skip* or *Picture Settings* now takes effect at once, without a restart
+- **Board** — Posters keep their size when you resize the window
+- **Library** — Collections now show all their titles, also in a library with more than 100
+- **Addons** — Uninstalling an addon no longer syncs your other unsaved changes, and the type filter works in the addon manager
+- **Updates** — *Update* now always installs the newest version, and old installers are deleted
+- **Streams** — Switching off one addon no longer hides the results of other addons with a similar name or on the same server
+- **Interface** — The right-click menu of streams and episodes is readable again
+- **Settings** — The search in Settings no longer suggests films
+- **Title page** — *Available on* no longer shows names like “Rakuten TV Rent,”
+- **Streams** — The merged *Debrid Search* folder now closes all its results at once
+- **App** — The dark start screen now shows reliably, and no old files are used after an update
+
 ## 3.1.1
 - **Board** — With the Spotlight switched off, the first heading is no longer hidden behind the navigation
 - **Board** — The Spotlight is now on by default for new installations. If you already use MyStremio, your setting stays as it is

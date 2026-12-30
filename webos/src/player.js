@@ -13,12 +13,12 @@
   var video = null, manifest = null, props = {}, started = false, failed = false;
   var marked = '';
   var seekTarget = null, seekTimer = 0, hideTimer = 0, lastReport = 0, subtitlesSent = 0, subsPicked = false, audioPicked = false, playingSince = 0;
-  var restTimer = 0, lifted = false, formatWarned = false;
+  var restTimer = 0, lifted = 0, formatWarned = false;
 
   // Tracks of the file (languages, codecs): stremio-video's WebOsVideo asks a streaming server on the TV itself
   // for them, and none runs there. With a server set up in the app (the PC's), that one request goes to it;
   // without one, the app's webOS service reads them from the head of the file (service/mkv.js).
-  var TRACKS = 'http://127.0.0.1:11470/tracks/', tracksBase = null, fileTracks = [], fileVideo = null, plainFetch = window.fetch, assLater = null, nativeListed = false;
+  var TRACKS = 'http://127.0.0.1:11470/tracks/', tracksBase = null, fileTracks = [], fileVideo = null, fileSize = 0, plainFetch = window.fetch, assLater = null, nativeListed = false;
   // The ASS/SSA tracks of a file, as the player asks for them (a minute at a time), are answered by the webOS service
   // from what passed its pass-through (PASSED: the address the player loads such a video from).
   var ASS = 'http://127.0.0.1:11470/mystremio-ass/', SERVICE = 'luna://com.xalphiijr.mystremio.service', TORRENT = 'luna://com.xalphiijr.mystremio.torrent', PASSED = 'http://127.0.0.1:11471/v/';
@@ -56,10 +56,11 @@
           var list = res && res.returnValue !== false && Array.isArray(res.tracks) ? res.tracks : null;
           if (!list) return reject(new Error((res && res.errorText) || 'no track list'));
           if (opened && route === r && res.video) { fileVideo = res.video; warnPicture(); }
+          if (opened && route === r) { fileSize = res.size || 0; setTimeout(showInfo, 0); } // once fileTracks is set
           if (opened && route === r && Array.isArray(res.chapters)) useChapters(res.chapters);
           if (opened && route === r && res.fonts > 0) fileFonts = res.fonts;
           // Matroska's codec ids without "S_": picture subtitles become "HDMV/PGS" and "VOBSUB", which WebOsVideo leaves out (the TV cannot draw them).
-          resolve(list.map(function (t, i) { return { id: i, type: t.type, lang: t.lang, label: t.label, codec: t.type === 'text' ? t.codec.replace(/^S_/, '') : t.codec, number: t.number, ass: t.ass, forced: t.forced, hearing: t.hearing, commentary: t.commentary }; }));
+          resolve(list.map(function (t, i) { return { id: i, type: t.type, lang: t.lang, label: t.label, codec: t.type === 'text' ? t.codec.replace(/^S_/, '') : t.codec, number: t.number, channels: t.channels, ass: t.ass, forced: t.forced, hearing: t.hearing, commentary: t.commentary }; }));
         },
         onFailure: function (e) { reject(new Error(e && e.errorText)); },
       });
@@ -295,7 +296,7 @@
     syncSkips();
     wake();
     clearTimeout(hideTimer);
-    hideTimer = setTimeout(autoHide, 8000);
+    hideTimer = setTimeout(autoHide, 6000);
   }
   /**
    * Paused (for a minute, see wake) or failed, the display stays; while playing it goes away by itself. A side panel (Cast, Submit timestamp)
@@ -309,12 +310,47 @@
   }
   /** Subtitles stand above the display while it is up, not behind its buttons. */
   function liftSubtitles() {
-    var up = !$('osd').classList.contains('hide');
+    // Above the Player Info too, where it is shown (in percent of the 1080 px stage).
+    var shown = !$('osd').classList.contains('hide'), top = shown && !$('pinfo').hidden ? 1080 - $('pbot').offsetTop - $('pinfo').offsetTop : 0;
+    var up = shown ? Math.max(25, Math.ceil((top + 16) / 10.8)) : 0;
+    $('toast').style.setProperty('--toast-bottom', Math.max(312, top + 24) + 'px'); // notices too (player.css)
     // The TV draws the subtitles itself in five steps of position only, so there they stay put rather than jump.
     if (!manifest || up === lifted || tvDraws()) return;
     lifted = up;
-    setProp('subtitlesOffsetMinimum', !up ? 0 : 25);
+    setProp('subtitlesOffsetMinimum', up);
   }
+  /**
+   * The Player Info plugin: paused, the title with what is known about picture, sound, subtitles and source, above the
+   * bar (its texts: Logic.mediaLabels). webOS knows the file from its service, Android TV from mpv (tv-shell.js).
+   */
+  function showInfo() {
+    var box = $('pinfo'), st = state, on = opened && !!st && props.paused === true && !failed && $('pload').hidden && app.pref('playerInfo');
+    if (!on) { if (!box.hidden) { box.hidden = true; liftSubtitles(); } return; }
+    var el = function (tag, name, text) { var e = document.createElement(tag); e.className = name; e.textContent = text || ''; return e; };
+    var row = function (name, parts) { parts = parts.filter(Boolean); if (parts.length) { var r = box.appendChild(el('p', name)); parts.forEach(function (p) { r.appendChild(p); }); } };
+    var icon = function (from, text) { var e = el('span', ''), svg = document.querySelector('#osd .btns [data-act="' + from + '"] svg'); if (svg) e.appendChild(svg.cloneNode(true)); e.appendChild(document.createTextNode(text)); return e; };
+    var meta = L.readyContent(st.metaItem) || {}, stream = (st.selected && st.selected.stream) || {}, tag = document.querySelector('#pvideo video') || {};
+    var tracks = audioTracks(), at = tracks.indexOf(byId(tracks, props.selectedAudioTrackId)), inFile = fileTracks.filter(function (t) { return t && t.type === 'audio'; });
+    var m = window.__mystremioMedia ? window.__mystremioMedia() : Object.assign({}, fileVideo, { size: fileSize, audio: Object.assign({}, inFile.length === tracks.length && inFile[at], tracks[at]) });
+    if (!m.width) { m.width = tag.videoWidth; m.height = tag.videoHeight; }
+    m.size = m.size || (stream.behaviorHints && stream.behaviorHints.videoSize);
+    var text = L.mediaLabels(m), addonSub = byId(props.extraSubtitlesTracks, props.selectedExtraSubtitlesTrackId);
+    var sub = pgsOn ? pgsTracks().filter(function (t) { return t.number === pgsOn.number; })[0] : byId(props.subtitlesTracks, props.selectedSubtitlesTrackId) || addonSub;
+    var subLang = sub && L.knownLang(sub.lang), genre = (meta.links || []).filter(function (l) { return /^genres?$/i.test(l.category || ''); })[0];
+    var source = L.cleanName(st.addon && st.addon.manifest && st.addon.manifest.name), name = meta.name || st.title || '';
+    box.textContent = '';
+    // Without a logo the name at the top left is enough.
+    var logo = meta.logo && el('img', 'logo');
+    if (logo) { logo.alt = name; logo.onload = function () { logo.classList.add('loaded'); liftSubtitles(); }; logo.onerror = function () { logo.remove(); liftSubtitles(); }; logo.src = L.screenArt(meta.logo, true); box.appendChild(logo); }
+    var subs = subLang && icon('subs', subLang);
+    if (subs) subs.appendChild(el('em', 'quiet', sub === addonSub ? msT('addon') : msT('embedded')));
+    row('', [text.resolution && el('span', 'badge', text.resolution), text.video && el('span', '', text.video), text.audio && icon('audio', text.audio), subs]);
+    row('quiet', [meta.releaseInfo, genre && msS(genre.name, genre.name), text.size, source && msT('via {addon}', { addon: source })].map(function (t) { return t && el('span', '', String(t)); }));
+    box.hidden = false;
+    liftSubtitles();
+  }
+  // It ends left of an open panel; the subtitles panel is wide enough to cover it.
+  new MutationObserver(function () { $('pinfo').classList.toggle('narrow', !$('menu').hidden); $('pinfo').classList.toggle('covered', !$('menu').hidden && $('menu').classList.contains('cols')); liftSubtitles(); }).observe($('menu'), { attributes: true, attributeFilter: ['hidden', 'class'] });
   /** The TV's own renderer draws the selected subtitles (a track of the file the player does not draw itself). */
   function tvDraws() {
     return !!(manifest && /WebOs/i.test(manifest.name) && props.selectedSubtitlesTrackId && !assSources[props.selectedSubtitlesTrackId]);
@@ -476,6 +512,8 @@
   function syncSkips() {
     var on = !$('pskip').hidden && (skipAt > 0 || (stillSince || Date.now()) < skipGraceUntil || !$('osd').classList.contains('hide'));
     $('pskips').classList.toggle('hide', !on);
+    $('pinfo').classList.toggle('up', on); // above the Skip button
+    liftSubtitles();
     if (!on && (document.activeElement === $('pskip') || document.activeElement === $('psubmit'))) N.focus($('seek'));
   }
   function hideSkips() {
@@ -487,6 +525,7 @@
     clearGrace();
     $('pskip').hidden = true;
     $('psubmit').hidden = true;
+    $('pinfo').classList.remove('up');
     $('pskips').classList.remove('hide');
     if (hadFocus) N.focus($('seek'));
   }
@@ -688,11 +727,12 @@
     // What will sound: the pick, else the player's own choice. A format the TV has no decoder for plays silent, so it is said once.
     var playing = track || tracks.filter(function (t) { return t.id === props.selectedAudioTrackId; })[0] || tracks[0];
     if (!formatWarned && !failed) formatWarned = warnSound(playing);
+    if (!window.__mystremioSound) sendSound(); // which track plays is known now
   }
   var WARN_MS = 10000; // long enough to read a sentence from the sofa
   /** Says that an audio track will play silent on this TV; false when it will not. */
-  function warnSound(track) {
-    var codec = track && L.undecodableAudio(track.codec, L.audioCaps(N.tv.edidType).undecodable);
+  function warnSound(track, undecodable) {
+    var codec = track && L.undecodableAudio(track.codec, undecodable || L.audioCaps(N.tv.edidType).undecodable);
     if (codec) app.toast(anotherStream(msT('This TV does not support the audio format of this stream ({codec})', { codec: codec })), WARN_MS);
     return !!codec;
   }
@@ -760,6 +800,7 @@
       $('ppause').className = value ? 'paused' : '';
       $('ppause').setAttribute('aria-label', value ? msT('Play') : msT('Pause'));
       if (typeof value === 'boolean') core('PausedChanged', { paused: value });
+      showInfo();
       showOsd();
     } else if (name === 'videoParams') {
       // File hash and size: with them the core asks the subtitle addons for this exact file.
@@ -769,6 +810,7 @@
     else if (name === 'audioTracks') { autoAudio(); autoSubtitles(); }
     else if (name === 'selectedAudioTrackId') autoSubtitles();
     if (!failed && (name === 'loaded' || name === 'buffering')) status(!props.loaded ? msT('Loading…') : props.buffering ? msT('Buffering…') : '');
+    if (/Tracks$|TrackId$|^loaded$/.test(name)) showInfo();
     if (name === 'buffering' && value && (passed || window.__mystremioSpeed)) { clearTimeout(speedTimer); speedHint(); }
   }
   /**
@@ -796,14 +838,20 @@
   }
   /**
    * A desktop browser (the simulator is one) has no decoder for the surround formats most releases carry
-   * (AC3, E-AC3, DTS) and plays them silently. Said once, so silence is not taken for a fault. A TV decodes them.
+   * (AC3, E-AC3, DTS) and plays them silently. Said once, so silence is not taken for a fault. A TV decodes them,
+   * except DTS and TrueHD on some: it then lists no audio track at all (newer webOS refuses to say what it decodes).
    */
   function checkSound() {
-    if (!isDesktop || playingSince < 0 || props.paused || !props.loaded) return;
+    if (!(isDesktop || isTV) || playingSince < 0 || props.paused || !props.loaded) return;
     if (!playingSince) return void (playingSince = Date.now());
     if (Date.now() - playingSince < 6000) return;
     var v = $('pvideo').querySelector('video');
     playingSince = -1;
+    if (isTV) {
+      var silent = !failed && !formatWarned && !(props.audioTracks || []).length && fileTracks.filter(function (t) { return t && t.type === 'audio'; })[0];
+      if (silent) formatWarned = warnSound(silent, ['dts', 'truehd']);
+      return;
+    }
     if (v && v.webkitAudioDecodedByteCount === 0 && v.webkitVideoDecodedByteCount > 0) app.toast(msT('No sound: this browser cannot decode the audio of this stream (AC3, DTS…). A TV can.'));
   }
   /**
@@ -1007,7 +1055,7 @@
     if (!isTV || !window.webOS || !window.webOS.service || typeof url !== 'string' || !/^https?:\/\//i.test(url)) return finish(stream);
     setTimeout(function () { finish(stream); }, 3000);
     sub = passSub = window.webOS.service.request(SERVICE, {
-      method: 'videoOpen', parameters: { url: url }, subscribe: true,
+      method: 'videoOpen', parameters: Object.assign({ url: url }, soundArgs()), subscribe: true,
       onSuccess: function (res) {
         var ok = res && res.returnValue !== false && res.url;
         if (ok && !called) passed = res.url;
@@ -1024,17 +1072,75 @@
     var label = t.label && t.label !== t.lang && !/^https?:/.test(t.label) ? ' · ' + t.label : '';
     return L.langName(t.lang) + label + (extra && t.origin ? ' · ' + t.origin : '');
   }
-  function audioMenu() {
-    var tracks = props.audioTracks || [];
-    if (tracks.length < 2) return app.toast(msT('This stream has one audio track.'));
-    app.openMenu(msT('Audio'), tracks.map(function (t) { return { label: trackLabel(t), value: t.id, on: t.id === props.selectedAudioTrackId }; }), function (id) {
+  // The sound profile picked in the player, for that title until the app closes; else the one from the settings.
+  var soundPicked = null;
+  function sound() { return soundPicked && soundPicked.title === route.seg[4] ? soundPicked.id : app.pref('sound'); }
+  function soundArgs() {
+    if (!app.hasSound()) return {};
+    var s = app.sounds.filter(function (x) { return x[0] === sound(); })[0];
+    return s[3] ? { profile: 'equalizer', gains: s[3] } : { profile: s[0], gains: [] };
+  }
+  /** The track of the file that plays (fileTracks: codec, number), null when it cannot be told. */
+  function soundTrack() {
+    var list = props.audioTracks || [], known = fileTracks.filter(function (t) { return t && t.type === 'audio'; });
+    return (known.length === 1 || known.length === list.length) && known[Math.max(0, list.indexOf(byId(list, audioWanted || props.selectedAudioTrackId)))] || null;
+  }
+  /** Whether the service can change the track that plays: Dolby Digital that comes through it. */
+  function canSound() { var track = soundTrack(); return !!(passed && track && /^A_E?AC3/.test(track.codec)); }
+  /**
+   * now: picked while the video plays. On webOS the TV has the next seconds loaded with the old sound: a jump to the same
+   * place loads them anew. A jump while the TV still switches between Dolby and AAC tracks leaves it stuck (LG C6), so it waits.
+   */
+  var SETTLE_MS = 3000, audioSwitched = 0, soundTimer = 0;
+  function sendSound(now) {
+    var args = soundArgs();
+    if (window.__mystremioSound) return window.__mystremioShell.send('mpv-set-audio-profile', [args.profile, args.gains]);
+    if (!args.profile || !passed) return;
+    var r = route, track = soundTrack();
+    window.webOS.service.request(SERVICE, {
+      method: 'videoSound', parameters: Object.assign({ url: passed, number: track ? track.number : null }, args),
+      onSuccess: function () {
+        clearTimeout(soundTimer);
+        if (now && canSound()) soundTimer = setTimeout(function () {
+          if (opened && route === r && !failed && props.time > 0) setProp('time', props.time);
+        }, Math.max(0, audioSwitched + SETTLE_MS - Date.now()));
+      },
+      onFailure: function () { /* the sound stays as it is */ },
+    });
+  }
+  /** A track the profile cannot change is said, not silently left. */
+  function warnProfile() {
+    if (window.__mystremioSound || !app.hasSound() || sound() === 'original' || canSound()) return;
+    app.toast(msT('The sound profile does not work with this stream. It needs Dolby Digital sound in an MKV file.'), WARN_MS);
+  }
+  /** open: whether the sound profile's pill shows its choices (left out: the panel opens on the track that plays). */
+  function audioMenu(open) {
+    var tracks = props.audioTracks || [], withSound = app.hasSound();
+    if (tracks.length < 2 && !withSound) return app.toast(msT('This stream has one audio track.'));
+    var list = tracks.map(function (t) { return { label: trackLabel(t), value: t.id, on: t.id === props.selectedAudioTrackId }; });
+    if (withSound) {
+      var profile = app.sounds.filter(function (x) { return x[0] === sound(); })[0];
+      // Opened, the profiles take the place of the tracks above it: the pill never moves.
+      list = (open ? app.soundItems(sound()) : list).concat([{ foot: true }, { heading: msT('Sound profile') }, { label: msT(profile[1]), value: 'sound', open: !!open }]);
+    }
+    app.openMenu(msT('Audio'), list, function (id) {
+      if (id === 'sound') { audioMenu(!open); return true; }
+      if (app.sounds.some(function (x) { return x[0] === id; })) {
+        soundPicked = { title: route.seg[4], id: id };
+        sendSound(true);
+        warnProfile();
+        audioMenu(false);
+        return true;
+      }
       audioPicked = true;
       audioWanted = id;
+      audioSwitched = Date.now();
       setProp('selectedAudioTrackId', id);
+      if (!window.__mystremioSound && sound() !== 'original') { sendSound(true); warnProfile(); }
       warnSound(audioTracks().filter(function (t) { return t.id === id; })[0]);
       remember('audio', tracks.filter(function (t) { return t.id === id; })[0]);
       autoSubtitles();
-    });
+    }, open === undefined ? undefined : open ? sound() : 'sound');
   }
   // The look of the subtitles (the settings under Settings > Player), changed while watching. Size and position are
   // sliders; OK on another line steps to its next value. `look` holds what was changed here: the settings come back from the core a moment later.
@@ -1176,7 +1282,7 @@
       opened = true; app = appApi; route = r; state = null;
       video = null; manifest = null; props = {}; started = false; failed = false; replaying = false; look = {};
       seekTarget = null; lastReport = 0; subtitlesSent = 0; subsPicked = false; audioPicked = false; audioWanted = null; subsWanted = undefined; playingSince = 0;
-      lifted = false; formatWarned = false; tracksBase = null; fileTracks = []; fileVideo = null; assLater = null; nativeListed = false; assSources = {}; assEmpty = {}; assAsks = {}; plainTracks = {}; fileFonts = 0; passed = null; clearTimeout(speedTimer); pgsStop();
+      lifted = 0; formatWarned = false; tracksBase = null; fileTracks = []; fileVideo = null; fileSize = 0; $('pinfo').hidden = true; assLater = null; nativeListed = false; assSources = {}; assEmpty = {}; assAsks = {}; plainTracks = {}; fileFonts = 0; passed = null; clearTimeout(speedTimer); pgsStop();
       segments = []; chapters = []; segment = null; autoSkipped = {}; segmentsAsked = false; tmdbId = null; skipAt = 0; skipGraceUntil = 0; skipped = null; clearTimeout(skipGraceTimer); stillSince = Date.now(); moving = false; clearTimeout(moveTimer); $('pskip').classList.add('still');
       mark = { segment: 'intro', start: null, end: null }; markSet = false;
       $('pskip').hidden = true;
@@ -1193,6 +1299,7 @@
         b.hidden = !app.pref('seekButtons');
         b.setAttribute('aria-label', b.getAttribute('data-act') === 'fwd' ? msT('Forward {seconds} s', { seconds: seconds }) : msT('Back {seconds} s', { seconds: seconds }));
       });
+      sendSound();
       loadSegments(null);
       $('ptitle').textContent = '';
       $('psub').textContent = '';
@@ -1228,6 +1335,7 @@
       // What this title remembers may arrive after the tracks.
       if (late && video) { autoAudio(); autoSubtitles(); }
       showTitle(st);
+      showInfo();
       $('pnext').disabled = !st.nextVideo;
       // The core resolves the stream to play (player.stream); an engine without that field plays the selected one.
       var stream = 'stream' in st ? st.stream : { type: 'Ready', content: st.selected.stream };

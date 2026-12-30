@@ -2,6 +2,24 @@
 
 [Overview](README.md) · [Install](INSTALL.md) · [All downloads](https://github.com/xAlphiiJr/MyStremio/releases)
 
+## 1.4.4
+- **Player** — New sound profiles: *Night*, *Clear voices*, *Steady volume* and an equalizer (Android 9 and newer). Choose your default in Settings > Player, or switch in the audio menu while you watch. A TV has ready-made equalizer settings instead of sliders
+- **Player** — Fixed a video sometimes staying black when it opens while the phone turns to landscape
+- **Plugins** — New plugin *Player Info*, on by default: shows the title and the picture, sound and subtitle details while paused
+- **Streams** — Switching off one addon no longer hides the results of other addons with a similar name or on the same server
+- **Plugins** — Switching off *Intro Skip* now takes effect at once, without a restart
+- **Board** — Posters keep their size when you turn the device
+- **Library** — Collections now show all their titles, also in a library with more than 100
+- **Addons** — Uninstalling an addon no longer syncs your other unsaved changes, and the type filter works in the addon manager
+- **Updates** — *Update* now always installs the newest version
+- **App** — On Android 17, addons, media servers and a PC in your home network can be reached again
+- **Android TV** — The controls in the player now disappear after 6 seconds instead of 8
+- **Phone** — The Back button first closes an open menu instead of leaving the player
+- **Downloads** — Several downloads of the same film are now all listed
+- **Downloads** — A link that delivers an error page or a live stream instead of a film now says so, and error messages are shown in full
+- **Title page** — *Available on* no longer shows names like “Rakuten TV Rent,”
+- **Streams** — The merged *Debrid Search* folder now closes all its results at once
+
 ## 1.4.3
 - **Android TV** — When a new version is out, *Update now* appears in the top bar and installs it with the remote
 - **App** — Android's question whether to install an update now waits until your video is closed

@@ -369,6 +369,11 @@
     return label || 'Unknown';
   }
 
+  /** A real stream; ratings and "where to watch" rows open a web page. Its text may name a rating or a service too. */
+  function playsHere(el) {
+    return getStreamContainer(el)?.getAttribute('target') !== '_blank';
+  }
+
   function isWatchHubStream(el) {
     const hint = getStreamTransportHint(el);
     if (hint && isSoftDisabledTransport(hint)) return false;
@@ -381,6 +386,7 @@
       }
       return true;
     }
+    if (playsHere(el)) return false;
     const text = getStreamText(el) || '';
     if (!WATCHHUB_MODE_RE.test(text)) return false;
     if (/👤|💾|⚙️|🧲|x26[45]|web[- ]?dl|bluray|torrent/i.test(text)) return false;
@@ -408,7 +414,8 @@
   /**
    * Grouping off: that kind of addon shows its streams without a folder.
    * Merge: the Debrid Search addons sit under the first one's folder, which counts them all.
-   * Only classes, data attributes and flex order are set; React keeps owning the nodes.
+   * Only data attributes and flex order are set; React keeps owning the nodes. No classes: React rewrites them
+   * when a folder opens or closes, and the merged streams would stay visible until the next tick.
    */
   function applyAddonGroups(box) {
     const sections = Array.from(box.children).filter((el) => el.tagName === 'SECTION');
@@ -425,9 +432,11 @@
       const usenet = KNOWN_USENET_ADDON_RE.test(name);
       const flat = usenet ? !state.usenet : !state.torrent && (KNOWN_TORRENT_ADDON_RE.test(name) || isMergeDebridSearchAddon(name));
       const tail = Boolean(head) && el !== head && ds.includes(el);
-      el.classList.toggle('sui-flat', flat || tail);
-      el.classList.toggle('sui-ds-head', el === head);
-      el.classList.toggle('sui-ds-tail', tail);
+      const group = el === head ? 'head' : tail ? 'tail' : flat ? 'flat' : '';
+      if ((el.getAttribute('data-sui-group') || '') !== group) {
+        if (group) el.setAttribute('data-sui-group', group);
+        else el.removeAttribute('data-sui-group');
+      }
       const order = String(tail ? sections.indexOf(head) : i);
       if (el.style.order !== order) el.style.order = order;
       const nameEl = el.querySelector('[class^="group-name-"]');
@@ -478,10 +487,10 @@ html.sui-pending ${STREAMS_PANEL} [class^="groups-"] > section{
 }
 
 /* Grouping off / merged Debrid Search: no folder of its own, streams always shown. */
-${STREAMS_PANEL} [class^="groups-"] > section.sui-flat > [class^="group-label-"]{display:none!important}
-${STREAMS_PANEL} [class^="groups-"] > section.sui-flat > ${STREAM_ROW}:not(.sui-hidden-stream){display:grid!important}
-${STREAMS_PANEL} [class^="groups-"]:has(> .sui-ds-head:not([class*=" open-"])) > .sui-ds-tail{display:none!important}
-${STREAMS_PANEL} [class^="groups-"] > .sui-ds-tail{margin-top:-0.875rem}
+${STREAMS_PANEL} [class^="groups-"] > section:is([data-sui-group="flat"],[data-sui-group="tail"]) > [class^="group-label-"]{display:none!important}
+${STREAMS_PANEL} [class^="groups-"] > section:is([data-sui-group="flat"],[data-sui-group="tail"]) > ${STREAM_ROW}:not(.sui-hidden-stream){display:grid!important}
+${STREAMS_PANEL} [class^="groups-"]:has(> [data-sui-group="head"]:not([class*=" open-"])) > [data-sui-group="tail"]{display:none!important}
+${STREAMS_PANEL} [class^="groups-"] > [data-sui-group="tail"]{margin-top:-0.875rem}
 ${STREAMS_PANEL} [class^="groups-"] [data-sui-text]{font-size:0!important}
 ${STREAMS_PANEL} [class^="groups-"] [data-sui-text]::after{content:attr(data-sui-text);font-size:0.8125rem}
 ${STREAMS_PANEL} [class^="groups-"] [class^="group-count-"][data-sui-text]::after{font-size:0.75rem}
@@ -1215,6 +1224,8 @@ ${STREAMS_PANEL} [class^="groups-"] > section:not(:has(${STREAM_ROW}:not(.sui-hi
               props?.addon?.transportUrl,
               props?.addon?.transport_url,
               props?.dataset?.addon?.transportUrl,
+              // Streams.tsx keys each addon group by its transport URL; the rows only get the name.
+              /^https?:\/\//i.test(fiber.key || '') ? fiber.key : '',
             ];
             for (const c of candidates) {
               if (typeof c === 'string' && c.trim()) return c.trim();
@@ -1246,51 +1257,12 @@ ${STREAMS_PANEL} [class^="groups-"] > section:not(:has(${STREAM_ROW}:not(.sui-hi
    * @returns {boolean}
    */
   function isSoftDisabledTransport(url) {
-    const api = window.StremioCustomAddonSoftDisable;
-    if (!api || !url) return false;
-    try {
-      if (typeof api.isDisabledUrl === 'function') return Boolean(api.isDisabledUrl(url));
-      const bases = api.getDisabledAddonUrls?.() || [];
-      return bases.some(
-        (base) => url === base || url.startsWith(String(base).replace(/\/?$/, '/'))
-      );
-    } catch (_) {
-      return false;
-    }
+    return Boolean(url && window.StremioCustomAddonSoftDisable?.isDisabledUrl?.(url));
   }
 
-  const GENERIC_HOST_TOKENS = new Set([
-    'com', 'net', 'org', 'io', 'app', 'www', 'https', 'http',
-    'github', 'gitlab', 'stremio', 'addon', 'addons', 'cloudflare',
-    'workers', 'herokuapp', 'vercel', 'netlify', 'elfhosted',
-  ]);
-
-  function disabledBaseNameTokens(base) {
-    const raw = String(base || '');
-    const tokens = [];
-    try {
-      const host = new URL(raw, location.href).hostname.replace(/^www\./i, '');
-      for (const part of host.split(/[.-]/)) {
-        const token = String(part || '').toLowerCase();
-        if (token.length >= 4 && !GENERIC_HOST_TOKENS.has(token)) tokens.push(token);
-      }
-    } catch (_) {}
-    const known = raw.match(/watch.?hub|guidebox|rating-aggregator/i);
-    if (known) tokens.push(known[0].toLowerCase().replace(/\s+/g, ''));
-    return tokens;
-  }
-
+  /** Exact address only: guessing by name hid every AIOStreams addon once one was switched off. */
   function isSoftDisabledStream(el) {
-    if (!(el instanceof Element)) return false;
-    const hint = getStreamTransportHint(el);
-    if (hint) return isSoftDisabledTransport(hint);
-    const api = window.StremioCustomAddonSoftDisable;
-    const bases = api?.getDisabledAddonUrls?.() || [];
-    if (!bases.length) return false;
-    const blob = `${getDirectAddonTitle(el) || ''} ${getAddonName(el) || ''} ${getStreamText(el) || ''}`.toLowerCase();
-    return bases.some((base) =>
-      disabledBaseNameTokens(base).some((token) => token.length >= 4 && blob.includes(token))
-    );
+    return isSoftDisabledTransport(getStreamTransportHint(el));
   }
 
   function hideSoftDisabledStreams(box) {
@@ -1334,6 +1306,7 @@ ${STREAMS_PANEL} [class^="groups-"] > section:not(:has(${STREAM_ROW}:not(.sui-hi
     if (/after\s*credits?/i.test(name)) return false;
     if (/ratings?\s*aggregator|aggregator/i.test(name)) return false;
     if (/imdb\s*ratings?/i.test(name)) return true;
+    if (playsHere(el)) return false;
     const text = getStreamText(el);
     if (/⭐\s*(imdb|episode)\s*:/i.test(text)) return true;
     if (/📺\s*series\s*:/i.test(text) && /\d/.test(text)) return true;
@@ -1524,7 +1497,8 @@ ${STREAMS_PANEL} [class^="groups-"] > section:not(:has(${STREAM_ROW}:not(.sui-hi
      * @returns {string}
      */
     function canonicalProviderName(name) {
-      const raw = String(name || '').trim();
+      // "Rakuten TV Rent, Buy": the last word is the badge, the ones before it are no part of the name.
+      const raw = String(name || '').trim().replace(/(\s+(subscription|buy|rent|free|ads|stream|flatrate|purchase),)+$/i, '');
       const key = raw.toLowerCase();
       if (/hbo\s*max|\bmax\b/.test(key)) return 'HBO Max';
       if (/prime\s*video|amazon\s*(prime|video)|amazon$/.test(key)) return 'Amazon Video';

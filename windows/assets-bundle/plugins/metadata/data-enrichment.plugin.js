@@ -1116,6 +1116,7 @@
         constructor() {
             this.config = getDefaultConfig();
             this.cache = new Map();
+            this._misses = new Map(); // titles TMDB has nothing for: asked again ever more rarely
             this.observer = null;
             this.enrichedImdbId = null;
             this._activeMetaId = null;
@@ -1382,9 +1383,10 @@
             const api = this.getSettingsApi();
             if (!api?.onSettingsSaved) return;
 
-            api.onSettingsSaved(PLUGIN_ID, (payload) => {
+            this._unwatchSettings = api.onSettingsSaved(PLUGIN_ID, (payload) => {
                 this.applyConfigFromPayload(payload);
                 this.cache.clear();
+                this._misses.clear();
                 this.pendingFetchId = null;
                 this.pendingFetch = null;
                 this.enrichedImdbId = null;
@@ -2815,6 +2817,13 @@
                 return;
             }
 
+            const missKey = `${cacheKey}|${identity.imdbId || ''}|${identity.title || ''}`;
+            const miss = this._misses.get(missKey);
+            if (miss && Date.now() < miss.until) {
+                this.scheduleReconcile(miss.until - Date.now());
+                return;
+            }
+
             const sessionId = this.sessionId;
             const signal = this.enrichAbort?.signal || null;
             if (identity.imdbId) this.prefetchTMDBData(identity.imdbId);
@@ -2823,7 +2832,9 @@
                 if (sessionId !== this.sessionId || signal?.aborted) return;
                 if (!data) {
                     this.restoreNativeMetaSections();
-                    this.scheduleReconcile(800);
+                    const wait = Math.min((miss?.wait || 400) * 2, 60000);
+                    this._misses.set(missKey, { wait, until: Date.now() + wait });
+                    this.scheduleReconcile(wait);
                     return;
                 }
                 const live = this.parseDetailRoute();
@@ -4294,6 +4305,7 @@
                 this._episodeRetryTimer = null;
             }
             this._activeDetailKey = null;
+            this._unwatchSettings?.();
             this.cleanup(true);
         }
     }

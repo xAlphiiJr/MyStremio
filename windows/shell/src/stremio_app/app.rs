@@ -675,25 +675,9 @@ impl MainWindow {
                     Some("win-focus") => {
                         focus_sender.notice();
                     }
-                    Some("autoupdater-notif-clicked") => {
-                        // We've shown the "Update Available" notification
-                        // and the user clicked on "Restart And Update"
-                        let autoupdater_setup_file =
-                            autoupdater_setup_mutex.lock().unwrap().clone();
-                        match autoupdater_setup_file {
-                            Some(file_path) => {
-                                if start_installer(&file_path) {
-                                    quit_sender.notice();
-                                }
-                            }
-                            _ => {
-                                println!("Cannot obtain the setup file path");
-                            }
-                        }
-                    }
-                    Some("mystremio-update-now") => {
-                        // Settings "Update now": check GitHub right away and install
-                        // without the updater banner.
+                    Some("autoupdater-notif-clicked" | "mystremio-update-now") => {
+                        // The update banner's button and Settings "Update now". Both check GitHub
+                        // first: the installer behind the banner can be hours old.
                         static UPDATE_IN_FLIGHT: std::sync::atomic::AtomicBool =
                             std::sync::atomic::AtomicBool::new(false);
                         if UPDATE_IN_FLIGHT
@@ -721,27 +705,23 @@ impl MainWindow {
                             let status = |s: &str| {
                                 web_tx.send(RPCResponse::update_status(s)).ok();
                             };
-                            let ready = setup_file.lock().unwrap().clone();
-                            let file = match ready {
-                                Some(file) => Some(file),
-                                None => {
-                                    let current_version = env!("CARGO_PKG_VERSION")
-                                        .parse()
-                                        .expect("Should always be valid");
-                                    match updater::Updater::new(
-                                        current_version,
-                                        false,
-                                        release_candidate,
-                                    )
-                                    .check_for_update()
-                                    {
-                                        Ok(update) => update.map(|update| update.file),
-                                        Err(e) => {
-                                            eprintln!("Failed to fetch updates: {e}");
-                                            status("error");
-                                            return;
-                                        }
-                                    }
+                            let stored = setup_file.lock().unwrap().clone();
+                            let current_version = env!("CARGO_PKG_VERSION")
+                                .parse()
+                                .expect("Should always be valid");
+                            let checked = updater::Updater::new(
+                                current_version,
+                                force_update,
+                                release_candidate,
+                            )
+                            .check_for_update()
+                            .map(|update| update.map(|update| update.file));
+                            let file = match updater::installer_to_run(checked, stored) {
+                                Ok(file) => file,
+                                Err(e) => {
+                                    eprintln!("Failed to fetch updates: {e}");
+                                    status("error");
+                                    return;
                                 }
                             };
                             match file {
@@ -927,7 +907,7 @@ impl MainWindow {
         // Splash hide and safety timeout MUST clear boot seal — otherwise a hung
         // bootstrap leaves a permanent black screen that survives tray hide/show.
         self.webview.execute_script(
-            r#"try{window.__stremioCustomDismissStartupOverlays&&window.__stremioCustomDismissStartupOverlays();window.__stremioCustomRemoveBootSeal&&window.__stremioCustomRemoveBootSeal();}catch(e){}"#,
+            r#"try{window.__stremioCustomDismissStartupOverlays&&window.__stremioCustomDismissStartupOverlays();window.__stremioCustomRemoveBootSeal&&window.__stremioCustomRemoveBootSeal(true);}catch(e){}"#,
         );
     }
 

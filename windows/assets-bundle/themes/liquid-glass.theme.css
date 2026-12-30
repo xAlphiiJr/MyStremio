@@ -717,6 +717,21 @@ html.mystremio-persistent-nav #app [class*="vertical-nav-bar"] {
     box-shadow: none !important;
 }
 
+/* The page that is open, like the selected tab of the navigation. */
+#app nav[class*="horizontal-nav-bar"] [class*="buttons-container"] > div[class*="button-container"][aria-current="page"] {
+    border-color: var(--ms-btn-active-border) !important;
+}
+
+/* Right-click menu of a stream or an episode: the rules above took its background away. */
+[class*="portal-menu-"]:has(> [class^="menu-"] > [class^="menu-option-"]),
+.menu-container-B6cqK .menu-ARBWd {
+    border: 1px solid var(--ms-glass-border) !important;
+    border-radius: var(--ms-panel-radius) !important;
+    /* The glass on the page colour: with the page shining through, its text ran into the options. */
+    background: linear-gradient(var(--ms-glass), var(--ms-glass)), rgb(var(--ms-bg-rgb, 20, 20, 20)) !important;
+    box-shadow: var(--ms-glass-shadow) !important;
+}
+
 #app nav[class*="horizontal-nav-bar"] [class*="nav-menu-container"],
 .nav-menu-container-Pl25j,
 [class*="nav-menu-container"] {
@@ -1048,6 +1063,10 @@ html.stremio-custom-player-route .context-menu-portal [class*="menu-container"][
     .library-content-PgX4O
     .selectable-inputs-container-hR3or {
     margin-top: 4.25rem !important;
+}
+
+[class*="downloads-container"] [class*="page-"] {
+    padding-top: 6rem !important;
 }
 
 .calendar-cH2jw .content-wBwrQ {
@@ -3212,9 +3231,10 @@ html body #app [class*="updater-banner-container"] {
     }
 
     html body #app [class*="updater-banner"] [class*="close"] {
-        height: 3.75rem !important;
-        width: 3.75rem !important;
-        border-radius: 0 !important;
+        right: 0.7rem !important;
+        height: 2.35rem !important;
+        width: 2.35rem !important;
+        padding: 0 !important;
     }
 }
 

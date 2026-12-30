@@ -120,6 +120,8 @@ have any arguments. For example this are the commands we support:
 
 ["mpv-command", ["loadfile", "file name"]]
 ["mpv-command", ["stop"]]
+
+["mpv-set-audio-profile", ["equalizer", [band gains in dB]]]
 */
 macro_rules! stringable {
     ($t:ident) => {
@@ -145,6 +147,7 @@ pub enum InMsgFn {
     MpvSetProp,
     MpvCommand,
     MpvObserveProp,
+    MpvSetAudioProfile,
 }
 stringable!(InMsgFn);
 // Bool
@@ -297,6 +300,8 @@ pub enum InMsgArgs {
     StProp(PropKey, PropVal),
     Cmd(CmdVal),
     ObProp(PropKey),
+    /// Sound profile and the gains (dB) of the equalizer bands.
+    AudioProfile(String, Vec<f64>),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]

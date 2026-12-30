@@ -12,6 +12,8 @@
   let serverBase = SERVER_BASE;
   let serverBaseResolved = false;
   let streamContext = null;
+  /** mpv plays a link or a file, not a torrent: another torrent's progress must not fill the bar. */
+  let playsDirect = false;
   let cachedRatio = 0;
   let pollTimer = null;
   let restoreTimer = null;
@@ -156,13 +158,20 @@
   }
 
   function setStreamPath(path) {
+    if (!path) return;
     const ctx = parseStreamingUrl(path);
-    if (ctx) setStreamContext(ctx);
+    playsDirect = !ctx;
+    if (ctx) {
+      setStreamContext(ctx);
+    } else {
+      streamContext = null;
+      cachedRatio = 0;
+    }
   }
 
   function trySetStreamFromUrl(url) {
     const ctx = parseStreamingUrl(url);
-    if (ctx) setStreamContext(ctx);
+    if (ctx && !playsDirect) setStreamContext(ctx);
   }
 
   async function resolveFileIndex(infoHash, fileIndex, fileName) {
@@ -226,16 +235,14 @@
   }
 
   async function fetchStreamProgress() {
-    if (!streamContext?.infoHash) return 0;
+    // Kept: playback can end while the server answers.
+    const context = streamContext;
+    if (!context?.infoHash) return 0;
 
-    const fileIndex = await resolveFileIndex(
-      streamContext.infoHash,
-      streamContext.fileIndex,
-      streamContext.fileName
-    );
-    streamContext.fileIndex = fileIndex;
+    const fileIndex = await resolveFileIndex(context.infoHash, context.fileIndex, context.fileName);
+    context.fileIndex = fileIndex;
 
-    const statsUrl = `${serverBase}/${streamContext.infoHash}/${fileIndex}/stats.json`;
+    const statsUrl = `${serverBase}/${context.infoHash}/${fileIndex}/stats.json`;
 
     try {
       const response = await fetch(statsUrl, { cache: 'no-store' });
@@ -269,14 +276,15 @@
       return;
     }
     // Skip HTTP stats while chrome is auto-hidden; demuxer-cache still drives seek bar.
-    if (isBufferUiHidden()) return;
+    if (playsDirect || isBufferUiHidden()) return;
 
     if (!streamContext?.infoHash) {
       const discovered = await discoverActiveStreamContext();
-      if (discovered) setStreamContext(discovered);
+      if (discovered && !playsDirect) setStreamContext(discovered);
     }
 
-    cachedRatio = await fetchStreamProgress();
+    const ratio = await fetchStreamProgress();
+    cachedRatio = playsDirect ? 0 : ratio;
   }
 
   function startPolling() {
@@ -294,6 +302,7 @@
   function resetState() {
     stopPolling();
     streamContext = null;
+    playsDirect = false;
     cachedRatio = 0;
   }
 

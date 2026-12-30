@@ -27,10 +27,11 @@ One app for phones, tablets and Android TV, played with mpv. Phones and tablets 
 **Player**
 - Skip intros, recaps, credits and previews by button or automatically, and submit your own times
 - Favorite audio and subtitle languages, and subtitle types in your own order per audio language
+- Sound profiles: Night, Clear voices, Steady volume and an equalizer, set under **Settings → Player** or in the audio menu while you watch (Android 9 and newer; ready-made equalizer settings on a TV)
 - Torrents play on the device itself (Android 9 and newer). The app warns you first: your device also uploads, and others can see your IP address
 - The screen follows the video's frame rate where it can. On a TV, set *Match content frame rate* to *Always*
 - Phone and tablet: swipe up or down for brightness (left) and volume (right), double tap to seek, picture-in-picture when you leave the app
-- Phone and tablet: Cast Overlay, Seek Preview, Anime4K and Sleep Timer as plugins
+- Phone and tablet: Cast Overlay, Player Info, Seek Preview, Anime4K and Sleep Timer as plugins
 
 **Settings and profiles**
 - Profiles of your Stremio account with an optional PIN
@@ -40,7 +41,7 @@ One app for phones, tablets and Android TV, played with mpv. Phones and tablets 
 ## Different from Windows
 
 - **Phone and tablet:** Double-Tap Seek replaces the Seek Buttons. The Sleep Timer offers *Screen off*, *Do not disturb* and *Close*. Picture Settings, the screensaver, Discord and CSV export are not there.
-- **Android TV:** the list under [Different from Windows](../webos/README.md#different-from-windows) for webOS applies here too, except that mpv plays the video, so more formats work.
+- **Android TV:** the list under [Different from Windows](../webos/README.md#different-from-windows) for webOS applies here too, except that mpv plays the video, so more formats work and sound profiles are there.
 - The app pauses when it leaves the screen, unless picture-in-picture is on.
 
 ## Download a video

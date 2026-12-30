@@ -1,0 +1,122 @@
+diff --git a/src/common/Platform/shell/shell.d.ts b/src/common/Platform/shell/shell.d.ts
+index e45c772..14715b3 100644
+--- a/src/common/Platform/shell/shell.d.ts
++++ b/src/common/Platform/shell/shell.d.ts
+@@ -28,6 +28,7 @@ type ShellCapabilities = {
+     nativeInterfaceScale: boolean;
+     mpvConfig: boolean;
+     audioPassthrough: boolean;
++    downloads: boolean;
+ };
+ 
+ type ShellState = {
+diff --git a/src/common/Platform/shell/useShell.ts b/src/common/Platform/shell/useShell.ts
+index 8bef33e..d5d9f6d 100644
+--- a/src/common/Platform/shell/useShell.ts
++++ b/src/common/Platform/shell/useShell.ts
+@@ -64,6 +64,7 @@ const useShell = (): Shell => {
+         nativeInterfaceScale: false,
+         mpvConfig: false,
+         audioPassthrough: false,
++        downloads: false,
+     });
+ 
+     useEffect(() => {
+@@ -125,6 +126,7 @@ const useShell = (): Shell => {
+                         nativeInterfaceScale: shellProperties.nativeInterfaceScale === 'true',
+                         mpvConfig: shellProperties.mpvConfig !== undefined,
+                         audioPassthrough: shellProperties.audioPassthrough === 'true',
++                        downloads: shellProperties.downloads === 'true',
+                     });
+                 }
+ 
+diff --git a/src/components/NavBar/HorizontalNavBar/HorizontalNavBar.js b/src/components/NavBar/HorizontalNavBar/HorizontalNavBar.js
+index 1c368db..485ecb3 100644
+--- a/src/components/NavBar/HorizontalNavBar/HorizontalNavBar.js
++++ b/src/components/NavBar/HorizontalNavBar/HorizontalNavBar.js
+@@ -10,6 +10,7 @@ const { useFullscreen } = require('stremio/common/Fullscreen');
+ const { useHorizontalNavGamepadNavigation } = require('stremio/services/GamepadNavigation');
+ const SearchBar = require('./SearchBar');
+ const NavMenu = require('./NavMenu');
++const { default: DownloadsButton } = require('./DownloadsButton');
+ const styles = require('./styles');
+ const { t } = require('i18next');
+ 
+@@ -60,6 +61,12 @@ const HorizontalNavBar = React.memo(({ className, route, query, title, backButto
+                         :
+                         null
+                 }
++                {
++                    navMenu ?
++                        <DownloadsButton className={styles['button-container']} iconClassName={styles['icon']} active={route === 'downloads'} />
++                        :
++                        null
++                }
+                 {
+                     supported && fullscreenButton ?
+                         <Button className={styles['button-container']} title={fullscreen ? t('EXIT_FULLSCREEN') : t('ENTER_FULLSCREEN')} tabIndex={-1} onClick={fullscreen ? exitFullscreen : requestFullscreen}>
+diff --git a/src/router/routerPaths.tsx b/src/router/routerPaths.tsx
+index abaa412..3b34126 100644
+--- a/src/router/routerPaths.tsx
++++ b/src/router/routerPaths.tsx
+@@ -50,6 +50,11 @@ export default [
+         view: 3,
+         element: <routes.Addons />,
+     },
++    {
++        path: '/downloads',
++        view: 3,
++        element: <routes.Downloads />,
++    },
+     {
+         path: '/settings/:page?',
+         view: 3,
+diff --git a/src/routes/Details/Streams/Stream.tsx b/src/routes/Details/Streams/Stream.tsx
+index d80d9e1..6e0f016 100644
+--- a/src/routes/Details/Streams/Stream.tsx
++++ b/src/routes/Details/Streams/Stream.tsx
+@@ -11,6 +11,7 @@ import ProgressBar from 'stremio/components/ProgressBar';
+ import useToast from 'stremio/common/Toast/useToast';
+ import useRowMenu from '../useRowMenu';
+ import useStreamPlay from './useStreamPlay';
++import DownloadOption from './DownloadOption';
+ import styles from './Stream.less';
+ 
+ type Props = {
+@@ -152,6 +153,7 @@ const Stream = ({ className, stream, playerType, addonName, videoId, videoReleas
+                 <Icon className={styles['menu-icon']} name={'play'} />
+                 <div className={styles['menu-label']}>{t('CTX_PLAY')}</div>
+             </Button>
++            <DownloadOption stream={stream} closeMenu={closeMenu} />
+             {
+                 externalPlayer?.streaming ?
+                     <Button className={styles['menu-option']} title={t('CTX_COPY_STREAM_LINK')} data-link={'streaming'} onClick={onCopy}>
+@@ -180,7 +182,7 @@ const Stream = ({ className, stream, playerType, addonName, videoId, videoReleas
+                     null
+             }
+         </div>
+-    ), [menuProps, stream.description, href, target, download, onMenuPlay, externalPlayer, onCopy, t]);
++    ), [menuProps, stream, closeMenu, href, target, download, onMenuPlay, externalPlayer, onCopy, t]);
+ 
+     return (
+         <Popup
+diff --git a/src/routes/index.js b/src/routes/index.js
+index a5697d4..5bf4451 100644
+--- a/src/routes/index.js
++++ b/src/routes/index.js
+@@ -3,6 +3,7 @@
+ const Addons = require('./Addons');
+ const Board = require('./Board');
+ const Discover = require('./Discover');
++const { default: Downloads } = require('./Downloads');
+ const Library = require('./Library');
+ const Calendar = require('./Calendar').default;
+ const { default: Details } = require('./Details');
+@@ -16,6 +17,7 @@ module.exports = {
+     Addons,
+     Board,
+     Discover,
++    Downloads,
+     Library,
+     Calendar,
+     Details,
