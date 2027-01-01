@@ -184,6 +184,9 @@ class Player(
             "volume-max" to "200",
             "sub-fonts-dir" to fontsDir.absolutePath,
             "sub-font" to "RobotoStatic",
+            // Draws the lines of typeset subtitles once, as an overlay of mpv's (see the script).
+            "osd-fonts-dir" to fontsDir.absolutePath,
+            "scripts" to File(context.filesDir, "bundled/shaders/mystremio-subtitles.lua").absolutePath,
             // mpv's default (38) is sized for a desktop monitor; on a phone held at arm's length it reads too small.
             // The size setting scales from here.
             "sub-font-size" to if (tv) "38" else "55",
@@ -214,8 +217,18 @@ class Player(
                 val name = prop.getString(0)
                 if (name !in SETTABLE) return refused("property $name")
                 // Anime4K hands over a Windows list: backslashes, ";" between files. mpv on Android wants "/" and ":".
-                val value: Any = prop.get(1).let { if (name == "glsl-shaders") it.toString().replace('\\', '/').replace(';', ':') else it }
-                if (name in STICKY && !(name == "sub-ass-override" && value == "no")) sticky[name] = value
+                val value: Any = prop.get(1).let {
+                    when {
+                        name == "glsl-shaders" -> it.toString().replace('\\', '/').replace(';', ':')
+                        // "no" (ASS styling on) also ignores size and position for picture subtitles (PGS). Styled
+                        // tracks look the same with "scale": stremio-video sends size 1 and position 100 for them.
+                        name == "sub-ass-override" && it == "no" -> "scale"
+                        else -> it
+                    }
+                }
+                if (name in STICKY) sticky[name] = value
+                // mpv only draws a box behind subtitles in this style; the colour ("#AARRGGBB") alone changes nothing.
+                if (name == "sub-back-color") m.setPropertyString("sub-border-style", if (value.toString().startsWith("#00")) "outline-and-shadow" else "background-box")
                 when (name) {
                     // The web UI asks for desktop outputs ("libmpv", "gpu"); the surface callbacks own vo here.
                     "vo" -> Unit

@@ -2,6 +2,12 @@
 
 [Overview](README.md) · [Install](INSTALL.md) · [All downloads](https://github.com/xAlphiiJr/MyStremio/releases)
 
+## 1.4.5
+- **Subtitles** — Fixed lines that appeared twice on top of each other with some subtitles
+- **Subtitles** — Subtitles stay where you put them: the player controls and *Player Info* now lie over them instead of pushing them up, so you can judge the position while you set it
+- **Phone** — Subtitle size, position and background color are now applied reliably. Size and position changed in the player are kept for all videos
+- **Phone** — The gear now opens a plugin's settings in a panel from the bottom, sorted into groups
+
 ## 1.4.4
 - **Player** — New sound profiles: *Night*, *Clear voices*, *Steady volume* and an equalizer (Android 9 and newer). Choose your default in Settings > Player, or switch in the audio menu while you watch. A TV has ready-made equalizer settings instead of sliders
 - **Player** — Fixed a video sometimes staying black when it opens while the phone turns to landscape

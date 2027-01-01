@@ -2,6 +2,10 @@
 
 [Overview](README.md) · [Install](INSTALL.md) · [All downloads](https://github.com/xAlphiiJr/MyStremio/releases)
 
+## 1.3.2
+- **Subtitles** — Fixed lines that appeared twice on top of each other with some subtitles
+- **Subtitles** — Subtitles stay where you put them: the player controls and *Player Info* now lie over them instead of pushing them up, so you can judge the position while you set it
+
 ## 1.3.1
 - **Player** — New sound profiles: *Night*, *Clear voices*, *Steady volume* and ready-made equalizer settings. Choose your default in Settings > Player, or switch in the audio menu while you watch. Works with Dolby Digital sound in MKV files on webOS 24 and newer
 - **Plugins** — New plugin *Player Info*, on by default: shows the title and the picture, sound and subtitle details while paused

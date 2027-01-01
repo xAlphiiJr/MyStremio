@@ -3,6 +3,7 @@
     "defaultValue": true,
     "description": "Load intro, recap, credits, and preview segments from TheIntroDB. Disable to ignore this provider entirely.",
     "key": "use_theintrodb",
+    "group": "Sources",
     "label": "TheIntroDB",
     "type": "toggle"
   },
@@ -16,6 +17,7 @@
     "defaultValue": true,
     "description": "Load intro, recap, and credits segments from IntroDB. Disable to ignore this provider entirely.",
     "key": "use_introdb",
+    "group": "Sources",
     "label": "IntroDB",
     "type": "toggle"
   },
@@ -29,6 +31,7 @@
     "defaultValue": true,
     "description": "Load opening/ending/recap skip times from AniSkip (best with Kitsu titles). Fetch-only — no submit.",
     "key": "use_aniskip",
+    "group": "Sources",
     "label": "AniSkip",
     "type": "toggle"
   },
@@ -36,6 +39,7 @@
     "defaultValue": true,
     "description": "Load intro, recap, credits, and preview segments from SkipDB. Disable to ignore this provider entirely.",
     "key": "use_skipdb",
+    "group": "Sources",
     "label": "SkipDB",
     "type": "toggle"
   },
@@ -43,6 +47,7 @@
     "defaultValue": true,
     "description": "Use the file's chapters (Opening, Ending, Recap, Preview) when no provider has that segment, and offer to submit them.",
     "key": "use_chapters",
+    "group": "Sources",
     "label": "Chapters",
     "type": "toggle"
   },
@@ -57,24 +62,28 @@
   {
     "defaultValue": true,
     "key": "show_intro_button",
+    "group": "Skip buttons",
     "label": "Show Intro Button",
     "type": "toggle"
   },
   {
     "defaultValue": true,
     "key": "show_recap_button",
+    "group": "Skip buttons",
     "label": "Show Recap Button",
     "type": "toggle"
   },
   {
     "defaultValue": true,
     "key": "show_credits_button",
+    "group": "Skip buttons",
     "label": "Show Credits Button",
     "type": "toggle"
   },
   {
     "defaultValue": true,
     "key": "show_preview_button",
+    "group": "Skip buttons",
     "label": "Show Preview Button",
     "type": "toggle"
   },
@@ -82,6 +91,7 @@
     "defaultValue": "10",
     "description": "Seconds to wait before AutoSkip jumps over a segment. Default 10.",
     "key": "autoskip_countdown_seconds",
+    "group": "Behavior",
     "label": "AutoSkip delay (seconds)",
     "placeholder": "10",
     "type": "input",
@@ -91,6 +101,7 @@
     "defaultValue": false,
     "description": "When on, skipping a credits segment jumps to the end of the episode instead of the marked credits end. Off by default.",
     "key": "skip_credits_to_end",
+    "group": "Behavior",
     "label": "Skip credits to episode end",
     "type": "toggle"
   }

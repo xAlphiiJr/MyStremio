@@ -41,8 +41,6 @@
     // The pages paint the player black (the webOS video sits inside the page); mpv draws behind the page, so
     // from the moment a video is asked for the page has to be see-through there (the style is added below).
     if (event === 'mpv-command' && args[0] === 'loadfile') { asked = true; document.documentElement.classList.add('mpv'); }
-    // mpv only draws a box behind subtitles in this style; the colour ("#AARRGGBB") alone changes nothing.
-    if (event === 'mpv-set-prop' && args[0] === 'sub-back-color') send('mpv-set-prop', ['sub-border-style', /^#00/.test(args[1]) ? 'outline-and-shadow' : 'background-box']);
     MyStremioNative.postMessage(JSON.stringify({ id: 1, args: [event, args] }));
     // The file's chapters for the Skip Intro chapter fallback (webOS reads them in its service). mpv keeps observing.
     // Also what the speed hint needs (player.js speedHint).

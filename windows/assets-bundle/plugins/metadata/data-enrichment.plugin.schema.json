@@ -26,24 +26,28 @@
   {
     "defaultValue": true,
     "key": "enhancedCast",
+    "group": "Title page",
     "label": "Enhanced Cast Section",
     "type": "toggle"
   },
   {
     "defaultValue": true,
     "key": "similarTitles",
+    "group": "Title page",
     "label": "Similar Titles",
     "type": "toggle"
   },
   {
     "defaultValue": true,
     "key": "showCollection",
+    "group": "Title page",
     "label": "Show Collection",
     "type": "toggle"
   },
   {
     "defaultValue": true,
     "key": "showRatingsOnPosters",
+    "group": "Ratings",
     "label": "Ratings on Posters",
     "type": "toggle"
   },
@@ -51,6 +55,7 @@
     "defaultValue": true,
     "description": "Second chip bar on episode pages (season/episode scores). Series scores stay in the title bar.",
     "key": "showEpisodeRatings",
+    "group": "Ratings",
     "label": "Episode Ratings",
     "type": "toggle"
   }

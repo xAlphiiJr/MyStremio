@@ -172,6 +172,11 @@ fn create_shareable_mpv(window_handle: HWND) -> Arc<Mpv> {
         set_property!("quiet", "yes");
         let _ = initializer.set_property("osd-bar", "no");
         let _ = initializer.set_property("osd-level", 0i64);
+        // Draws the lines of typeset subtitles once (see the script).
+        let script = custom_api::paths::bundled_root().join("shaders").join("mystremio-subtitles.lua");
+        if script.is_file() {
+            let _ = initializer.set_property("scripts", script.to_string_lossy().as_ref());
+        }
         set_property!("hwdec", "auto");
         #[cfg(windows)]
         set_property!("gpu-api", "d3d11");
@@ -286,10 +291,7 @@ fn remember_subtitle_str(name: &str, value: &str) {
         return;
     };
     match name {
-        // `no` is ShellVideo's stock load default and would lock in ignored styles.
-        "sub-ass-override" if value != "no" => {
-            guard.override_mode = Some(value.to_string());
-        }
+        "sub-ass-override" => guard.override_mode = Some(value.to_string()),
         "sub-color" => guard.color = Some(value.to_string()),
         "sub-back-color" => guard.back_color = Some(value.to_string()),
         "sub-border-color" => guard.border_color = Some(value.to_string()),
@@ -606,6 +608,10 @@ fn create_message_thread(
                         }
                         value.push_str("gpu-next,");
                         value
+                    } else if name_str == "sub-ass-override" && value == "no" {
+                        // "no" (ASS styling on) also ignores size and position for picture subtitles (PGS). Styled
+                        // tracks look the same with "scale": stremio-video sends size 1 and position 100 for them.
+                        "scale".to_string()
                     } else {
                         value
                     };
@@ -616,6 +622,11 @@ fn create_message_thread(
                         remember_glsl_shader_opts(&value);
                     }
                     remember_subtitle_str(&name_str, &value);
+                    if name_str == "sub-back-color" {
+                        // mpv only draws a box behind subtitles in this style; the colour ("#AARRGGBB") alone changes nothing.
+                        let style = if value.starts_with("#00") { "outline-and-shadow" } else { "background-box" };
+                        set_property("sub-border-style", style, &mpv);
+                    }
                     if name_str == "audio-spdif" {
                         audio_profile.set_passthrough(&mpv, value);
                         continue;

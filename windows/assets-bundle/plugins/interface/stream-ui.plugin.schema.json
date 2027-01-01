@@ -1,6 +1,7 @@
 ﻿[
   {
     "key": "enable_torrent_accordions",
+    "group": "Streams",
     "type": "toggle",
     "label": "Group torrent/debrid streams",
     "description": "Group torrent and debrid stream providers into collapsible sections.",
@@ -8,6 +9,7 @@
   },
   {
     "key": "enable_usenet_accordions",
+    "group": "Streams",
     "type": "toggle",
     "label": "Group Usenet streams",
     "description": "Group Usenet and NZB stream providers into collapsible sections.",
@@ -15,6 +17,7 @@
   },
   {
     "key": "enable_merge_debrid_search",
+    "group": "Streams",
     "type": "toggle",
     "label": "Merge Debrid Search addons",
     "description": "Put Intelligent Debrid Search, Debrid Search, and StremThru Store (Store | RD/TB/…) into one section. Turn off to keep separate sections.",
@@ -22,6 +25,7 @@
   },
   {
     "key": "enable_ratings_aggregator",
+    "group": "Ratings",
     "type": "toggle",
     "label": "Show ratings panel",
     "description": "Show merged ratings cards from Ratings Aggregator streams.",
@@ -29,6 +33,7 @@
   },
   {
     "key": "enable_imdb_ratings",
+    "group": "Ratings",
     "type": "toggle",
     "label": "Show IMDb episode ratings",
     "description": "Show IMDb episode/series rating cards when available.",
@@ -36,6 +41,7 @@
   },
   {
     "key": "enable_watchhub",
+    "group": "More Info",
     "type": "toggle",
     "label": "Show WatchHub panel",
     "description": "Show provider availability panel from WatchHub/Guidebox streams.",
@@ -43,6 +49,7 @@
   },
   {
     "key": "enable_aftercredits",
+    "group": "More Info",
     "type": "toggle",
     "label": "Show AfterCredits panel",
     "description": "Show AfterCredits hints panel in stream details.",

@@ -1643,6 +1643,10 @@ body.ghost-clicking {
     padding-top: calc(var(--horizontal-nav-bar-size, 5.5rem) + var(--safe-area-inset-top, 0px) + 1rem) !important;
 }
 
+#app [class*="settings-content"] > [class*="flyout"] {
+    --flyout-top: calc(var(--horizontal-nav-bar-size, 5.5rem) + var(--safe-area-inset-top, 0px) + 1rem) !important;
+}
+
 .custom-episode-title {
     font-size: 1em !important;
     font-weight: normal !important;

@@ -1284,30 +1284,35 @@
                 },
                 {
                     key: SETTING_KEYS.ENHANCED_CAST,
+                    group: 'Title page',
                     type: 'toggle',
                     label: 'Enhanced Cast Section',
                     defaultValue: true,
                 },
                 {
                     key: SETTING_KEYS.SIMILAR_TITLES,
+                    group: 'Title page',
                     type: 'toggle',
                     label: 'Similar Titles',
                     defaultValue: true,
                 },
                 {
                     key: SETTING_KEYS.SHOW_COLLECTION,
+                    group: 'Title page',
                     type: 'toggle',
                     label: 'Show Collection',
                     defaultValue: true,
                 },
                 {
                     key: SETTING_KEYS.POSTER_RATINGS,
+                    group: 'Ratings',
                     type: 'toggle',
                     label: 'Ratings on Posters',
                     defaultValue: true,
                 },
                 {
                     key: SETTING_KEYS.EPISODE_RATINGS,
+                    group: 'Ratings',
                     type: 'toggle',
                     label: 'Episode Ratings',
                     description:

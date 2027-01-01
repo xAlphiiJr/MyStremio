@@ -160,6 +160,18 @@ foreach ($m in [regex]::Matches($Glue, 'function (wasm_bindgen__convert__closure
 Remove-Item $GluePath -Force
 [System.IO.File]::WriteAllText($GluePath, $Glue)
 
+# Typeset ASS files hold a line once per layer (border, text). stremio-video drops the layers and would show it twice.
+# The TV's copy (webos/vendor/stremio-video.js) has the same change.
+$RendererPath = Join-Path $WebUiRoot "node_modules\@stremio\stremio-video\src\withHTMLSubtitles\subtitlesRenderer.js"
+$Renderer = Get-Content $RendererPath -Raw
+if (-not $Renderer.Contains("other.text === cue.text")) {
+    $CueList = "cuesByTime[cuesByTime.times[timeIndex]];"
+    if (-not $Renderer.Contains($CueList)) { throw "stremio-video's subtitlesRenderer.js changed: check the duplicate line fix" }
+    $Renderer = $Renderer.Replace($CueList, "cuesByTime[cuesByTime.times[timeIndex]].filter(function(cue, i, all) { return all.findIndex(function(other) { return other.text === cue.text; }) === i; });")
+    Remove-Item $RendererPath -Force
+    [System.IO.File]::WriteAllText($RendererPath, $Renderer)
+}
+
 # The shell serves the bundle locally and updates it with the app, so the web UI must not self-update.
 $env:SERVICE_WORKER_DISABLED = "true"
 cmd /c "cd /d `"$WebUiRoot`" && $pnpm build"

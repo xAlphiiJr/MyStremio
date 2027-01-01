@@ -13,7 +13,7 @@
   var video = null, manifest = null, props = {}, started = false, failed = false;
   var marked = '';
   var seekTarget = null, seekTimer = 0, hideTimer = 0, lastReport = 0, subtitlesSent = 0, subsPicked = false, audioPicked = false, playingSince = 0;
-  var restTimer = 0, lifted = 0, formatWarned = false;
+  var restTimer = 0, formatWarned = false;
 
   // Tracks of the file (languages, codecs): stremio-video's WebOsVideo asks a streaming server on the TV itself
   // for them, and none runs there. With a server set up in the app (the PC's), that one request goes to it;
@@ -284,7 +284,7 @@
   function hideOsd() {
     clearTimeout(hideTimer);
     $('osd').classList.add('hide');
-    liftSubtitles();
+    liftToast();
     syncSkips();
     // The hidden bar keeps the focus, so the next key press lands in key(); a skip button on screen gets it instead.
     N.focus($('pskip').hidden || $('pskips').classList.contains('hide') ? $('seek') : $('pskip'));
@@ -292,7 +292,7 @@
   function showOsd() {
     $('osd').classList.remove('hide');
     updateBar();
-    liftSubtitles();
+    liftToast();
     syncSkips();
     wake();
     clearTimeout(hideTimer);
@@ -308,16 +308,10 @@
     if (free()) return hideOsd();
     hideTimer = setTimeout(function () { if (free()) showOsd(); else autoHide(); }, 500);
   }
-  /** Subtitles stand above the display while it is up, not behind its buttons. */
-  function liftSubtitles() {
-    // Above the Player Info too, where it is shown (in percent of the 1080 px stage).
+  /** Notices stand above the display and the Player Info (player.css). Subtitles stay where the settings put them, behind both. */
+  function liftToast() {
     var shown = !$('osd').classList.contains('hide'), top = shown && !$('pinfo').hidden ? 1080 - $('pbot').offsetTop - $('pinfo').offsetTop : 0;
-    var up = shown ? Math.max(25, Math.ceil((top + 16) / 10.8)) : 0;
-    $('toast').style.setProperty('--toast-bottom', Math.max(312, top + 24) + 'px'); // notices too (player.css)
-    // The TV draws the subtitles itself in five steps of position only, so there they stay put rather than jump.
-    if (!manifest || up === lifted || tvDraws()) return;
-    lifted = up;
-    setProp('subtitlesOffsetMinimum', up);
+    $('toast').style.setProperty('--toast-bottom', Math.max(312, top + 24) + 'px');
   }
   /**
    * The Player Info plugin: paused, the title with what is known about picture, sound, subtitles and source, above the
@@ -325,7 +319,7 @@
    */
   function showInfo() {
     var box = $('pinfo'), st = state, on = opened && !!st && props.paused === true && !failed && $('pload').hidden && app.pref('playerInfo');
-    if (!on) { if (!box.hidden) { box.hidden = true; liftSubtitles(); } return; }
+    if (!on) { if (!box.hidden) { box.hidden = true; liftToast(); } return; }
     var el = function (tag, name, text) { var e = document.createElement(tag); e.className = name; e.textContent = text || ''; return e; };
     var row = function (name, parts) { parts = parts.filter(Boolean); if (parts.length) { var r = box.appendChild(el('p', name)); parts.forEach(function (p) { r.appendChild(p); }); } };
     var icon = function (from, text) { var e = el('span', ''), svg = document.querySelector('#osd .btns [data-act="' + from + '"] svg'); if (svg) e.appendChild(svg.cloneNode(true)); e.appendChild(document.createTextNode(text)); return e; };
@@ -341,16 +335,16 @@
     box.textContent = '';
     // Without a logo the name at the top left is enough.
     var logo = meta.logo && el('img', 'logo');
-    if (logo) { logo.alt = name; logo.onload = function () { logo.classList.add('loaded'); liftSubtitles(); }; logo.onerror = function () { logo.remove(); liftSubtitles(); }; logo.src = L.screenArt(meta.logo, true); box.appendChild(logo); }
+    if (logo) { logo.alt = name; logo.onload = function () { logo.classList.add('loaded'); liftToast(); }; logo.onerror = function () { logo.remove(); liftToast(); }; logo.src = L.screenArt(meta.logo, true); box.appendChild(logo); }
     var subs = subLang && icon('subs', subLang);
     if (subs) subs.appendChild(el('em', 'quiet', sub === addonSub ? msT('addon') : msT('embedded')));
     row('', [text.resolution && el('span', 'badge', text.resolution), text.video && el('span', '', text.video), text.audio && icon('audio', text.audio), subs]);
     row('quiet', [meta.releaseInfo, genre && msS(genre.name, genre.name), text.size, source && msT('via {addon}', { addon: source })].map(function (t) { return t && el('span', '', String(t)); }));
     box.hidden = false;
-    liftSubtitles();
+    liftToast();
   }
   // It ends left of an open panel; the subtitles panel is wide enough to cover it.
-  new MutationObserver(function () { $('pinfo').classList.toggle('narrow', !$('menu').hidden); $('pinfo').classList.toggle('covered', !$('menu').hidden && $('menu').classList.contains('cols')); liftSubtitles(); }).observe($('menu'), { attributes: true, attributeFilter: ['hidden', 'class'] });
+  new MutationObserver(function () { $('pinfo').classList.toggle('narrow', !$('menu').hidden); $('pinfo').classList.toggle('covered', !$('menu').hidden && $('menu').classList.contains('cols')); liftToast(); }).observe($('menu'), { attributes: true, attributeFilter: ['hidden', 'class'] });
   /** The TV's own renderer draws the selected subtitles (a track of the file the player does not draw itself). */
   function tvDraws() {
     return !!(manifest && /WebOs/i.test(manifest.name) && props.selectedSubtitlesTrackId && !assSources[props.selectedSubtitlesTrackId]);
@@ -513,7 +507,7 @@
     var on = !$('pskip').hidden && (skipAt > 0 || (stillSince || Date.now()) < skipGraceUntil || !$('osd').classList.contains('hide'));
     $('pskips').classList.toggle('hide', !on);
     $('pinfo').classList.toggle('up', on); // above the Skip button
-    liftSubtitles();
+    liftToast();
     if (!on && (document.activeElement === $('pskip') || document.activeElement === $('psubmit'))) N.focus($('seek'));
   }
   function hideSkips() {
@@ -986,7 +980,6 @@
       // Subtitle look from the Stremio settings, for tracks of the file and tracks from addons alike.
       [['Size', s.subtitlesSize], ['Offset', s.subtitlesOffset], ['TextColor', s.subtitlesTextColor], ['BackgroundColor', s.subtitlesBackgroundColor], ['Opacity', app.pref('subsOpacity')]]
         .forEach(function (p) { if (p[1] != null) { setProp('subtitles' + p[0], forTv('subtitles' + p[0], p[1])); setProp('extraSubtitles' + p[0], p[1]); } });
-      liftSubtitles();
     });
     var v = video, r = route;
     styled = !!s.assSubtitlesStyling;
@@ -1282,7 +1275,7 @@
       opened = true; app = appApi; route = r; state = null;
       video = null; manifest = null; props = {}; started = false; failed = false; replaying = false; look = {};
       seekTarget = null; lastReport = 0; subtitlesSent = 0; subsPicked = false; audioPicked = false; audioWanted = null; subsWanted = undefined; playingSince = 0;
-      lifted = 0; formatWarned = false; tracksBase = null; fileTracks = []; fileVideo = null; fileSize = 0; $('pinfo').hidden = true; assLater = null; nativeListed = false; assSources = {}; assEmpty = {}; assAsks = {}; plainTracks = {}; fileFonts = 0; passed = null; clearTimeout(speedTimer); pgsStop();
+      formatWarned = false; tracksBase = null; fileTracks = []; fileVideo = null; fileSize = 0; $('pinfo').hidden = true; assLater = null; nativeListed = false; assSources = {}; assEmpty = {}; assAsks = {}; plainTracks = {}; fileFonts = 0; passed = null; clearTimeout(speedTimer); pgsStop();
       segments = []; chapters = []; segment = null; autoSkipped = {}; segmentsAsked = false; tmdbId = null; skipAt = 0; skipGraceUntil = 0; skipped = null; clearTimeout(skipGraceTimer); stillSince = Date.now(); moving = false; clearTimeout(moveTimer); $('pskip').classList.add('still');
       mark = { segment: 'intro', start: null, end: null }; markSet = false;
       $('pskip').hidden = true;

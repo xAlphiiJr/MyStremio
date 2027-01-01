@@ -2,6 +2,12 @@
 
 [Overview](README.md) · [Install](INSTALL.md) · [All downloads](https://github.com/xAlphiiJr/MyStremio/releases)
 
+## 3.1.3
+- **Subtitles** — Fixed lines that appeared twice on top of each other with some subtitles
+- **Subtitles** — Subtitles stay where you put them: the player controls and *Player Info* now lie over them instead of pushing them up, so you can judge the position while you set it
+- **Subtitles** — Size, position and background color are now applied reliably. Size and position changed in the player are kept for all videos
+- **Plugins** — The gear now opens a plugin's settings in a panel beside the list, sorted into groups
+
 ## 3.1.2
 - **Downloads** — New: save films and episodes to watch without internet. Right-click a stream on its title page and pick *Download*; the arrow at the top right opens your downloads
 - **Player** — New sound profiles: *Night*, *Clear voices*, *Steady volume* and an equalizer with five sliders. Choose your default in Settings > Player, or switch in the audio menu while you watch

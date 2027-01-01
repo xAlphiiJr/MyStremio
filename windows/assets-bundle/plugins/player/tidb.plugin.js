@@ -1230,6 +1230,7 @@
 			try {
 				const schema = [{
 						key: USE_THEINTRODB_SETTING,
+						group: "Sources",
 						type: "toggle",
 						label: "TheIntroDB",
 						description:
@@ -1239,13 +1240,14 @@
 					{
 						key: TIDB_API_KEY_SETTING,
 						type: "input",
-						label: "API Key",
+						label: "TheIntroDB API Key",
 						description:
 							"Copy your full API key from theintrodb.org Docs/API (format: theintrodb:user_…:…). Required for TheIntroDB submissions.",
 						defaultValue: ""
 					},
 					{
 						key: USE_INTRODB_SETTING,
+						group: "Sources",
 						type: "toggle",
 						label: "IntroDB",
 						description:
@@ -1255,13 +1257,14 @@
 					{
 						key: INTRODB_API_KEY_SETTING,
 						type: "input",
-						label: "API Key",
+						label: "IntroDB API Key",
 						description:
 							"Copy your API key from introdb.app (format: idb_…). Required for IntroDB submissions.",
 						defaultValue: ""
 					},
 					{
 						key: USE_ANISKIP_SETTING,
+						group: "Sources",
 						type: "toggle",
 						label: "AniSkip",
 						description:
@@ -1270,6 +1273,7 @@
 					},
 					{
 						key: USE_SKIPDB_SETTING,
+						group: "Sources",
 						type: "toggle",
 						label: "SkipDB",
 						description:
@@ -1278,6 +1282,7 @@
 					},
 					{
 						key: USE_CHAPTERS_SETTING,
+						group: "Sources",
 						type: "toggle",
 						label: "Chapters",
 						description:
@@ -1289,6 +1294,7 @@
 				for (const segmentType of SEGMENT_TYPES) {
 					schema.push({
 						key: SEGMENT_BUTTON_SETTINGS[segmentType],
+						group: "Skip buttons",
 						type: "toggle",
 						label: `Show ${capitalize(segmentType)} Button`,
 						defaultValue: true
@@ -1297,6 +1303,7 @@
 
 				schema.push({
 					key: AUTOSKIP_COUNTDOWN_SETTING,
+					group: "Behavior",
 					type: "input",
 					inputType: "number",
 					label: "AutoSkip delay (seconds)",
@@ -1307,6 +1314,7 @@
 
 				schema.push({
 					key: SKIP_CREDITS_TO_END_SETTING,
+					group: "Behavior",
 					type: "toggle",
 					label: "Skip credits to episode end",
 					description:

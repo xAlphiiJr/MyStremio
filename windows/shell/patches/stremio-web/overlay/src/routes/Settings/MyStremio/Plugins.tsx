@@ -1,17 +1,23 @@
 // MyStremio: API keys shared by plugins, and the plugin list with per-plugin settings from each schema.
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import classNames from 'classnames';
 import Icon from '@stremio/stremio-icons/react';
-import { Button, MultiselectMenu, Toggle } from 'stremio/components';
+import { useMediaQuery } from 'stremio/common';
+import screenSizes from 'stremio/common/screen-sizes.less';
+import { BottomSheet, Button, MultiselectMenu, Toggle } from 'stremio/components';
 import { useMsT } from 'stremio/common/mystremioI18n';
 import { Group, Row, RowButton } from '../components';
+import settingsStyles from '../Settings.less';
 import { useCustom } from './bridge';
 import styles from './MyStremio.less';
 
 type Field = {
     key: string,
     label?: string,
+    group?: string,
     type?: 'toggle' | 'select' | 'input' | string,
     inputType?: string,
     placeholder?: string,
@@ -54,6 +60,21 @@ const str = (value: unknown, fallback = '') => typeof value === 'string' ? value
 const fileName = (ref: string) => str(ref).replace(/\\/g, '/').split('/').pop() ?? '';
 const baseNameOf = (ref: string) => fileName(ref).replace(/\.plugin\.js$/i, '');
 const isApiKeyField = (key: string) => /apikey|api_key|token$/i.test(key);
+
+const API_KEYS = 'API Keys';
+
+// Fields by their `group`, in schema order; API keys always form the last group.
+const groupFields = (schema: Field[]) => {
+    const groups: { title: string, fields: Field[] }[] = [];
+    const sorted = [...schema.filter(({ key }) => !isApiKeyField(key)), ...schema.filter(({ key }) => isApiKeyField(key))];
+    for (const field of sorted) {
+        const title = isApiKeyField(field.key) ? API_KEYS : field.group ?? '';
+        const group = groups.find((entry) => entry.title === title);
+        if (group) group.fields.push(field);
+        else groups.push({ title, fields: [field] });
+    }
+    return groups;
+};
 
 const readCache = (): Plugin[] => {
     try {
@@ -130,6 +151,107 @@ const ApiKeyRow = ({ service, onSave }: { service: ApiKeyService, onSave: (id: s
     );
 };
 
+type SettingsPanelProps = {
+    plugin: Plugin | null,
+    opener: HTMLElement | null,
+    autoFocus: boolean,
+    onClose: () => void,
+    renderField: (plugin: Plugin, field: Field) => React.ReactNode,
+};
+
+// Beside the list, so the list stays visible and usable; a bottom sheet where there is no room for both.
+const SettingsPanel = ({ plugin, opener, autoFocus, onClose, renderField }: SettingsPanelProps) => {
+    const { t } = useTranslation();
+    const msT = useMsT();
+    const narrow = useMediaQuery(`(max-width: ${screenSizes.xsmall})`);
+    const panelRef = useRef<HTMLElement>(null);
+    // The sheet still shows the plugin while it slides out.
+    const lastPlugin = useRef(plugin);
+    if (plugin) lastPlugin.current = plugin;
+    const shown = plugin ?? lastPlugin.current;
+    const ref = plugin?.fileRef;
+
+    // Leaving a text field saves it, so move the focus before the field goes away.
+    const close = useCallback(() => {
+        opener?.focus({ preventScroll: true });
+        onClose();
+    }, [opener, onClose]);
+
+    // Starts level with the clicked plugin, moved up as far as needed to stay fully on screen.
+    useLayoutEffect(() => {
+        const place = () => {
+            const panel = panelRef.current;
+            const row = opener?.closest('[data-row]')?.getBoundingClientRect();
+            const area = panel?.parentElement?.getBoundingClientRect();
+            if (!panel || !row || !area) return;
+            const { marginTop, marginBottom } = getComputedStyle(panel);
+            const highest = area.top + parseFloat(marginTop);
+            const lowest = area.bottom - parseFloat(marginBottom) - panel.offsetHeight;
+            const top = Math.max(highest, Math.min(row.top, lowest));
+            panel.style.top = `${top - highest}px`;
+            panel.style.transformOrigin = `left ${row.top + row.height / 2 - top}px`;
+        };
+        place();
+        window.addEventListener('resize', place);
+        return () => window.removeEventListener('resize', place);
+    }, [ref, opener, narrow]);
+
+    useEffect(() => {
+        if (ref && autoFocus && !narrow) panelRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
+    }, [ref, autoFocus, narrow]);
+
+    useEffect(() => {
+        if (!ref || narrow) return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape' && !event.defaultPrevented) close();
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [ref, narrow, close]);
+
+    if (!shown) return null;
+    const title = msT('{plugin} settings', { plugin: msT(shown.label) });
+    const fields = (
+        <div key={shown.fileRef} className={styles['field-groups']}>
+            {
+                groupFields(shown.schema).map((group) => (
+                    <Group
+                        key={group.title}
+                        className={styles['field-group']}
+                        title={group.title ? msT(group.title) : undefined}
+                        description={group.title === API_KEYS ? msT('Set it under API Keys at the top of this page') : undefined}
+                    >
+                        {group.fields.map((field) => renderField(shown, field))}
+                    </Group>
+                ))
+            }
+        </div>
+    );
+
+    if (narrow) {
+        return (
+            <BottomSheet title={msT(shown.label)} ariaLabel={title} show={plugin !== null} onCloseRequest={close} closeOnContentClick={false} closeOnOrientationChange={false}>
+                {fields}
+            </BottomSheet>
+        );
+    }
+
+    const container = opener?.closest(`.${settingsStyles['settings-content']}`);
+    if (!plugin || !container) return null;
+    return createPortal(
+        <aside key={plugin.fileRef} ref={panelRef} className={styles['flyout']} role={'dialog'} aria-label={title}>
+            <div className={styles['flyout-header']}>
+                <div className={styles['flyout-title']}>{msT(plugin.label)}</div>
+                <Button className={styles['icon-button']} title={t('BUTTON_CLOSE')} tabIndex={0} onClick={close}>
+                    <Icon className={styles['icon']} name={'close'} />
+                </Button>
+            </div>
+            <div className={styles['flyout-body']}>{fields}</div>
+        </aside>,
+        container,
+    );
+};
+
 const Plugins = () => {
     const msT = useMsT();
     const { custom, version } = useCustom();
@@ -137,7 +259,9 @@ const Plugins = () => {
     const [enabled, setEnabled] = useState<string[]>([]);
     const [services, setServices] = useState<ApiKeyService[]>([]);
     const [expanded, setExpanded] = useState<string | null>(null);
+    const [opener, setOpener] = useState<{ element: HTMLElement, keyboard: boolean } | null>(null);
     const [busy, setBusy] = useState(false);
+    const closeSettings = useCallback(() => setExpanded(null), []);
 
     useEffect(() => {
         if (!custom) return;
@@ -211,13 +335,14 @@ const Plugins = () => {
     const renderField = (plugin: Plugin, field: Field) => {
         const label = field.label ? msT(field.label) : field.key;
         const value = plugin.config[field.key] ?? field.defaultValue;
-        const rowProps = { className: styles['setting'], label };
+        const rowProps = { className: styles['field'], label };
+        const stackedProps = { className: classNames(styles['field'], styles['stacked']), label };
 
         if (isApiKeyField(field.key)) {
             const service = services.find(({ fieldKeys }) => fieldKeys?.includes(field.key));
             const set = service ? service.isSet : str(value).trim().length > 0;
             return (
-                <Row key={field.key} {...rowProps} variant={'thin'} description={msT('Set it under API Keys at the top of this page')}>
+                <Row key={field.key} {...rowProps} variant={'thin'}>
                     <div className={classNames(styles['value'], { [styles['missing']]: !set })}>{set ? msT('Set') : msT('Missing')}</div>
                 </Row>
             );
@@ -225,7 +350,7 @@ const Plugins = () => {
 
         if (field.type === 'toggle') {
             return (
-                <Row key={field.key} {...rowProps}>
+                <Row key={field.key} {...rowProps} variant={'thin'}>
                     <Toggle aria-label={label} checked={Boolean(value)} tabIndex={0} onClick={() => saveSetting(plugin, field.key, !value)} />
                 </Row>
             );
@@ -234,7 +359,7 @@ const Plugins = () => {
         if (field.type === 'select' && field.options?.length) {
             const options = field.options.map((option) => ({ value: String(option.value), label: option.label ? msT(option.label) : str(option.value) }));
             return (
-                <Row key={field.key} {...rowProps} control={'wide'}>
+                <Row key={field.key} {...stackedProps}>
                     <MultiselectMenu
                         className={'multiselect'}
                         portal={true}
@@ -247,7 +372,7 @@ const Plugins = () => {
         }
 
         return (
-            <Row key={field.key} {...rowProps} control={'wide'} stackOnPhone={true}>
+            <Row key={field.key} {...stackedProps}>
                 <input
                     className={styles['input']}
                     type={field.inputType || 'text'}
@@ -281,30 +406,37 @@ const Plugins = () => {
                             category.plugins.map((plugin) => {
                                 const open = expanded === plugin.fileRef;
                                 return (
-                                    <React.Fragment key={plugin.fileRef}>
-                                        <Row rowId={`msPlugin-${plugin.baseName}`} label={msT(plugin.label)} description={plugin.description ? msT(plugin.description) : undefined}>
-                                            {
-                                                plugin.schema.length > 0 &&
-                                                    <Button
-                                                        className={classNames(styles['icon-button'], { [styles['active']]: open })}
-                                                        title={open ? msT('Hide settings') : msT('{plugin} settings', { plugin: msT(plugin.label) })}
-                                                        aria-expanded={open}
-                                                        tabIndex={0}
-                                                        onClick={() => setExpanded(open ? null : plugin.fileRef)}
-                                                    >
-                                                        <Icon className={styles['icon']} name={'settings-outline'} />
-                                                    </Button>
-                                            }
-                                            <Toggle aria-label={msT(plugin.label)} checked={isEnabled(plugin)} disabled={busy} tabIndex={0} onClick={() => togglePlugin(plugin)} />
-                                        </Row>
-                                        {open && plugin.schema.map((field) => renderField(plugin, field))}
-                                    </React.Fragment>
+                                    <Row key={plugin.fileRef} className={classNames({ [styles['selected']]: open })} rowId={`msPlugin-${plugin.baseName}`} label={msT(plugin.label)} description={plugin.description ? msT(plugin.description) : undefined}>
+                                        {
+                                            plugin.schema.length > 0 &&
+                                                <Button
+                                                    className={classNames(styles['icon-button'], { [styles['active']]: open })}
+                                                    title={open ? msT('Hide settings') : msT('{plugin} settings', { plugin: msT(plugin.label) })}
+                                                    aria-expanded={open}
+                                                    tabIndex={0}
+                                                    onClick={(event) => {
+                                                        setOpener({ element: event.currentTarget, keyboard: event.detail === 0 });
+                                                        setExpanded(open ? null : plugin.fileRef);
+                                                    }}
+                                                >
+                                                    <Icon className={styles['icon']} name={'settings-outline'} />
+                                                </Button>
+                                        }
+                                        <Toggle aria-label={msT(plugin.label)} checked={isEnabled(plugin)} disabled={busy} tabIndex={0} onClick={() => togglePlugin(plugin)} />
+                                    </Row>
                                 );
                             })
                         }
                     </Group>
                 ))
             }
+            <SettingsPanel
+                plugin={plugins.find(({ fileRef }) => fileRef === expanded) ?? null}
+                opener={opener?.element ?? null}
+                autoFocus={opener?.keyboard ?? false}
+                onClose={closeSettings}
+                renderField={renderField}
+            />
             <Group>
                 <Row rowId={'msPluginsFolder'} label={msT('Plugins folder')} description={msT('Drop .plugin.js files here, then reload MyStremio')}>
                     <RowButton label={msT('Open folder')} onClick={openPluginsFolder} disabled={!custom} />

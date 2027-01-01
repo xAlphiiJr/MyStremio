@@ -261,17 +261,6 @@
     root.style.setProperty('--mpi-bottom', `${Math.round(box.bottom - top + 12)}px`);
     root.style.setProperty('--mpi-left', `${Math.round(left - box.left)}px`);
     root.style.setProperty('--mpi-width', `${Math.round(Math.max(width, MIN_WIDTH))}px`);
-    let line = root.firstElementChild.getBoundingClientRect().top - 8;
-    // On a tablet the subtitles would land on that play button: two lines of them take about a tenth of the height.
-    if (play?.height && play.top < line && play.bottom > line - window.innerHeight * 0.1) line = play.top - 8;
-    liftSubtitles(width < MIN_WIDTH ? 0 : Math.round(box.bottom - line));
-  }
-
-  /** The player keeps the subtitles above the info (Player.js in player.patch). */
-  function liftSubtitles(height) {
-    if ((window.__mystremioPlayerInfoHeight || 0) === height) return;
-    window.__mystremioPlayerInfoHeight = height;
-    document.dispatchEvent(new CustomEvent('mystremio-player-info'));
   }
 
   function hide() {
@@ -279,7 +268,6 @@
     window.clearInterval(placeTimer);
     placeTimer = null;
     document.getElementById(INFO_ID)?.remove();
-    liftSubtitles(0);
   }
 
   async function update() {

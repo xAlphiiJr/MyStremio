@@ -92,4 +92,6 @@ echo throw new Error("ASS subtitle rendering is not bundled"); > stub.js
 npx esbuild entry.js --bundle --minify --format=iife --global-name=StremioVideo --target=chrome79 --alias:@stremio/libass-wasm=./stub.js --alias:@stremio/libass-wasm/dist/js/subtitles-octopus-assets=./stub.js --outfile=stremio-video.js
 ```
 
+Before the last command, change `cuesByTime[cuesByTime.times[timeIndex]]` in `node_modules/@stremio/stremio-video/src/withHTMLSubtitles/subtitlesRenderer.js` to leave out cues whose text another cue already has (the same change as in `windows/shell/scripts/build-webui.ps1`).
+
 </details>
